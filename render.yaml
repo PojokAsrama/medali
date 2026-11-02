@@ -59,7 +59,9 @@ services:
       url: docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     region: singapore
     plan: 0.5c-512mb
-    dockerCommand: minio server /data
+    # A fixed port for its web page too, so Render never takes it for the
+    # file storage's own port.
+    dockerCommand: minio server /data --console-address :9001
     disk:
       name: data
       mountPath: /data
