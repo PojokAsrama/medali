@@ -1,0 +1,86 @@
+# The setup at Render: the app, its database and its file storage, all
+# in Singapore. Render makes every key and password; none is written
+# here. docs/HOSTING.md says how to make the setup and what is filled in
+# by hand.
+
+services:
+  # The campus server package's app, in real-data mode, built again on
+  # every merge to main. The only part that can be reached from outside.
+  - type: web
+    name: medali
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    repo: https://github.com/PojokAsrama/medali
+    branch: main
+    autoDeployTrigger: commit
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /masuk
+    domains:
+      - medali.site
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medali-db
+          property: connectionString
+      # Host and port only; the app reaches it over http.
+      - key: FILE_STORAGE_URL
+        fromService:
+          type: pserv
+          name: medali-files
+          property: hostport
+      - key: FILE_STORAGE_BUCKET
+        value: medali
+      - key: FILE_STORAGE_ACCESS_KEY
+        fromService:
+          type: pserv
+          name: medali-files
+          envVarKey: MINIO_ROOT_USER
+      - key: FILE_STORAGE_SECRET_KEY
+        fromService:
+          type: pserv
+          name: medali-files
+          envVarKey: MINIO_ROOT_PASSWORD
+      # Filled in by hand, and may stay empty.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: CAMPUS_EMAIL_ENDING
+        sync: false
+      - key: CAMPUS_COUNSELLING_CONTACT
+        sync: false
+
+  # The same file storage as in the package, reached only by the app.
+  - type: pserv
+    name: medali-files
+    runtime: image
+    image:
+      url: docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    region: singapore
+    plan: 0.5c-512mb
+    dockerCommand: minio server /data
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      # A fixed name, not a made one: a made one can hold "/", which an
+      # access key cannot.
+      - key: MINIO_ROOT_USER
+        value: medali
+      - key: MINIO_ROOT_PASSWORD
+        generateValue: true
+      # Tells Render which port the file storage answers at.
+      - key: PORT
+        value: 9000
+
+databases:
+  # Reached only by the app: no address on the internet may connect.
+  - name: medali-db
+    region: singapore
+    plan: 0.1c-256mb
+    postgresMajorVersion: "17"
+    databaseName: medali
+    user: medali
+    ipAllowList: []
