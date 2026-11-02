@@ -305,10 +305,14 @@ and gives them to the app. No key or password is written in the repo.
    repo `PojokAsrama/medali`.
 3. Render asks for the settings marked to fill in by hand:
    `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING` and
-   `CAMPUS_COUNSELLING_CONTACT`. They may stay empty. Render asks only
-   this first time; later they are changed on the app's page.
+   `CAMPUS_COUNSELLING_CONTACT`. Leave each one empty while it is not
+   known yet. If Render does not accept an empty one, remove that setting
+   from the form; it can be added later on the app's page. Render asks
+   only this first time; later they are changed on the app's page.
 4. Render makes the three parts and builds the app. Once the deploy is
    done, the app's Render link, ending in `onrender.com`, opens "Masuk".
+   If the first deploy fails because the database or the file storage
+   was not ready yet, choose "Manual Deploy" on the app's page.
 
 Nobody can sign in yet: Google sign-in needs its three settings filled,
 and the address `https://medali.site/masuk/google/kembali` registered at
@@ -332,7 +336,9 @@ Cloudflare. Do these steps by hand, in this order:
    `medali.site` as valid. Render makes the certificate. After that the
    record may be set to "Proxied".
 
-The Render link keeps working beside `medali.site`.
+The Render link keeps working beside `medali.site`. Render also lists
+`www.medali.site` by itself; it stays unverified, because it has no
+record at Cloudflare.
 
 ## The campus server package
 
