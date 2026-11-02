@@ -123,15 +123,6 @@ export function googleSignInSettingsOf(
   return { clientId, clientSecret, campusEnding };
 }
 
-/** The names of the Google sign-in settings that are still empty. */
-export function missingGoogleSignInNames(env: SettingsEnv): SettingName[] {
-  const missing: SettingName[] = [];
-  if (!env.GOOGLE_CLIENT_ID) missing.push("GOOGLE_CLIENT_ID");
-  if (!env.GOOGLE_CLIENT_SECRET) missing.push("GOOGLE_CLIENT_SECRET");
-  if (campusEmailEndingOf(env) === "") missing.push("CAMPUS_EMAIL_ENDING");
-  return missing;
-}
-
 export function readGoogleSignInSettings(): GoogleSignInSettings | null {
   return googleSignInSettingsOf(process.env);
 }

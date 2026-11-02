@@ -247,9 +247,10 @@ that is registered.
 ### On the campus server
 
 There is no "Ganti peran" there, so Google sign-in is the only way in.
-The package refuses to start while any of the three settings is empty;
-"The campus server package" below says how. The address to register at
-Google is then the campus server's own link, followed by
+The package still starts while the three settings are empty: the
+sign-in page opens, and "Masuk dengan Google" says "Masuk dengan Google
+belum diatur.", so nobody can sign in yet. The address to register at
+Google is the campus server's own link, followed by
 `/masuk/google/kembali`.
 
 Signing in, signing out, and every refusal of an address that Google
@@ -301,11 +302,12 @@ While `.env.campus` is not there, Docker Compose itself stops with
 
 On every start the package does, in this order:
 
-1. It checks the settings. With a setting empty, with a database
-   password that holds anything but letters and digits, with a file
-   storage key that is too short, or with a setting that would turn
-   "Ganti peran" on elsewhere (`VERCEL_ENV`, `VERCEL`, or `NODE_ENV` set
-   to `development`), it stops there and nothing starts.
+1. It checks the settings. With the database password or a file storage
+   key empty, with a database password that holds anything but letters
+   and digits, with a file storage key that is too short, or with a
+   setting that would turn "Ganti peran" on elsewhere (`VERCEL_ENV`,
+   `VERCEL`, or `NODE_ENV` set to `development`), it stops there and
+   nothing starts.
    The reason, with the name of each setting to fill in, to change or to
    remove and never a value, is shown by:
 
@@ -316,10 +318,6 @@ On every start the package does, in this order:
 4. It makes the place for files, if it is not there yet.
 5. It starts the app, at port 3000 of the server unless `APP_PORT` in the
    settings file names another. The app opens on the sign-in page.
-
-The app run without this check, outside the package, still refuses
-empty Google sign-in settings by itself: it writes their names to its
-log and answers every address with an error.
 
 ### The first account
 

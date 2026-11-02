@@ -63,9 +63,9 @@ None.
 
 ## Steps
 
-1. The server package starts while the Google settings are empty.
-2. The app reaches the file storage at its private address on Render.
-3. A Render setup file for the app, the database and the file storage,
-   with the domain `medali.site` and the sizes: app `0.5c-512mb`, file
-   storage `0.5c-512mb`, database `0.1c-256mb`.
-4. A Render part in the hosting doc.
+- [x] 1. The server package starts while the Google settings are empty.
+- [ ] 2. The app reaches the file storage at its private address on Render.
+- [ ] 3. A Render setup file for the app, the database and the file storage,
+  with the domain `medali.site` and the sizes: app `0.5c-512mb`, file
+  storage `0.5c-512mb`, database `0.1c-256mb`.
+- [ ] 4. A Render part in the hosting doc.
