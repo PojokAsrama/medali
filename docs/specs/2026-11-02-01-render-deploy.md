@@ -68,4 +68,4 @@ None.
 - [x] 3. A Render setup file for the app, the database and the file storage,
   with the domain `medali.site` and the sizes: app `0.5c-512mb`, file
   storage `0.5c-512mb`, database `0.1c-256mb`.
-- [ ] 4. A Render part in the hosting doc.
+- [x] 4. A Render part in the hosting doc.

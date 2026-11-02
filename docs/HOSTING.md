@@ -1,8 +1,9 @@
 # Hosting
 
-Where the previews of the app run, and how they are set up. The last
-part, "The campus server package", says how the app is run on the campus
-server. The server itself is not chosen yet.
+Where the previews of the app run, and how they are set up. "Render"
+says how the app runs at Render, at `medali.site`. The last part, "The
+campus server package", says how the app is run on the campus server.
+The server itself is not chosen yet.
 
 ## What the hosting is
 
@@ -269,6 +270,69 @@ the line that says where to get help. It is optional and empty at the
 start: while it is empty, nothing more shows. It is set in the Vercel
 dashboard for a preview, and in the settings file of the package on the
 campus server.
+
+## Render
+
+The app also runs at Render, in Singapore, at `medali.site`. It is the
+campus server package's app, so it runs in real-data mode: there is no
+"Ganti peran" and no sample data. It starts with an empty database.
+Vercel keeps the previews as before.
+
+### The three parts
+
+The file `render.yaml` describes them, and Render makes all three from
+it:
+
+- `medali`: the app. It is built from `main` of the GitHub repo
+  `PojokAsrama/medali`, and built again on every merge to `main`. On
+  each start it checks its settings, applies the new table changes once,
+  and makes the place for files if it is not there yet, as the package
+  does; the log says each. It is the only part that can be reached from
+  the internet.
+- `medali-db`: the database, Postgres 17. Only the app reaches it;
+  nothing on the internet may connect to it.
+- `medali-files`: the file storage, the same as in the package, with a
+  5 GB disk that keeps the files when it starts again. Only the app
+  reaches it, inside Render.
+
+Render makes the database's password and the file storage's secret key,
+and gives them to the app. No key or password is written in the repo.
+
+### Making the setup
+
+1. Make sure Render's GitHub app may read the repo `PojokAsrama/medali`.
+2. In the Render dashboard, choose "New", then "Blueprint", and pick the
+   repo `PojokAsrama/medali`.
+3. Render asks for the settings marked to fill in by hand:
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING` and
+   `CAMPUS_COUNSELLING_CONTACT`. They may stay empty. Render asks only
+   this first time; later they are changed on the app's page.
+4. Render makes the three parts and builds the app. Once the deploy is
+   done, the app's Render link, ending in `onrender.com`, opens "Masuk".
+
+Nobody can sign in yet: Google sign-in needs its three settings filled,
+and the address `https://medali.site/masuk/google/kembali` registered at
+Google, as in "Google sign-in" above. Signing in with an email and a
+password does not exist yet.
+
+### The domain
+
+`medali.site` is registered at Rumahweb, and its records are kept at
+Cloudflare. Do these steps by hand, in this order:
+
+1. At Rumahweb, set the nameservers of `medali.site` to the two that
+   Cloudflare gives for it.
+2. At Cloudflare, under "SSL/TLS", set the mode to "Full".
+3. At Cloudflare, remove any `AAAA` record of the domain: Render does
+   not answer at those addresses.
+4. At Cloudflare, under "DNS", add a `CNAME` record named `@` that points
+   to the app's Render link, such as `medali.onrender.com`, with "Proxy
+   status" set to "DNS only".
+5. Wait until the app's page at Render shows the certificate of
+   `medali.site` as valid. Render makes the certificate. After that the
+   record may be set to "Proxied".
+
+The Render link keeps working beside `medali.site`.
 
 ## The campus server package
 
