@@ -58,8 +58,8 @@ async function addRecords(db: Database) {
       ...more,
     });
   };
-  const danaRakca = [await add(), await add(), await add()];
-  const ciptaBakti = await add({ sex: "male" });
+  const ciptaBakti = [await add(), await add(), await add()];
+  const danaRakca = await add({ sex: "male" });
   const wismantara = [
     await add({ cohortYear: 3360, isSeedling: true }),
     await add({ cohortYear: 3360, sex: "male", isInternational: true }),
@@ -77,8 +77,8 @@ async function addRecords(db: Database) {
   return {
     programId,
     otherProgramId,
-    danaRakca,
     ciptaBakti,
+    danaRakca,
     wismantara,
     outside,
   };
@@ -183,10 +183,10 @@ describe("the Asrama filter of Dashboard pembangunan karakter", () => {
   it("counts every card and section only for the students of the Asrama choice", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
-      const { programId, danaRakca, ciptaBakti, wismantara, outside } = records;
+      const { programId, ciptaBakti, danaRakca, wismantara, outside } = records;
       await addResults(db, [
-        ...danaRakca,
-        ciptaBakti,
+        ...ciptaBakti,
+        danaRakca,
         ...wismantara,
         ...outside,
       ]);
@@ -219,10 +219,10 @@ describe("the Asrama filter of Dashboard pembangunan karakter", () => {
   it("gives no average and no health or mental health count for a dorm with fewer than 5 students, and the server sends none", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
-      const { programId, danaRakca, ciptaBakti, wismantara, outside } = records;
+      const { programId, ciptaBakti, danaRakca, wismantara, outside } = records;
       await addResults(db, [
-        ...danaRakca,
-        ciptaBakti,
+        ...ciptaBakti,
+        danaRakca,
         ...wismantara,
         ...outside,
       ]);
@@ -292,9 +292,9 @@ describe("the Asrama filter of Dashboard pembangunan karakter", () => {
 
   it("follows a student who stops being a resident on the next load", async () => {
     await inTestDatabase(async (db) => {
-      const { programId, danaRakca } = await addRecords(db);
+      const { programId, ciptaBakti } = await addRecords(db);
       const scope = programScope(programId);
-      const [leaving] = danaRakca;
+      const [leaving] = ciptaBakti;
       if (leaving === undefined) throw new Error("No resident was added.");
       const before = await loadWith(db, scope, { dorm: "cipta_bakti" });
       await db.insert(dormResidentChoices).values({
