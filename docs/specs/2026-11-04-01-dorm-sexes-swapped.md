@@ -42,7 +42,7 @@ None.
 
 ## Steps
 
-1. Change the rule: Dana Rakca for men, Cipta Bakti for women, with its
+1. [x] Change the rule: Dana Rakca for men, Cipta Bakti for women, with its
    words on screen and in messages.
 2. Move the sample residents and kakak pendamping so they fit the new rule.
 3. Update the prototype wording, so Dana Rakca is for men and Cipta Bakti

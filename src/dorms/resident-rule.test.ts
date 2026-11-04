@@ -26,16 +26,16 @@ describe("isDormSemester", () => {
 
 describe("dormOf", () => {
   it.each([1, 2])(
-    "puts a Reguler woman of semester %i in Dana Rakca",
+    "puts a Reguler woman of semester %i in Cipta Bakti",
     (semester) => {
-      expect(dormOf(WOMAN, semester, null, null)).toBe("dana_rakca");
+      expect(dormOf(WOMAN, semester, null, null)).toBe("cipta_bakti");
     },
   );
 
   it.each([1, 2])(
-    "puts a Reguler man of semester %i in Cipta Bakti",
+    "puts a Reguler man of semester %i in Dana Rakca",
     (semester) => {
-      expect(dormOf(MAN, semester, null, null)).toBe("cipta_bakti");
+      expect(dormOf(MAN, semester, null, null)).toBe("dana_rakca");
     },
   );
 
