@@ -11,6 +11,9 @@
   --gold: #b8892a;
   --gold2: #d9b45c;
   --goldsoft: #f3e7c6;
+  /* The logo keeps its colours in dark mode, on its own light backing. */
+  --logo-navy: #13264a;
+  --logo-backing: #fbf6ea;
   --bg: #f3f5f8;
   --surface: #ffffff;
   --surface2: #f8f9fb;
@@ -109,6 +112,7 @@
   --care-status-basis: auto;
   --care-body-basis: var(--column-min-width);
   --medal-width: 370px;
+  --logo-size: 88px;
   --history-chart-width: 560px;
   --bare-box-width: 380px;
   --photo-preview-height: 260px;
