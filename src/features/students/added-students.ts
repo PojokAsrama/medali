@@ -50,6 +50,7 @@ const ROW = {
   name: students.name,
   email: accounts.email,
   sex: students.sex,
+  religion: students.religion,
   studyProgram: studyPrograms.name,
   entryPath: students.entryPath,
   className: students.className,
@@ -71,6 +72,8 @@ export interface AddedStudent {
   /** The campus address of the student's account, when it holds one. */
   email: string | null;
   sex: typeof students.$inferSelect.sex;
+  /** Null for a student saved before Agama was asked. */
+  religion: typeof students.$inferSelect.religion;
   studyProgram: string;
   entryPath: typeof students.$inferSelect.entryPath;
   className: string | null;
