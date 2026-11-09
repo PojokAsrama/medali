@@ -49,7 +49,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The student record keeps Tanggal lahir, and sample students get
+- [x] 1. The student record keeps Tanggal lahir, and sample students get
   one.
 - [ ] 2. "Formulir" and Ubah have the Tanggal lahir field, checked on save.
 - [ ] 3. "Unggah berkas" reads the Tanggal lahir column, the template has
