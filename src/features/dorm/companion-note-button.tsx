@@ -1,9 +1,9 @@
 "use client";
 
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import shared from "@/ui/data-screen.module.css";
+import { DialogBox } from "@/ui/dialog-box";
 import { FormMessage, type FormState } from "@/ui/form-message";
-import modal from "@/ui/modal-dialog.module.css";
 import { sendForm } from "@/ui/send-form";
 import { useSaveState } from "@/ui/use-save-state";
 import { changeCompanionNoteAction } from "./companion-actions";
@@ -42,65 +42,41 @@ export function CompanionNoteDialog({
 
   const [state, save, pending] = useSaveState(change, START);
 
-  // Only `showModal` puts a dialog over the page and gives it Escape: the
-  // `open` attribute alone would show it as a plain part of the page.
-  useEffect(() => {
-    const box = dialog.current;
-    if (box && !box.open) box.showModal();
-  }, []);
-
-  // A press on the dimmed page around the box lands on the dialog itself.
-  function closeWhenOutside(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) event.currentTarget.close();
-  }
-
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard closes a dialog with Escape, which the browser handles and reports through onClose.
-    <dialog
-      ref={dialog}
-      className={modal.dialog}
-      aria-label="Ubah keterangan kakak pendamping"
+    <DialogBox
+      label="Ubah keterangan kakak pendamping"
       onClose={onClose}
-      onClick={closeWhenOutside}
+      dialogRef={dialog}
     >
-      <div className={modal.box}>
-        <button
-          type="button"
-          className={`${shared.quiet} ${modal.close}`}
-          onClick={() => dialog.current?.close()}
-        >
-          Tutup
-        </button>
-        <h2 className={shared.heading}>Ubah keterangan</h2>
-        {/* noValidate: a Keterangan too long gets the app's own message. */}
-        <form
-          onSubmit={(event) => sendForm(event, save)}
-          className={shared.form}
-          noValidate
-        >
-          <input type="hidden" name="studentId" value={companion.studentId} />
-          <p className={shared.field}>
-            Mahasiswa
-            <b>{companion.name}</b>
-          </p>
-          <label className={shared.field}>
-            Keterangan
-            <input
-              name="note"
-              className={shared.input}
-              defaultValue={companion.note ?? ""}
-              maxLength={NOTE_MAX_LENGTH}
-            />
-          </label>
-          <FormMessage state={state} />
-          <div className={shared.actions}>
-            <button type="submit" className={shared.button} disabled={pending}>
-              Simpan
-            </button>
-          </div>
-        </form>
-      </div>
-    </dialog>
+      <h2 className={shared.heading}>Ubah keterangan</h2>
+      {/* noValidate: a Keterangan too long gets the app's own message. */}
+      <form
+        onSubmit={(event) => sendForm(event, save)}
+        className={shared.form}
+        noValidate
+      >
+        <input type="hidden" name="studentId" value={companion.studentId} />
+        <p className={shared.field}>
+          Mahasiswa
+          <b>{companion.name}</b>
+        </p>
+        <label className={shared.field}>
+          Keterangan
+          <input
+            name="note"
+            className={shared.input}
+            defaultValue={companion.note ?? ""}
+            maxLength={NOTE_MAX_LENGTH}
+          />
+        </label>
+        <FormMessage state={state} />
+        <div className={shared.actions}>
+          <button type="submit" className={shared.button} disabled={pending}>
+            Simpan
+          </button>
+        </div>
+      </form>
+    </DialogBox>
   );
 }
 
