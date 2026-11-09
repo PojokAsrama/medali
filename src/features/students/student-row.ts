@@ -80,6 +80,7 @@ export function rowFields(
     studyProgramId: programId(cells.prodi, programs),
     entryPath: entryPath(cells.jalur),
     sex: sex(cells.jenis_kelamin),
+    religion: NOT_A_CHOICE,
     cohortYear: cohortYear(cells.angkatan),
     className: cells.kelas,
     province: listed(PROVINCES, cells.provinsi),

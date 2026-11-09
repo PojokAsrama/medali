@@ -229,6 +229,7 @@ const INPUT = {
   studyProgramId: students.studyProgramId,
   entryPath: students.entryPath,
   sex: students.sex,
+  religion: students.religion,
   cohortYear: students.cohortYear,
   className: students.className,
   province: students.province,

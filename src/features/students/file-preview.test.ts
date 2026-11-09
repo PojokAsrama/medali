@@ -14,6 +14,7 @@ function student(nim: string): StudentInput {
     studyProgramId: 3,
     entryPath: "regular",
     sex: "male",
+    religion: "islam",
     cohortYear: 2026,
     className: null,
     province: null,
