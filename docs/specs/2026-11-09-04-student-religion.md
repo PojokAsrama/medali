@@ -44,7 +44,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The student record keeps Agama, and sample students get one.
+- [x] 1. The student record keeps Agama, and sample students get one.
 - [ ] 2. "Formulir" and Ubah have the Agama field, checked on save.
 - [ ] 3. "Unggah berkas" reads the Agama column, the template has it, and
   wrong rows are skipped.
