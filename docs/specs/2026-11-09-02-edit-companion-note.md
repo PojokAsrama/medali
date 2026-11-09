@@ -49,4 +49,4 @@ pendamping is named.
 
 - [x] 1. The server action that saves a new Keterangan, with its
   permission and length checks.
-- [ ] 2. "Ubah" on each row, with its form and message.
+- [x] 2. "Ubah" on each row, with its form and message.
