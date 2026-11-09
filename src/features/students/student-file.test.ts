@@ -16,6 +16,7 @@ const context = {
   ],
   cohortYears: cohortChoices(2026),
   campusEnding: "@kampus.example",
+  today: "2026-11-10",
 };
 
 const TITLES =

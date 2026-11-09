@@ -31,6 +31,7 @@ async function contextWithProgram(db: Database): Promise<InputContext> {
     programs: [{ id, name: PROGRAM }],
     cohortYears: cohortChoices(2026),
     campusEnding: "@kampus.example",
+    today: "2026-11-10",
   };
 }
 
