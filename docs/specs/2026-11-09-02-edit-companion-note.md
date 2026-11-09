@@ -47,6 +47,6 @@ pendamping is named.
 
 ## Steps
 
-- [ ] 1. The server action that saves a new Keterangan, with its
+- [x] 1. The server action that saves a new Keterangan, with its
   permission and length checks.
 - [ ] 2. "Ubah" on each row, with its form and message.
