@@ -36,7 +36,7 @@ None.
 
 ## Steps
 
-- [ ] 1. Every file sent to the file storage carries its exact size, with a
+- [x] 1. Every file sent to the file storage carries its exact size, with a
   check that proves it.
 - [ ] 2. Once merged into `PojokAsrama/medali` and deployed by Render,
   confirm the student upload saves on medali.site.
