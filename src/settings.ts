@@ -196,3 +196,8 @@ export function currentStage(): Stage {
 export function deployBranch(): string | undefined {
   return process.env.VERCEL_GIT_COMMIT_REF || undefined;
 }
+
+/** The commit a Render deploy was made from, when Render says so. */
+export function deployCommit(): string | undefined {
+  return process.env.RENDER_GIT_COMMIT || undefined;
+}
