@@ -20,7 +20,7 @@ const context = {
 };
 
 const TITLES =
-  "nim,nama,prodi,jalur,jenis_kelamin,angkatan,kelas,provinsi,instansi_asal,afirmasi,pembibitan,internasional,status,agama";
+  "nim,nama,prodi,jalur,jenis_kelamin,angkatan,kelas,provinsi,instansi_asal,afirmasi,pembibitan,internasional,status,agama,tanggal_lahir";
 
 /**
  * The cells of a valid row for a made-up student, in the order of TITLES,
@@ -42,6 +42,7 @@ function cellsOf(nim: string, changed: Record<number, string>): string[] {
     "",
     "",
     "Islam",
+    "08/17/2005",
   ];
   for (const [place, text] of Object.entries(changed)) {
     cells[Number(place)] = text;
@@ -57,7 +58,7 @@ function row(nim: string, changed: Record<number, string> = {}): string {
 /** A valid row in the order of the template, for a file with no titles. */
 function untitledRow(nim: string, email = ""): string {
   const cells = cellsOf(nim, {});
-  return [...cells.slice(0, -1), email, ...cells.slice(-1)].join(",");
+  return [...cells.slice(0, -2), email, ...cells.slice(-2)].join(",");
 }
 
 function read(...lines: string[]) {
@@ -88,6 +89,7 @@ describe("readStudentFile", () => {
               entryPath: "regular",
               sex: "female",
               religion: "islam",
+              birthDate: "2005-08-17",
               cohortYear: 2026,
               className: "1-01",
               province: "Jawa Barat",
@@ -122,6 +124,7 @@ describe("readStudentFile", () => {
       11: "tidak",
       12: "Non Aktif",
       13: "  katolik ",
+      14: " 01/31/2004 ",
     });
 
     expect(read(TITLES, line).ready[0]?.student).toEqual({
@@ -132,6 +135,7 @@ describe("readStudentFile", () => {
       entryPath: "transfer",
       sex: "female",
       religion: "catholic",
+      birthDate: "2004-01-31",
       cohortYear: 2025,
       className: "2-03",
       province: "Jawa Barat",
@@ -204,6 +208,27 @@ describe("readStudentFile", () => {
     ],
     ["an empty Agama", { 13: "" }, "Agama wajib diisi."],
     ["an unknown Agama", { 13: "Lainnya" }, "Agama tidak dikenal: Lainnya."],
+    ["an empty Tanggal lahir", { 14: "" }, "Tanggal lahir wajib diisi."],
+    [
+      "a Tanggal lahir not written MM/DD/YYYY",
+      { 14: "17-08-2005" },
+      "Tanggal lahir harus ditulis MM/DD/YYYY: 17-08-2005.",
+    ],
+    [
+      "a Tanggal lahir written day first",
+      { 14: "17/08/2005" },
+      "Tanggal lahir tidak ada di kalender: 17/08/2005.",
+    ],
+    [
+      "a Tanggal lahir that does not exist",
+      { 14: "02/30/2005" },
+      "Tanggal lahir tidak ada di kalender: 02/30/2005.",
+    ],
+    [
+      "a Tanggal lahir after today",
+      { 14: "01/01/2027" },
+      "Tanggal lahir tidak boleh setelah hari ini: 01/01/2027.",
+    ],
   ])("skips a row with %s, and says why", (_kind, changed, reason) => {
     expect(reasonFor(changed)).toBe(reason);
   });
@@ -311,8 +336,8 @@ describe("readStudentFile", () => {
 
   it("follows the titles of the first row, in any order and spelling", () => {
     const rows = read(
-      "Status;JK;Program Studi;Nama;NIM;angkatan;jalur;kelas;provinsi;instansi;afirmasi;pembibitan;internasional;Agama;catatan",
-      "Cuti;P;Prodi Uji Satu;Berkas Uji Empat;9900001607;2026;;;;;;;;KRISTEN;abaikan",
+      "Status;JK;Program Studi;Nama;NIM;angkatan;jalur;kelas;provinsi;instansi;afirmasi;pembibitan;internasional;Agama;Tanggal Lahir;catatan",
+      "Cuti;P;Prodi Uji Satu;Berkas Uji Empat;9900001607;2026;;;;;;;;KRISTEN;12/01/2006;abaikan",
     );
 
     expect(rows.skipped).toEqual([]);
@@ -321,6 +346,7 @@ describe("readStudentFile", () => {
       name: "Berkas Uji Empat",
       sex: "female",
       religion: "protestant",
+      birthDate: "2006-12-01",
       status: "on_leave",
     });
   });
@@ -350,7 +376,7 @@ describe("readStudentFile", () => {
     ]);
   });
 
-  it("reads email, then agama, as the last columns when no row names the columns", () => {
+  it("reads email, then agama, then tanggal_lahir, as the last columns when no row names the columns", () => {
     const rows = read(
       untitledRow("9900001625", "berkas.uji@kampus.example"),
       untitledRow("9900001626"),
@@ -390,7 +416,7 @@ describe("readStudentFile", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "Kolom tidak ditemukan: jenis_kelamin, kelas, provinsi, instansi_asal, afirmasi, pembibitan, internasional, status, agama. Samakan judul kolom dengan templat.",
+        "Kolom tidak ditemukan: jenis_kelamin, kelas, provinsi, instansi_asal, afirmasi, pembibitan, internasional, status, agama, tanggal_lahir. Samakan judul kolom dengan templat.",
     });
   });
 
@@ -403,6 +429,18 @@ describe("readStudentFile", () => {
       ok: false,
       error:
         "Kolom tidak ditemukan: agama. Samakan judul kolom dengan templat.",
+    });
+  });
+
+  it("refuses a file whose titles lack tanggal_lahir, and names it", () => {
+    const titles = TITLES.replace(",tanggal_lahir", "");
+
+    expect(
+      readStudentFile([titles, row("9900001638")].join("\n"), context),
+    ).toEqual({
+      ok: false,
+      error:
+        "Kolom tidak ditemukan: tanggal_lahir. Samakan judul kolom dengan templat.",
     });
   });
 

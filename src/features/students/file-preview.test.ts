@@ -52,6 +52,7 @@ describe("previewOf", () => {
       entryPath: "transfer",
       sex: "female",
       religion: "confucian",
+      birthDate: "2004-01-31",
       className: "1-01",
       province: "Riau",
       originAgency: "Direktorat Jenderal Pajak",
@@ -85,6 +86,7 @@ describe("previewOf", () => {
         "Aktif",
         "-",
         "Islam",
+        "08/17/2005",
       ],
       [
         "9900000601",
@@ -102,6 +104,7 @@ describe("previewOf", () => {
         "Cuti",
         "pratinjau.uji@kampus.example",
         "Konghucu",
+        "01/31/2004",
       ],
     ]);
   });
