@@ -1,0 +1,86 @@
+name: Pratinjau Render
+
+# Points the one preview at Render at a PR's branch and deploys it: the
+# PR pushed last, or the PR whose number is given when this is run by
+# hand. The Render key and the preview's id are GitHub secrets; without
+# them this step says so and does nothing.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Nomor PR
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# One preview, so the last push wins: a run still waiting is dropped.
+concurrency:
+  group: render-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # A PR from a fork gets no secret, and may not choose what the preview
+    # runs.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Find the branch of the PR
+        id: pr
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            found=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+              --json headRefName,isCrossRepository,state)
+            if [ "$(echo "$found" | jq -r .state)" != "OPEN" ]; then
+              echo "::error::PR $PR_NUMBER is not open."
+              exit 1
+            fi
+            if [ "$(echo "$found" | jq -r .isCrossRepository)" = "true" ]; then
+              echo "::error::PR $PR_NUMBER comes from a fork; the preview shows only branches of this repo."
+              exit 1
+            fi
+            PR_BRANCH=$(echo "$found" | jq -r .headRefName)
+          fi
+          if [ -z "$PR_BRANCH" ]; then
+            echo "::error::No branch found for the PR."
+            exit 1
+          fi
+          echo "branch=$PR_BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Point the preview at the branch and deploy it
+        shell: bash
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ secrets.RENDER_PREVIEW_SERVICE_ID }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::notice::The secrets RENDER_API_KEY and RENDER_PREVIEW_SERVICE_ID are not set; the Render preview is not changed."
+            exit 0
+          fi
+          # Render's answer is shown only when it names what went wrong.
+          service="https://api.render.com/v1/services/$SERVICE_ID"
+          jq -n --arg branch "$BRANCH" '{branch: $branch}' |
+            curl --silent --show-error --fail-with-body --request PATCH \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" \
+              --data @- "$service" | jq -r '.message // empty'
+          curl --silent --show-error --fail-with-body --request POST \
+            --header "Authorization: Bearer $RENDER_API_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}' "$service/deploys" | jq -r '.message // empty'
+          echo "The Render preview now deploys the branch $BRANCH."

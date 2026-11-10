@@ -533,3 +533,60 @@ describe("the example settings file of the package", () => {
     expect(kept).not.toContain("!.env.campus");
   });
 });
+
+describe("the GitHub step of the Render preview", () => {
+  const workflow = readFileSync(".github/workflows/render-preview.yml", "utf8");
+  const scripts = workflow
+    .split(/\n {8}run: \|\n/)
+    .slice(1)
+    .map((rest) => rest.split(/\n(?! {10})/)[0] ?? "");
+
+  it("runs for each push to a PR against main, and by hand with a PR number", () => {
+    expect(workflow).toContain("name: Pratinjau Render");
+    expect(workflow).toContain(
+      "types: [opened, synchronize, reopened]\n    branches: [main]",
+    );
+    expect(workflow).toMatch(/workflow_dispatch:\n\s+inputs:\n\s+pr:/);
+  });
+
+  it("lets the last push win", () => {
+    expect(workflow).toMatch(
+      /concurrency:\n\s+group: render-preview\n\s+cancel-in-progress: true/,
+    );
+  });
+
+  it("skips a PR from a fork", () => {
+    expect(workflow).toContain(
+      "github.event.pull_request.head.repo.full_name == github.repository",
+    );
+    expect(workflow).toContain("isCrossRepository");
+  });
+
+  it("takes the Render key and the preview's id only from GitHub secrets", () => {
+    expect(workflow).toContain(
+      "RENDER_API_KEY: $" + "{{ secrets.RENDER_API_KEY }}",
+    );
+    expect(workflow).toContain(
+      "SERVICE_ID: $" + "{{ secrets.RENDER_PREVIEW_SERVICE_ID }}",
+    );
+    expect(workflow).toContain("exit 0");
+  });
+
+  it("puts nothing from GitHub straight into a script, only through settings", () => {
+    expect(scripts).toHaveLength(2);
+    for (const script of scripts) {
+      expect(script.length).toBeGreaterThan(0);
+      expect(script).not.toContain("${{");
+    }
+  });
+
+  it("points the preview at the branch, then deploys it, through the Render API", () => {
+    const [, deploy = ""] = scripts;
+
+    expect(deploy).toContain("--request PATCH");
+    expect(deploy).toContain("--request POST");
+    expect(deploy.indexOf("PATCH")).toBeLessThan(deploy.indexOf("POST"));
+    expect(deploy).toContain("https://api.render.com/v1/services/$SERVICE_ID");
+    expect(deploy).toContain('"$service/deploys"');
+  });
+});
