@@ -1,14 +1,14 @@
 name: Pratinjau Render
 
-# Points the one preview at Render at a PR's branch and deploys it: the
-# PR pushed last, or the PR whose number is given when this is run by
-# hand. The Render key and the preview's id are secrets of the GitHub
-# environment "render-preview", which the owner limits to main; without
-# them this step says so and does nothing.
+# Has the one preview at Render build a PR's last commit: the PR pushed
+# last, or the PR whose number is given when this is run by hand. It uses
+# the preview's deploy hook, a GitHub secret that can only start a deploy
+# of the preview, nothing else at Render; without it this step says so
+# and does nothing.
 #
 # It runs on pull_request_target, so it is always this file as it is on
-# main: a PR cannot change the step to read the key. It never checks out
-# or runs the PR's code; it only reads the PR's branch name.
+# main: a PR cannot change the step. It never checks out or runs the PR's
+# code; it only reads the PR's last commit.
 
 on:
   pull_request_target:
@@ -33,24 +33,23 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: render-preview
     # A PR from a fork gets no secret, and may not choose what the preview
     # runs.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.pull_request.head.repo.full_name == github.repository
     steps:
-      - name: Find the branch of the PR
+      - name: Find the last commit of the PR
         id: pr
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ inputs.pr }}
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ -n "$PR_NUMBER" ]; then
             found=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-              --json headRefName,isCrossRepository,state)
+              --json headRefOid,isCrossRepository,state)
             if [ "$(echo "$found" | jq -r .state)" != "OPEN" ]; then
               echo "::error::PR $PR_NUMBER is not open."
               exit 1
@@ -59,34 +58,25 @@ jobs:
               echo "::error::PR $PR_NUMBER comes from a fork; the preview shows only branches of this repo."
               exit 1
             fi
-            PR_BRANCH=$(echo "$found" | jq -r .headRefName)
+            PR_COMMIT=$(echo "$found" | jq -r .headRefOid)
           fi
-          if [ -z "$PR_BRANCH" ]; then
-            echo "::error::No branch found for the PR."
+          if ! [[ "$PR_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::No commit found for the PR."
             exit 1
           fi
-          echo "branch=$PR_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "commit=$PR_COMMIT" >> "$GITHUB_OUTPUT"
 
-      - name: Point the preview at the branch and deploy it
+      - name: Have the preview build that commit
         shell: bash
         env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          SERVICE_ID: ${{ secrets.RENDER_PREVIEW_SERVICE_ID }}
-          BRANCH: ${{ steps.pr.outputs.branch }}
+          DEPLOY_HOOK: ${{ secrets.RENDER_PREVIEW_DEPLOY_HOOK }}
+          COMMIT: ${{ steps.pr.outputs.commit }}
         run: |
-          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
-            echo "::notice::The secrets RENDER_API_KEY and RENDER_PREVIEW_SERVICE_ID are not set; the Render preview is not changed."
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::notice::The secret RENDER_PREVIEW_DEPLOY_HOOK is not set; the Render preview is not changed."
             exit 0
           fi
-          # Render's answer is shown only when it names what went wrong.
-          service="https://api.render.com/v1/services/$SERVICE_ID"
-          jq -n --arg branch "$BRANCH" '{branch: $branch}' |
-            curl --silent --show-error --fail-with-body --request PATCH \
-              --header "Authorization: Bearer $RENDER_API_KEY" \
-              --header "Content-Type: application/json" \
-              --data @- "$service" | jq -r '.message // empty'
-          curl --silent --show-error --fail-with-body --request POST \
-            --header "Authorization: Bearer $RENDER_API_KEY" \
-            --header "Content-Type: application/json" \
-            --data '{}' "$service/deploys" | jq -r '.message // empty'
-          echo "The Render preview now deploys the branch $BRANCH."
+          # Render's answer is not shown: it may repeat the hook's address.
+          curl --silent --show-error --fail --output /dev/null \
+            --request POST "$DEPLOY_HOOK&ref=$COMMIT"
+          echo "The Render preview now builds the commit $COMMIT."

@@ -555,8 +555,9 @@ describe("the GitHub step of the Render preview", () => {
     expect(workflow).not.toContain("actions/checkout");
   });
 
-  it("takes the secrets from an environment the owner limits to main", () => {
-    expect(workflow).toContain("environment: render-preview");
+  it("holds no Render key that can change other parts of Render", () => {
+    expect(workflow).not.toContain("RENDER_API_KEY");
+    expect(workflow).not.toContain("api.render.com/v1");
   });
 
   it("lets the last push win", () => {
@@ -572,12 +573,9 @@ describe("the GitHub step of the Render preview", () => {
     expect(workflow).toContain("isCrossRepository");
   });
 
-  it("takes the Render key and the preview's id only from GitHub secrets", () => {
+  it("takes the preview's deploy hook only from a GitHub secret", () => {
     expect(workflow).toContain(
-      "RENDER_API_KEY: $" + "{{ secrets.RENDER_API_KEY }}",
-    );
-    expect(workflow).toContain(
-      "SERVICE_ID: $" + "{{ secrets.RENDER_PREVIEW_SERVICE_ID }}",
+      "DEPLOY_HOOK: $" + "{{ secrets.RENDER_PREVIEW_DEPLOY_HOOK }}",
     );
     expect(workflow).toContain("exit 0");
   });
@@ -590,13 +588,19 @@ describe("the GitHub step of the Render preview", () => {
     }
   });
 
-  it("points the preview at the branch, then deploys it, through the Render API", () => {
+  it("finds the last commit of the PR", () => {
+    const [find = ""] = scripts;
+
+    expect(find).toContain("headRefOid");
+    expect(workflow).toContain(
+      "PR_COMMIT: $" + "{{ github.event.pull_request.head.sha }}",
+    );
+  });
+
+  it("has the deploy hook build the preview from that commit", () => {
     const [, deploy = ""] = scripts;
 
-    expect(deploy).toContain("--request PATCH");
     expect(deploy).toContain("--request POST");
-    expect(deploy.indexOf("PATCH")).toBeLessThan(deploy.indexOf("POST"));
-    expect(deploy).toContain("https://api.render.com/v1/services/$SERVICE_ID");
-    expect(deploy).toContain('"$service/deploys"');
+    expect(deploy).toContain('"$DEPLOY_HOOK&ref=$COMMIT"');
   });
 });

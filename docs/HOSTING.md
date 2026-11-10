@@ -372,8 +372,8 @@ built with the campus mark, which wins over both.
 
 #### Which PR it shows
 
-The GitHub step "Pratinjau Render" points the preview at a PR's branch
-and has Render deploy it:
+The GitHub step "Pratinjau Render" has Render build a PR's last commit
+on the preview:
 
 - by itself, each time a PR to `main` is opened, reopened or gets a new
   push. The push made last wins. A PR from a fork is skipped.
@@ -381,13 +381,16 @@ and has Render deploy it:
   then "Run workflow", and fill in the PR's number. This brings back a
   PR after another one was pushed. The PR must be open.
 
-While its two GitHub secrets are missing, the step says so and does
-nothing; it does not fail.
+It does so through the preview's deploy hook: a secret address that can
+only start a deploy of the preview, and change nothing else at Render.
+The step always runs as it is on `main`, so a PR cannot change it. While
+the hook's GitHub secret is missing, the step says so and does nothing;
+it does not fail.
 
-`render.yaml` names `main` as the preview's branch. So when Render syncs
-the Blueprint, such as after a merge that changes `render.yaml` or a
-"Manual Sync", the preview may go back to `main` and show it, until the
-next push to a PR or a run of "Pratinjau Render" by hand.
+The preview's own branch at Render stays `main`. A deploy that Render
+starts by itself, such as after a "Manual Sync" of the Blueprint, shows
+`main` until the next push to a PR or a run of "Pratinjau Render" by
+hand.
 
 #### What a deploy does to its database
 
@@ -417,20 +420,14 @@ Do these steps by hand, once, after this setup is merged to `main`:
    If it does not list `medali-preview` and `medali-preview-db` yet,
    choose "Manual Sync". Render makes both, builds the preview from
    `main`, and starts it.
-2. On the page of `medali-preview`, copy its service id from the page's
-   address: the part that starts with `srv-`.
-3. In the Render dashboard, under "Account Settings", then "API Keys",
-   make a new API key. Copy it once; Render does not show it again. The
-   key can change everything in the Render workspace, so it goes only
-   into GitHub's secrets, never anywhere else.
-4. On GitHub, in the repo's "Settings", then "Environments", make a new
-   environment named `render-preview`. Under "Deployment branches and
-   tags", choose "Selected branches and tags" and add only `main`. Then,
-   in that environment, add two environment secrets: `RENDER_API_KEY`,
-   holding the key, and `RENDER_PREVIEW_SERVICE_ID`, holding the service
-   id. Do not add them as repository secrets: those reach any branch
-   that anyone with push access makes, while the environment gives them
-   only to the step as it is on `main`.
+2. On the page of `medali-preview`, open "Settings", find "Deploy
+   Hook", and copy its address. Anyone who has it can start a deploy of
+   the preview, and nothing else, so it goes only into GitHub's secrets.
+   If it ever leaks, choose "Regenerate Hook" there and put the new one
+   in GitHub.
+3. On GitHub, in the repo's "Settings", then "Secrets and variables",
+   then "Actions", add a repository secret named
+   `RENDER_PREVIEW_DEPLOY_HOOK`, holding the address.
 
 From the next push to a PR on, the preview shows that PR.
 
