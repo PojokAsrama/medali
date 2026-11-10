@@ -55,7 +55,7 @@ None.
   sample mode with "Ganti peran".
 - [x] 2. A deploy of the preview starts its database over with the sample
   data, and refuses the database of `medali.site`.
-- [ ] 3. The Render setup gets the preview app and its database.
+- [x] 3. The Render setup gets the preview app and its database.
 - [ ] 4. A GitHub step points the preview at the PR pushed last, or at a PR
   chosen by number.
 - [ ] 5. The hosting doc and the repo rules say where previews run now.
