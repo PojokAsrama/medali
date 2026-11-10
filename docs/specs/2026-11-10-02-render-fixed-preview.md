@@ -51,7 +51,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The app knows it runs as the Render preview, and only then runs in
+- [x] 1. The app knows it runs as the Render preview, and only then runs in
   sample mode with "Ganti peran".
 - [ ] 2. A deploy of the preview starts its database over with the sample
   data, and refuses the database of `medali.site`.

@@ -46,7 +46,11 @@ export const FILE_STORAGE_NAMES = [
 ] as const satisfies readonly SettingName[];
 
 export function isPreview(stage: Stage): boolean {
-  return stage === "pr-preview" || stage === "main-preview";
+  return (
+    stage === "pr-preview" ||
+    stage === "main-preview" ||
+    stage === "render-preview"
+  );
 }
 
 /**
@@ -139,17 +143,29 @@ export function readGoogleSignInSettings(): GoogleSignInSettings | null {
 
 /**
  * Where the app runs. Vercel names its environments: `production` is the
- * preview of `main`, and `preview` is a PR preview. A local computer says
- * so with NODE_ENV=development. Anything without such a clear yes is
- * treated as the campus server, where real data lives. The campus mark
- * wins over all of them.
+ * preview of `main`, and `preview` is a PR preview. The one preview at
+ * Render says so with MEDALI_RENDER_PREVIEW=1, set in its part of
+ * `render.yaml`. A local computer says so with NODE_ENV=development.
+ * Anything without such a clear yes is treated as the campus server,
+ * where real data lives. The campus mark wins over all of them.
  */
-export type Stage = "local" | "pr-preview" | "main-preview" | "campus";
+export type Stage =
+  | "local"
+  | "pr-preview"
+  | "main-preview"
+  | "render-preview"
+  | "campus";
 
 interface StageEnv {
   NODE_ENV?: string | undefined;
   VERCEL_ENV?: string | undefined;
+  MEDALI_RENDER_PREVIEW?: string | undefined;
   MEDALI_CAMPUS?: string | undefined;
+}
+
+/** The setting that says the app is the one preview at Render. */
+export function hasRenderPreviewSign(env: StageEnv): boolean {
+  return env.MEDALI_RENDER_PREVIEW === "1";
 }
 
 /**
@@ -163,6 +179,7 @@ export function hasCampusMark(env: StageEnv): boolean {
 
 export function stageOf(env: StageEnv): Stage {
   if (hasCampusMark(env)) return "campus";
+  if (hasRenderPreviewSign(env)) return "render-preview";
   if (env.VERCEL_ENV === "preview") return "pr-preview";
   if (env.VERCEL_ENV === "production") return "main-preview";
   const onVercelOrNowhere =
