@@ -384,6 +384,11 @@ and has Render deploy it:
 While its two GitHub secrets are missing, the step says so and does
 nothing; it does not fail.
 
+`render.yaml` names `main` as the preview's branch. So when Render syncs
+the Blueprint, such as after a merge that changes `render.yaml` or a
+"Manual Sync", the preview may go back to `main` and show it, until the
+next push to a PR or a run of "Pratinjau Render" by hand.
+
 #### What a deploy does to its database
 
 The app starts its database over each time it starts with a commit it
@@ -418,9 +423,14 @@ Do these steps by hand, once, after this setup is merged to `main`:
    make a new API key. Copy it once; Render does not show it again. The
    key can change everything in the Render workspace, so it goes only
    into GitHub's secrets, never anywhere else.
-4. On GitHub, in the repo's "Settings", then "Secrets and variables",
-   then "Actions", add two repository secrets: `RENDER_API_KEY`, holding
-   the key, and `RENDER_PREVIEW_SERVICE_ID`, holding the service id.
+4. On GitHub, in the repo's "Settings", then "Environments", make a new
+   environment named `render-preview`. Under "Deployment branches and
+   tags", choose "Selected branches and tags" and add only `main`. Then,
+   in that environment, add two environment secrets: `RENDER_API_KEY`,
+   holding the key, and `RENDER_PREVIEW_SERVICE_ID`, holding the service
+   id. Do not add them as repository secrets: those reach any branch
+   that anyone with push access makes, while the environment gives them
+   only to the step as it is on `main`.
 
 From the next push to a PR on, the preview shows that PR.
 

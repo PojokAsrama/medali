@@ -2,11 +2,16 @@ name: Pratinjau Render
 
 # Points the one preview at Render at a PR's branch and deploys it: the
 # PR pushed last, or the PR whose number is given when this is run by
-# hand. The Render key and the preview's id are GitHub secrets; without
+# hand. The Render key and the preview's id are secrets of the GitHub
+# environment "render-preview", which the owner limits to main; without
 # them this step says so and does nothing.
+#
+# It runs on pull_request_target, so it is always this file as it is on
+# main: a PR cannot change the step to read the key. It never checks out
+# or runs the PR's code; it only reads the PR's branch name.
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened]
     branches: [main]
   workflow_dispatch:
@@ -28,6 +33,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: render-preview
     # A PR from a fork gets no secret, and may not choose what the preview
     # runs.
     if: >-

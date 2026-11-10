@@ -549,6 +549,16 @@ describe("the GitHub step of the Render preview", () => {
     expect(workflow).toMatch(/workflow_dispatch:\n\s+inputs:\n\s+pr:/);
   });
 
+  it("runs only the step as it is on main, never a PR's own copy of it", () => {
+    expect(workflow).toContain("pull_request_target:");
+    expect(workflow).not.toMatch(/^ {2}pull_request:/m);
+    expect(workflow).not.toContain("actions/checkout");
+  });
+
+  it("takes the secrets from an environment the owner limits to main", () => {
+    expect(workflow).toContain("environment: render-preview");
+  });
+
   it("lets the last push win", () => {
     expect(workflow).toMatch(
       /concurrency:\n\s+group: render-preview\n\s+cancel-in-progress: true/,
