@@ -52,8 +52,8 @@ services:
         sync: false
 
   # The one preview: one PR at a time, the one pushed last, with sample
-  # data only. It never deploys by itself: a GitHub step points it at a
-  # PR's branch and deploys it. The free size, which sleeps when nobody
+  # data only. It never deploys by itself: a GitHub step has its deploy
+  # hook build a PR's last commit. The free size, which sleeps when nobody
   # visits. No file storage: uploads keep no file here.
   - type: web
     name: medali-preview
