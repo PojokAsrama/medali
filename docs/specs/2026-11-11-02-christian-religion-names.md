@@ -40,5 +40,5 @@ None.
 
 ## Steps
 
-- [ ] 1. Rename the two Agama choices on every screen, in the
+- [x] 1. Rename the two Agama choices on every screen, in the
   "Unggah berkas" guidance and in reading a file.
