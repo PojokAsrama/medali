@@ -35,5 +35,5 @@ None.
 
 ## Steps
 
-- [ ] 1. Add the five provinces to the Provinsi domisili choices, in
+- [x] 1. Add the five provinces to the Provinsi domisili choices, in
   alphabetical order, with a check that they are accepted.
