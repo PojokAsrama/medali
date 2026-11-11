@@ -56,5 +56,5 @@ None.
   save.
 - [x] 3. "Unggah berkas" reads the Tempat lahir column, the template has
   it, and wrong rows are skipped.
-- [ ] 4. The list "Mahasiswa yang ditambahkan" and the student detail
+- [x] 4. The list "Mahasiswa yang ditambahkan" and the student detail
   show Tempat lahir.
