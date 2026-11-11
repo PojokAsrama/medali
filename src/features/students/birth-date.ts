@@ -27,7 +27,7 @@ export function parseBirthDate(text: string, today: string): Parsed<string> {
   if (written === "") return refused(NO_BIRTH_DATE);
   const parts = MONTH_DAY_YEAR.exec(written);
   if (!parts) return refused(MALFORMED_BIRTH_DATE);
-  const [, month, day, year] = parts;
+  const [, month = "", day = "", year] = parts;
   const kept = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   if (!isDay(kept)) return refused(UNREAL_BIRTH_DATE);
   if (kept > today) return refused(LATER_BIRTH_DATE);
