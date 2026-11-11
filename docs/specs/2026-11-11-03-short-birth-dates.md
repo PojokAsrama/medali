@@ -40,5 +40,5 @@ None.
 
 ## Steps
 
-- [ ] 1. Tanggal lahir accepts a one-digit month and day in Formulir, Ubah
+- [x] 1. Tanggal lahir accepts a one-digit month and day in Formulir, Ubah
   and Unggah berkas, and is still shown as MM/DD/YYYY.
