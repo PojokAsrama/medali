@@ -16,6 +16,7 @@ function student(nim: string): StudentInput {
     sex: "male",
     religion: "islam",
     birthDate: "2005-08-17",
+    birthPlace: "Kota Contoh",
     cohortYear: 2026,
     className: null,
     province: null,

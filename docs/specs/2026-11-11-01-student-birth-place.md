@@ -52,7 +52,7 @@ None.
 
 - [x] 1. The student record keeps Tempat lahir, and sample students get
   one.
-- [ ] 2. "Formulir" and "Ubah" have the Tempat lahir field, checked on
+- [x] 2. "Formulir" and "Ubah" have the Tempat lahir field, checked on
   save.
 - [ ] 3. "Unggah berkas" reads the Tempat lahir column, the template has
   it, and wrong rows are skipped.

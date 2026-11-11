@@ -237,6 +237,7 @@ const INPUT = {
   sex: students.sex,
   religion: students.religion,
   birthDate: students.birthDate,
+  birthPlace: students.birthPlace,
   cohortYear: students.cohortYear,
   className: students.className,
   province: students.province,
