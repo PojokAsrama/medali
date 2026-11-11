@@ -50,7 +50,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The student record keeps Tempat lahir, and sample students get
+- [x] 1. The student record keeps Tempat lahir, and sample students get
   one.
 - [ ] 2. "Formulir" and "Ubah" have the Tempat lahir field, checked on
   save.
