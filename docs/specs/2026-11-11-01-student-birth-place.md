@@ -54,7 +54,7 @@ None.
   one.
 - [x] 2. "Formulir" and "Ubah" have the Tempat lahir field, checked on
   save.
-- [ ] 3. "Unggah berkas" reads the Tempat lahir column, the template has
+- [x] 3. "Unggah berkas" reads the Tempat lahir column, the template has
   it, and wrong rows are skipped.
 - [ ] 4. The list "Mahasiswa yang ditambahkan" and the student detail
   show Tempat lahir.
