@@ -172,7 +172,9 @@ select.control {
   text-align: center;
 }
 
-/* What a save of "Ubah" says beside it may wrap, though the buttons do not. */
-.rowActions p {
+/* What a save of "Ubah" says beside it, and its form, which opens from
+   the row's actions, may wrap, though the buttons do not. */
+.rowActions p,
+.rowActions dialog {
   white-space: normal;
 }
