@@ -216,6 +216,24 @@ describe("the log of discipline penalties", () => {
     decisionAfter: "pending" as const,
   };
 
+  const CORRECTED = {
+    day: DAY,
+    description: "Terlambat mengikuti apel pagi tiga kali",
+    decisionNumber: "",
+    socialWorkForms: ["grounds" as const],
+    socialWorkOther: "",
+    socialWorkPlace: "campus" as const,
+    socialWorkStartsOn: DAY,
+    socialWorkEndsOn: "2026-10-18",
+  };
+
+  const CORRECTION = {
+    action: "corrected" as const,
+    statusAfter: "imposed" as const,
+    correctionBefore: CORRECTED,
+    correctionAfter: { ...CORRECTED, description: "Uraian yang dibetulkan" },
+  };
+
   async function addLine(
     db: Database,
     more: Partial<typeof disciplinePenaltyChanges.$inferInsert>,
@@ -239,6 +257,14 @@ describe("the log of discipline penalties", () => {
     });
   });
 
+  it("keeps a correction with what it changed before and after", async () => {
+    await inTestDatabase(async (db) => {
+      await expect(
+        addLine(db, { ...FOLLOW_UP, ...CORRECTION }),
+      ).resolves.toBeDefined();
+    });
+  });
+
   it.each([
     ["a follow-up without its values", { action: "status_changed" as const }],
     [
@@ -246,6 +272,18 @@ describe("the log of discipline penalties", () => {
       { ...FOLLOW_UP, decisionAfter: null },
     ],
     ["a save with values", { ...FOLLOW_UP, action: "added" as const }],
+    [
+      "a correction without what it changed",
+      { ...FOLLOW_UP, action: "corrected" as const },
+    ],
+    [
+      "a correction without what it changed to",
+      { ...FOLLOW_UP, ...CORRECTION, correctionAfter: null },
+    ],
+    [
+      "a follow-up with what a correction changes",
+      { ...FOLLOW_UP, correctionBefore: CORRECTED, correctionAfter: CORRECTED },
+    ],
   ])("refuses %s", async (_, more) => {
     await inTestDatabase(async (db) => {
       await expect(addLine(db, more)).rejects.toThrow();

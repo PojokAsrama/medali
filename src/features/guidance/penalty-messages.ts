@@ -91,7 +91,22 @@ export const NOT_A_DECISION = {
     "Pilih keputusan Menunggu pemenuhan syarat, Melanjutkan studi, atau Diberhentikan dengan hormat (ayat 8).",
 } as const;
 
+export const NOT_ALLOWED_TO_CORRECT = {
+  ok: false,
+  error:
+    "Anda tidak berhak mengubah pelanggaran disiplin. Perubahan dilakukan oleh Pembina Disiplin Mahasiswa dan Kepala Unit.",
+} as const;
+
+/** What a change of the student, the Kategori or the Jenjang of a kept penalty answers. */
+export const FIXED_PARTS = {
+  ok: false,
+  error:
+    "Mahasiswa, kategori, dan jenjang pelanggaran tidak dapat diubah. Muat ulang halaman, lalu ubah bagian yang lain.",
+} as const;
+
 export const STATUS_UPDATED = "Status hukuman diperbarui.";
+
+export const PENALTY_CORRECTED = "Pelanggaran diperbarui.";
 
 export const CONDITION_SAVED = "Syarat dicatat.";
 

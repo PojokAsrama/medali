@@ -10,6 +10,10 @@ import { database } from "@/db/database";
 import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import {
+  correctDisciplinePenalty,
+  readCorrectablePenalty,
+} from "./correct-discipline-penalty";
+import {
   changePenaltyCondition,
   changePenaltyDecision,
   changePenaltyStatus,
@@ -17,12 +21,14 @@ import {
 import { PENALTIES_ADDRESS } from "./penalty-address";
 import { readUnfinishedWork } from "./penalty-board";
 import type { PenaltyHistory } from "./penalty-consequences";
+import type { CorrectablePenalty, CorrectionState } from "./penalty-correction";
 import { type OpenedPenalty, readPenaltyDetail } from "./penalty-detail-read";
 import type { FollowUpOutcome, FollowUpState } from "./penalty-follow-up";
 import { CONFIRMED } from "./penalty-input";
 import {
   CONDITION_SAVED,
   DECISION_RECORDED,
+  PENALTY_CORRECTED,
   STATUS_UPDATED,
   savedMessage,
 } from "./penalty-messages";
@@ -239,4 +245,54 @@ export async function changePenaltyDecisionAction(
   const answer = answerOf(changed, DECISION_RECORDED);
   if (!isOutdated(changed)) return answer;
   return withUnfinishedWork(db, actor, answer);
+}
+
+/**
+ * "Ubah" of a row of "Daftar pelanggaran": the penalty as its form shows
+ * it, read when it opens; null when not the account's to change.
+ */
+export async function openPenaltyCorrectionAction(
+  penaltyId: string,
+): Promise<CorrectablePenalty | null> {
+  const actor = await recorder();
+  return readCorrectablePenalty(database(), actor, String(penaltyId));
+}
+
+/**
+ * "Simpan" of "Ubah". The page is read again on a save, and on a refusal
+ * because someone changed the penalty first, so the row, "Rincian" and
+ * the numbers show what is kept; the form then shows it too.
+ */
+export async function correctPenaltyAction(
+  _before: CorrectionState,
+  form: FormData,
+): Promise<CorrectionState> {
+  const actor = await recorder();
+  const corrected = await correctDisciplinePenalty(
+    database(),
+    actor,
+    text(form, "id"),
+    sentVersion(Number(text(form, "version"))),
+    {
+      studentId: text(form, "studentId"),
+      category: text(form, "category"),
+      level: text(form, "level"),
+      day: text(form, "day"),
+      description: text(form, "description"),
+      decisionNumber: text(form, "decisionNumber"),
+      socialWorkForms: texts(form, "socialWorkForms"),
+      socialWorkOther: text(form, "socialWorkOther"),
+      socialWorkPlace: text(form, "socialWorkPlace"),
+      socialWorkStart: text(form, "socialWorkStart"),
+    },
+  );
+  if (corrected.ok) {
+    revalidatePath(PENALTIES_ADDRESS);
+    return { error: null, done: PENALTY_CORRECTED, current: null };
+  }
+  if (!("current" in corrected)) {
+    return { error: corrected.error, done: null, current: null };
+  }
+  revalidatePath(PENALTIES_ADDRESS);
+  return { error: corrected.error, done: null, current: corrected.current };
 }

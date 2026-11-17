@@ -63,6 +63,6 @@ None.
 
 ## Steps
 
-- [ ] 1. The server accepts a change to a penalty, with its rules, its
+- [x] 1. The server accepts a change to a penalty, with its rules, its
   permission checks and the log line.
 - [ ] 2. The "Ubah" button and form on "Daftar pelanggaran".
