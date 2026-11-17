@@ -2,7 +2,8 @@
 // the database.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AGENCY_ONLY, PenaltyForm } from "./penalty-form";
+import { PenaltyForm } from "./penalty-form";
+import { AGENCY_ONLY } from "./penalty-social-work";
 import type { PenaltyStart } from "./penalty-student";
 
 vi.mock("./penalty-actions", () => ({

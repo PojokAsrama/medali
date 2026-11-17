@@ -9,6 +9,7 @@ import { ProfileNameLink } from "@/ui/profile-name-link";
 import styles from "./discipline-penalties.module.css";
 import { type PenaltiesParams, penaltiesAddress } from "./penalty-address";
 import type { PenaltyRow } from "./penalty-board";
+import { PenaltyCorrectionButton } from "./penalty-correction-button";
 import { PenaltyDetail } from "./penalty-detail";
 import type { PenaltyFollowUp } from "./penalty-follow-up";
 import {
@@ -103,11 +104,13 @@ function PenaltyLine({
   row: read,
   params,
   mayFollowUp,
+  mayCorrect,
   asks,
 }: {
   row: PenaltyRow;
   params: PenaltiesParams;
   mayFollowUp: boolean;
+  mayCorrect: boolean;
   asks: RincianAsks;
 }) {
   const [readRow, setReadRow] = useState(read);
@@ -188,7 +191,10 @@ function PenaltyLine({
             onFollowUp={followUp}
           />
         </td>
-        <td className={shared.rowActions}>
+        <td className={`${shared.rowActions} ${styles.rowActions}`}>
+          {mayCorrect && row.status !== "set" && (
+            <PenaltyCorrectionButton penaltyId={row.id} />
+          )}
           <button
             type="button"
             className={shared.link}
@@ -224,12 +230,15 @@ export function PenaltyTable({
   rows,
   params,
   mayFollowUp,
+  mayCorrect,
   asks,
 }: {
   rows: PenaltyRow[];
   /** The choices of the list, kept when a profile opens over it. */
   params: PenaltiesParams;
   mayFollowUp: boolean;
+  /** Whether each row but a Ditetapkan one has "Ubah". */
+  mayCorrect: boolean;
   asks: RincianAsks;
 }) {
   return (
@@ -254,6 +263,7 @@ export function PenaltyTable({
               row={row}
               params={params}
               mayFollowUp={mayFollowUp}
+              mayCorrect={mayCorrect}
               asks={asks}
             />
           ))}

@@ -171,3 +171,8 @@ select.control {
   margin-top: var(--space-md);
   text-align: center;
 }
+
+/* What a save of "Ubah" says beside it may wrap, though the buttons do not. */
+.rowActions p {
+  white-space: normal;
+}

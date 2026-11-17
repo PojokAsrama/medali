@@ -89,11 +89,13 @@ export function PenaltyListPanel({
   board,
   params,
   mayFollowUp,
+  mayCorrect,
   asks,
 }: {
   board: PenaltyBoard;
   params: PenaltiesParams;
   mayFollowUp: boolean;
+  mayCorrect: boolean;
   asks: RincianAsks;
 }) {
   const { list } = board;
@@ -111,6 +113,7 @@ export function PenaltyListPanel({
             rows={list.rows}
             params={params}
             mayFollowUp={mayFollowUp}
+            mayCorrect={mayCorrect}
             asks={asks}
           />
           <ListPager

@@ -89,6 +89,7 @@ export default async function DisciplinePenaltiesPage(
         params={params}
         form={form}
         mayFollowUp={may(account.roles, "follow_up_discipline_penalties")}
+        mayCorrect={may(account.roles, "record_discipline_penalties")}
         asks={asks}
       />
       {profile && (

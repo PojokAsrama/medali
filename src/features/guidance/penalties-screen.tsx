@@ -26,6 +26,7 @@ export function PenaltiesScreen({
   params,
   form,
   mayFollowUp,
+  mayCorrect,
   asks,
 }: {
   tabs: TabLinksProps;
@@ -35,6 +36,8 @@ export function PenaltiesScreen({
   form: ReactNode;
   /** Whether the account changes the status, the conditions and the Keputusan. */
   mayFollowUp: boolean;
+  /** Whether the account corrects a penalty with "Ubah". */
+  mayCorrect: boolean;
   /** What "Rincian" asks the server once opened; mandatory counselling only for the account that sends to it. */
   asks: RincianAsks;
 }) {
@@ -54,6 +57,7 @@ export function PenaltiesScreen({
           board={board}
           params={params}
           mayFollowUp={mayFollowUp}
+          mayCorrect={mayCorrect}
           asks={asks}
         />
       </PenaltyNumbersAbove>
