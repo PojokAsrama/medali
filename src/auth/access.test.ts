@@ -1818,9 +1818,9 @@ describe("may", () => {
 
   const penaltyRecorders: RoleId[] = ["discipline_officer", "head_of_unit"];
 
-  it("lets Pembina Disiplin Mahasiswa and Kepala Unit alone record discipline penalties, on Pembinaan > Pelanggaran disiplin", () => {
+  it("lets Pembina Disiplin Mahasiswa and Kepala Unit alone record discipline penalties and correct them with Ubah, on Pembinaan > Pelanggaran disiplin", () => {
     expect(ACTION_TITLES.record_discipline_penalties).toBe(
-      "Mencatat pelanggaran dan hukuman disiplin",
+      "Mencatat pelanggaran dan hukuman disiplin, dan mengubah tanggal, uraian, nomor keputusan, dan kerja sosialnya",
     );
     for (const role of penaltyRecorders) {
       expect(may([role], "record_discipline_penalties")).toBe(true);

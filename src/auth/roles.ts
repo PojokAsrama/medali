@@ -276,7 +276,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat riwayat perubahan penanda potensi kesehatan mental",
   view_discipline_records:
     "Melihat catatan disiplin mahasiswa, juga riwayat pelanggaran disiplin di detail mahasiswa",
-  record_discipline_penalties: "Mencatat pelanggaran dan hukuman disiplin",
+  record_discipline_penalties:
+    "Mencatat pelanggaran dan hukuman disiplin, dan mengubah tanggal, uraian, nomor keputusan, dan kerja sosialnya",
   follow_up_discipline_penalties:
     "Menindaklanjuti hukuman disiplin: status, syarat melanjutkan studi, dan keputusan",
   assign_counselling_from_penalty:

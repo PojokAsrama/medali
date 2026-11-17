@@ -14,6 +14,7 @@ import {
   OTHER_SOCIAL_WORK_MAX_LENGTH,
   PENALTY_DESCRIPTION_MAX_LENGTH,
   PENALTY_DESCRIPTION_MIN_LENGTH,
+  type PenaltyCorrection,
   type PenaltyStatus,
   SOCIAL_WORK_FORMS,
   SOCIAL_WORK_PLACES,
@@ -60,15 +61,25 @@ export interface SocialWorkInput {
   socialWorkEndsOn: string | null;
 }
 
-export interface PenaltyInput extends SocialWorkInput {
+/** What "Ubah" may change of a kept penalty, checked. */
+export type CorrectionInput = PenaltyCorrection;
+
+export interface PenaltyInput extends CorrectionInput {
   studentId: string;
-  day: string;
-  description: string;
   category: PenaltyCategory;
   level: PenaltyLevel;
   status: PenaltyStatus;
-  decisionNumber: string;
 }
+
+/**
+ * A change of a kept penalty as "Ubah" sends it, every field as text.
+ * The student, Kategori and Jenjang come along as the form showed them,
+ * only to be refused when they differ from those kept.
+ */
+export type SentCorrection = Omit<SentPenalty, "confirmed">;
+
+/** The parts of a sent penalty its date, Uraian, Nomor keputusan and kerja sosial are read from. */
+type SentDetails = Omit<SentCorrection, "studentId" | "category" | "level">;
 
 export const DESCRIPTION_TOO_SHORT = `Tulis uraian pelanggaran, minimal ${PENALTY_DESCRIPTION_MIN_LENGTH} huruf.`;
 export const DESCRIPTION_TOO_LONG = `Uraian pelanggaran paling banyak ${PENALTY_DESCRIPTION_MAX_LENGTH} karakter.`;
@@ -82,6 +93,8 @@ export const NEEDS_PLACE = "Pilih lokasi kerja sosial dari daftar.";
 export const NEEDS_START = "Isi tanggal mulai kerja sosial.";
 export const START_BEFORE_DAY =
   "Mulai kerja sosial tidak boleh sebelum tanggal pelanggaran.";
+export const DAY_AFTER_RECORDED =
+  "Tanggal pelanggaran tidak boleh setelah tanggal pelanggaran ini dicatat.";
 export const NEEDS_CONFIRMATION =
   "Centang konfirmasi pemberhentian permanen terlebih dahulu.";
 
@@ -129,7 +142,7 @@ function otherFormOf(forms: SocialWorkForm[], sent: string): Parsed<string> {
 
 /** The kerja sosial of a Jenjang that carries it: Bentuk, Lokasi, Mulai and its last day. */
 function socialWorkOf(
-  sent: SentPenalty,
+  sent: SentDetails,
   rule: PenaltyRule,
 ): Parsed<SocialWorkInput> {
   if (rule.socialWork === null) return { ok: true, value: NO_SOCIAL_WORK };
@@ -167,6 +180,28 @@ function descriptionOf(sent: string): Parsed<string> {
   return { ok: true, value: description };
 }
 
+/** Tanggal pelanggaran, Uraian and Nomor keputusan as sent, checked. */
+type Details = Pick<CorrectionInput, "day" | "description" | "decisionNumber">;
+
+function detailsOf(
+  sent: SentDetails,
+  today: string,
+  periods: readonly Pick<AcademicPeriod, "startsOn">[],
+): Parsed<Details> {
+  const dayError = dayRefusal(sent.day, today, periods);
+  if (dayError !== null) return refused(dayError);
+  const description = descriptionOf(sent.description);
+  if (!description.ok) return description;
+  const decisionNumber = sent.decisionNumber.trim();
+  if (decisionNumber.length > DECISION_NUMBER_MAX_LENGTH) {
+    return refused(DECISION_NUMBER_TOO_LONG);
+  }
+  return {
+    ok: true,
+    value: { day: sent.day, description: description.value, decisionNumber },
+  };
+}
+
 /**
  * Checks a penalty as sent, on `today` on campus, with the stored
  * academic periods. Its status and the last day of its kerja sosial
@@ -178,14 +213,8 @@ export function parsePenalty(
   periods: readonly Pick<AcademicPeriod, "startsOn">[],
 ): Parsed<PenaltyInput> {
   if (!isUuid(sent.studentId)) return refused(NEEDS_STUDENT);
-  const dayError = dayRefusal(sent.day, today, periods);
-  if (dayError !== null) return refused(dayError);
-  const description = descriptionOf(sent.description);
-  if (!description.ok) return description;
-  const decisionNumber = sent.decisionNumber.trim();
-  if (decisionNumber.length > DECISION_NUMBER_MAX_LENGTH) {
-    return refused(DECISION_NUMBER_TOO_LONG);
-  }
+  const details = detailsOf(sent, today, periods);
+  if (!details.ok) return details;
   const category = categoryOf(sent.category);
   const level = levelOf(sent.level);
   if (category === null || level === null) return refused(NEEDS_JENJANG);
@@ -198,13 +227,32 @@ export function parsePenalty(
     ok: true,
     value: {
       studentId: sent.studentId,
-      day: sent.day,
-      description: description.value,
       category,
       level,
       status,
-      decisionNumber,
+      ...details.value,
       ...socialWork.value,
     },
   };
+}
+
+/**
+ * Checks a change of a kept penalty by the rules of "Simpan pelanggaran",
+ * with the rule of its Jenjang, which never changes. Its Tanggal
+ * pelanggaran may not come after `recordedOn`, the day it was recorded:
+ * the violation happened before it was recorded.
+ */
+export function parseCorrection(
+  sent: SentDetails,
+  rule: PenaltyRule,
+  today: string,
+  recordedOn: string,
+  periods: readonly Pick<AcademicPeriod, "startsOn">[],
+): Parsed<CorrectionInput> {
+  const details = detailsOf(sent, today, periods);
+  if (!details.ok) return details;
+  if (details.value.day > recordedOn) return refused(DAY_AFTER_RECORDED);
+  const socialWork = socialWorkOf(sent, rule);
+  if (!socialWork.ok) return socialWork;
+  return { ok: true, value: { ...details.value, ...socialWork.value } };
 }

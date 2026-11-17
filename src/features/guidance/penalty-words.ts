@@ -40,6 +40,13 @@ export const RINCIAN_FAILED = "Rincian tidak dapat dimuat. Coba lagi.";
 
 export const TRY_AGAIN = "Coba lagi";
 
+/** What "Ubah" shows while the penalty is asked of the server. */
+export const CORRECTION_LOADING = "Memuat data pelanggaran…";
+
+/** What "Ubah" shows when the penalty could not be read, for whatever reason. */
+export const CORRECTION_FAILED =
+  "Data pelanggaran tidak dapat dimuat. Tutup, lalu tekan Ubah lagi.";
+
 /** What one row of the list is, as the pager says it. */
 export const PENALTY_NOUN = "pelanggaran";
 

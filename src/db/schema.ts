@@ -122,6 +122,7 @@ import {
   PENALTY_DESCRIPTION_MAX_LENGTH,
   PENALTY_DESCRIPTION_MIN_LENGTH,
   PENALTY_STATUSES,
+  type PenaltyCorrection,
   SOCIAL_WORK_FORMS,
   SOCIAL_WORK_PLACES,
 } from "@/features/guidance/penalty-ids";
@@ -4667,11 +4668,12 @@ export const disciplinePenalties = pgTable(
 );
 
 /**
- * Every save and every follow-up of a discipline penalty: who and when.
- * A save has no penalty before it and the penalty after it, so its line
- * holds no values. A follow-up holds the status, the conditions ticked
- * and the Keputusan before and after it. Rows here cannot be changed or
- * deleted; the database refuses it.
+ * Every save, follow-up and correction of a discipline penalty: who and
+ * when. A save has no penalty before it and the penalty after it, so its
+ * line holds no values. A follow-up and a correction hold the status,
+ * the conditions ticked and the Keputusan before and after it; a
+ * correction also holds what "Ubah" may change, before and after. Rows
+ * here cannot be changed or deleted; the database refuses it.
  */
 export const disciplinePenaltyChanges = pgTable(
   "discipline_penalty_changes",
@@ -4691,9 +4693,18 @@ export const disciplinePenaltyChanges = pgTable(
     conditionsAfter: continuationCondition().array(),
     decisionBefore: continuationDecision(),
     decisionAfter: continuationDecision(),
+    correctionBefore: jsonb().$type<PenaltyCorrection>(),
+    correctionAfter: jsonb().$type<PenaltyCorrection>(),
   },
   (table) => [
     index("discipline_penalty_changes_penalty").on(table.penaltyId),
+    // Compared as text: a value added to the type in the same change
+    // cannot be used as one of the type there.
+    check(
+      "discipline_penalty_changes_correction_only_when_corrected",
+      sql`(${table.action}::text = 'corrected') = (${table.correctionBefore} is not null)
+        and (${table.correctionBefore} is null) = (${table.correctionAfter} is null)`,
+    ),
     check(
       "discipline_penalty_changes_values_only_for_follow_up",
       sql`(${table.action} = 'added') = (${table.statusBefore} is null)

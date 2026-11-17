@@ -62,15 +62,33 @@ export const SOCIAL_WORK_PLACES = ["campus", "home_agency", "outside"] as const;
 export type SocialWorkPlace = (typeof SOCIAL_WORK_PLACES)[number];
 
 /**
- * What a line of the log of a penalty records: its save, or a change of
- * its status, its ticks of Syarat melanjutkan studi, or its Keputusan.
+ * What a line of the log of a penalty records: its save, a change of
+ * its status, its ticks of Syarat melanjutkan studi, or its Keputusan,
+ * or a correction from "Ubah".
  */
 export const PENALTY_CHANGE_ACTIONS = [
   "added",
   "status_changed",
   "conditions_changed",
   "decision_changed",
+  "corrected",
 ] as const;
+
+/**
+ * What "Ubah" may change of a kept penalty: Tanggal pelanggaran, Uraian,
+ * Nomor keputusan and the kerja sosial, with its last day. The log keeps
+ * it before and after a correction.
+ */
+export interface PenaltyCorrection {
+  day: string;
+  description: string;
+  decisionNumber: string;
+  socialWorkForms: SocialWorkForm[];
+  socialWorkOther: string;
+  socialWorkPlace: SocialWorkPlace | null;
+  socialWorkStartsOn: string | null;
+  socialWorkEndsOn: string | null;
+}
 
 /** How long Uraian pelanggaran is, without spaces around it. The least is the prototype's. */
 export const PENALTY_DESCRIPTION_MIN_LENGTH = 5;

@@ -15,6 +15,8 @@ vi.mock("./penalty-actions", () => ({
   changePenaltyStatusAction: vi.fn(),
   changePenaltyConditionAction: vi.fn(),
   changePenaltyDecisionAction: vi.fn(),
+  correctPenaltyAction: vi.fn(),
+  openPenaltyCorrectionAction: vi.fn(),
 }));
 
 const ROW: PenaltyRow = {
@@ -57,6 +59,7 @@ function screen(
   menteesOnly = false,
   mayFollowUp = false,
   params = PENALTIES_START,
+  mayCorrect = false,
 ): string {
   return renderToStaticMarkup(
     <PenaltiesScreen
@@ -65,9 +68,16 @@ function screen(
       params={params}
       form={form}
       mayFollowUp={mayFollowUp}
+      mayCorrect={mayCorrect}
       asks={ASKS}
     />,
   );
+}
+
+function rowOf(shown: string, id: string): string {
+  const row = shown.split("<tr>").find((part) => part.includes(`>${id}<`));
+  if (!row) throw new Error(`No row for ${id}.`);
+  return row;
 }
 
 describe("PenaltiesScreen", () => {
@@ -125,6 +135,7 @@ describe("PenaltiesScreen", () => {
         params={{ ...PENALTIES_START, query: "Mega", page: 2 }}
         form={null}
         mayFollowUp={false}
+        mayCorrect={false}
         asks={ASKS}
       />,
     );
@@ -153,6 +164,37 @@ describe("PenaltiesScreen", () => {
     }
     expect(options).not.toContain("Ditetapkan");
     expect(shown).toContain(">Ditetapkan</span>");
+  });
+
+  it('gives an account that corrects "Ubah" next to "Rincian" on every row but a Ditetapkan one', () => {
+    const shown = screen(
+      [
+        { ...ROW, nim: "9944260021" },
+        { ...ROW, id: "p3", nim: "9944260022", status: "served" },
+        { ...DISMISSED, nim: "9944260023" },
+      ],
+      "FORMULIR",
+      false,
+      true,
+      PENALTIES_START,
+      true,
+    );
+
+    for (const nim of ["9944260021", "9944260022"]) {
+      const row = rowOf(shown, `${nim} · D3 Pajak`);
+      expect(row).toContain(">Ubah</button>");
+      expect(row).toContain(">Rincian</button>");
+    }
+    const dismissed = rowOf(shown, "9944260023 · D3 Pajak");
+    expect(dismissed).toContain(">Rincian</button>");
+    expect(dismissed).not.toContain(">Ubah</button>");
+  });
+
+  it('gives a reading role no "Ubah"', () => {
+    const shown = screen([ROW], null);
+
+    expect(shown).toContain(">Rincian</button>");
+    expect(shown).not.toContain(">Ubah</button>");
   });
 
   it("shows a reader the status as a label, with nothing to choose", () => {

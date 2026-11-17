@@ -575,6 +575,13 @@
       "when": 1794559409279,
       "tag": "0081_fitness-two-decimals",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794923415430,
+      "tag": "0082_discipline-penalty-correction",
+      "breakpoints": true
     }
   ]
 }
