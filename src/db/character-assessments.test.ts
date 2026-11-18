@@ -93,25 +93,46 @@ function inOwnStep<Answer>(db: Database, step: (tx: Database) => Answer) {
 }
 
 describe("a character assessment", () => {
-  it("is refused a score outside 40 to 100 for any value", async () => {
+  it("is refused a score outside 0 to 100 or with more than two decimals", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
 
       for (const more of [
-        { scoreM: 39 },
-        { scoreE: 101 },
-        { scoreD: 0 },
-        { scoreA: 39 },
+        { scoreM: -0.01 },
+        { scoreE: 100.01 },
+        { scoreD: 85.255 },
+        { scoreA: -1 },
         { scoreL: 101 },
-        { scoreI: 39 },
+        { scoreI: 0.001 },
       ]) {
         await expect(
           inOwnStep(db, (tx) => addAssessment(tx, records, more)),
         ).rejects.toThrow();
       }
       await expect(
-        addAssessment(db, records, { scoreM: 40, scoreI: 100 }),
+        addAssessment(db, records, { scoreM: 0, scoreI: 100 }),
       ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("keeps a score with two decimals exactly and reads it as a number", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const [added] = await addAssessment(db, records, {
+        scoreM: 85.25,
+        scoreE: 72.5,
+        scoreD: 64.99,
+      });
+      if (!added) throw new Error("The assessment was not added.");
+
+      const [read] = await db
+        .select()
+        .from(characterAssessments)
+        .where(eq(characterAssessments.id, added.id));
+      expect(read?.scoreM).toBe(85.25);
+      expect(read?.scoreE).toBe(72.5);
+      expect(read?.scoreD).toBe(64.99);
+      expect(read?.scoreA).toBe(72);
     });
   });
 

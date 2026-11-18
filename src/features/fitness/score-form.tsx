@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { isDay } from "@/db/is-day";
+import { SCORE_NOT_VALID, shownScore } from "@/decimal-score";
 import { CategoryBadge } from "@/health-notes/category-badge";
 import { categoryOf } from "@/health-notes/fitness-category";
 import {
@@ -19,11 +20,10 @@ import type { GroupChoice, GroupMember } from "./fitness-groups";
 import {
   DAY_IN_FUTURE,
   readyCount,
-  SCORE_NOT_VALID,
   scoreOf,
   testYearOf,
 } from "./fitness-input";
-import { readyLine, shownScore } from "./fitness-words";
+import { readyLine } from "./fitness-words";
 
 const START: FormState = { error: null, done: null };
 

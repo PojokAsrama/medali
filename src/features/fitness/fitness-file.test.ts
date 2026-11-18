@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { MAX_FILE_ROWS } from "@/files/csv-file";
 import {
   type FileStudent,
@@ -11,7 +12,6 @@ import {
   UNKNOWN_NIM,
 } from "./fitness-file";
 import { fitnessTemplateCsv } from "./fitness-file-columns";
-import { SCORE_NOT_VALID } from "./fitness-input";
 
 const TITLES = "nim,skor";
 

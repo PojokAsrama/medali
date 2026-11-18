@@ -215,9 +215,9 @@ describe("saveAssessment", () => {
   );
 
   it.each([
-    ["a score below 40", { D: "39" }, INVALID_SCORES],
+    ["a score below 0", { D: "-1" }, INVALID_SCORES],
     ["a score above 100", { I: "101" }, INVALID_SCORES],
-    ["a score that is not whole", { M: "80.5" }, INVALID_SCORES],
+    ["a score with three decimals", { M: "85,255" }, INVALID_SCORES],
   ] as const)(
     "refuses %s and keeps nothing",
     async (_what, scores, refusal) => {
@@ -238,6 +238,27 @@ describe("saveAssessment", () => {
       });
     },
   );
+
+  it("keeps scores with up to two decimals, typed with a comma or a dot, and a score of 0", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, penilai } = await addRecords(db);
+      const sent = sentFor(ani);
+      const scores = { ...sent.scores, M: "85,25", E: "72.5", A: "0" };
+
+      const saved = await saveAssessment(
+        db,
+        penilai,
+        crypto.randomUUID(),
+        { ...sent, scores },
+        MOMENT,
+      );
+
+      expect(saved.ok).toBe(true);
+      expect(await keptOf(db, ani)).toMatchObject([
+        { scoreM: 85.25, scoreE: 72.5, scoreA: 0 },
+      ]);
+    });
+  });
 
   it("refuses an unknown source and a note too long", async () => {
     await inTestDatabase(async (db) => {
@@ -302,14 +323,14 @@ describe("saveAssessment", () => {
       });
       const atMost: SentAssessment = {
         ...sentFor(ani),
-        scores: { M: "70", E: "70", D: "65", A: "70", L: "40", I: "70" },
+        scores: { M: "70", E: "70", D: "65", A: "70", L: "40", I: "70,00" },
       };
 
       const refused = await saveAssessment(
         db,
         penilai,
         crypto.randomUUID(),
-        { ...atMost, scores: { ...atMost.scores, I: "71" } },
+        { ...atMost, scores: { ...atMost.scores, I: "70,01" } },
         MOMENT,
       );
       expect(refused).toEqual(OVER_LIMIT);

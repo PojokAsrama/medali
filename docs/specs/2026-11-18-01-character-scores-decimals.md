@@ -69,7 +69,7 @@ two decimals too.
 
 ## Steps
 
-- [ ] 1. A score is stored from 0 to 100 with up to two decimals, and
+- [x] 1. A score is stored from 0 to 100 with up to two decimals, and
   the level, Rerata and predikat rules handle decimals, with checks.
 - [ ] 2. The sliders with the number box, the medal and the history
   chart use the new range.

@@ -1,3 +1,5 @@
+import { SCORE_NOT_VALID } from "@/decimal-score";
+
 /** What a save answers to a role without the right Asesmen karakter. */
 export const NOT_ALLOWED_TO_ASSESS = {
   ok: false,
@@ -28,7 +30,7 @@ export const STUDENT_NOT_FOUND = {
 
 export const INVALID_SCORES = {
   ok: false,
-  error: "Skor setiap nilai harus bilangan bulat 40–100.",
+  error: SCORE_NOT_VALID,
 } as const;
 
 /**

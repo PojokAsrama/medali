@@ -88,13 +88,13 @@ const ANI_POINTS = [
     semester: 1,
     periodTitle: "Ganjil 4510/4511",
     scores: SILVER_SCORES,
-    rerata: 80.3,
+    rerata: 80.33,
   },
   {
     semester: 3,
     periodTitle: "Ganjil 4511/4512",
     scores: GOLD_SCORES,
-    rerata: 88.3,
+    rerata: 88.33,
   },
 ];
 

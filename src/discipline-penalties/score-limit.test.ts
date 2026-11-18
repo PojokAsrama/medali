@@ -42,9 +42,9 @@ describe("limitOf", () => {
 });
 
 describe("the limited scores", () => {
-  it("hold each MEDALI score at 70, so 80, 78, 84, 72, 82, 86 give Rerata 70.0 instead of 80.3", () => {
+  it("hold each MEDALI score at 70, so 80, 78, 84, 72, 82, 86 give Rerata 70.00 instead of 80.33", () => {
     expect(CHARACTER_SCORE_CAP).toBe(70);
-    expect(rerataOf(SILVER)).toBe(80.3);
+    expect(rerataOf(SILVER)).toBe(80.33);
     const limited = limitedScores(SILVER, true);
     expect(limited).toEqual({ M: 70, E: 70, D: 70, A: 70, L: 70, I: 70 });
     expect(rerataOf(limited)).toBe(70);
@@ -70,6 +70,12 @@ describe("the limited scores", () => {
       true,
     );
     expect(isAboveLimit({ M: 70, E: 40, D: 70, A: 70, L: 70, I: 70 })).toBe(
+      false,
+    );
+    expect(isAboveLimit({ M: 70, E: 70, D: 70, A: 70, L: 70, I: 70.01 })).toBe(
+      true,
+    );
+    expect(isAboveLimit({ M: 70, E: 0, D: 70, A: 70, L: 70, I: 70 })).toBe(
       false,
     );
   });

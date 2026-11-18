@@ -5,6 +5,7 @@
  */
 
 import { isDay } from "@/db/is-day";
+import { decimalScoreOf, SCORE_NOT_VALID } from "@/decimal-score";
 import {
   type FitnessLimits,
   LIMIT_MAX,
@@ -33,8 +34,6 @@ export interface StudentScore {
 export const LIMITS_NOT_WHOLE = "Ambang harus bilangan bulat 1–100.";
 export const LIMITS_NOT_DOWN =
   "Ambang harus menurun: prima > baik > perlu perhatian.";
-export const SCORE_NOT_VALID =
-  "Skor harus angka 0–100, paling banyak 2 angka di belakang koma.";
 export const NO_SCORE = "Isi minimal satu skor.";
 export const NO_TEST_DAY = "Isi tanggal tes.";
 export const DAY_IN_FUTURE = "Tanggal tes tidak boleh setelah hari ini.";
@@ -50,23 +49,9 @@ function wholeWithin(typed: string, min: number, max: number): number | null {
   return number;
 }
 
-/**
- * A whole part as WHOLE_NUMBER takes it, then at most two decimals after
- * a comma or a dot, since some phones show only a dot on their keypad.
- */
-const SCORE_NUMBER = /^(0|[1-9]\d{0,2})([.,]\d{1,2})?$/;
-
-/**
- * A typed score as a number, or null when it is not one from 0 to 100
- * with at most two decimals. A number with at most two decimals never
- * lands on the other side of a whole limit, so its category is exact.
- */
+/** A typed score as a number, or null when it is not one from 0 to 100 with at most two decimals. */
 export function scoreOf(typed: string): number | null {
-  const trimmed = typed.trim();
-  if (!SCORE_NUMBER.test(trimmed)) return null;
-  const number = Number(trimmed.replace(",", "."));
-  if (number < SCORE_MIN || number > SCORE_MAX) return null;
-  return number;
+  return decimalScoreOf(typed, SCORE_MIN, SCORE_MAX);
 }
 
 /** How many typed scores a save would keep: the ones scoreOf reads. */

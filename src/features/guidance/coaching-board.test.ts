@@ -124,7 +124,7 @@ describe("readCoachingBoard", () => {
         level: "intensive",
         weakest: "M",
         weakestScore: 55,
-        rerata: 58.3,
+        rerata: 58.33,
         status: "identified",
         note: "",
         version: 0,

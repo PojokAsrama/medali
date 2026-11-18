@@ -10,13 +10,9 @@ import {
   students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { readGroupMembers } from "./fitness-groups";
-import {
-  DAY_IN_FUTURE,
-  NO_SCORE,
-  NO_TEST_DAY,
-  SCORE_NOT_VALID,
-} from "./fitness-input";
+import { DAY_IN_FUTURE, NO_SCORE, NO_TEST_DAY } from "./fitness-input";
 import {
   NOT_ALLOWED_TO_ENTER,
   NOT_GROUP_MEMBERS,

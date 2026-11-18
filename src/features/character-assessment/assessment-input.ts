@@ -4,6 +4,7 @@ import {
   type Scores,
 } from "@/character-scores/assessment-score";
 import { isUuid } from "@/db/is-uuid";
+import { decimalScoreOf } from "@/decimal-score";
 import type { Parsed } from "@/parsed";
 import type { ValueKey } from "@/ui/medali-values";
 import {
@@ -34,15 +35,8 @@ export interface AssessmentInput {
   note: string;
 }
 
-/** A whole number of two or three digits, without a leading zero. */
-const WHOLE_SCORE = /^[1-9]\d{1,2}$/;
-
 function scoreOf(sent: string): number | null {
-  const typed = sent.trim();
-  if (!WHOLE_SCORE.test(typed)) return null;
-  const score = Number(typed);
-  if (score < SCORE_MIN || score > SCORE_MAX) return null;
-  return score;
+  return decimalScoreOf(sent, SCORE_MIN, SCORE_MAX);
 }
 
 function parseScores(sent: Record<ValueKey, string>): Parsed<Scores> {
@@ -70,8 +64,8 @@ export function sourceNamed(sent: string): AssessmentSource | null {
 }
 
 /**
- * Checks "Input capaian MEDALI" as sent: a student, a whole score from
- * 40 to 100 for each value, a source of the fixed list, and a note of
+ * Checks "Input capaian MEDALI" as sent: a student, a score from 0 to
+ * 100 with at most two decimals for each value, a source of the fixed list, and a note of
  * 500 characters at most.
  */
 export function parseAssessment(sent: SentAssessment): Parsed<AssessmentInput> {

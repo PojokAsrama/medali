@@ -3398,9 +3398,18 @@ export const skpmConversions = pgTable(
   ],
 );
 
-/** A score of one MEDALI value in a character assessment is in its range. */
+/**
+ * A score of one MEDALI value in a character assessment is in its range,
+ * with at most two decimals. The column has no fixed scale, so a third
+ * decimal is refused here rather than rounded away.
+ */
 function inAssessmentRange(score: AnyPgColumn): SQL {
-  return sql`${score} between ${sql.raw(String(ASSESSMENT_SCORE_MIN))} and ${sql.raw(String(ASSESSMENT_SCORE_MAX))}`;
+  return sql`${score} between ${sql.raw(String(ASSESSMENT_SCORE_MIN))} and ${sql.raw(String(ASSESSMENT_SCORE_MAX))} and ${score} = round(${score}, 2)`;
+}
+
+/** A score of one MEDALI value, read as a number. */
+function assessmentScore() {
+  return numeric({ mode: "number" }).notNull();
 }
 
 /**
@@ -3429,8 +3438,8 @@ export const characterAssessmentUploads = pgTable(
 );
 
 /**
- * One character assessment of a student: a whole score from 40 to 100
- * for each MEDALI value, its source, the note of the one who entered it,
+ * One character assessment of a student: a score from 0 to 100, with
+ * at most two decimals, for each MEDALI value, its source, the note of the one who entered it,
  * and the academic period that ran when it was saved. A student's latest
  * one counts; the earlier ones stay as history. The key is made by the
  * form that sent it, so a form sent twice is kept once; a row of a file
@@ -3445,12 +3454,12 @@ export const characterAssessments = pgTable(
     studentId: uuid()
       .notNull()
       .references(() => students.id),
-    scoreM: smallint().notNull(),
-    scoreE: smallint().notNull(),
-    scoreD: smallint().notNull(),
-    scoreA: smallint().notNull(),
-    scoreL: smallint().notNull(),
-    scoreI: smallint().notNull(),
+    scoreM: assessmentScore(),
+    scoreE: assessmentScore(),
+    scoreD: assessmentScore(),
+    scoreA: assessmentScore(),
+    scoreL: assessmentScore(),
+    scoreI: assessmentScore(),
     source: characterAssessmentSource().notNull(),
     /** Catatan penilai; empty when nothing was noted. */
     note: text().notNull(),

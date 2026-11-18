@@ -1,0 +1,8 @@
+ALTER TABLE "character_assessments" DROP CONSTRAINT "character_assessments_scores_in_range";--> statement-breakpoint
+ALTER TABLE "character_assessments" ALTER COLUMN "score_m" SET DATA TYPE numeric;--> statement-breakpoint
+ALTER TABLE "character_assessments" ALTER COLUMN "score_e" SET DATA TYPE numeric;--> statement-breakpoint
+ALTER TABLE "character_assessments" ALTER COLUMN "score_d" SET DATA TYPE numeric;--> statement-breakpoint
+ALTER TABLE "character_assessments" ALTER COLUMN "score_a" SET DATA TYPE numeric;--> statement-breakpoint
+ALTER TABLE "character_assessments" ALTER COLUMN "score_l" SET DATA TYPE numeric;--> statement-breakpoint
+ALTER TABLE "character_assessments" ALTER COLUMN "score_i" SET DATA TYPE numeric;--> statement-breakpoint
+ALTER TABLE "character_assessments" ADD CONSTRAINT "character_assessments_scores_in_range" CHECK ("character_assessments"."score_m" between 0 and 100 and "character_assessments"."score_m" = round("character_assessments"."score_m", 2) and "character_assessments"."score_e" between 0 and 100 and "character_assessments"."score_e" = round("character_assessments"."score_e", 2) and "character_assessments"."score_d" between 0 and 100 and "character_assessments"."score_d" = round("character_assessments"."score_d", 2) and "character_assessments"."score_a" between 0 and 100 and "character_assessments"."score_a" = round("character_assessments"."score_a", 2) and "character_assessments"."score_l" between 0 and 100 and "character_assessments"."score_l" = round("character_assessments"."score_l", 2) and "character_assessments"."score_i" between 0 and 100 and "character_assessments"."score_i" = round("character_assessments"."score_i", 2));

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
-import { SCORE_NOT_VALID } from "./fitness-input";
 import { MemberTable, ScoreForm } from "./score-form";
 
 const GROUPS = [
