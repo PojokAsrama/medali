@@ -12,7 +12,7 @@ import {
  * reaches `rerata`: a total of 509.97 gives 84.995, shown as 85.00, and
  * 509.96 gives 84.99. Given as a text, so the database reads it exactly.
  */
-function lowestTotal(rerata: number): string {
+export function lowestTotal(rerata: number): string {
   const hundredths = (rerata * 100 - 0.5) * MEDALI_VALUES.length;
   return (hundredths / 100).toFixed(2);
 }

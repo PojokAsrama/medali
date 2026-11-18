@@ -13,7 +13,7 @@ import { latestAssessments } from "./latest-assessments";
 
 const inTestDatabase = withTestDatabase();
 
-/** Score sets on both sides of each limit, and the spec's four. */
+/** Score sets on both sides of each limit, with and without decimals, and the spec's four. */
 const SETS: Scores[] = [
   { M: 55, E: 58, D: 60, A: 57, L: 59, I: 61 },
   { M: 62, E: 60, D: 64, A: 58, L: 61, I: 63 },
@@ -24,6 +24,12 @@ const SETS: Scores[] = [
   { M: 64, E: 65, D: 65, A: 65, L: 65, I: 65 },
   { M: 65, E: 65, D: 65, A: 65, L: 65, I: 65 },
   { M: 57, E: 80, D: 80, A: 80, L: 80, I: 80 },
+  // Totals 389.97 and 389.96: Rerata 65,00 and 64,99 as shown.
+  { M: 65, E: 65, D: 65, A: 65, L: 65, I: 64.97 },
+  { M: 65, E: 65, D: 65, A: 65, L: 65, I: 64.96 },
+  // Totals 359.97 and 359.96: Rerata 60,00 and 59,99 as shown.
+  { M: 60, E: 60, D: 60, A: 60, L: 60, I: 59.97 },
+  { M: 60, E: 60, D: 60, A: 60, L: 60, I: 59.96 },
 ];
 
 async function addAssessed(db: Database): Promise<string[]> {
