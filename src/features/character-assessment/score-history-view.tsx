@@ -133,8 +133,8 @@ function RerataLine({ points }: { points: readonly SemesterPoint[] }) {
 }
 
 /**
- * The line chart, from 40 at the bottom to 100 at the top. A score
- * below 40 stands at the bottom edge; the table gives its number.
+ * The line chart, from 0 at the bottom to 100 at the top; the table
+ * gives the numbers.
  */
 function HistoryChart({ points }: { points: readonly SemesterPoint[] }) {
   const words = describedBy(points);

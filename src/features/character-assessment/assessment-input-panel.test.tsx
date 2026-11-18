@@ -49,7 +49,7 @@ describe("Input capaian MEDALI opened by Input asesmen", () => {
     expect(html).toContain(
       'name="studentId" value="00000000-0000-4000-8000-000000000613"',
     );
-    expect(html).toContain('name="score_E" value="64"');
+    expect(html).toContain('name="score_E" value="64,00"');
     expect(html).not.toContain(
       "Pilih mahasiswa untuk melihat pratinjau medali.",
     );

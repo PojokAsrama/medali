@@ -96,10 +96,17 @@
   accent-color: var(--navy3);
 }
 
-.score {
-  min-width: var(--space-2xl);
+.scoreBox {
+  width: var(--score-box-width);
+  max-width: 100%;
   font-weight: var(--weight-heavy);
   text-align: right;
+}
+
+.fault {
+  flex-basis: 100%;
+  color: var(--bad);
+  font-size: var(--text-md);
 }
 
 .level {

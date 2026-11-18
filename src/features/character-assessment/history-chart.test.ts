@@ -12,14 +12,14 @@ const TOP = 12;
 const BOTTOM = CHART_HEIGHT - 26;
 
 describe("the line chart of Riwayat per semester", () => {
-  it("runs its scale from 40 at the bottom to 100 at the top", () => {
+  it("runs its scale from 0 at the bottom to 100 at the top", () => {
     expect(yAt(100)).toBe(TOP);
-    expect(yAt(40)).toBe(BOTTOM);
-    expect(yAt(70)).toBe((TOP + BOTTOM) / 2);
+    expect(yAt(0)).toBe(BOTTOM);
+    expect(yAt(50)).toBe((TOP + BOTTOM) / 2);
   });
 
-  it("draws a score below 40 at the bottom edge and one above 100 at the top", () => {
-    expect(yAt(30)).toBe(BOTTOM);
+  it("draws a score below 0 at the bottom edge and one above 100 at the top", () => {
+    expect(yAt(-10)).toBe(BOTTOM);
     expect(yAt(120)).toBe(TOP);
   });
 
@@ -34,7 +34,7 @@ describe("the line chart of Riwayat per semester", () => {
   });
 
   it("joins the scores of the semesters into one line", () => {
-    expect(pathOf([100, 40])).toBe(
+    expect(pathOf([100, 0])).toBe(
       `M${AXIS_LEFT} ${TOP} L${AXIS_RIGHT} ${BOTTOM}`,
     );
   });

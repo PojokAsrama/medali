@@ -66,28 +66,73 @@ describe("Input capaian MEDALI", () => {
   });
 });
 
+const TYPED = {
+  M: "80,00",
+  E: "64,99",
+  D: "85,25",
+  A: "65",
+  L: "82",
+  I: "86",
+};
+
 describe("the sliders", () => {
   const html = renderToStaticMarkup(
     <ScoreSliders
-      scores={SCORES}
+      scores={{ ...SCORES, E: 64.99, D: 85.25, A: 65 }}
+      typed={TYPED}
       levelTexts={LEVEL_TEXTS}
       onChange={() => undefined}
     />,
   );
 
-  it("run from 40 to 100 by whole numbers, one per value", () => {
+  it("run from 0 to 100 by whole numbers, one per value", () => {
     expect(html.match(/type="range"/g)).toHaveLength(6);
     expect(html).toMatch(
-      /min="40" max="100" step="1" aria-label="Skor Mandiri" name="score_M"/,
+      /min="0" max="100" step="1" aria-label="Geser skor Mandiri" value="80"/,
     );
-    expect(html).toContain('aria-label="Skor Integritas"');
+    expect(html).toContain('aria-label="Geser skor Integritas"');
   });
 
-  it("show beside each score its level and that level's main indicator", () => {
+  it("have beside each a number box that takes decimals, which is what is sent", () => {
+    expect(html).toMatch(
+      /inputMode="decimal"[^>]*aria-label="Skor Disiplin" name="score_D" value="85,25"/,
+    );
+    expect(html.match(/inputMode="decimal"/g)).toHaveLength(6);
+    expect(html).toMatch(/aria-label="Geser skor Disiplin" value="85"/);
+  });
+
+  it("show beside each score its level and that level's main indicator, the limits exact", () => {
     expect(html).toContain("Level 3 · M tiga");
     expect(html).toContain("Level 1 · E satu");
     expect(html).toContain("Level 4 · D empat");
     expect(html).toContain("Level 2 · A dua");
+  });
+
+  it("says what is wrong with a typed score, and keeps the slider where it was", () => {
+    const wrong = renderToStaticMarkup(
+      <ScoreSliders
+        scores={SCORES}
+        typed={{ ...TYPED, M: "85,255" }}
+        levelTexts={LEVEL_TEXTS}
+        onChange={() => undefined}
+      />,
+    );
+    expect(wrong).toContain(
+      "Skor harus angka 0–100, paling banyak 2 angka di belakang koma.",
+    );
+    expect(wrong).toMatch(/aria-label="Geser skor Mandiri" value="80"/);
+  });
+
+  it("puts a score of 0 in level 1", () => {
+    const zero = renderToStaticMarkup(
+      <ScoreSliders
+        scores={{ ...SCORES, M: 0 }}
+        typed={{ ...TYPED, M: "0" }}
+        levelTexts={LEVEL_TEXTS}
+        onChange={() => undefined}
+      />,
+    );
+    expect(zero).toContain("Level 1 · M satu");
   });
 });
 
@@ -116,9 +161,9 @@ describe("a student under a Ringan or Sedang penalty", () => {
     expect(html.match(/max="70"/g)).toHaveLength(6);
     expect(html).not.toContain('max="100"');
     expect(html).toMatch(
-      /min="40" max="70" step="1" aria-label="Skor Mandiri" name="score_M" value="70"/,
+      /min="0" max="70" step="1" aria-label="Geser skor Mandiri" value="70"/,
     );
-    expect(html.match(/<output[^>]*>70<\/output>/g)).toHaveLength(6);
+    expect(html.match(/name="score_[MEDALI]" value="70,00"/g)).toHaveLength(6);
   });
 
   it("starts at 70 for a limited student never assessed", () => {
