@@ -241,7 +241,7 @@ export const SAMPLE_ASSIGNMENTS: SampleAssignment[] = [
     kind: "called",
     time: null,
     basis:
-      "Asesmen karakter: rerata 62,2, pembinaan sedang, aspek terlemah Disiplin",
+      "Asesmen karakter: rerata 62,17, pembinaan sedang, aspek terlemah Disiplin",
     fromPenalty: false,
     senderMessage: null,
     counsellorMessage: null,
@@ -264,7 +264,7 @@ export const SAMPLE_ASSIGNMENTS: SampleAssignment[] = [
     kind: "called",
     time: { inDays: 4, hour: "08:30", way: "online" },
     basis:
-      "Asesmen karakter: rerata 70,0, pembinaan ringan, aspek terlemah Disiplin",
+      "Asesmen karakter: rerata 70,00, pembinaan ringan, aspek terlemah Disiplin",
     fromPenalty: false,
     senderMessage: null,
     counsellorMessage: null,
