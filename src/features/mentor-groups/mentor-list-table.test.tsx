@@ -126,10 +126,10 @@ describe("MentorListTable", () => {
     expect(table).not.toContain("Belum dievaluasi");
   });
 
-  it("shows the Rerata over the mentees to one decimal, or a dash when none is assessed", () => {
+  it("shows the Rerata over the mentees with two decimals, or a dash when none is assessed", () => {
     const assessed = shown(HOLDING, null, new Map([[HOLDING.id, 80.3]]));
 
-    expect(assessed).toContain('<td data-title="Rerata">80,3</td>');
+    expect(assessed).toContain('<td data-title="Rerata">80,30</td>');
     expect(shown(INACTIVE)).toContain('<td data-title="Rerata">-</td>');
   });
 });

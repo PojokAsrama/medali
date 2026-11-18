@@ -24,7 +24,7 @@ const ROW: CoachingRow = {
   level: "intensive",
   weakest: "M",
   weakestScore: 55,
-  rerata: 58.3,
+  rerata: 58.33,
   status: "counselling",
   note: "Diajak bicara tentang kehadiran apel.",
   version: 1,
@@ -73,8 +73,8 @@ describe("CoachingScreen", () => {
     expect(shown).toContain("Hendra Wijaya");
     expect(shown).toContain(">Intensif</span>");
     expect(shown).toContain("Mandiri");
-    expect(shown).toContain(">55<");
-    expect(shown).toContain("58,3");
+    expect(shown).toContain(">55,00<");
+    expect(shown).toContain("58,33");
     expect(shown).toContain(">Konseling</span>");
     expect(shown).toContain("Diajak bicara tentang kehadiran apel.");
   });

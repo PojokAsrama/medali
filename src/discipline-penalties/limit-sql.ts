@@ -52,12 +52,15 @@ export function isLimitedSql(
 
 /**
  * A score or a final nilai karakter as it counts: at most 70 when
- * `limited`. A missing one stays missing: least() of PostgreSQL passes
+ * `limited`, read as a number, since a score with decimals comes as a
+ * text otherwise. A missing one stays missing: least() of PostgreSQL passes
  * over a null, so it would give 70.
  */
 export function limitedScoreSql(
   score: SQLWrapper,
   limited: SQLWrapper,
 ): SQL<number> {
-  return sql<number>`(case when (${limited}) and (${score}) > ${CHARACTER_SCORE_CAP}::integer then ${CHARACTER_SCORE_CAP}::integer else (${score}) end)`;
+  return sql<number>`(case when (${limited}) and (${score}) > ${CHARACTER_SCORE_CAP}::integer then ${CHARACTER_SCORE_CAP}::integer else (${score}) end)`.mapWith(
+    Number,
+  );
 }

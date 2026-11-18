@@ -82,7 +82,7 @@ describe("Capaian karakter of Dashboard pembangunan karakter", () => {
       expect(recap).toMatchObject({
         students: 7,
         assessed: 6,
-        rerata: 81.7,
+        rerata: 81.67,
         spread: { gold: 1, silver: 5, bronze: 0, guidance: 0 },
       });
       expect(recap?.averages.M).toBeCloseTo(81.67, 2);

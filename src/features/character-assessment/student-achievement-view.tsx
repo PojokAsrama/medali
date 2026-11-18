@@ -8,6 +8,7 @@ import { Medal } from "@/character-scores/medal";
 import { PredicateBadge } from "@/character-scores/predicate-badge";
 import { NOT_ASSESSED } from "@/character-scores/predicate-words";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import {
   kindWords,
   type PenaltyKind,
@@ -54,7 +55,7 @@ function NotAssessed({ achievement }: { achievement: StudentAchievement }) {
 function ValueAndScore({ scores, value }: { scores: Scores; value: ValueKey }) {
   return (
     <>
-      <b>{valueNameOf(value)}</b> ({scores[value]})
+      <b>{valueNameOf(value)}</b> ({shownScore(scores[value])})
     </>
   );
 }
@@ -84,7 +85,7 @@ function Standouts({
       {own && allEqual ? (
         <>
           {beforeLimit ? "Sebelum pembatasan, semua" : "Semua"} nilai MEDALI
-          sama ({scores[strongest]}).
+          sama ({shownScore(scores[strongest])}).
         </>
       ) : (
         <>

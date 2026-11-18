@@ -5,11 +5,11 @@ import { MEDALI_VALUES, type ValueKey } from "@/ui/medali-values";
  * browser, so nothing here may take from the database code.
  */
 
-/** The lowest and the highest score of one value, both whole. */
-export const SCORE_MIN = 40;
+/** The lowest and the highest score of one value. */
+export const SCORE_MIN = 0;
 export const SCORE_MAX = 100;
 
-/** A whole score from 40 to 100 for each MEDALI value. */
+/** A score from 0 to 100, with at most two decimals, for each MEDALI value. */
 export type Scores = Record<ValueKey, number>;
 
 /** The predikat of the Skala predikat MEDALI, highest first. */
@@ -25,10 +25,15 @@ export const BRONZE_FROM = 65;
 /** A slider's level: 1 below 65, 2 from 65, 3 from 75, 4 from 85. */
 export type Level = 1 | 2 | 3 | 4;
 
+/** A number with at most two decimals in hundredths, whole, so adding stays exact. */
+function hundredthsOf(number: number): number {
+  return Math.round(number * 100);
+}
+
 export function totalOf(scores: Scores): number {
-  let total = 0;
-  for (const { key } of MEDALI_VALUES) total += scores[key];
-  return total;
+  let hundredths = 0;
+  for (const { key } of MEDALI_VALUES) hundredths += hundredthsOf(scores[key]);
+  return hundredths / 100;
 }
 
 /**
@@ -39,20 +44,27 @@ export function rerataTenths(total: number): number {
   return Math.round((total * 10) / MEDALI_VALUES.length);
 }
 
-/** Rerata of six scores whose total is given, to one decimal. */
-export function rerataFromTotal(total: number): number {
-  return rerataTenths(total) / 10;
+/**
+ * Rerata in hundredths, as a whole number: the plain average of six
+ * scores whose total is given, to two decimals.
+ */
+export function rerataHundredths(total: number): number {
+  return Math.round(hundredthsOf(total) / MEDALI_VALUES.length);
 }
 
-/** Rerata: the plain average of the six scores, to one decimal. */
+/** Rerata of six scores whose total is given, to two decimals. */
+export function rerataFromTotal(total: number): number {
+  return rerataHundredths(total) / 100;
+}
+
+/** Rerata: the plain average of the six scores, to two decimals. */
 export function rerataOf(scores: Scores): number {
   return rerataFromTotal(totalOf(scores));
 }
 
 /**
- * The predikat of a Rerata. Given the Rerata as shown, to one decimal:
- * for whole scores that is never on the other side of a boundary from
- * the unrounded average.
+ * The predikat of a Rerata, given as shown, to two decimals: 84,995
+ * shows as 85,00, so it is Emas.
  */
 export function predicateOf(rerata: number): Predicate {
   if (rerata >= GOLD_FROM) return "gold";
@@ -63,7 +75,8 @@ export function predicateOf(rerata: number): Predicate {
 
 /**
  * The level a slider's score falls in, which picks its main indicator.
- * The levels have the boundaries of the predikat, as in the prototype.
+ * The levels have the boundaries of the predikat, as in the prototype,
+ * and a score with decimals is compared exactly: 64,99 is level 1.
  */
 export function levelOf(score: number): Level {
   if (score >= GOLD_FROM) return 4;

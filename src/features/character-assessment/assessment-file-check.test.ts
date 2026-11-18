@@ -6,8 +6,9 @@ import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { MAX_FILE_ROWS } from "@/files/csv-file";
-import { NOT_ACTIVE, SCORE_NOT_IN_RANGE, UNKNOWN_NIM } from "./assessment-file";
+import { NOT_ACTIVE, UNKNOWN_NIM } from "./assessment-file";
 import {
   checkAssessmentFile,
   previewAssessmentFile,
@@ -92,7 +93,7 @@ describe("checkAssessmentFile", () => {
             { row: 4, nim: "9986150003", reason: UNKNOWN_NIM },
             { row: 5, nim: "9986150004", reason: UNKNOWN_NIM },
             { row: 6, nim: "9986150099", reason: UNKNOWN_NIM },
-            { row: 7, nim: "9986150001", reason: SCORE_NOT_IN_RANGE },
+            { row: 7, nim: "9986150001", reason: SCORE_NOT_VALID },
           ],
           duplicates: 0,
         },

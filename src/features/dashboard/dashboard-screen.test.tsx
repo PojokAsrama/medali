@@ -224,7 +224,7 @@ describe("DashboardScreen", () => {
     expect(html).toContain(
       "Hasil asesmen 30 dari 40 mahasiswa. 7 emas, 2 perlu pembinaan.",
     );
-    expect(html).toContain("Rerata 80,5 · Perak");
+    expect(html).toContain("Rerata 80,50 · Perak");
     expect(html).toContain("Semester pertama");
     expect(html).toContain('href="/penilaian/asesmen"');
     expect(html).toContain("Angkatan 2025");

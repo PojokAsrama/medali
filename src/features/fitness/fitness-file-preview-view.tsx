@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { shownScore } from "@/decimal-score";
 import { CategoryBadge } from "@/health-notes/category-badge";
 import shared from "@/ui/data-screen.module.css";
 import { FileSummary, MoreRows, SkippedRows } from "@/ui/file-preview-parts";
@@ -6,7 +7,6 @@ import type {
   FitnessFilePreview,
   FitnessPreviewRow,
 } from "./fitness-file-preview";
-import { shownScore } from "./fitness-words";
 
 function ReadyRow({ row }: { row: FitnessPreviewRow }) {
   return (

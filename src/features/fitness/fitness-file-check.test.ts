@@ -6,10 +6,10 @@ import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { fitnessScores, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { MAX_FILE_ROWS } from "@/files/csv-file";
 import { NOT_ACTIVE, UNKNOWN_NIM } from "./fitness-file";
 import { checkFitnessFile, previewFitnessFile } from "./fitness-file-check";
-import { SCORE_NOT_VALID } from "./fitness-input";
 import { NOT_ALLOWED_TO_ENTER } from "./save-fitness-scores";
 import { addTestActor, addTestStudents } from "./test-fitness";
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { MAX_FILE_ROWS } from "@/files/csv-file";
+import { TOO_MANY_CELLS } from "@/files/titled-rows";
 import {
   type AssessmentFileRows,
   assessmentFileRows,
@@ -8,7 +10,6 @@ import {
   NOT_ACTIVE,
   readAssessmentFile,
   SCORE_ABOVE_LIMIT,
-  SCORE_NOT_IN_RANGE,
   scoreOf,
   UNKNOWN_NIM,
 } from "./assessment-file";
@@ -115,13 +116,26 @@ describe("readAssessmentFile and assessmentFileRows", () => {
   });
 
   it.each([
-    ["below 40", "4121230001,39,78,84,72,82,86"],
+    ["below 0", "4121230001,-1,78,84,72,82,86"],
+    ["with three decimals", "4121230001,85.255,78,84,72,82,86"],
     ["above 100", "4121230001,80,78,84,72,82,101"],
     ["empty", "4121230001,80,,84,72,82,86"],
     ["a word", "4121230001,80,78,baik,72,82,86"],
     ["negative", "4121230001,80,78,84,-72,82,86"],
   ])("skips a row with a score %s", (_, line) => {
-    expect(reasonFor(line)).toBe(SCORE_NOT_IN_RANGE);
+    expect(reasonFor(line)).toBe(SCORE_NOT_VALID);
+  });
+
+  it("takes scores from 0 to 100 with up to two decimals, after a dot or a quoted comma", () => {
+    const rows = read(TITLES, '4121230001,0,"85,25",72.5,100,64.99,"80,00"');
+    expect(rows.skipped).toEqual([]);
+    expect(rows.ready.map((row) => row.scores)).toEqual([
+      { M: 0, E: 85.25, D: 72.5, A: 100, L: 64.99, I: 80 },
+    ]);
+  });
+
+  it("skips a row with more cells than its columns, as an unquoted decimal comma makes, rather than save a wrong score", () => {
+    expect(reasonFor("4121230001,85,25,78,84,72,82,86")).toBe(TOO_MANY_CELLS);
   });
 
   it("skips a row with a score above 70 for a student under a Ringan or Sedang penalty, and takes one of 70 at most", () => {
@@ -129,9 +143,11 @@ describe("readAssessmentFile and assessmentFileRows", () => {
       "Skor di atas 70 untuk mahasiswa dalam hukuman disiplin",
     );
     expect(reasonFor("4121230004,70,70,70,70,70,71")).toBe(SCORE_ABOVE_LIMIT);
-    expect(reasonFor("4121230004,70,70,70,70,70,70.6")).toBe(SCORE_ABOVE_LIMIT);
-    expect(reasonFor("4121230004,70,70,70,70,70,101")).toBe(SCORE_NOT_IN_RANGE);
-    const rows = read(TITLES, "4121230004,70,55,70,40,62,70.4");
+    expect(reasonFor("4121230004,70,70,70,70,70,70.01")).toBe(
+      SCORE_ABOVE_LIMIT,
+    );
+    expect(reasonFor("4121230004,70,70,70,70,70,101")).toBe(SCORE_NOT_VALID);
+    const rows = read(TITLES, "4121230004,70,55,70,40,62,70.00");
     expect(rows.ready.map((row) => row.scores)).toEqual([
       { M: 70, E: 55, D: 70, A: 40, L: 62, I: 70 },
     ]);
@@ -144,7 +160,7 @@ describe("readAssessmentFile and assessmentFileRows", () => {
       "4121230001,80,78,84,72,82,86",
       "",
       "4121230099,80,78,84,72,82,86",
-      "4121230002,80,78,84,72,82,30",
+      "4121230002,80,78,84,72,82,101",
     );
 
     expect(rows.skipped).toEqual([
@@ -153,7 +169,12 @@ describe("readAssessmentFile and assessmentFileRows", () => {
         nim: "4121230099",
         reason: "NIM tidak ada dalam data mahasiswa.",
       },
-      { row: 5, nim: "4121230002", reason: "Skor harus angka 40–100." },
+      {
+        row: 5,
+        nim: "4121230002",
+        reason:
+          "Skor harus angka 0–100, paling banyak 2 angka di belakang koma.",
+      },
     ]);
   });
 
@@ -163,7 +184,7 @@ describe("readAssessmentFile and assessmentFileRows", () => {
       "4121230001,60,60,60,60,60,60",
       "4121230002,80,78,84,72,82,86",
       "4121230001,80,78,84,72,82,86",
-      "4121230001,80,78,84,72,82,10",
+      "4121230001,80,78,84,72,82,101",
     );
 
     expect(rows.ready.map((row) => [row.nim, row.row])).toEqual([
@@ -179,18 +200,18 @@ describe("readAssessmentFile and assessmentFileRows", () => {
 describe("scoreOf", () => {
   it.each([
     ["80", 80],
-    ["40", 40],
+    ["0", 0],
     ["100", 100],
-    ["79.5", 80],
-    ["79,5", 80],
-    ["79.4", 79],
-    ["99.5", 100],
+    ["79.5", 79.5],
+    ["79,5", 79.5],
+    ["85,25", 85.25],
+    ["64.99", 64.99],
     ["40.0", 40],
-  ])("reads %s as %i", (text, score) => {
+  ])("reads %s as %d, kept as written", (text, score) => {
     expect(scoreOf(text)).toBe(score);
   });
 
-  it.each(["39.5", "100.5", "", "1e2", "0x50", ".5", "80.", "8 0"])(
+  it.each(["-1", "100.01", "85.255", "", "1e2", "0x50", ".5", "80.", "8 0"])(
     "refuses %s",
     (text) => {
       expect(scoreOf(text)).toBeNull();

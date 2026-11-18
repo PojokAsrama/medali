@@ -8,12 +8,13 @@ import {
 } from "./assessment-score";
 
 /**
- * The lowest total of six whole scores whose Rerata, to one decimal,
- * reaches `rerata`: 509 gives 84.8 and 510 gives 85.0, so no total is on
- * the other side of a boundary from its Rerata.
+ * The lowest total of six scores whose Rerata, shown to two decimals,
+ * reaches `rerata`: a total of 509.97 gives 84.995, shown as 85.00, and
+ * 509.96 gives 84.99. Given as a text, so the database reads it exactly.
  */
-function lowestTotal(rerata: number): number {
-  return rerata * MEDALI_VALUES.length;
+export function lowestTotal(rerata: number): string {
+  const hundredths = (rerata * 100 - 0.5) * MEDALI_VALUES.length;
+  return (hundredths / 100).toFixed(2);
 }
 
 /**
@@ -22,5 +23,5 @@ function lowestTotal(rerata: number): number {
  * which the checks confirm.
  */
 export function predicateSql(total: SQLWrapper): SQL<Predicate> {
-  return sql<Predicate>`(case when ${total} >= ${lowestTotal(GOLD_FROM)}::integer then ${"gold"} when ${total} >= ${lowestTotal(SILVER_FROM)}::integer then ${"silver"} when ${total} >= ${lowestTotal(BRONZE_FROM)}::integer then ${"bronze"} else ${"guidance"} end)`;
+  return sql<Predicate>`(case when ${total} >= ${lowestTotal(GOLD_FROM)}::numeric then ${"gold"} when ${total} >= ${lowestTotal(SILVER_FROM)}::numeric then ${"silver"} when ${total} >= ${lowestTotal(BRONZE_FROM)}::numeric then ${"bronze"} else ${"guidance"} end)`;
 }

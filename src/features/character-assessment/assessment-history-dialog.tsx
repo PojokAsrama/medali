@@ -2,6 +2,7 @@ import { periodTitle } from "@/academic-periods/period-labels";
 import { rerataOf } from "@/character-scores/assessment-score";
 import { PredicateBadge } from "@/character-scores/predicate-badge";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { DAY } from "@/ui/day";
 import { MEDALI_VALUES } from "@/ui/medali-values";
@@ -35,7 +36,7 @@ function EntryRow({
       </td>
       {MEDALI_VALUES.map(({ key, name }) => (
         <td key={key} data-title={name}>
-          {entry.scores[key]}
+          {shownScore(entry.scores[key])}
         </td>
       ))}
       <td className={styles.strong} data-title="Rerata">

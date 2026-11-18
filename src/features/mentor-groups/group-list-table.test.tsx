@@ -57,11 +57,11 @@ describe("GroupListTable", () => {
     expect(table).toContain("KP 24-UJI-01");
   });
 
-  it("shows Rerata MEDALI to one decimal", () => {
+  it("shows Rerata MEDALI with two decimals", () => {
     const table = shown(null, new Map([[GROUP.id, 75]]));
 
     expect(table).toContain("<th>Rerata MEDALI</th>");
-    expect(table).toContain('<td data-title="Rerata MEDALI">75,0</td>');
+    expect(table).toContain('<td data-title="Rerata MEDALI">75,00</td>');
   });
 
   it("shows a dash as Rerata MEDALI when nobody is assessed", () => {

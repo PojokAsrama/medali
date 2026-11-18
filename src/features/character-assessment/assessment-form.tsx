@@ -11,6 +11,7 @@ import {
 import { Medal } from "@/character-scores/medal";
 import { PredicateBadge } from "@/character-scores/predicate-badge";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { decimalScoreOf, SCORE_NOT_VALID, shownScore } from "@/decimal-score";
 import {
   kindWords,
   type PenaltyKind,
@@ -44,6 +45,9 @@ const START: FormState = { error: null, done: null };
 /** The text of each value's main indicator from Kurikulum, level 1 to 4. */
 export type LevelTexts = Record<ValueKey, readonly string[]>;
 
+/** Each value's score as typed in its number box. */
+export type TypedScores = Record<ValueKey, string>;
+
 const STARTING_SCORES: Scores = {
   M: STARTING_SCORE,
   E: STARTING_SCORE,
@@ -61,16 +65,29 @@ function startingScoresOf(pick: AssessmentPick): Scores {
   return limitedScores(pick.latest ?? STARTING_SCORES, pick.limit !== null);
 }
 
+/** The scores as the number boxes start with them, such as 80,00. */
+function typedOf(scores: Scores): TypedScores {
+  return {
+    M: shownScore(scores.M),
+    E: shownScore(scores.E),
+    D: shownScore(scores.D),
+    A: shownScore(scores.A),
+    L: shownScore(scores.L),
+    I: shownScore(scores.I),
+  };
+}
+
+function scoreOf(typed: string): number | null {
+  return decimalScoreOf(typed, SCORE_MIN, SCORE_MAX);
+}
+
 /** The scores a sent form held, which the server has just kept. */
 function sentScores(form: FormData): Scores {
-  return {
-    M: Number(text(form, "score_M")),
-    E: Number(text(form, "score_E")),
-    D: Number(text(form, "score_D")),
-    A: Number(text(form, "score_A")),
-    L: Number(text(form, "score_L")),
-    I: Number(text(form, "score_I")),
-  };
+  const scores = { ...STARTING_SCORES };
+  for (const { key } of MEDALI_VALUES) {
+    scores[key] = scoreOf(text(form, `score_${key}`)) ?? STARTING_SCORE;
+  }
+  return scores;
 }
 
 /** Why the sliders of a student under a Ringan or Sedang penalty stop at 70. */
@@ -78,15 +95,23 @@ function limitNoteOf(limit: PenaltyKind): string {
   return `Mahasiswa ini menjalani hukuman disiplin ${kindWords(limit)}. Skor dibatasi paling tinggi ${CHARACTER_SCORE_CAP}.`;
 }
 
+/**
+ * One slider per value, in whole steps, with a number box beside it
+ * that takes up to two decimals. The box is what the form sends; the
+ * slider follows it, and a slider moved writes its whole score there.
+ * `scores` are the last good scores typed, which the levels follow.
+ */
 export function ScoreSliders({
   scores,
+  typed,
   levelTexts,
   onChange,
   highest = SCORE_MAX,
 }: {
   scores: Scores;
+  typed: TypedScores;
   levelTexts: LevelTexts;
-  onChange: (key: ValueKey, score: number) => void;
+  onChange: (key: ValueKey, typed: string) => void;
   /** The highest score a slider offers: 70 for a limited student. */
   highest?: number;
 }) {
@@ -94,6 +119,7 @@ export function ScoreSliders({
     <div className={styles.sliders}>
       {MEDALI_VALUES.map(({ key, name }) => {
         const level = levelOf(scores[key]);
+        const isWrong = scoreOf(typed[key]) === null;
         return (
           <div key={key} className={styles.slider}>
             <span className={styles.sliderName}>
@@ -102,16 +128,28 @@ export function ScoreSliders({
             </span>
             <input
               type="range"
-              name={`score_${key}`}
               className={styles.range}
               min={SCORE_MIN}
               max={highest}
               step={1}
-              value={scores[key]}
-              aria-label={`Skor ${name}`}
-              onChange={(event) => onChange(key, Number(event.target.value))}
+              value={Math.min(highest, Math.round(scores[key]))}
+              aria-label={`Geser skor ${name}`}
+              onChange={(event) =>
+                onChange(key, shownScore(Number(event.target.value)))
+              }
             />
-            <output className={styles.score}>{scores[key]}</output>
+            <input
+              name={`score_${key}`}
+              // Not a number box: what is no good score stays to be read and corrected.
+              inputMode="decimal"
+              className={`${shared.input} ${styles.scoreBox}`}
+              value={typed[key]}
+              aria-label={`Skor ${name}`}
+              onChange={(event) => onChange(key, event.target.value)}
+            />
+            {isWrong && (
+              <small className={styles.fault}>{SCORE_NOT_VALID}</small>
+            )}
             <small className={styles.level}>
               Level {level} · {levelTexts[key][level - 1]}
             </small>
@@ -185,14 +223,20 @@ export function AssessmentForm({
   const [scores, setScores] = useState<Scores>(
     startPick ? startingScoresOf(startPick) : STARTING_SCORES,
   );
+  const [typed, setTyped] = useState<TypedScores>(() => typedOf(scores));
   const [note, setNote] = useState("");
 
   function pick(student: AssessmentPick) {
     setPicked(student);
-    setScores(startingScoresOf(student));
+    const starting = startingScoresOf(student);
+    setScores(starting);
+    setTyped(typedOf(starting));
   }
 
-  function change(key: ValueKey, score: number) {
+  function change(key: ValueKey, text: string) {
+    setTyped((before) => ({ ...before, [key]: text }));
+    const score = scoreOf(text);
+    if (score === null) return;
     setScores((before) => ({ ...before, [key]: score }));
   }
 
@@ -227,6 +271,7 @@ export function AssessmentForm({
           {picked && (
             <ScoreSliders
               scores={scores}
+              typed={typed}
               levelTexts={levelTexts}
               onChange={change}
               highest={picked.limit ? CHARACTER_SCORE_CAP : SCORE_MAX}

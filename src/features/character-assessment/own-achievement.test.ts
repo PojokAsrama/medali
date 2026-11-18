@@ -209,7 +209,7 @@ describe("readOwnAchievement", () => {
 
       expect(shown?.latest).toMatchObject({
         scores: { M: 70, E: 70, D: 70, A: 70, L: 70, I: 70 },
-        storedRerata: 80.3,
+        storedRerata: 80.33,
       });
       expect(shown?.limit).toEqual({ category: "medium", level: 2 });
       expect(shown?.stored).toEqual(SILVER_SCORES);

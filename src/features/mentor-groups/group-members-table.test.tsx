@@ -61,8 +61,8 @@ describe("GroupMembersTable", () => {
     const table = scoredTable();
 
     expect(table).toContain('<abbr title="Mandiri">M</abbr>');
-    expect(table).toContain('<td data-title="Integritas">86</td>');
-    expect(table).toMatch(/data-title="Rerata">80,3</);
+    expect(table).toContain('<td data-title="Integritas">86,00</td>');
+    expect(table).toMatch(/data-title="Rerata">80,33</);
     expect(table).toContain("Perak");
   });
 

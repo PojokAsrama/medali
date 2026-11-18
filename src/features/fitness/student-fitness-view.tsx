@@ -1,3 +1,4 @@
+import { shownScore } from "@/decimal-score";
 import { FinalCategoryBadge } from "@/health-notes/category-badge";
 import type { ShownCategory } from "@/health-notes/fitness-category";
 import {
@@ -10,7 +11,6 @@ import { shownDay } from "@/ui/day";
 import styles from "./fitness.module.css";
 import type { RowHealth } from "./fitness-board";
 import { needsNote } from "./fitness-list-table";
-import { shownScore } from "./fitness-words";
 import type { StudentFitness } from "./student-fitness";
 
 /** What the panel says of a student who never took the test. */

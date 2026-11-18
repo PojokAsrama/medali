@@ -1,4 +1,5 @@
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { MEDALI_VALUES } from "@/ui/medali-values";
 import { ValueSwatch } from "@/ui/value-swatch";
@@ -133,8 +134,8 @@ function RerataLine({ points }: { points: readonly SemesterPoint[] }) {
 }
 
 /**
- * The line chart, from 40 at the bottom to 100 at the top. A score
- * below 40 stands at the bottom edge; the table gives its number.
+ * The line chart, from 0 at the bottom to 100 at the top; the table
+ * gives the numbers.
  */
 function HistoryChart({ points }: { points: readonly SemesterPoint[] }) {
   const words = describedBy(points);
@@ -179,7 +180,7 @@ function HistoryTable({ points }: { points: readonly SemesterPoint[] }) {
               <td data-title="Rerata">{shownRerata(point.rerata)}</td>
               {MEDALI_VALUES.map(({ key, name }) => (
                 <td key={key} data-title={name}>
-                  {point.scores[key]}
+                  {shownScore(point.scores[key])}
                 </td>
               ))}
             </tr>

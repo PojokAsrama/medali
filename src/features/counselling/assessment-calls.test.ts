@@ -107,7 +107,7 @@ describe("Panggil konseling from Asesmen karakter", () => {
         hour: null,
         way: null,
         basis:
-          "Asesmen karakter: rerata 58,3, pembinaan intensif, aspek terlemah Mandiri",
+          "Asesmen karakter: rerata 58,33, pembinaan intensif, aspek terlemah Mandiri",
         senderMessage: null,
         changedBy: penilai.id,
         createdAt: NOW,

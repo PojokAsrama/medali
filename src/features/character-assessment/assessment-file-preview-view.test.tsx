@@ -46,8 +46,8 @@ describe("the preview of an assessment file", () => {
     expect(html).toContain(`<div class="${shared.tableWrap}"><table`);
     expect(html).toContain("<th>nim</th><th>nama</th>");
     expect(html).toContain("<th>Rerata</th><th>Predikat</th>");
-    expect(html).toContain("<td>80</td><td>78</td><td>84</td>");
-    expect(html).toContain("80,3");
+    expect(html).toContain("<td>80,00</td><td>78,00</td><td>84,00</td>");
+    expect(html).toContain("80,33");
     expect(html).toContain("Perak");
     expect(html).toContain("dan 6 baris lainnya.");
   });

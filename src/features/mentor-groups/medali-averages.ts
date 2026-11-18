@@ -9,7 +9,11 @@ import {
   students,
 } from "@/db/schema";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
-import { averageRerata, type SameTotal } from "./score-averages";
+import {
+  averageRerata,
+  type SameTotal,
+  surveyAchievement,
+} from "./score-averages";
 import { groupsVisibleTo } from "./visible-groups";
 import { heldTodayBy } from "./visible-mentors";
 
@@ -20,7 +24,10 @@ interface TotalOf extends SameTotal {
   id: string;
 }
 
-function reratasOf(rows: readonly TotalOf[]): Reratas {
+function reratasOf(
+  rows: readonly TotalOf[],
+  average: (same: readonly SameTotal[]) => number | null,
+): Reratas {
   const totals = new Map<string, SameTotal[]>();
   for (const { id, ...same } of rows) {
     const found = totals.get(id) ?? [];
@@ -29,26 +36,25 @@ function reratasOf(rows: readonly TotalOf[]): Reratas {
   }
   const reratas: Reratas = new Map();
   for (const [id, same] of totals) {
-    const rerata = averageRerata(same);
+    const rerata = average(same);
     if (rerata !== null) reratas.set(id, rerata);
   }
   return reratas;
 }
 
 /**
- * "Rerata MEDALI" of each of these groups an account with this limit may
- * see, in one read for all of them. Only the sums of the latest scores of
- * the Aktif members leave the database. A group where nobody is assessed
- * is not in the answer. Given a day, it is the Rerata of the scores as
- * they stood at the end of that day.
+ * The totals of the latest scores of the Aktif members of each of these
+ * groups an account with this limit may see, in one read for all of
+ * them, with how many have each. Only these sums leave the database.
+ * Given a day, they are the scores as they stood at the end of that day.
  */
-export async function readGroupReratas(
+async function readGroupTotals(
   db: Database,
   limit: RowLimit,
   groupIds: string[],
   asOf?: string,
-): Promise<Reratas> {
-  if (groupIds.length === 0) return new Map();
+): Promise<TotalOf[]> {
+  if (groupIds.length === 0) return [];
   const latest = latestAssessments(db, asOf);
   const rows = await db
     .select({
@@ -68,7 +74,37 @@ export async function readGroupReratas(
       ),
     )
     .groupBy(mentorGroupMembers.groupId, latest.total);
-  return reratasOf(rows);
+  return rows;
+}
+
+/**
+ * "Rerata MEDALI" of each of these groups an account with this limit may
+ * see, to two decimals. A group where nobody is assessed is not in the
+ * answer.
+ */
+export async function readGroupReratas(
+  db: Database,
+  limit: RowLimit,
+  groupIds: string[],
+  asOf?: string,
+): Promise<Reratas> {
+  const rows = await readGroupTotals(db, limit, groupIds, asOf);
+  return reratasOf(rows, averageRerata);
+}
+
+/**
+ * The Capaian karakter of each of these groups in the mentor survey, to
+ * one decimal as the survey result takes it, as it stood at the end of
+ * `asOf`. A group where nobody is assessed is not in the answer.
+ */
+export async function readGroupAchievements(
+  db: Database,
+  limit: RowLimit,
+  groupIds: string[],
+  asOf: string,
+): Promise<Reratas> {
+  const rows = await readGroupTotals(db, limit, groupIds, asOf);
+  return reratasOf(rows, surveyAchievement);
 }
 
 /**
@@ -106,5 +142,5 @@ export async function readMentorReratas(
       ),
     )
     .groupBy(mentorGroupMentors.mentorId, latest.total);
-  return reratasOf(rows);
+  return reratasOf(rows, averageRerata);
 }

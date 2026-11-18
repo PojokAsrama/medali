@@ -24,7 +24,7 @@ const ROWS: AssessmentListRow[] = [
       fileName: "asesmen-oktober.csv",
       enteredBy: "Penilai Contoh",
       scores: { M: 80, E: 78, D: 84, A: 72, L: 82, I: 86 },
-      storedRerata: 80.3,
+      storedRerata: 80.33,
     },
   },
   {
@@ -41,7 +41,7 @@ const NUMBERS = {
   assessed: 1,
   assessedThisPeriod: 1,
   notAssessed: 3,
-  meanRerata: 80.3,
+  meanRerata: 80.33,
 };
 
 describe("Hasil asesmen karakter", () => {
@@ -55,9 +55,9 @@ describe("Hasil asesmen karakter", () => {
       "Instrumen asesmen MEDALI · Unggah asesmen-oktober.csv",
     );
     expect(html).toContain("Penilai Contoh");
-    expect(html).toContain('<td data-title="Mandiri">80</td>');
-    expect(html).toContain('<td data-title="Integritas">86</td>');
-    expect(html).toContain("80,3");
+    expect(html).toContain('<td data-title="Mandiri">80,00</td>');
+    expect(html).toContain('<td data-title="Integritas">86,00</td>');
+    expect(html).toContain("80,33");
     expect(html).toContain("Perak");
   });
 

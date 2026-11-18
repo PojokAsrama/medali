@@ -29,18 +29,42 @@ describe("parseAssessment", () => {
     });
   });
 
-  it("takes 40 and 100, the ends of the range", () => {
-    const scores = { ...SENT.scores, M: "40", I: "100" };
+  it("takes 0 and 100, the ends of the range", () => {
+    const scores = { ...SENT.scores, M: "0", I: "100" };
     expect(parseAssessment({ ...SENT, scores }).ok).toBe(true);
   });
 
-  it.each(["39", "101", "0", "80.5", "80,5", "", "abc", "080", "-50", "1e2"])(
-    "refuses a score of %j",
-    (score) => {
-      const scores = { ...SENT.scores, D: score };
-      expect(parseAssessment({ ...SENT, scores })).toEqual(INVALID_SCORES);
-    },
-  );
+  it("takes up to two decimals, after a comma or a dot", () => {
+    const scores = { ...SENT.scores, M: "85,25", E: "85.25", D: "72,5" };
+    const parsed = parseAssessment({ ...SENT, scores });
+    expect(parsed.ok && parsed.value.scores).toMatchObject({
+      M: 85.25,
+      E: 85.25,
+      D: 72.5,
+    });
+  });
+
+  it.each([
+    "-1",
+    "101",
+    "100,01",
+    "85,255",
+    "85.255",
+    "",
+    "abc",
+    "080",
+    "-50",
+    "1e2",
+  ])("refuses a score of %j", (score) => {
+    const scores = { ...SENT.scores, D: score };
+    expect(parseAssessment({ ...SENT, scores })).toEqual(INVALID_SCORES);
+  });
+
+  it("says why in the words of the form", () => {
+    expect(INVALID_SCORES.error).toBe(
+      "Skor harus angka 0–100, paling banyak 2 angka di belakang koma.",
+    );
+  });
 
   it("refuses a source outside the list", () => {
     expect(parseAssessment({ ...SENT, source: "Rapat lain" })).toEqual(

@@ -129,7 +129,7 @@ describe("Perlu perhatian of Dashboard anak asuh", () => {
       );
       expect(view.attention[0]).toMatchObject({
         studentId: ids.s01,
-        rerata: 58.3,
+        rerata: 58.33,
         opensDetail: true,
       });
     });

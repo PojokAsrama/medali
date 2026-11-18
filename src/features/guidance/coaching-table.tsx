@@ -1,5 +1,6 @@
 import { CoachingLevelBadge } from "@/character-scores/coaching-level-badge";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { valueNameOf } from "@/ui/medali-values";
 import { ProfileNameLink } from "@/ui/profile-name-link";
@@ -62,7 +63,9 @@ function CoachingLine({
         <span className={styles.weakest}>
           <ValueSwatch value={row.weakest} />
           {valueNameOf(row.weakest)}
-          <span className={styles.weakScore}>{row.weakestScore}</span>
+          <span className={styles.weakScore}>
+            {shownScore(row.weakestScore)}
+          </span>
         </span>
       </td>
       <td className={styles.rerata} data-title="Rerata">

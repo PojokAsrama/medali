@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import {
   DAY_IN_FUTURE,
   FILE_DAY_IN_FUTURE,
@@ -13,7 +14,6 @@ import {
   parseScores,
   parseTestDay,
   readyCount,
-  SCORE_NOT_VALID,
   scoreOf,
   testYearOf,
   yearStartOf,

@@ -1,4 +1,4 @@
-import { rerataTenths } from "@/character-scores/assessment-score";
+import { rerataHundredths } from "@/character-scores/assessment-score";
 import { FEWEST_SHOWN } from "./achievement-recap";
 import type { ProgramAverage } from "./mentoring-recap";
 
@@ -17,7 +17,7 @@ interface ProgramTally {
   name: string;
   students: number;
   assessed: number;
-  tenths: number;
+  hundredths: number;
 }
 
 function tallied(groups: readonly ProgramGroup[]): Map<number, ProgramTally> {
@@ -27,12 +27,12 @@ function tallied(groups: readonly ProgramGroup[]): Map<number, ProgramTally> {
       name: group.name,
       students: 0,
       assessed: 0,
-      tenths: 0,
+      hundredths: 0,
     };
     tally.students += group.students;
     if (group.total !== null) {
       tally.assessed += group.students;
-      tally.tenths += rerataTenths(group.total) * group.students;
+      tally.hundredths += rerataHundredths(group.total) * group.students;
     }
     programs.set(group.programId, tally);
   }
@@ -41,7 +41,7 @@ function tallied(groups: readonly ProgramGroup[]): Map<number, ProgramTally> {
 
 function averageOf(tally: ProgramTally): number | null {
   if (tally.assessed < FEWEST_SHOWN) return null;
-  return Math.round(tally.tenths / tally.assessed) / 10;
+  return Math.round(tally.hundredths / tally.assessed) / 100;
 }
 
 /** The highest average first, those without one last, then by name. */

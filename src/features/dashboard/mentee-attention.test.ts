@@ -116,7 +116,7 @@ describe("attentionRows", () => {
 
 describe("medaliWords", () => {
   it("names the MEDALI average, or says the anak asuh is not assessed", () => {
-    expect(medaliWords(81.7)).toBe("MEDALI 81,7");
+    expect(medaliWords(81.7)).toBe("MEDALI 81,70");
     expect(medaliWords(null)).toBe("belum diasesmen");
   });
 });

@@ -7,6 +7,7 @@ import {
   type MemberScores,
   type ScoreSums,
   scoreSummary,
+  surveyAchievement,
 } from "./score-averages";
 
 describe("averageRerata", () => {
@@ -19,14 +20,23 @@ describe("averageRerata", () => {
     expect(averageRerata(members)).toBe(75);
   });
 
-  it("takes the average of each member's Rerata, to one decimal", () => {
-    // Rerata 80.3 and 70.0, so the average of the two is 75.15, shown 75.2.
+  it("takes the average of each member's Rerata, to two decimals", () => {
+    // Rerata 80.33 and 70.00, so the average of the two is 80.165, 75.17.
     const members = [
       { total: 482, students: 1 },
       { total: 420, students: 1 },
     ];
 
-    expect(averageRerata(members)).toBe(75.2);
+    expect(averageRerata(members)).toBe(75.17);
+  });
+
+  it("gives 84,98 for members of 84,96 and 85,00, so the predikat beside it is Perak", () => {
+    const members = [
+      { total: 509.76, students: 1 },
+      { total: 510, students: 1 },
+    ];
+
+    expect(averageRerata(members)).toBe(84.98);
   });
 
   it("counts members with the same total as often as there are of them", () => {
@@ -44,6 +54,27 @@ describe("averageRerata", () => {
 
   it("gives none when nobody is assessed", () => {
     expect(averageRerata([])).toBeNull();
+  });
+});
+
+describe("surveyAchievement", () => {
+  it("keeps the Capaian karakter of the survey to one decimal, from each member's Rerata to one decimal", () => {
+    expect(
+      surveyAchievement([
+        { total: 482, students: 1 },
+        { total: 420, students: 1 },
+      ]),
+    ).toBe(75.2);
+    expect(
+      surveyAchievement([
+        { total: 509.76, students: 1 },
+        { total: 510, students: 1 },
+      ]),
+    ).toBe(85);
+  });
+
+  it("gives none when nobody is assessed", () => {
+    expect(surveyAchievement([])).toBeNull();
   });
 });
 

@@ -16,7 +16,7 @@ describe("semesterPointsOf", () => {
         semester: 3,
         periodTitle: "Ganjil 2026/2027",
         scores: SILVER,
-        rerata: 80.3,
+        rerata: 80.33,
       },
     ]);
   });

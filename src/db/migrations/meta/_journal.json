@@ -582,6 +582,13 @@
       "when": 1794923415430,
       "tag": "0082_discipline-penalty-correction",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1794996194113,
+      "tag": "0083_character-scores-decimals",
+      "breakpoints": true
     }
   ]
 }

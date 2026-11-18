@@ -21,8 +21,8 @@ export const ASSESSMENT_FILE_COLUMNS = [
 
 export const ASSESSMENT_TEMPLATE_FILE_NAME = "templat-asesmen-medali.csv";
 
-/** What the score columns take, in the prototype's words, with the limit of a penalty. */
-export const ASSESSMENT_FILE_NOTE = `Skor 40–100; paling tinggi ${CHARACTER_SCORE_CAP} untuk mahasiswa yang menjalani hukuman disiplin ringan atau sedang.`;
+/** What the score columns take, as the form takes them, with the limit of a penalty. */
+export const ASSESSMENT_FILE_NOTE = `Skor 0–100, paling banyak 2 angka di belakang koma; paling tinggi ${CHARACTER_SCORE_CAP} untuk mahasiswa yang menjalani hukuman disiplin ringan atau sedang.`;
 
 /** A made-up student and the scores 80, 78, 84, 72, 82 and 86. */
 const TEMPLATE_EXAMPLE: readonly string[] = [

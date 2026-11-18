@@ -20,7 +20,7 @@ describe("programAverages", () => {
     ]);
 
     expect(averages).toEqual([
-      { programId: 2, name: "Prodi 2", students: 9, average: 80.5 },
+      { programId: 2, name: "Prodi 2", students: 9, average: 80.47 },
       { programId: 1, name: "Prodi 1", students: 5, average: 75 },
     ]);
   });

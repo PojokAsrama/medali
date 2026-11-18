@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { rerataOf } from "@/character-scores/assessment-score";
 import { PredicateBadge } from "@/character-scores/predicate-badge";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { FileSummary, MoreRows, SkippedRows } from "@/ui/file-preview-parts";
 import { MEDALI_VALUES } from "@/ui/medali-values";
@@ -19,7 +20,7 @@ function ReadyRow({ row }: { row: AssessmentPreviewRow }) {
         <span className={shared.typed}>{row.name}</span>
       </td>
       {MEDALI_VALUES.map(({ key }) => (
-        <td key={key}>{row.scores[key]}</td>
+        <td key={key}>{shownScore(row.scores[key])}</td>
       ))}
       <td>{shownRerata(rerata)}</td>
       <td>

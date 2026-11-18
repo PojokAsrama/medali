@@ -4,7 +4,7 @@ import { SCORE_MAX, SCORE_MIN, type Scores } from "./assessment-score";
 /*
  * Where the parts of the medal are drawn: a six-sided shape with one
  * corner per MEDALI value, Mandiri at the top and the others clockwise.
- * A score of 40 sits at the middle and 100 at the outer ring. These are
+ * A score of 0 sits at the middle and 100 at the outer ring. These are
  * places in the drawing, which the screen scales to its width.
  */
 

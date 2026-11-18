@@ -1,3 +1,4 @@
+import { shownScore } from "@/decimal-score";
 import { FinalCategoryBadge } from "@/health-notes/category-badge";
 import type { ShownCategory } from "@/health-notes/fitness-category";
 import { SERIOUSNESS } from "@/health-notes/health-category";
@@ -8,7 +9,6 @@ import { ProfileNameLink } from "@/ui/profile-name-link";
 import styles from "./fitness.module.css";
 import { type FitnessParams, fitnessAddress } from "./fitness-address";
 import type { FitnessListRow, RowHealth } from "./fitness-board";
-import { shownScore } from "./fitness-words";
 
 export const NO_FITNESS_MATCHES = "Tidak ada mahasiswa pada filter ini.";
 

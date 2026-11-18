@@ -23,6 +23,10 @@ export interface TitledFile {
   noun: string;
 }
 
+/** Why a row that fills a cell beyond the file's columns is skipped. */
+export const TOO_MANY_CELLS =
+  'Baris punya kolom lebih banyak dari judul kolom. Beri tanda kutip pada skor berdesimal, contoh "79,5".';
+
 /**
  * One filled row of a file. `row` is its number in the file, from 1;
  * `cells` are its texts, trimmed, in the order of the template;

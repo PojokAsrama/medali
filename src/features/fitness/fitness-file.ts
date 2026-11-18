@@ -1,17 +1,17 @@
+import { SCORE_NOT_VALID } from "@/decimal-score";
 import { shortLine } from "@/files/csv-file";
 import {
   type NumberedRow,
   readTitledRows,
   type TitledFile,
+  TOO_MANY_CELLS,
 } from "@/files/titled-rows";
 import type { Parsed } from "@/parsed";
 import { FITNESS_FILE_COLUMNS } from "./fitness-file-columns";
-import { SCORE_NOT_VALID, scoreOf } from "./fitness-input";
+import { scoreOf } from "./fitness-input";
 
 export const UNKNOWN_NIM = "NIM tidak ada dalam data mahasiswa.";
 export const NOT_ACTIVE = "Mahasiswa tidak aktif.";
-export const TOO_MANY_CELLS =
-  'Baris punya kolom lebih banyak dari judul kolom. Beri tanda kutip pada skor berdesimal, contoh "79,5".';
 
 /** A filled row of a fitness file: its number in the file, from 1. */
 export interface FitnessLine {

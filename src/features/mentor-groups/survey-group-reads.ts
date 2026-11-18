@@ -15,7 +15,7 @@ import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { MEMBERS } from "@/mentoring/member-count";
 import { SURVEY_STATEMENTS } from "@/mentoring/survey-statements";
 import { USED_SURVEY_ANSWER } from "@/mentoring/used-survey-answer";
-import { readGroupReratas } from "./medali-averages";
+import { readGroupAchievements } from "./medali-averages";
 import {
   type MentorSums,
   type SurveyGroup,
@@ -160,7 +160,7 @@ export async function readSurveyGroupRows(
   // One read for every group, not one for each.
   const [sums, reratas] = await Promise.all([
     readMentorSums(db, period.id, groupIds),
-    readGroupReratas(db, limit, groupIds, day),
+    readGroupAchievements(db, limit, groupIds, day),
   ]);
   return surveyGroupRows(groups, sums, reratas, period.achievementWeight);
 }
