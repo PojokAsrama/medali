@@ -2,7 +2,7 @@ import {
   type Predicate,
   predicateOf,
   rerataFromTotal,
-  rerataTenths,
+  rerataHundredths,
   type Scores,
 } from "@/character-scores/assessment-score";
 import { MEDALI_VALUES } from "@/ui/medali-values";
@@ -47,7 +47,7 @@ export interface Recap {
   students: number;
   /** Those of them with an assessment. */
   assessed: number;
-  /** The average of their Rerata, to one decimal. */
+  /** The average of their Rerata, to two decimals. */
   rerata: number;
   /** How many of them have each predikat. */
   spread: Record<Predicate, number>;
@@ -63,7 +63,7 @@ export interface Recap {
 interface Tally {
   students: number;
   assessed: number;
-  tenths: number;
+  hundredths: number;
   spread: Record<Predicate, number>;
   sums: Scores;
   withEarlier: number;
@@ -78,7 +78,7 @@ function emptyTally(): Tally {
   return {
     students: 0,
     assessed: 0,
-    tenths: 0,
+    hundredths: 0,
     spread: { gold: 0, silver: 0, bronze: 0, guidance: 0 },
     sums: noScores(),
     withEarlier: 0,
@@ -108,7 +108,7 @@ function tallyOf(groups: readonly ScoreGroup[]): Tally {
     tally.students += group.students;
     if (group.total === null) continue;
     tally.assessed += group.students;
-    tally.tenths += rerataTenths(group.total) * group.students;
+    tally.hundredths += rerataHundredths(group.total) * group.students;
     tally.spread[predicateOf(rerataFromTotal(group.total))] += group.students;
     addScores(tally.sums, group.sums);
     tally.withEarlier += group.withEarlier;
@@ -143,7 +143,7 @@ export function recapOf(
   return {
     students: tally.students,
     assessed: tally.assessed,
-    rerata: Math.round(tally.tenths / tally.assessed) / 10,
+    rerata: Math.round(tally.hundredths / tally.assessed) / 100,
     spread: tally.spread,
     averages,
     change: changeOf(tally, averages, fewest),

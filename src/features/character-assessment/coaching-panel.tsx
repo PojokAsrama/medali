@@ -7,6 +7,7 @@ import {
   LISTED_BELOW_SCORE,
 } from "@/character-scores/coaching-need";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import { valueNameOf } from "@/ui/medali-values";
@@ -54,7 +55,9 @@ function CoachingRowCells({
       </td>
       <td data-title="Aspek terlemah">
         {valueNameOf(weakest)}{" "}
-        <span className={styles.weakScore}>{row.scores[weakest]}</span>
+        <span className={styles.weakScore}>
+          {shownScore(row.scores[weakest])}
+        </span>
       </td>
       {counsellingCell && (
         <td data-title="Konseling">{counsellingCell(row)}</td>

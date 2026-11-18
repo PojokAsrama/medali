@@ -39,8 +39,8 @@ describe("the words of Capaian karakter", () => {
   });
 
   it("names the predikat of the Rerata under the medal", () => {
-    expect(rerataLine(81.7)).toBe("Rerata 81,7 · Perak");
-    expect(rerataLine(85)).toBe("Rerata 85,0 · Emas");
+    expect(rerataLine(81.7)).toBe("Rerata 81,70 · Perak");
+    expect(rerataLine(85)).toBe("Rerata 85,00 · Emas");
   });
 
   it("speaks of the dashed line only when it is drawn", () => {

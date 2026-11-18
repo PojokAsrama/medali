@@ -56,7 +56,7 @@ describe("PenaltyConsequence", () => {
     const shown = panel({ count: 0, top: null, latest: SILVER });
 
     expect(shown).toContain(
-      "Dibatasi paling tinggi 70. Rerata 80,3 menjadi 70,0 (Perunggu).",
+      "Dibatasi paling tinggi 70. Rerata 80,33 menjadi 70,00 (Perunggu).",
     );
     expect(shown).toContain(
       "Grafik nilai MEDALI: Mandiri 70, Empati 70, Disiplin 70, Adaptif 70, Loyal 70, Integritas 70",

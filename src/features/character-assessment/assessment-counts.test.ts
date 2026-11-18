@@ -14,19 +14,19 @@ describe("countAssessed", () => {
       assessed: 3,
       assessedThisPeriod: 2,
       notAssessed: 3,
-      // 80.3, 80.3 and 85.0.
-      meanRerata: 81.9,
+      // 80.33, 80.33 and 85.00.
+      meanRerata: 81.89,
     });
   });
 
-  it("averages the students' Rerata, each as shown, to one decimal", () => {
-    // 80.3 and 84.8: their average is 82.55, shown as 82.6.
+  it("averages the students' Rerata, each as shown, to two decimals", () => {
+    // 80.33 and 84.83: their average is 82.58.
     const counted = countAssessed([
       { students: 1, latest: { total: 482, inRunningPeriod: true } },
       { students: 1, latest: { total: 509, inRunningPeriod: true } },
     ]);
 
-    expect(counted.meanRerata).toBe(82.6);
+    expect(counted.meanRerata).toBe(82.58);
   });
 
   it("keeps every assessed student when a new semester starts: Sudah diasesmen stays, only Diasesmen semester ini starts again", () => {

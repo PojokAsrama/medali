@@ -14,7 +14,7 @@ const ASSESSED: StudentAchievement = {
     fileName: null,
     enteredBy: "Penilai Contoh",
     scores: { M: 80, E: 78, D: 84, A: 72, L: 82, I: 86 },
-    storedRerata: 80.3,
+    storedRerata: 80.33,
   },
   earlier: { M: 60, E: 55, D: 70, A: 62, L: 64, I: 68 },
   mayAssess: true,
@@ -38,13 +38,13 @@ describe("Capaian karakter in a student's detail", () => {
     const html = viewOf(ASSESSED);
 
     expect(html).toContain("Capaian karakter semester 3");
-    expect(html).toContain("Rerata 80,3");
+    expect(html).toContain("Rerata 80,33");
     expect(html).toContain("Perak");
     expect(html).toContain(
       "Hasil asesmen Instrumen asesmen MEDALI 1 Okt 2026.",
     );
-    expect(html).toContain("Paling menonjol pada <b>Integritas</b> (86).");
-    expect(html).toContain("Perlu perhatian pada <b>Adaptif</b> (72).");
+    expect(html).toContain("Paling menonjol pada <b>Integritas</b> (86,00).");
+    expect(html).toContain("Perlu perhatian pada <b>Adaptif</b> (72,00).");
     expect(html).toContain("Garis putus-putus menunjukkan semester lalu.");
     expect(html).toMatch(/class="[^"]*medalLast/);
     expect(html).not.toContain("Input asesmen");
@@ -100,12 +100,12 @@ describe("Capaian karakter in a student's detail", () => {
       limit: { category: "medium", level: 1 },
     });
 
-    expect(html).toContain("Rerata 70,0");
+    expect(html).toContain("Rerata 70,00");
     expect(html).toContain("Perunggu");
     expect(html).toContain(
-      "Nilai semester ini dibatasi paling tinggi 70 karena hukuman disiplin sedang jenjang pertama. Rerata sebelum pembatasan 80,3.",
+      "Nilai semester ini dibatasi paling tinggi 70 karena hukuman disiplin sedang jenjang pertama. Rerata sebelum pembatasan 80,33.",
     );
-    expect(html).not.toContain("(86)");
+    expect(html).not.toContain("(86,00)");
   });
 
   it("names the strongest and the weakest value from the scores as stored on the student's own card under a limit, the medal and Rerata held", () => {
@@ -120,12 +120,12 @@ describe("Capaian karakter in a student's detail", () => {
       mayAssess: false,
     });
 
-    expect(html).toContain("Rerata 70,0");
+    expect(html).toContain("Rerata 70,00");
     expect(html).toContain(
-      "Nilai semester ini dibatasi paling tinggi 70 karena hukuman disiplin ringan jenjang kedua. Rerata sebelum pembatasan 80,3.",
+      "Nilai semester ini dibatasi paling tinggi 70 karena hukuman disiplin ringan jenjang kedua. Rerata sebelum pembatasan 80,33.",
     );
     expect(html).toContain(
-      "Sebelum pembatasan, paling menonjol pada <b>Integritas</b> (86). Perlu perhatian pada <b>Adaptif</b> (72).",
+      "Sebelum pembatasan, paling menonjol pada <b>Integritas</b> (86,00). Perlu perhatian pada <b>Adaptif</b> (72,00).",
     );
     expect(html).not.toContain("Input asesmen");
   });
@@ -142,7 +142,7 @@ describe("Capaian karakter in a student's detail", () => {
     });
 
     expect(html).toContain(
-      "Semua nilai MEDALI sama (85). Garis putus-putus menunjukkan semester lalu.",
+      "Semua nilai MEDALI sama (85,00). Garis putus-putus menunjukkan semester lalu.",
     );
     expect(html).not.toContain("menonjol");
   });
@@ -160,15 +160,17 @@ describe("Capaian karakter in a student's detail", () => {
       mayAssess: false,
     });
 
-    expect(html).toContain("Sebelum pembatasan, semua nilai MEDALI sama (85).");
+    expect(html).toContain(
+      "Sebelum pembatasan, semua nilai MEDALI sama (85,00).",
+    );
     expect(html).not.toContain("menonjol");
   });
 
   it("names the strongest and the weakest value on the student's own card when the scores differ", () => {
     const html = viewOf({ ...ASSESSED, own: true, mayAssess: false });
 
-    expect(html).toContain("Paling menonjol pada <b>Integritas</b> (86).");
-    expect(html).toContain("Perlu perhatian pada <b>Adaptif</b> (72).");
+    expect(html).toContain("Paling menonjol pada <b>Integritas</b> (86,00).");
+    expect(html).toContain("Perlu perhatian pada <b>Adaptif</b> (72,00).");
     expect(html).not.toContain("Semua nilai MEDALI sama");
   });
 
@@ -181,7 +183,7 @@ describe("Capaian karakter in a student's detail", () => {
       },
     });
 
-    expect(html).toContain("Paling menonjol pada <b>Mandiri</b> (70).");
+    expect(html).toContain("Paling menonjol pada <b>Mandiri</b> (70,00).");
     expect(html).not.toContain("Semua nilai MEDALI sama");
   });
 

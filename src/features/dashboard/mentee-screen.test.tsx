@@ -148,7 +148,7 @@ describe("Dashboard anak asuh", () => {
 
     expect(html).toContain("Nilai MEDALI hasil asesmen anak asuh.");
     expect(html).toContain("Semester pertama");
-    expect(html).toContain("Rerata 90,0 · Emas");
+    expect(html).toContain("Rerata 90,00 · Emas");
     expect(html).toContain("1 dari 12 mahasiswa sudah diasesmen.");
     expect(html).toMatch(/href="\/penilaian\/asesmen"[^>]*>Lihat rincian</);
     expect(html).not.toContain("per angkatan");
@@ -336,7 +336,7 @@ describe("Dashboard anak asuh", () => {
     expect(html).toContain("9900341003");
     expect(html).toContain('data-title="Kelas akademik">1-02<');
     expect(html).toContain('data-title="Semester">3<');
-    expect(html).toContain("61,7");
+    expect(html).toContain("61,67");
     expect(html).toContain("Perlu pembinaan");
     expect(html).toContain("<b>Mahasiswa Baru</b>");
     expect(html).toContain("Belum diasesmen");

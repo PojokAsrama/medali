@@ -3,6 +3,7 @@ import { rerataOf, type Scores } from "@/character-scores/assessment-score";
 import { PredicateBadge } from "@/character-scores/predicate-badge";
 import { NOT_ASSESSED } from "@/character-scores/predicate-words";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { MEDALI_VALUES } from "@/ui/medali-values";
 import { PressableRow } from "@/ui/pressable-row";
@@ -29,7 +30,7 @@ function ScoreCells({ scores }: { scores: Scores | null }) {
     <>
       {MEDALI_VALUES.map(({ key, name }) => (
         <td key={key} className={styles.valueCell} data-title={name}>
-          <ColouredScore score={scores[key]} words={String(scores[key])} />
+          <ColouredScore score={scores[key]} words={shownScore(scores[key])} />
         </td>
       ))}
       <td data-title="Rerata">

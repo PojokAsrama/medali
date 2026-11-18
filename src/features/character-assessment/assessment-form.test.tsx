@@ -197,9 +197,9 @@ describe("Pratinjau medali", () => {
     );
 
     expect(html).toContain("Pratinjau medali");
-    expect(html).toContain("Rerata baru <b>78,2</b>");
+    expect(html).toContain("Rerata baru <b>78,17</b>");
     expect(html).toContain("Perak");
-    expect(html).toContain("asesmen sebelumnya 75,0");
+    expect(html).toContain("asesmen sebelumnya 75,00");
     expect(html).toMatch(/class="[^"]*medalLast/);
   });
 

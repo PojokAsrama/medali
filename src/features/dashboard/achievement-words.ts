@@ -11,14 +11,22 @@ function shown(amount: number): string {
   return amount.toLocaleString("id-ID");
 }
 
-/** An average to one decimal, as every score of the Dashboard is shown. */
+/** An average to one decimal, as the averages of the Dashboard are shown. */
 export function oneDecimal(average: number): number {
   return Math.round(average * 10) / 10;
 }
 
+/** A number with one decimal, such as 81,7. */
+export function oneDecimalWords(amount: number): string {
+  return amount.toLocaleString("id-ID", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
 /** An average as it is shown, such as 81,7. */
 export function averageWords(average: number): string {
-  return shownRerata(oneDecimal(average));
+  return oneDecimalWords(oneDecimal(average));
 }
 
 /** The line of the card "Capaian karakter". */
@@ -33,10 +41,10 @@ export function changeWords(change: number | null): string {
   const rounded = oneDecimal(change);
   if (rounded === 0) return "+0,0 dari semester lalu";
   const sign = rounded > 0 ? "+" : "";
-  return `${sign}${shownRerata(rounded)} dari semester lalu`;
+  return `${sign}${oneDecimalWords(rounded)} dari semester lalu`;
 }
 
-/** "Rerata 81,7 · Perak" under the medal. */
+/** "Rerata 81,70 · Perak" under the medal. */
 export function rerataLine(rerata: number): string {
   return `Rerata ${shownRerata(rerata)} · ${PREDICATE_WORDS[predicateOf(rerata)]}`;
 }

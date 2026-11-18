@@ -58,8 +58,8 @@ describe("recapOf", () => {
       assessed: 5,
       spread: { gold: 3, silver: 0, bronze: 0, guidance: 2 },
     });
-    // Rerata 90 three times and 60,3 twice.
-    expect(recap?.rerata).toBe(78.1);
+    // Rerata 90 three times and 60,33 twice.
+    expect(recap?.rerata).toBe(78.13);
     expect(recap?.averages.M).toBe(78);
     expect(recap?.averages.D).toBeCloseTo(78.8);
   });

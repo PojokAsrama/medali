@@ -133,7 +133,7 @@ describe("Hasil asesmen karakter for a role that sees every student", () => {
         assessed: 2,
         assessedThisPeriod: 1,
         notAssessed: 1,
-        meanRerata: 82.7,
+        meanRerata: 82.67,
       });
       expect(inEven).toEqual({ ...inOdd, assessedThisPeriod: 1 });
       expect(list.rows.map((row) => row.latest !== null)).toEqual([
@@ -169,7 +169,7 @@ describe("Hasil asesmen karakter for a role that sees every student", () => {
         assessed: 1,
         assessedThisPeriod: 0,
         notAssessed: 2,
-        meanRerata: 80.3,
+        meanRerata: 80.33,
       });
       expect(list.rows.map((row) => row.id)).not.toContain(onLeave);
     });

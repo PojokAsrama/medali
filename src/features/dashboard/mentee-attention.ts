@@ -11,6 +11,7 @@ import type { FitnessCategory } from "@/health-notes/fitness-ids";
 import type { ScreeningLevel } from "@/mental-health/screening-ids";
 import { COUNSELLING_LEVELS } from "@/mental-health/screening-rules";
 import { LEVEL_WORDS } from "@/mental-health/screening-words";
+import { oneDecimalWords } from "./achievement-words";
 
 /*
  * Which anak asuh need attention, and why. Read by the screen parts, so
@@ -91,7 +92,7 @@ function tenthsDown(value: number): number {
 
 function attendanceReason(attendance: number | null): Reason | null {
   if (attendance === null || attendance >= ATTENDANCE_BELOW) return null;
-  const words = `Kehadiran kegiatan ${shownRerata(tenthsDown(attendance))}%`;
+  const words = `Kehadiran kegiatan ${oneDecimalWords(tenthsDown(attendance))}%`;
   return { words, tone: "warning" };
 }
 
@@ -156,7 +157,7 @@ export function attentionRows(facts: readonly MenteeFacts[]): AttentionRow[] {
   return rows.sort(byMostReasons);
 }
 
-/** "MEDALI 81,7" beside a name, or "belum diasesmen". */
+/** "MEDALI 81,70" beside a name, or "belum diasesmen". */
 export function medaliWords(rerata: number | null): string {
   if (rerata === null) return "belum diasesmen";
   return `MEDALI ${shownRerata(rerata)}`;

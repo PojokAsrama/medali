@@ -73,6 +73,6 @@ two decimals too.
   the level, Rerata and predikat rules handle decimals, with checks.
 - [x] 2. The sliders with the number box, the medal and the history
   chart use the new range.
-- [ ] 3. Scores and Rerata show with two decimals in the list, the
+- [x] 3. Scores and Rerata show with two decimals in the list, the
   history, the student detail, Profil saya and the Dashboard.
 - [ ] 4. "Unggah berkas" accepts the new range and decimals.

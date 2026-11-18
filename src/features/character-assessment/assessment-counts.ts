@@ -1,4 +1,4 @@
-import { rerataTenths } from "@/character-scores/assessment-score";
+import { rerataHundredths } from "@/character-scores/assessment-score";
 
 /**
  * Students who stand alike for the numbers of the tab: how many, and
@@ -34,15 +34,16 @@ export function countAssessed(
   let students = 0;
   let assessed = 0;
   let assessedThisPeriod = 0;
-  let tenths = 0;
+  let hundredths = 0;
   for (const group of groups) {
     students += group.students;
     if (group.latest === null) continue;
     assessed += group.students;
     if (group.latest.inRunningPeriod) assessedThisPeriod += group.students;
-    tenths += rerataTenths(group.latest.total) * group.students;
+    hundredths += rerataHundredths(group.latest.total) * group.students;
   }
-  const meanRerata = assessed === 0 ? null : Math.round(tenths / assessed) / 10;
+  const meanRerata =
+    assessed === 0 ? null : Math.round(hundredths / assessed) / 100;
   return {
     students,
     assessed,

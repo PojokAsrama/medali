@@ -2,6 +2,7 @@ import { rerataOf, type Scores } from "@/character-scores/assessment-score";
 import { PredicateBadge } from "@/character-scores/predicate-badge";
 import { NOT_ASSESSED } from "@/character-scores/predicate-words";
 import { shownRerata } from "@/character-scores/shown-rerata";
+import { shownScore } from "@/decimal-score";
 import shared from "@/ui/data-screen.module.css";
 import { MEDALI_VALUES } from "@/ui/medali-values";
 import styles from "./mentor-groups.module.css";
@@ -38,7 +39,7 @@ export function ScoreCells({ scores }: { scores: Scores | null }) {
     <>
       {MEDALI_VALUES.map(({ key, name }) => (
         <td key={key} data-title={name}>
-          {scores[key]}
+          {shownScore(scores[key])}
         </td>
       ))}
       <td className={styles.strong} data-title="Rerata">

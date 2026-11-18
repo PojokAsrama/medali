@@ -10,18 +10,18 @@ describe("the reason of a call from Asesmen karakter", () => {
         { level: "intensive", weakest: "M" },
       ),
     ).toBe(
-      "Asesmen karakter: rerata 58,3, pembinaan intensif, aspek terlemah Mandiri",
+      "Asesmen karakter: rerata 58,33, pembinaan intensif, aspek terlemah Mandiri",
     );
   });
 
-  it("writes a whole Rerata with its decimal", () => {
+  it("writes a whole Rerata with its two decimals", () => {
     expect(
       callReason(
         { M: 70, E: 72, D: 56, A: 75, L: 74, I: 73 },
         { level: "light", weakest: "D" },
       ),
     ).toBe(
-      "Asesmen karakter: rerata 70,0, pembinaan ringan, aspek terlemah Disiplin",
+      "Asesmen karakter: rerata 70,00, pembinaan ringan, aspek terlemah Disiplin",
     );
   });
 });

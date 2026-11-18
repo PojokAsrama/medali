@@ -44,7 +44,7 @@ describe("consequencesOf", () => {
     );
     expect(lines.at(-1)).toEqual({
       title: "Nilai karakter",
-      text: "Dibatasi paling tinggi 70. Rerata 80,3 menjadi 70,0 (Perunggu).",
+      text: "Dibatasi paling tinggi 70. Rerata 80,33 menjadi 70,00 (Perunggu).",
     });
   });
 
