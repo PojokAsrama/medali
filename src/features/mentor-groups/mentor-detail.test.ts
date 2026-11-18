@@ -500,7 +500,7 @@ describe("readMentor, a page of students at a time", () => {
 
       const mentor = await foundAt(db, EVERYONE, id, 1);
 
-      expect(mentor.summary?.rerata).toBe(72.7);
+      expect(mentor.summary?.rerata).toBe(72.67);
       expect(mentor.summary?.predicates).toEqual({
         gold: 4,
         silver: 0,

@@ -2,6 +2,7 @@ import {
   type Predicate,
   predicateOf,
   rerataFromTotal,
+  rerataHundredths,
   rerataOf,
   rerataTenths,
   type Scores,
@@ -22,10 +23,28 @@ export interface SameTotal {
 
 /**
  * "Rerata MEDALI" of a group, or "Rerata" of a mentor: the average of the
- * Rerata of each assessed active member, to one decimal. Null when nobody
- * is assessed.
+ * Rerata of each assessed active member, to two decimals. Null when
+ * nobody is assessed.
  */
 export function averageRerata(members: readonly SameTotal[]): number | null {
+  let students = 0;
+  let hundredths = 0;
+  for (const member of members) {
+    students += member.students;
+    hundredths += rerataHundredths(member.total) * member.students;
+  }
+  if (students === 0) return null;
+  return Math.round(hundredths / students) / 100;
+}
+
+/**
+ * The Capaian karakter of a group in the mentor survey: the average of
+ * each assessed active member's Rerata, both to one decimal, as the
+ * survey result has always worked it out. Null when nobody is assessed.
+ */
+export function surveyAchievement(
+  members: readonly SameTotal[],
+): number | null {
   let students = 0;
   let tenths = 0;
   for (const member of members) {

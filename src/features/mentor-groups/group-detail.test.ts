@@ -381,7 +381,7 @@ describe("readGroup, a page of members at a time", () => {
 
       const group = await foundGroup(db, EVERYONE, id, 1);
 
-      expect(group.summary?.rerata).toBe(72.7);
+      expect(group.summary?.rerata).toBe(72.67);
       expect(group.summary?.predicates).toEqual({
         gold: 4,
         silver: 0,
