@@ -187,11 +187,12 @@ describe("Penjabaran MEDALI", () => {
   it("shows Rerata tahap and the score of each nilai, coloured by its predikat", () => {
     const html = section();
 
-    expect(html).toContain("Rerata tahap 78,3");
-    expect(html).toMatch(/_emas_[^"]*"><\/i>85,0/);
-    expect(html).toMatch(/_perak_[^"]*"><\/i>77,0/);
-    expect(html).toMatch(/_perunggu_[^"]*"><\/i>72,0/);
-    expect(html).toMatch(/_bina_[^"]*"><\/i>64,9/);
+    // One decimal each, as Kurikulum has always shown them.
+    expect(html).toMatch(/Rerata tahap 78,3(?!\d)/);
+    expect(html).toMatch(/_emas_[^"]*"><\/i>85,0(?!\d)/);
+    expect(html).toMatch(/_perak_[^"]*"><\/i>77,0(?!\d)/);
+    expect(html).toMatch(/_perunggu_[^"]*"><\/i>72,0(?!\d)/);
+    expect(html).toMatch(/_bina_[^"]*"><\/i>64,9(?!\d)/);
   });
 
   it("sends back the version of the box its form was opened on", () => {

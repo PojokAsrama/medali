@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { shownRerata } from "@/character-scores/shown-rerata";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import type { ValueKey } from "@/ui/medali-values";
 import { BreakdownBox } from "./breakdown-box";
 import { BreakdownForm } from "./breakdown-form";
 import styles from "./curriculum.module.css";
+import { oneDecimalWords } from "./grade-scale-panel";
 import type { ValueIndicators } from "./main-indicators";
 import type { TahapBreakdown } from "./stage-breakdown";
 import type { TahapScores } from "./tahap-scores";
@@ -57,7 +57,7 @@ export function BreakdownPanel({
         </div>
         {scores && (
           <span className={shared.detail}>
-            Rerata tahap {shownRerata(scores.rerata)}
+            Rerata tahap {oneDecimalWords(scores.rerata)}
           </span>
         )}
       </div>

@@ -2,7 +2,6 @@ import {
   type Predicate,
   predicateOf,
 } from "@/character-scores/assessment-score";
-import { shownRerata } from "@/character-scores/shown-rerata";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./curriculum.module.css";
 
@@ -46,6 +45,14 @@ const SCALE: Grade[] = [
   },
 ];
 
+/** An average score of Kurikulum with one decimal, such as 78,3. */
+export function oneDecimalWords(score: number): string {
+  return score.toLocaleString("id-ID", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
 /**
  * An average score to one decimal, with the dot of its predikat in the
  * colours of the Skala predikat MEDALI, and the predikat's name for a
@@ -57,7 +64,7 @@ export function GradedScore({ score }: { score: number }) {
   return (
     <span className={styles.grade}>
       <i className={`${styles.dot} ${grade?.dot}`} />
-      {shownRerata(score)}
+      {oneDecimalWords(score)}
       <span className={shared.hidden}>, {grade?.name}</span>
     </span>
   );
