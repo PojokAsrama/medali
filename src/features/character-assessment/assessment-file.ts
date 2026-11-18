@@ -3,6 +3,7 @@ import {
   SCORE_MIN,
   type Scores,
 } from "@/character-scores/assessment-score";
+import { decimalScoreOf, SCORE_NOT_VALID } from "@/decimal-score";
 import {
   CHARACTER_SCORE_CAP,
   isAboveLimit,
@@ -12,6 +13,7 @@ import {
   type NumberedRow,
   readTitledRows,
   type TitledFile,
+  TOO_MANY_CELLS,
 } from "@/files/titled-rows";
 import type { Parsed } from "@/parsed";
 import { MEDALI_VALUES } from "@/ui/medali-values";
@@ -22,7 +24,6 @@ import {
 
 export const UNKNOWN_NIM = "NIM tidak ada dalam data mahasiswa.";
 export const NOT_ACTIVE = "Mahasiswa tidak aktif.";
-export const SCORE_NOT_IN_RANGE = `Skor harus angka ${SCORE_MIN}–${SCORE_MAX}.`;
 export const SCORE_ABOVE_LIMIT = `Skor di atas ${CHARACTER_SCORE_CAP} untuk mahasiswa dalam hukuman disiplin`;
 
 /** A filled row of an assessment file: its number in the file, from 1. */
@@ -31,6 +32,8 @@ export interface AssessmentLine {
   nim: string;
   /** The text under each value's column. */
   scores: Record<keyof Scores, string>;
+  /** Whether it fills a cell beyond the file's columns. */
+  overflows: boolean;
 }
 
 /** What the server knows of a student a file names by NIM. */
@@ -69,8 +72,6 @@ export interface AssessmentFileRows {
 
 const SHOWN_NIM_LENGTH = 20;
 const DIGITS = /^\d+$/;
-/** Up to three digits, then a decimal part after a point or a comma. */
-const SCORE = /^\d{1,3}(?:[.,]\d+)?$/;
 
 /** How an assessment file is read: by its titles, or in the template's order. */
 const ASSESSMENT_FILE: TitledFile = {
@@ -89,7 +90,12 @@ function lineOf(row: NumberedRow): AssessmentLine {
   for (const { key } of MEDALI_VALUES) {
     scores[key] = row.cells[valueColumnPlace(key)] ?? "";
   }
-  return { row: row.row, nim: row.cells[0] ?? "", scores };
+  return {
+    row: row.row,
+    nim: row.cells[0] ?? "",
+    scores,
+    overflows: row.overflows,
+  };
 }
 
 /**
@@ -110,15 +116,12 @@ export function fileNims(lines: readonly AssessmentLine[]): string[] {
 }
 
 /**
- * A score as the file writes it, rounded to a whole number, half up:
- * 79.5 and 79,5 become 80. As in the prototype, the range is checked
- * before rounding, so 39.5 is refused.
+ * A score as the file writes it, kept exactly: from 0 to 100 with at
+ * most two decimals after a dot or a comma, as the form takes it, so one
+ * with more is skipped rather than rounded.
  */
 export function scoreOf(text: string): number | null {
-  if (!SCORE.test(text)) return null;
-  const score = Number(text.replace(",", "."));
-  if (score < SCORE_MIN || score > SCORE_MAX) return null;
-  return Math.round(score);
+  return decimalScoreOf(text, SCORE_MIN, SCORE_MAX);
 }
 
 function scoresOf(line: AssessmentLine): Scores | null {
@@ -146,10 +149,11 @@ function checkLine(
   line: AssessmentLine,
   known: ReadonlyMap<string, FileStudent>,
 ): Parsed<ReadyAssessmentRow> {
+  if (line.overflows) return refused(TOO_MANY_CELLS);
   const student = studentOf(line.nim, known);
   if (!student.ok) return student;
   const scores = scoresOf(line);
-  if (scores === null) return refused(SCORE_NOT_IN_RANGE);
+  if (scores === null) return refused(SCORE_NOT_VALID);
   if (student.value.limited && isAboveLimit(scores)) {
     return refused(SCORE_ABOVE_LIMIT);
   }

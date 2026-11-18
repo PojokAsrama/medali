@@ -123,7 +123,7 @@ describe("saveAssessmentFile", () => {
         rows.map((row) => [row.studentId, row.scoreM, row.scoreI]).sort(),
       ).toEqual(
         [
-          [ani, 80, 86],
+          [ani, 80, 86.4],
           [budi, 90, 94],
         ].sort(),
       );
@@ -162,7 +162,7 @@ describe("saveAssessmentFile", () => {
       expect(latest).toMatchObject({
         source: "medali_instrument",
         fileName: "asesmen-oktober.csv",
-        scores: { M: 80, E: 78, D: 84, A: 72, L: 82, I: 86 },
+        scores: { M: 80, E: 78, D: 84, A: 72, L: 82, I: 86.4 },
       });
       const history = await readAssessmentHistory(
         db,

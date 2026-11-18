@@ -75,4 +75,21 @@ two decimals too.
   chart use the new range.
 - [x] 3. Scores and Rerata show with two decimals in the list, the
   history, the student detail, Profil saya and the Dashboard.
-- [ ] 4. "Unggah berkas" accepts the new range and decimals.
+- [x] 4. "Unggah berkas" accepts the new range and decimals.
+
+## Decisions made while building
+
+The spec did not say, so these were decided:
+
+6. The database keeps each score as typed and refuses a third decimal,
+   rather than rounding it away.
+7. A slider moved writes its whole score in the number box with two
+   decimals, such as 81,00. A typed score above 70 for a student under
+   a discipline penalty is refused when saved, with the message that
+   already says so.
+8. In "Unggah berkas", a row with more cells than its columns, as an
+   unquoted decimal comma makes, is skipped with the same message as
+   on Penilaian jasmani, rather than saved with shifted scores.
+9. The averages of each value on the Dashboard stay at one decimal,
+   as other averages there; only Rerata gets two.
+10. The scores beside the corners of the medal stay whole numbers.
