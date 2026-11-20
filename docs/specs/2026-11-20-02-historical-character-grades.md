@@ -83,4 +83,35 @@ None.
 - [x] 3. Picking a period and a file shows the preview.
 - [x] 4. "Simpan (n) baris" keeps the rows as the fixed grades of that
   period, closes it and logs it, with the refusals and their checks.
-- [ ] 5. The uploaded period shows in "Semester" with its line.
+- [x] 5. The uploaded period shows in "Semester" with its line.
+
+## Decisions made while building
+
+The spec did not say, so these were decided:
+
+1. The right to upload is the right to close a semester, which only
+   Kepala Unit has: an upload closes the period as "Tutup semester"
+   does. The list of rights is not changed.
+2. An empty or not whole SIKU skips the row with its own reason, "SIKU
+   harus bilangan bulat 0–100.", so the reason says what to fix. A row
+   with more cells than its columns, as an unquoted decimal comma makes,
+   is skipped with the message the other uploads use.
+3. "Periode akademik" starts with "Pilih periode", and no file can be
+   picked until a period is. Picking another period clears the preview.
+4. A file over 2,000 rows is told to drop the rows it does not need,
+   not to be split: a period takes one file only.
+5. Periods may be uploaded in any order: the rule that an earlier
+   period is closed first is only for "Tutup semester".
+6. The file holds no count of activities, no SIKU Keterangan and no
+   discipline limit. So an uploaded Kehadiran shows its score without
+   "(n)/(n)", Keterangan is empty, "Mendapat penyesuaian SIKU" is 0 and
+   "SIKU dasar" shows "-".
+7. The closing keeps the file's name, which tells an upload from a
+   "Tutup semester". On Pengaturan > Periode akademik an uploaded
+   period shows "Ditutup (date) · (n) nilai ditetapkan" like any other.
+8. "Simpan" pressed twice on the same preview is answered as the first
+   save. Any other save for a period already closed is refused with
+   "Periode ini sudah ditutup, jadi nilainya tidak bisa diunggah lagi."
+9. The sample data already has three periods that have ended and are
+   not closed, so the upload can be tried on the preview without new
+   sample data.

@@ -108,9 +108,14 @@ async function readClosedGrades(
     account,
     chosen.closingId,
     params,
+    chosen.uploaded,
   );
   if (fixed === "refused") forbidden();
-  const line = fixedGradeLine(periodTitle(chosen.period), chosen.closedAt);
+  const line = fixedGradeLine(
+    periodTitle(chosen.period),
+    chosen.closedAt,
+    chosen.uploaded,
+  );
   return {
     list: fixed.list,
     nameOnly: fixed.list.nameOnly,

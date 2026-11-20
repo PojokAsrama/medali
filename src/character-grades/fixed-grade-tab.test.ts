@@ -318,3 +318,24 @@ describe("names in the fixed grades", () => {
     });
   });
 });
+
+describe("Nilai dasar SIKU of an uploaded period", () => {
+  it("cannot be told, as an upload keeps no Keterangan of SIKU", async () => {
+    await inTestDatabase(async (db) => {
+      const kept = await addClosing(db);
+      const kepala = accountOf(kept.kepala.id, ["head_of_unit"]);
+
+      const closed = await shown(db, kepala, kept.closingId);
+      const uploaded = await readFixedGradeTab(
+        db,
+        kepala,
+        kept.closingId,
+        START_PARAMS,
+        true,
+      );
+
+      expect(closed.sikuBase).not.toBeNull();
+      expect(uploaded !== "refused" && uploaded.sikuBase).toBeNull();
+    });
+  });
+});
