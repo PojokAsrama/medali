@@ -177,6 +177,21 @@ describe("readHistoricalFile and historicalFileRows", () => {
     expect(rows.duplicates).toBe(1);
   });
 
+  it("uses the last row of a student even when it is skipped, dropping the earlier ready one", () => {
+    const rows = read(
+      TITLES,
+      "4121230001,90,80,70,75",
+      "4121230002,90,80,70,75",
+      "4121230001,85,80,70.5,75",
+    );
+
+    expect(rows.ready.map((row) => row.nim)).toEqual(["4121230002"]);
+    expect(rows.skipped).toEqual([
+      { row: 4, nim: "4121230001", reason: SIKU_NOT_VALID },
+    ]);
+    expect(rows.duplicates).toBe(1);
+  });
+
   it("refuses a file that lacks a column, saying which", () => {
     expect(
       readHistoricalFile("nim,kehadiran,pengasuhan,skpm\n1,2,3,4"),

@@ -186,8 +186,8 @@ function checkLine(
 /**
  * Decides, row by row, ready or skipped and why. `known` holds the
  * students the file names, by NIM, of any status but removed. A student
- * in several ready rows gets the last one; the others count as
- * duplicates.
+ * in several rows gets the last one, even when that one is skipped; each
+ * earlier ready row it replaces counts as a duplicate.
  */
 export function historicalFileRows(
   lines: readonly HistoricalLine[],
@@ -196,17 +196,17 @@ export function historicalFileRows(
 ): HistoricalFileRows {
   const byNim = new Map<string, ReadyHistoricalRow>();
   const skipped: SkippedHistoricalRow[] = [];
-  let readyRows = 0;
+  let duplicates = 0;
   for (const line of lines) {
     const checked = checkLine(line, known, scheme);
+    if (line.nim && byNim.has(line.nim)) duplicates++;
     if (checked.ok) {
-      readyRows++;
       byNim.set(checked.value.nim, checked.value);
     } else {
+      byNim.delete(line.nim);
       const nim = shortLine(line.nim, SHOWN_NIM_LENGTH);
       skipped.push({ row: line.row, nim, reason: checked.error });
     }
   }
-  const ready = [...byNim.values()];
-  return { ready, skipped, duplicates: readyRows - ready.length };
+  return { ready: [...byNim.values()], skipped, duplicates };
 }
