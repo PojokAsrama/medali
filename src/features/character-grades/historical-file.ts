@@ -59,7 +59,7 @@ export interface SkippedHistoricalRow {
 }
 
 export interface HistoricalFileRows {
-  /** One row per student: the last ready row the file has for them. */
+  /** One row per student: their last row in the file, when that one is ready. */
   ready: ReadyHistoricalRow[];
   skipped: SkippedHistoricalRow[];
   /** How many ready rows were left out for a later row of the same NIM. */
