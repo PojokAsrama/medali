@@ -41,12 +41,21 @@ describe("Unggah nilai historis", () => {
     expect(html).toContain(">Unduh templat CSV</a>");
   });
 
-  it("says so when no period has ended and stayed open, with no choice", () => {
+  it("offers a place to pick or drop a CSV file, off until a period is picked", () => {
+    expect(html).toContain("Pilih berkas CSV");
+    expect(html).toContain("atau seret berkas ke sini");
+    expect(html).toMatch(
+      /<input type="file" accept=".csv,text\/csv"[^>]* disabled=""/,
+    );
+  });
+
+  it("says so when no period has ended and stayed open, with no choice and no file to pick", () => {
     const none = renderToStaticMarkup(<HistoricalUpload periods={[]} />);
 
     expect(none).toContain(
       "Tidak ada periode yang sudah berakhir dan belum ditutup.",
     );
     expect(none).not.toContain("<select");
+    expect(none).not.toContain('type="file"');
   });
 });

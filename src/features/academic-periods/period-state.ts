@@ -1,7 +1,7 @@
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
+import { hasEnded } from "@/academic-periods/period-hold";
 import type { ClosedSemester } from "@/character-grades/closed-semesters";
 import { DAY } from "@/ui/day";
-import { hasEnded } from "./change-period-dates";
 
 /**
  * Where a period stands on a day: not started yet, running, ended and not

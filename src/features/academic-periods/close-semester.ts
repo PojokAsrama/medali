@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, lt } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
 import { campusDay } from "@/academic-periods/campus-day";
+import { hasEnded, lockPeriod } from "@/academic-periods/period-hold";
 import { periodTitle } from "@/academic-periods/period-labels";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
@@ -11,7 +12,6 @@ import { isUuid } from "@/db/is-uuid";
 import { academicPeriods, semesterClosings } from "@/db/schema";
 import { brokeUniqueRule } from "@/db/unique-violation";
 import type { Parsed } from "@/parsed";
-import { hasEnded, lockPeriod } from "./change-period-dates";
 
 const NOT_ALLOWED = {
   ok: false,

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
+import { hasEnded } from "@/academic-periods/period-hold";
 import { periodTitle } from "@/academic-periods/period-labels";
 import type { ClosedSemester } from "@/character-grades/closed-semesters";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
-import { hasEnded } from "./change-period-dates";
 import { closeStepAddress } from "./period-address";
 import { PeriodDatesForm } from "./period-dates-form";
 import {

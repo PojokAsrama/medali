@@ -1,8 +1,11 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useState, useTransition } from "react";
+import { checkFileShape } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
+import { FileDrop } from "@/ui/file-drop";
 import styles from "@/ui/file-upload.module.css";
+import { previewHistoricalFileAction } from "./historical-actions";
 import {
   HISTORICAL_FILE_COLUMNS,
   HISTORICAL_FILE_NOTE,
@@ -10,12 +13,27 @@ import {
   HISTORICAL_TEMPLATE_FILE_NAME,
   historicalTemplateCsv,
 } from "./historical-file-columns";
+import type { HistoricalFilePreview } from "./historical-file-preview";
+import { HistoricalFilePreviewView } from "./historical-file-preview-view";
 import type { SemesterOption } from "./semester-choice";
 
 const TEMPLATE_LINK = `data:text/csv;charset=utf-8,${encodeURIComponent(historicalTemplateCsv())}`;
 
 export const NO_UPLOADABLE_PERIOD =
   "Tidak ada periode yang sudah berakhir dan belum ditutup.";
+
+/** A picked file with what the server says it would do. */
+interface Checked {
+  file: File;
+  preview: HistoricalFilePreview;
+}
+
+function formWith(file: File, periodId: string): FormData {
+  const form = new FormData();
+  form.set("file", file);
+  form.set("periodId", periodId);
+  return form;
+}
 
 function ColumnNotes() {
   return (
@@ -69,8 +87,10 @@ function PeriodPick({
 
 /**
  * "Unggah nilai historis" of Penilaian karakter: the period that has
- * ended and is not closed, what the columns take, and the template.
- * `periods` are those periods, newest first.
+ * ended and is not closed, what the columns take, the template, and the
+ * place to pick or drop a file once a period is picked. A picked file is
+ * checked by the server and shown, with Nilai akhir and Huruf, before
+ * anything is saved. `periods` are those periods, newest first.
  */
 export function HistoricalUpload({
   periods,
@@ -78,6 +98,36 @@ export function HistoricalUpload({
   periods: readonly SemesterOption[];
 }) {
   const [periodId, setPeriodId] = useState("");
+  const [checked, setChecked] = useState<Checked | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reading, startReading] = useTransition();
+
+  function refuse(message: string) {
+    setChecked(null);
+    setError(message);
+  }
+
+  function choose(chosen: string) {
+    // A preview belongs to the period it was made for.
+    setChecked(null);
+    setError(null);
+    setPeriodId(chosen);
+  }
+
+  function pick(file: File) {
+    const wrongShape = checkFileShape(file.name, file.size);
+    if (wrongShape) return refuse(wrongShape);
+    startReading(async () => {
+      const preview = await previewHistoricalFileAction(
+        formWith(file, periodId),
+      );
+      if (!preview.ok) return refuse(preview.error);
+      setError(null);
+      setChecked({ file, preview: preview.value });
+    });
+  }
+
+  const busy = reading;
 
   return (
     <section className={shared.panel}>
@@ -89,8 +139,8 @@ export function HistoricalUpload({
         <PeriodPick
           periods={periods}
           periodId={periodId}
-          disabled={false}
-          onChange={setPeriodId}
+          disabled={busy}
+          onChange={choose}
         />
       )}
       <div className={shared.actions}>
@@ -102,6 +152,33 @@ export function HistoricalUpload({
           Unduh templat CSV
         </a>
       </div>
+      {periods.length > 0 && (
+        <FileDrop disabled={busy || periodId === ""} onPick={pick} />
+      )}
+      {reading && (
+        <p className={shared.detail} role="status">
+          Membaca berkas…
+        </p>
+      )}
+      {error && !reading && (
+        <p className={`${styles.fileResult} ${styles.fileWarn}`} role="alert">
+          {error}
+        </p>
+      )}
+      {checked && !reading && (
+        <HistoricalFilePreviewView
+          name={checked.file.name}
+          preview={checked.preview}
+        >
+          <button
+            type="button"
+            className={shared.quiet}
+            onClick={() => setChecked(null)}
+          >
+            Batal
+          </button>
+        </HistoricalFilePreviewView>
+      )}
     </section>
   );
 }
