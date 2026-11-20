@@ -78,7 +78,7 @@ None.
 
 - [x] 1. The rules that read the file and decide, row by row, ready or
   skipped and why, with Nilai akhir and Huruf, with checks.
-- [ ] 2. "Unggah nilai historis" shows for Kepala Unit with "Periode
+- [x] 2. "Unggah nilai historis" shows for Kepala Unit with "Periode
   akademik", the note and "Unduh templat CSV".
 - [ ] 3. Picking a period and a file shows the preview.
 - [ ] 4. "Simpan (n) baris" keeps the rows as the fixed grades of that

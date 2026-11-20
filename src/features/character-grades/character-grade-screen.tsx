@@ -14,7 +14,8 @@ import { GradeListTable } from "./grade-list-table";
 
 /**
  * Penilaian karakter: the head of the tab, the choice "Semester" once a
- * semester is closed, the four numbers, "Skema bobot", then "Daftar nilai
+ * semester is closed, the four numbers, "Skema bobot", "Unggah nilai
+ * historis" for those who may close a semester, then "Daftar nilai
  * karakter", of the students the account may see.
  */
 export function CharacterGradeScreen({
@@ -22,6 +23,7 @@ export function CharacterGradeScreen({
   semester,
   numbers,
   scheme,
+  upload,
   params,
   list,
   nameOnly,
@@ -33,6 +35,8 @@ export function CharacterGradeScreen({
   numbers: ReactNode;
   /** "Skema bobot", to change or only to read. */
   scheme: ReactNode;
+  /** "Unggah nilai historis", or nothing for those who may not close a semester. */
+  upload: ReactNode;
   params: GradeParams;
   list: GradeList;
   /** The students in the list whose name opens nothing. */
@@ -48,6 +52,7 @@ export function CharacterGradeScreen({
       {semester}
       {numbers}
       {scheme}
+      {upload}
       <section className={shared.panel}>
         <h2 className={shared.heading}>Daftar nilai karakter</h2>
         <GradeFilterRow params={params} />
