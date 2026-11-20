@@ -281,6 +281,58 @@ describe("dormInSql", () => {
       expect(row?.dorm).toBeNull();
     });
   });
+
+  it("puts Internasional and Pembibitan students of an angkatan that lives there in Dana Rakca or Cipta Bakti", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "Prodi Uji Asrama B");
+      const man = await addTestStudent(db, program, {
+        nim: "9922260001",
+        name: "Uji A",
+        sex: "male",
+        isInternational: true,
+      });
+      const woman = await addTestStudent(db, program, {
+        nim: "9922260002",
+        name: "Uji B",
+        isSeedling: true,
+      });
+
+      const rows = await db
+        .select({ id: students.id, dorm: dormInSql([2026]) })
+        .from(students)
+        .where(eq(students.studyProgramId, program));
+      const dormOfRow = new Map(rows.map((row) => [row.id, row.dorm]));
+
+      expect(dormOfRow.get(man)).toBe("dana_rakca");
+      expect(dormOfRow.get(woman)).toBe("cipta_bakti");
+    });
+  });
+
+  it("keeps Internasional and Pembibitan students in Wismantara when no angkatan lives there", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "Prodi Uji Asrama B");
+      const man = await addTestStudent(db, program, {
+        nim: "9922260001",
+        name: "Uji A",
+        sex: "male",
+        isSeedling: true,
+      });
+      const woman = await addTestStudent(db, program, {
+        nim: "9922260002",
+        name: "Uji B",
+        isInternational: true,
+      });
+
+      const rows = await db
+        .select({ id: students.id, dorm: dormInSql([]) })
+        .from(students)
+        .where(eq(students.studyProgramId, program));
+      const dormOfRow = new Map(rows.map((row) => [row.id, row.dorm]));
+
+      expect(dormOfRow.get(man)).toBe("wismantara_putra");
+      expect(dormOfRow.get(woman)).toBe("wismantara_putri");
+    });
+  });
 });
 
 describe("livesIn", () => {
@@ -355,6 +407,7 @@ describe("a kakak pendamping", () => {
       const id = await addTestStudent(db, program, {
         nim: "9922260102",
         name: "Uji Kakak",
+        cohortYear: 2025,
         isInternational: true,
       });
       await db

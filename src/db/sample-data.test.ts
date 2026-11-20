@@ -216,16 +216,29 @@ describe("the sample students of a first year", () => {
   const firstYears = sampleFirstYears(2026);
   const placed = SAMPLE_ROOMS.reduce((sum, room) => sum + room.placed, 0);
 
+  const [running] = samplePeriods(campusDay());
+
+  /**
+   * The residents of a dorm in the running period: the first years of
+   * that period and the older sample students, as the sample data command
+   * adds them.
+   */
   function residentsOf(dorm: DormId) {
-    return firstYears.filter((student) => {
+    if (!running) throw new Error("There are no sample periods.");
+    const everyone = [
+      ...SAMPLE_STUDENTS,
+      ...sampleFirstYears(running.startYear),
+    ];
+    return everyone.filter((student) => {
       const facts = {
-        status: "active" as const,
+        status: student.status ?? ("active" as const),
         entryPath: student.entryPath,
         sex: student.sex,
         isInternational: student.isInternational ?? false,
         isSeedling: student.isSeedling ?? false,
       };
-      return dormOf(facts, 1, null, null) === dorm;
+      const semester = studentSemester(student.cohortYear, running);
+      return dormOf(facts, semester, null, null) === dorm;
     });
   }
 
@@ -262,8 +275,28 @@ describe("the sample students of a first year", () => {
     for (const student of firstYears) expectSampleBirthPlace(student);
   });
 
-  it.each(DORM_IDS)("leave residents of %s without a room", (dorm) => {
-    expect(residentsOf(dorm).length).toBeGreaterThan(placed);
+  it.each(DORM_IDS)(
+    "leave residents of %s without a room, with the older students",
+    (dorm) => {
+      expect(residentsOf(dorm).length).toBeGreaterThan(placed);
+    },
+  );
+
+  it("put their Internasional and Pembibitan men in Dana Rakca and women in Cipta Bakti", () => {
+    if (!running) throw new Error("There are no sample periods.");
+    const special = sampleFirstYears(running.startYear).filter(
+      (student) => student.isInternational || student.isSeedling,
+    );
+    const men = special.filter((student) => student.sex === "male");
+    const women = special.filter((student) => student.sex === "female");
+    expect(men.length).toBeGreaterThan(0);
+    expect(women.length).toBeGreaterThan(0);
+    const nimsOf = (dorm: DormId) =>
+      residentsOf(dorm).map((student) => student.nim);
+    for (const man of men) expect(nimsOf("dana_rakca")).toContain(man.nim);
+    for (const woman of women) {
+      expect(nimsOf("cipta_bakti")).toContain(woman.nim);
+    }
   });
 
   it("leave more than 60 residents of one dorm without a room", () => {

@@ -191,6 +191,8 @@ describe("countResidentsByDorm", () => {
         nim: "9936660004",
         sex: "male" as const,
         isInternational: true,
+        // Semester 3: lives in Wismantara.
+        cohortYear: 2689,
       },
       // Semester 3: lives in no dorm.
       {

@@ -51,7 +51,7 @@ afterEach(async () => {
   await own.db.delete(studyPrograms).where(like(studyPrograms.name, PROGRAM));
 });
 
-/** Saved residents of the dorm, Pembibitan women, in NIM order. */
+/** Saved residents of the dorm, Pembibitan women of semester 3, in NIM order. */
 async function addResidents(howMany: number): Promise<string[]> {
   const program = await addTestProgram(own.db, PROGRAM);
   const ids: string[] = [];
@@ -59,6 +59,7 @@ async function addResidents(howMany: number): Promise<string[]> {
     const id = await addTestStudent(own.db, program, {
       nim: `991126000${place}`,
       name: `Penghuni Uji ${place}`,
+      cohortYear: 2025,
       isSeedling: true,
     });
     ids.push(id);
@@ -429,6 +430,7 @@ describe("two people placing in two rooms at the same moment, each removing a pl
     const other = await addTestStudent(own.db, program, {
       nim: "9911261102",
       name: "Penghuni Uji Wismantara",
+      cohortYear: 2025,
       isSeedling: true,
     });
     const oneRoom = await addTestRoom(own.db, { number: "T301", capacity: 1 });
@@ -447,6 +449,7 @@ describe("two people placing in two rooms at the same moment, each removing a pl
     const resident = await addTestStudent(own.db, program, {
       nim: "9911261201",
       name: "Penghuni Uji Wismantara",
+      cohortYear: 2025,
       isSeedling: true,
     });
     const companion = await addTestStudent(own.db, program, {

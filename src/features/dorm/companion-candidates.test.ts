@@ -19,8 +19,9 @@ interface TestRows {
 
 /**
  * Two seniors and two residents of Wismantara who can be named, and one
- * of every kind who cannot: a resident of Dana Rakca, one on leave, one
- * not active, one removed, and two who are kakak pendamping already.
+ * of every kind who cannot: a resident of Cipta Bakti, a Pembibitan
+ * resident of Dana Rakca, one on leave, one not active, one removed, and
+ * two who are kakak pendamping already.
  */
 async function addTestRows(db: Database): Promise<TestRows> {
   const ownProgram = await addTestProgram(db, "Prodi Uji Calon Sendiri");
@@ -42,13 +43,21 @@ async function addTestRows(db: Database): Promise<TestRows> {
     name: "Penghuni Calon Uji",
   });
   await addTestStudent(db, otherProgram, {
+    ...senior,
     nim: "9933260009",
     name: "Wisma Internasional Calon Uji",
     isInternational: true,
   });
   await addTestStudent(db, otherProgram, {
+    ...senior,
     nim: "9933260010",
     name: "Wisma Pembibitan Calon Uji",
+    sex: "male",
+    isSeedling: true,
+  });
+  await addTestStudent(db, otherProgram, {
+    nim: "9933260011",
+    name: "Penghuni Pembibitan Calon Uji",
     sex: "male",
     isSeedling: true,
   });
