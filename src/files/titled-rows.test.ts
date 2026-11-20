@@ -92,4 +92,20 @@ describe("readTitledRows", () => {
         "Berkas berisi 1.001 baris barang, paling banyak 1.000. Bagi menjadi beberapa berkas, lalu unggah satu per satu.",
     });
   });
+
+  it("takes the most rows a list names, and what to do past it, in place of the usual ones", () => {
+    const longer = {
+      ...FILE,
+      maxRows: 2,
+      overLimitAdvice: "Periksa berkas, lalu unggah lagi.",
+    };
+    const rows = ["kode,nama", "1,a", "2,b"];
+
+    expect(readTitledRows(rows.join("\n"), longer).ok).toBe(true);
+    expect(readTitledRows([...rows, "3,c"].join("\n"), longer)).toEqual({
+      ok: false,
+      error:
+        "Berkas berisi 3 baris barang, paling banyak 2. Periksa berkas, lalu unggah lagi.",
+    });
+  });
 });

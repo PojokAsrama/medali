@@ -21,7 +21,13 @@ export interface TitledFile {
   startsRecord: (firstCell: string) => boolean;
   /** What one row holds, as the messages name it, such as "mahasiswa". */
   noun: string;
+  /** The most rows a file may hold, when not the usual limit. */
+  maxRows?: number;
+  /** What to do with a file over the limit, when splitting it does not help. */
+  overLimitAdvice?: string;
 }
+
+const SPLIT_ADVICE = "Bagi menjadi beberapa berkas, lalu unggah satu per satu.";
 
 /** Why a row that fills a cell beyond the file's columns is skipped. */
 export const TOO_MANY_CELLS =
@@ -139,9 +145,11 @@ export function readTitledRows(
 
   const records = hasTitles ? rest : rows;
   if (records.length === 0) return refused(empty);
-  if (records.length > MAX_FILE_ROWS) {
+  const maxRows = file.maxRows ?? MAX_FILE_ROWS;
+  if (records.length > maxRows) {
+    const advice = file.overLimitAdvice ?? SPLIT_ADVICE;
     return refused(
-      `Berkas berisi ${shown(records.length)} baris ${file.noun}, paling banyak ${shown(MAX_FILE_ROWS)}. Bagi menjadi beberapa berkas, lalu unggah satu per satu.`,
+      `Berkas berisi ${shown(records.length)} baris ${file.noun}, paling banyak ${shown(maxRows)}. ${advice}`,
     );
   }
   const width = hasTitles ? titles.length : file.columns.length;

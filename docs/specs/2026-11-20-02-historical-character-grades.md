@@ -76,7 +76,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The rules that read the file and decide, row by row, ready or
+- [x] 1. The rules that read the file and decide, row by row, ready or
   skipped and why, with Nilai akhir and Huruf, with checks.
 - [ ] 2. "Unggah nilai historis" shows for Kepala Unit with "Periode
   akademik", the note and "Unduh templat CSV".
