@@ -48,5 +48,5 @@ moved by the rule leaves their old room.
 
 ## Steps
 
-1. [ ] Change the resident rule, with checks.
+1. [x] Change the resident rule, with checks.
 2. [ ] Update the sample data to fit the new rule.

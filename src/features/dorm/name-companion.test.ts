@@ -174,27 +174,38 @@ describe("nameCompanion", () => {
     });
   });
 
-  it("refuses a Reguler student in semester 1, who lives in Cipta Bakti", async () => {
-    await inTestDatabase(async (db) => {
-      const studentId = await addSenior(db, { cohortYear: 2530 });
+  it.each([
+    ["Reguler", {}],
+    ["Pembibitan", { isSeedling: true }],
+    ["Internasional", { isInternational: true }],
+  ])(
+    "refuses a %s student in semester 1, who lives in Cipta Bakti",
+    async (_who, facts) => {
+      await inTestDatabase(async (db) => {
+        const studentId = await addSenior(db, { ...facts, cohortYear: 2530 });
 
-      const named = await name(db, { studentId });
+        const named = await name(db, { studentId });
 
-      expect(named).toEqual({
-        ok: false,
-        error:
-          "Mahasiswa ini penghuni Asrama Dana Rakca atau Asrama Cipta Bakti, jadi tidak bisa ditetapkan sebagai kakak pendamping.",
+        expect(named).toEqual({
+          ok: false,
+          error:
+            "Mahasiswa ini penghuni Asrama Dana Rakca atau Asrama Cipta Bakti, jadi tidak bisa ditetapkan sebagai kakak pendamping.",
+        });
+        expect(await companionCount(db)).toBe(0);
       });
-      expect(await companionCount(db)).toBe(0);
-    });
-  });
+    },
+  );
 
   it.each([
     ["Pembibitan", { isSeedling: true }],
     ["Internasional", { isInternational: true }],
     [
-      "Internasional in semester 1",
-      { isInternational: true, cohortYear: 2530 },
+      "Internasional on the Alih program jalur in semester 1",
+      {
+        isInternational: true,
+        entryPath: "transfer" as const,
+        cohortYear: 2530,
+      },
     ],
   ])("names a student who lives in Wismantara: %s", async (_who, facts) => {
     await inTestDatabase(async (db) => {

@@ -18,8 +18,8 @@ export interface ChosenDorm {
 const LAST_DORM_SEMESTER = 2;
 
 /**
- * Whether a semester is one a Reguler student spends in the dorm. A
- * semester is not known when no academic period runs.
+ * Whether a semester is one a Reguler student spends in the dorm, the
+ * Penanaman stage. A semester is not known when no academic period runs.
  */
 export function isDormSemester(semester: number | null): boolean {
   return semester !== null && semester <= LAST_DORM_SEMESTER;
@@ -29,10 +29,12 @@ export function isDormSemester(semester: number | null): boolean {
  * The dorm a student lives in, or null for a student who does not live in
  * one. Only an active student is a resident: an active kakak pendamping
  * in the dorm they serve, and no other; else where a choice made by hand
- * puts them; else Internasional and Pembibitan in any semester, in
- * Wismantara, and Reguler in semester 1 or 2. `companionDorm` is the dorm
- * of their kakak pendamping duty while it is Aktif, and null otherwise.
- * `chosen` is the choice made by hand, null without one.
+ * puts them; else Reguler in semester 1 or 2, Internasional and
+ * Pembibitan too, in Dana Rakca or Cipta Bakti; else Internasional and
+ * Pembibitan in any other semester, or when it is not known, in
+ * Wismantara. `companionDorm` is the dorm of their kakak pendamping duty
+ * while it is Aktif, and null otherwise. `chosen` is the choice made by
+ * hand, null without one.
  */
 export function dormOf(
   student: ResidentFacts,
@@ -44,10 +46,11 @@ export function dormOf(
   if (companionDorm !== null) return companionDorm;
   if (chosen !== null) return chosen.dorm;
   const isMan = student.sex === "male";
+  if (student.entryPath === "regular" && isDormSemester(semester)) {
+    return isMan ? "dana_rakca" : "cipta_bakti";
+  }
   if (student.isInternational || student.isSeedling) {
     return isMan ? "wismantara_putra" : "wismantara_putri";
   }
-  if (student.entryPath !== "regular") return null;
-  if (!isDormSemester(semester)) return null;
-  return isMan ? "dana_rakca" : "cipta_bakti";
+  return null;
 }

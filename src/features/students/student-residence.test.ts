@@ -159,6 +159,7 @@ describe("the Asrama line of a student's detail", () => {
         nim: "9900400303",
         name: "Detail Uji Internasional",
         sex: "male",
+        cohortYear: 2023,
         isInternational: true,
       });
       await placeInRoom(db, woman, "wismantara_putri");

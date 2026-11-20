@@ -51,7 +51,24 @@ describe("dormOf", () => {
     expect(dormOf({ ...MAN, entryPath: "transfer" }, 2, null, null)).toBeNull();
   });
 
-  it.each([1, 5, 8])(
+  it.each([1, 2])(
+    "puts Internasional and Pembibitan students of semester %i in Dana Rakca or Cipta Bakti",
+    (semester) => {
+      for (const category of [
+        { isInternational: true },
+        { isSeedling: true },
+      ]) {
+        expect(dormOf({ ...MAN, ...category }, semester, null, null)).toBe(
+          "dana_rakca",
+        );
+        expect(dormOf({ ...WOMAN, ...category }, semester, null, null)).toBe(
+          "cipta_bakti",
+        );
+      }
+    },
+  );
+
+  it.each([3, 5, 8])(
     "puts Internasional students of semester %i in Wismantara",
     (semester) => {
       const international = { isInternational: true };
@@ -64,7 +81,7 @@ describe("dormOf", () => {
     },
   );
 
-  it.each([1, 5, 8])(
+  it.each([3, 5, 8])(
     "puts Pembibitan students of semester %i in Wismantara",
     (semester) => {
       const seedling = { isSeedling: true };
@@ -77,18 +94,27 @@ describe("dormOf", () => {
     },
   );
 
-  it("puts an Internasional student on the Alih program jalur in Wismantara", () => {
-    const student: ResidentFacts = {
-      ...MAN,
-      entryPath: "transfer",
-      isInternational: true,
-    };
-    expect(dormOf(student, 4, null, null)).toBe("wismantara_putra");
-  });
+  it.each([1, 4])(
+    "puts an Internasional student on the Alih program jalur of semester %i in Wismantara",
+    (semester) => {
+      const student: ResidentFacts = {
+        ...MAN,
+        entryPath: "transfer",
+        isInternational: true,
+      };
+      expect(dormOf(student, semester, null, null)).toBe("wismantara_putra");
+      expect(dormOf({ ...student, sex: "female" }, semester, null, null)).toBe(
+        "wismantara_putri",
+      );
+    },
+  );
 
-  it("keeps a Pembibitan student in Wismantara when no period runs", () => {
+  it("keeps Internasional and Pembibitan students in Wismantara when no period runs", () => {
     expect(dormOf({ ...WOMAN, isSeedling: true }, null, null, null)).toBe(
       "wismantara_putri",
+    );
+    expect(dormOf({ ...MAN, isInternational: true }, null, null, null)).toBe(
+      "wismantara_putra",
     );
   });
 
@@ -149,6 +175,17 @@ describe("dormOf", () => {
     ).toBeNull();
     expect(
       dormOf({ ...WOMAN, isSeedling: true }, 1, null, { dorm: null }),
+    ).toBeNull();
+  });
+
+  it("puts an Internasional or Pembibitan student of semester 1 where a choice made by hand puts them", () => {
+    expect(
+      dormOf({ ...MAN, isInternational: true }, 1, null, {
+        dorm: "wismantara_putra",
+      }),
+    ).toBe("wismantara_putra");
+    expect(
+      dormOf({ ...WOMAN, isSeedling: true }, 2, null, { dorm: null }),
     ).toBeNull();
   });
 

@@ -41,15 +41,19 @@ function inFirstYear(dormCohorts: number[]): SQL | undefined {
   );
 }
 
-/** The dorm of the usual rule for an active student row, as text. */
+/**
+ * The dorm of the usual rule for an active student row: Reguler in a dorm
+ * angkatan, Internasional and Pembibitan too, in Dana Rakca or Cipta
+ * Bakti; else Internasional and Pembibitan in Wismantara.
+ */
 function usualDorm(dormCohorts: number[]): SQL {
   return sql`(case
-    when ${students.isInternational} or ${students.isSeedling} then
-      case when ${students.sex} = 'male'
-        then 'wismantara_putra' else 'wismantara_putri' end
     when ${inFirstYear(dormCohorts)} then
       case when ${students.sex} = 'male'
         then 'dana_rakca' else 'cipta_bakti' end
+    when ${students.isInternational} or ${students.isSeedling} then
+      case when ${students.sex} = 'male'
+        then 'wismantara_putra' else 'wismantara_putri' end
     else null
   end)::dorm`;
 }

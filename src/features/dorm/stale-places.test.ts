@@ -172,7 +172,10 @@ describe("a load of Ploting kamar", () => {
   it("shows a resident who now lives in another dorm as without a room there", async () => {
     await inTestDatabase(async (db) => {
       const { roomId, studentId } = await addPlacedResident(db);
-      await change(db, studentId, { isInternational: true });
+      await change(db, studentId, {
+        isInternational: true,
+        entryPath: "transfer",
+      });
 
       const old = await load(db);
       const now = await loadRooms(db, open("wismantara_putri"), EVERYONE, DAY);

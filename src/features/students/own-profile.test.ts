@@ -288,6 +288,7 @@ describe("readOwnProfile", () => {
         nim: "9900002206",
         name: "Profil Uji Internasional",
         sex: "male",
+        cohortYear: 2023,
         isInternational: true,
       });
       const room = await addTestRoom(db, {
