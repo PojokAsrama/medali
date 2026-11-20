@@ -198,7 +198,15 @@ export const MORE_SAMPLE_STUDENTS: SampleStudent[] = [
   ]),
   ...inProgram("D3 Kepabeanan dan Cukai", [
     ["9900250034", "Prita Damanik", "female", 2025, "1-02", "Sumatera Utara"],
-    ["9900250035", "Reza Firmansyah", "male", 2025, "1-02", "Jawa Timur"],
+    [
+      "9900250035",
+      "Reza Firmansyah",
+      "male",
+      2025,
+      "1-02",
+      "Jawa Timur",
+      { isSeedling: true },
+    ],
     [
       "9900240036",
       "Salsa Oktaviani",
@@ -227,7 +235,8 @@ export const MORE_SAMPLE_STUDENTS: SampleStudent[] = [
       "male",
       2024,
       "2-01",
-      "Sumatera Selatan",
+      "Luar negeri",
+      { isInternational: true },
     ],
     [
       "9900250042",
@@ -297,7 +306,15 @@ export const MORE_SAMPLE_STUDENTS: SampleStudent[] = [
       "1-01",
       "Kalimantan Selatan",
     ],
-    ["9900230057", "Pandu Wicaksono", "male", 2023, "4-01", "DI Yogyakarta"],
+    [
+      "9900230057",
+      "Pandu Wicaksono",
+      "male",
+      2023,
+      "4-01",
+      "DI Yogyakarta",
+      { isSeedling: true },
+    ],
     [
       "9900250058",
       "Qori Azzahra",
