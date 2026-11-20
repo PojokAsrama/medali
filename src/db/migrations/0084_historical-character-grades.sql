@@ -1,0 +1,1 @@
+ALTER TABLE "semester_closings" ADD COLUMN "file_name" text;

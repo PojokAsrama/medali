@@ -81,6 +81,6 @@ None.
 - [x] 2. "Unggah nilai historis" shows for Kepala Unit with "Periode
   akademik", the note and "Unduh templat CSV".
 - [x] 3. Picking a period and a file shows the preview.
-- [ ] 4. "Simpan (n) baris" keeps the rows as the fixed grades of that
+- [x] 4. "Simpan (n) baris" keeps the rows as the fixed grades of that
   period, closes it and logs it, with the refusals and their checks.
 - [ ] 5. The uploaded period shows in "Semester" with its line.

@@ -1,8 +1,8 @@
 import {
   type CharacterGrade,
   gradeOf,
-  type PartScores,
 } from "@/character-grades/character-grade";
+import type { UploadedParts } from "@/character-grades/fixed-grades";
 import type { GradeScheme } from "@/character-grades/scheme-ids";
 import { shortLine } from "@/files/csv-file";
 import {
@@ -47,7 +47,7 @@ export interface ReadyHistoricalRow {
   studentId: string;
   nim: string;
   name: string;
-  parts: PartScores;
+  parts: UploadedParts;
   grade: CharacterGrade;
 }
 
@@ -135,7 +135,7 @@ function optionalPart(text: string): Parsed<number | null> {
   return { ok: true, value: score };
 }
 
-function partsOf(line: HistoricalLine): Parsed<PartScores> {
+function partsOf(line: HistoricalLine): Parsed<UploadedParts> {
   const attendance = optionalPart(line.attendance);
   if (!attendance.ok) return attendance;
   const mentoring = optionalPart(line.mentoring);

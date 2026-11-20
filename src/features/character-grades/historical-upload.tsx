@@ -4,8 +4,18 @@ import { Fragment, useState, useTransition } from "react";
 import { checkFileShape } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
+import { FileSaveButtons } from "@/ui/file-save-buttons";
 import styles from "@/ui/file-upload.module.css";
-import { previewHistoricalFileAction } from "./historical-actions";
+import {
+  refusedResult,
+  SAVE_FAILED,
+  SAVE_NOT_SENT,
+  sentOr,
+} from "@/ui/save-not-sent";
+import {
+  previewHistoricalFileAction,
+  saveHistoricalFileAction,
+} from "./historical-actions";
 import {
   HISTORICAL_FILE_COLUMNS,
   HISTORICAL_FILE_NOTE,
@@ -24,6 +34,10 @@ export const NO_UPLOADABLE_PERIOD =
 
 /** A picked file with what the server says it would do. */
 interface Checked {
+  /** The key made for the file, so a second press saves it once. */
+  id: string;
+  /** The period the file was checked for. */
+  periodId: string;
   file: File;
   preview: HistoricalFilePreview;
 }
@@ -85,12 +99,19 @@ function PeriodPick({
   );
 }
 
+/** Whether a save that failed may be pressed again on the same preview. */
+function keepsPicked(error: string): boolean {
+  return error === SAVE_NOT_SENT || error === SAVE_FAILED;
+}
+
 /**
  * "Unggah nilai historis" of Penilaian karakter: the period that has
  * ended and is not closed, what the columns take, the template, and the
  * place to pick or drop a file once a period is picked. A picked file is
  * checked by the server and shown, with Nilai akhir and Huruf, before
- * anything is saved. `periods` are those periods, newest first.
+ * anything is saved; "Simpan" sends it again, with the key made for it,
+ * so a second press saves it once. `periods` are those periods, newest
+ * first.
  */
 export function HistoricalUpload({
   periods,
@@ -100,10 +121,13 @@ export function HistoricalUpload({
   const [periodId, setPeriodId] = useState("");
   const [checked, setChecked] = useState<Checked | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const [reading, startReading] = useTransition();
+  const [saving, startSaving] = useTransition();
 
   function refuse(message: string) {
     setChecked(null);
+    setDone(null);
     setError(message);
   }
 
@@ -111,6 +135,7 @@ export function HistoricalUpload({
     // A preview belongs to the period it was made for.
     setChecked(null);
     setError(null);
+    setDone(null);
     setPeriodId(chosen);
   }
 
@@ -123,11 +148,34 @@ export function HistoricalUpload({
       );
       if (!preview.ok) return refuse(preview.error);
       setError(null);
-      setChecked({ file, preview: preview.value });
+      setDone(null);
+      setChecked({
+        id: crypto.randomUUID(),
+        periodId,
+        file,
+        preview: preview.value,
+      });
     });
   }
 
-  const busy = reading;
+  function save(sent: Checked) {
+    const form = formWith(sent.file, sent.periodId);
+    form.set("id", sent.id);
+    startSaving(async () => {
+      const saved = await sentOr(
+        () => saveHistoricalFileAction(form),
+        refusedResult,
+      );
+      if (!saved.ok && keepsPicked(saved.error)) return setError(saved.error);
+      if (!saved.ok) return refuse(saved.error);
+      setChecked(null);
+      setError(null);
+      setPeriodId("");
+      setDone(saved.value);
+    });
+  }
+
+  const busy = reading || saving;
 
   return (
     <section className={shared.panel}>
@@ -165,18 +213,23 @@ export function HistoricalUpload({
           {error}
         </p>
       )}
+      {done && !reading && (
+        <p className={styles.fileResult} role="status">
+          {done}
+        </p>
+      )}
       {checked && !reading && (
         <HistoricalFilePreviewView
           name={checked.file.name}
           preview={checked.preview}
         >
-          <button
-            type="button"
-            className={shared.quiet}
-            onClick={() => setChecked(null)}
-          >
-            Batal
-          </button>
+          <FileSaveButtons
+            ready={checked.preview.ready}
+            warning={null}
+            saving={saving}
+            onSave={() => save(checked)}
+            onCancel={() => setChecked(null)}
+          />
         </HistoricalFilePreviewView>
       )}
     </section>

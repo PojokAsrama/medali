@@ -1,5 +1,5 @@
 import type { fixedCharacterGrades } from "@/db/schema";
-import type { CharacterGrade } from "./character-grade";
+import type { CharacterGrade, PartScores } from "./character-grade";
 import type { GradeRow } from "./grade-list";
 
 /** A student's grade as a closing keeps it, without the closing it belongs to. */
@@ -54,14 +54,50 @@ export function fixedGradeOf(row: GradeRow): FixedGradeValues {
   };
 }
 
-export function closingCounts(rows: readonly GradeRow[]): ClosingCounts {
+/** The four parts of an uploaded grade: SIKU is never missing. */
+export type UploadedParts = PartScores & { siku: number };
+
+/**
+ * A grade as an upload of historical grades keeps it: the file's parts,
+ * with Nilai akhir, Huruf and pass. The file holds no count of
+ * activities, no Keterangan of SIKU and no limit of a penalty, so none is
+ * kept.
+ */
+export function uploadedGradeOf(
+  studentId: string,
+  parts: UploadedParts,
+  grade: CharacterGrade,
+): FixedGradeValues {
+  return {
+    studentId,
+    attendance: parts.attendance,
+    attended: 0,
+    counted: 0,
+    mentoring: parts.mentoring,
+    siku: parts.siku,
+    sikuAdjusted: false,
+    sikuNote: "",
+    skpm: parts.skpm,
+    ...gradeValuesOf(grade),
+    limited: false,
+  };
+}
+
+/** How many grades a closing keeps, how many have Nilai akhir, and how many do not. */
+export function fixedCounts(
+  grades: readonly FixedGradeValues[],
+): ClosingCounts {
   let complete = 0;
-  for (const row of rows) {
-    if (row.grade.complete) complete += 1;
+  for (const grade of grades) {
+    if (grade.final !== null && grade.final !== undefined) complete += 1;
   }
   return {
-    students: rows.length,
+    students: grades.length,
     complete,
-    incomplete: rows.length - complete,
+    incomplete: grades.length - complete,
   };
+}
+
+export function closingCounts(rows: readonly GradeRow[]): ClosingCounts {
+  return fixedCounts(rows.map(fixedGradeOf));
 }

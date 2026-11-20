@@ -15,8 +15,9 @@ import {
   addTestStudentAccount,
 } from "@/features/activities/test-records";
 import { sourceFilesEndingWith } from "@/ui/source-files";
+import { fixedGradeOf } from "./fixed-grades";
 import type { GradeRow } from "./grade-list";
-import { CLOSED_ONCE_RULE, keepClosing } from "./keep-closing";
+import { CLOSED_ONCE_RULE, keepClosing, keepFixedGrades } from "./keep-closing";
 import { STARTING_SCHEME } from "./scheme-ids";
 
 /*
@@ -127,6 +128,48 @@ describe("keepClosing", () => {
 
       expect(await db.select().from(semesterClosings)).toEqual([]);
       expect(await db.select().from(fixedCharacterGrades)).toEqual([]);
+    });
+  });
+});
+
+describe("keepFixedGrades", () => {
+  it("keeps the key and the file name of an upload with the grades it is given", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = crypto.randomUUID();
+
+      const counts = await keepFixedGrades(
+        db,
+        {
+          id,
+          periodId: records.periodId,
+          closedBy: records.kepala.id,
+          scheme: STARTING_SCHEME,
+          fileName: "nilai-lama.csv",
+        },
+        [fixedGradeOf(row(records.ani.studentId))],
+      );
+
+      expect(counts).toEqual({ students: 1, complete: 1, incomplete: 0 });
+      const [closing] = await db.select().from(semesterClosings);
+      expect(closing).toMatchObject({ id, fileName: "nilai-lama.csv" });
+      expect(await db.select().from(fixedCharacterGrades)).toHaveLength(1);
+    });
+  });
+
+  it("keeps no file name for a closing by Tutup semester", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      await keepClosing(db, {
+        periodId: records.periodId,
+        closedBy: records.kepala.id,
+        scheme: STARTING_SCHEME,
+        rows: [],
+      });
+
+      const [closing] = await db.select().from(semesterClosings);
+      expect(closing?.fileName).toBeNull();
     });
   });
 });

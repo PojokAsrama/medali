@@ -589,6 +589,13 @@
       "when": 1794996194113,
       "tag": "0083_character-scores-decimals",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795182107338,
+      "tag": "0084_historical-character-grades",
+      "breakpoints": true
     }
   ]
 }
