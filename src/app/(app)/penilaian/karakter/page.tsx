@@ -20,6 +20,7 @@ import { gradeVisibleTo } from "@/character-grades/grade-students";
 import { fixedGradeLine } from "@/character-grades/grade-words";
 import { readGradeNumbers } from "@/character-grades/read-grade-numbers";
 import type { GradeLetter } from "@/character-grades/scheme-ids";
+import { readUploadablePeriods } from "@/character-grades/uploadable-periods";
 import { database } from "@/db/database";
 import { StudentSanctionBadge } from "@/discipline-penalties/student-sanction-badge";
 import { ScoreHistoryPanel } from "@/features/character-assessment/score-history-panel";
@@ -31,6 +32,7 @@ import {
   readGradeParams,
 } from "@/features/character-grades/grade-address";
 import { GradeNumberCards } from "@/features/character-grades/grade-number-cards";
+import { HistoricalUpload } from "@/features/character-grades/historical-upload";
 import {
   ClosedScheme,
   ReadOnlyScheme,
@@ -106,9 +108,14 @@ async function readClosedGrades(
     account,
     chosen.closingId,
     params,
+    chosen.uploaded,
   );
   if (fixed === "refused") forbidden();
-  const line = fixedGradeLine(periodTitle(chosen.period), chosen.closedAt);
+  const line = fixedGradeLine(
+    periodTitle(chosen.period),
+    chosen.closedAt,
+    chosen.uploaded,
+  );
   return {
     list: fixed.list,
     nameOnly: fixed.list.nameOnly,
@@ -118,6 +125,25 @@ async function readClosedGrades(
     scheme: <ClosedScheme scheme={chosen.scheme} line={line} />,
     line,
   };
+}
+
+/**
+ * "Unggah nilai historis", only for an account that may close a
+ * semester, with the periods that have ended and are not closed.
+ */
+async function historicalUploadFor(
+  account: AccountForAccess,
+): Promise<ReactNode> {
+  if (!may(account.roles, "close_semesters")) return null;
+  const periods = await readUploadablePeriods(database(), campusDay());
+  return (
+    <HistoricalUpload
+      periods={periods.map((period) => ({
+        id: period.id,
+        title: periodTitle(period),
+      }))}
+    />
+  );
 }
 
 /**
@@ -149,11 +175,12 @@ export default async function CharacterGradePage(
   const chosen = chosenClosed(closed, asked.semester);
   const params = { ...asked, semester: chosen?.period.id ?? null };
   const visible = gradeVisibleTo(account);
-  const [shown, detail] = await Promise.all([
+  const [shown, detail, upload] = await Promise.all([
     chosen === null
       ? readLiveGrades(account, params)
       : readClosedGrades(account, chosen, params),
     askedDetailOrBrief(account, params.profileId, activeAmong(visible)),
+    historicalUploadFor(account),
   ]);
   const noteLimit = noteRowsFor(account);
   const notesVisible = noteLimit === null ? null : visibleTo(noteLimit);
@@ -181,6 +208,7 @@ export default async function CharacterGradePage(
           />
         }
         scheme={shown.scheme}
+        upload={upload}
         params={params}
         list={shown.list}
         nameOnly={shown.nameOnly}

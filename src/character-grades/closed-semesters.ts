@@ -31,6 +31,8 @@ export interface ClosedPeriod {
   period: Pick<AcademicPeriod, "id" | "startYear" | "term">;
   closedAt: Date;
   scheme: GradeScheme;
+  /** Whether its grades came from an upload of historical grades. */
+  uploaded: boolean;
 }
 
 /** Every closed period, newest first. */
@@ -53,6 +55,7 @@ export async function readClosedPeriods(db: Database): Promise<ClosedPeriod[]> {
     period,
     closedAt: closing.closedAt,
     scheme: schemeOf(closing),
+    uploaded: closing.fileName !== null,
   }));
 }
 

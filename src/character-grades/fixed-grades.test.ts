@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { closingCounts, fixedGradeOf } from "./fixed-grades";
+import {
+  closingCounts,
+  fixedCounts,
+  fixedGradeOf,
+  uploadedGradeOf,
+} from "./fixed-grades";
 import type { GradeRow } from "./grade-list";
 
 function row(more: Partial<GradeRow> = {}): GradeRow {
@@ -99,6 +104,70 @@ describe("closingCounts", () => {
       students: 0,
       complete: 0,
       incomplete: 0,
+    });
+  });
+});
+
+describe("uploadedGradeOf", () => {
+  it("keeps the file's parts with Nilai akhir, Huruf and pass, and no count of activities, SIKU note or limit", () => {
+    expect(
+      uploadedGradeOf(
+        "s1",
+        { attendance: 85.5, mentoring: 80, siku: 70, skpm: 75 },
+        { complete: true, final: 77.6, letter: "B", passes: true },
+      ),
+    ).toEqual({
+      studentId: "s1",
+      attendance: 85.5,
+      attended: 0,
+      counted: 0,
+      mentoring: 80,
+      siku: 70,
+      sikuAdjusted: false,
+      sikuNote: "",
+      skpm: 75,
+      final: 77.6,
+      letter: "B",
+      passes: true,
+      limited: false,
+      limitedFrom: null,
+    });
+  });
+
+  it('keeps a grade "Belum lengkap" with no Nilai akhir', () => {
+    expect(
+      uploadedGradeOf(
+        "s1",
+        { attendance: null, mentoring: 80, siku: 70, skpm: null },
+        { complete: false },
+      ),
+    ).toMatchObject({
+      attendance: null,
+      skpm: null,
+      final: null,
+      letter: null,
+      passes: null,
+    });
+  });
+});
+
+describe("fixedCounts", () => {
+  it("counts the kept grades, those with Nilai akhir and those without", () => {
+    const parts = { attendance: 90, mentoring: 80, siku: 70, skpm: 75 };
+    const grades = [
+      uploadedGradeOf("a", parts, {
+        complete: true,
+        final: 78.8,
+        letter: "B",
+        passes: true,
+      }),
+      uploadedGradeOf("b", { ...parts, skpm: null }, { complete: false }),
+    ];
+
+    expect(fixedCounts(grades)).toEqual({
+      students: 2,
+      complete: 1,
+      incomplete: 1,
     });
   });
 });

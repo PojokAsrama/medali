@@ -50,4 +50,12 @@ describe("fixedGradeLine", () => {
       "Nilai semester Ganjil 2025/2026, ditetapkan 3 Feb 2026. Tidak berubah lagi.",
     );
   });
+
+  it("says diunggah for the grades of an upload, with its day on campus", () => {
+    const uploadedAt = new Date("2026-02-02T23:30:00Z");
+
+    expect(fixedGradeLine("Ganjil 2024/2025", uploadedAt, true)).toBe(
+      "Nilai semester Ganjil 2024/2025, diunggah 3 Feb 2026. Tidak berubah lagi.",
+    );
+  });
 });

@@ -21,12 +21,14 @@ export interface FixedGradeTab {
 /**
  * The fixed grades of one closing an account may read, within the rows
  * of its roles with the right, or "refused" for an account without it.
+ * An `uploaded` closing has no Nilai dasar SIKU: the file held none.
  */
 export async function readFixedGradeTab(
   db: Database,
   account: AccountForAccess,
   closingId: string,
   params: GradeParams,
+  uploaded = false,
 ): Promise<FixedGradeTab | "refused"> {
   const visible = fixedGradeVisibleTo(account);
   if (visible === null) return "refused";
@@ -34,7 +36,7 @@ export async function readFixedGradeTab(
   const [list, numbers, sikuBase] = await Promise.all([
     readFixedGradePage(db, visible, opens, closingId, params),
     readFixedGradeNumbers(db, visible, closingId),
-    readFixedSikuBase(db, closingId),
+    uploaded ? null : readFixedSikuBase(db, closingId),
   ]);
   return { list, numbers, sikuBase };
 }

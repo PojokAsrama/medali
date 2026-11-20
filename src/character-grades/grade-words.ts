@@ -51,7 +51,15 @@ export function limitedLine(limitedFrom: number): string {
   return `${LIMITED_WORDS} dari ${shownOneDecimal(limitedFrom)} karena hukuman disiplin.`;
 }
 
-/** The line over the grades of a closed semester, dated by the day of closing on campus. */
-export function fixedGradeLine(periodTitle: string, closedAt: Date): string {
-  return `Nilai semester ${periodTitle}, ditetapkan ${DAY.format(closedAt)}. Tidak berubah lagi.`;
+/**
+ * The line over the grades of a closed semester, dated by the day of
+ * closing on campus: "diunggah" for grades an upload brought in.
+ */
+export function fixedGradeLine(
+  periodTitle: string,
+  closedAt: Date,
+  uploaded = false,
+): string {
+  const how = uploaded ? "diunggah" : "ditetapkan";
+  return `Nilai semester ${periodTitle}, ${how} ${DAY.format(closedAt)}. Tidak berubah lagi.`;
 }

@@ -6,7 +6,7 @@ import {
   addTestPeriods,
 } from "@/features/activities/test-records";
 import { chosenClosed, readClosedPeriods } from "./closed-semesters";
-import { keepClosing } from "./keep-closing";
+import { keepClosing, keepFixedGrades } from "./keep-closing";
 import { type GradeScheme, STARTING_SCHEME } from "./scheme-ids";
 
 const inTestDatabase = withTestDatabase();
@@ -43,6 +43,30 @@ describe("readClosedPeriods", () => {
         KEPT_SCHEME,
         STARTING_SCHEME,
       ]);
+      expect(twice.map((each) => each.uploaded)).toEqual([false, false]);
+    });
+  });
+
+  it("marks a period whose grades came from an upload", async () => {
+    await inTestDatabase(async (db) => {
+      const periods = await addTestPeriods(db, 5130);
+      const kepala = await addTestActor(db, "Kepala Uji Pilih Unggahan", [
+        "head_of_unit",
+      ]);
+      await keepFixedGrades(
+        db,
+        {
+          periodId: periods.oddId,
+          closedBy: kepala.id,
+          scheme: STARTING_SCHEME,
+          fileName: "nilai-lama.csv",
+        },
+        [],
+      );
+
+      const [uploaded] = await readClosedPeriods(db);
+
+      expect(uploaded?.uploaded).toBe(true);
     });
   });
 });

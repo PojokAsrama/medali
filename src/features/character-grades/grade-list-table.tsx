@@ -16,6 +16,8 @@ export const NO_GRADE_MATCHES = "Tidak ada mahasiswa pada filter ini.";
 
 function Attendance({ part }: { part: AttendancePart }) {
   if (part.percent === null) return "-";
+  // An uploaded grade has the score alone, with no activities counted.
+  if (part.counted === 0) return shownOneDecimal(part.percent);
   return (
     <>
       {shownOneDecimal(part.percent)}

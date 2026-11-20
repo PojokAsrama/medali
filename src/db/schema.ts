@@ -3545,8 +3545,9 @@ export const characterGradeSchemes = pgTable(
  * The closing of a semester, which is also its line in the change log:
  * who closed which period and when, the scheme its grades were worked out
  * with, and how many grades it kept, complete or "Belum lengkap". A period
- * is closed once at most. Rows here cannot be changed or deleted; the
- * database refuses it.
+ * is closed once at most, by "Tutup semester" or by an upload of its
+ * historical grades. Rows here cannot be changed or deleted; the database
+ * refuses it.
  */
 export const semesterClosings = pgTable(
   "semester_closings",
@@ -3571,6 +3572,8 @@ export const semesterClosings = pgTable(
     students: integer().notNull(),
     complete: integer().notNull(),
     incomplete: integer().notNull(),
+    /** The name of the file an upload of historical grades came from, or null for "Tutup semester". */
+    fileName: text(),
   },
   (table) => [
     unique("semester_closings_once_per_period").on(table.periodId),

@@ -55,6 +55,15 @@ describe("Daftar nilai karakter", () => {
     }
   });
 
+  it("shows no count of activities for an uploaded Kehadiran, which has none", () => {
+    const page = pageOf([
+      { ...ANI, attendance: { percent: 90, attended: 0, counted: 0 } },
+    ]);
+
+    expect(page).toContain('data-title="Kehadiran">90,0</td>');
+    expect(page).not.toContain("0/0");
+  });
+
   it("writes Kehadiran and SKPM with one decimal, also when they are whole", () => {
     const page = pageOf([
       {
