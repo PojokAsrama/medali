@@ -1,9 +1,11 @@
 import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
+import { memberChoices } from "./add-member";
+import { AddMemberSelect } from "./add-member-select";
 import styles from "./cohort-assignments.module.css";
 import type { DraftKey } from "./draft-change-input";
 import { moveTargets } from "./move-member";
-import { MoveSelect } from "./move-select";
+import { MoveSelect, type MoveTarget } from "./move-select";
 import type { DraftGroup, DraftMember } from "./stored-assignment";
 
 const SEX_WORDS: Record<DraftMember["sex"], string> = {
@@ -38,11 +40,27 @@ function moveTargetsOf(group: DraftGroup, move: MoveOffer | undefined) {
   }));
 }
 
+function AddMember({ group, move }: { group: DraftGroup; move: MoveOffer }) {
+  const offering = move.groups.map((one) => ({
+    ...one,
+    shownName: groupName(one),
+  }));
+  return (
+    <AddMemberSelect
+      shown={move.shown}
+      groupId={group.id}
+      groupName={groupName(group)}
+      choices={memberChoices(offering, group.id)}
+    />
+  );
+}
+
 /**
  * "Anggota": the members of one group of a penetapan by name. In a draft
- * each has the other groups of the same program studi and jalur to move
- * to; in a fixed penetapan they are to read only. Shown only to an
- * account that prepares the penetapan.
+ * the group has "Tambah anggota" to take a student of any other group,
+ * and each member has the other groups of the same program studi and
+ * jalur to move to; in a fixed penetapan they are to read only. Shown
+ * only to an account that prepares the penetapan.
  */
 export function GroupMembers({
   group,
@@ -53,9 +71,27 @@ export function GroupMembers({
   move?: MoveOffer;
 }) {
   const targets = moveTargetsOf(group, move);
-  if (group.members.length === 0) {
-    return <p className={shared.empty}>Kelompok ini belum punya anggota.</p>;
-  }
+  return (
+    <>
+      {move !== undefined && <AddMember group={group} move={move} />}
+      {group.members.length === 0 ? (
+        <p className={shared.empty}>Kelompok ini belum punya anggota.</p>
+      ) : (
+        <MemberList group={group} move={move} targets={targets} />
+      )}
+    </>
+  );
+}
+
+function MemberList({
+  group,
+  move,
+  targets,
+}: {
+  group: DraftGroup;
+  move: MoveOffer | undefined;
+  targets: MoveTarget[];
+}) {
   return (
     <ul className={styles.members}>
       {group.members.map((member) => (

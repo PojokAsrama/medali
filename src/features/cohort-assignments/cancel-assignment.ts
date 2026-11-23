@@ -57,29 +57,62 @@ async function moveMembersToPast(
   return members;
 }
 
+type PlacedByHand = Pick<
+  typeof cohortAssignmentMembers.$inferSelect,
+  "placedStudyProgramId" | "placedEntryPath"
+>;
+
+const NOT_BY_HAND: PlacedByHand = {
+  placedStudyProgramId: null,
+  placedEntryPath: null,
+};
+
+/**
+ * The prepared students that "Tambah anggota" added to a group of another
+ * program studi or jalur, with the program studi and jalur they had then.
+ */
+async function readPlacedByHand(
+  tx: Database,
+  draftIds: string[],
+): Promise<Map<string, PlacedByHand>> {
+  const rows = await tx
+    .select({
+      studentId: cohortAssignmentMembers.studentId,
+      placedStudyProgramId: cohortAssignmentMembers.placedStudyProgramId,
+      placedEntryPath: cohortAssignmentMembers.placedEntryPath,
+    })
+    .from(cohortAssignmentMembers)
+    .where(inArray(cohortAssignmentMembers.groupId, draftIds));
+  return new Map(rows.map(({ studentId, ...placed }) => [studentId, placed]));
+}
+
 /**
  * Makes the draft hold, for each of its groups, the members its kelompok
  * had when it was ended, in place of those prepared before the
  * penetapan: a student placed, moved or taken out on Pengguna baru
- * mahasiswa since then stays where they were. A member whom the draft of
- * another angkatan still names gives that place up: a student is in one
- * such group at most.
+ * mahasiswa since then stays where they were. A member added by hand
+ * keeps the program studi and jalur they had then. A member whom the
+ * draft of another angkatan still names gives that place up: a student is
+ * in one such group at most.
  */
 async function keepMembersInDraft(
   tx: Database,
   draftIdOf: Map<string, string>,
   members: LiveMember[],
 ): Promise<void> {
+  const draftIds = [...draftIdOf.values()];
+  const placedOf = await readPlacedByHand(tx, draftIds);
   await tx
     .delete(cohortAssignmentMembers)
-    .where(inArray(cohortAssignmentMembers.groupId, [...draftIdOf.values()]));
+    .where(inArray(cohortAssignmentMembers.groupId, draftIds));
   if (members.length === 0) return;
   const kept = members.map(({ studentId, groupId }) => {
     const draftId = draftIdOf.get(groupId);
     if (draftId === undefined) {
       throw new Error("A member was taken out of a group not ended here.");
     }
-    return { studentId, groupId: draftId };
+    const placed = placedOf.get(studentId) ?? NOT_BY_HAND;
+    return { studentId, groupId: draftId, ...placed };
   });
   await tx.delete(cohortAssignmentMembers).where(
     inArray(

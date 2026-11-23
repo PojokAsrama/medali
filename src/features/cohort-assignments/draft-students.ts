@@ -6,25 +6,39 @@ type Place = Pick<NewStudent, "studyProgramId" | "entryPath">;
 /** What the count reads of a student who waits for a group. */
 export type PlacedStudent = Place & Pick<NewStudent, "id">;
 
+/** What the count reads of a member of a group of a draft. */
+interface PlacedMember {
+  id: string;
+  /**
+   * The program studi and jalur a member added by hand to a group of
+   * another had then. Left out or null, the member stands in the place
+   * of their group.
+   */
+  placedIn?: Place | null;
+}
+
 /** What the count reads of a group of a draft. */
 export interface PlacedGroup extends Place {
-  members: { id: string }[];
+  members: PlacedMember[];
 }
 
 /** The students of an angkatan that its draft does not place rightly. */
 export interface DraftStudentCounts {
   /** Waiting students who are in no group of the draft. */
   outsideDraft: number;
-  /** Members whose program studi or jalur is not that of their group. */
+  /** Members whose program studi or jalur changed after they were placed. */
   inWrongGroup: number;
 }
 
-function groupOfEachMember(groups: PlacedGroup[]): Map<string, PlacedGroup> {
-  const groupOf = new Map<string, PlacedGroup>();
+/** Where each member was placed: by hand, or else in the place of their group. */
+function placeOfEachMember(groups: PlacedGroup[]): Map<string, Place> {
+  const placeOf = new Map<string, Place>();
   for (const group of groups) {
-    for (const member of group.members) groupOf.set(member.id, group);
+    for (const member of group.members) {
+      placeOf.set(member.id, member.placedIn ?? group);
+    }
   }
-  return groupOf;
+  return placeOf;
 }
 
 function isInPlace(student: Place, group: Place): boolean {
@@ -36,25 +50,27 @@ function isInPlace(student: Place, group: Place): boolean {
 
 /**
  * Counts the students who wait for a group and whom the draft would leave
- * out or put in a group of another program studi or jalur. Both happen
- * only after the groups were formed: a student joined the angkatan or
- * became Aktif again, or their program studi or jalur was changed. A
- * member who does not wait any more is not counted here: the penetapan
- * itself checks that.
+ * out, or holds in a group though their program studi or jalur changed
+ * after they were placed there. Both happen only after the groups were
+ * formed: a student joined the angkatan or became Aktif again, or their
+ * program studi or jalur was changed. A member added by hand to a group
+ * of another program studi or jalur is in place while their own stays as
+ * it was then. A member who does not wait any more is not counted here:
+ * the penetapan itself checks that.
  */
 export function countDraftStudents(
   groups: PlacedGroup[],
   waiting: PlacedStudent[],
 ): DraftStudentCounts {
-  const groupOf = groupOfEachMember(groups);
+  const placeOf = placeOfEachMember(groups);
   const counts = { outsideDraft: 0, inWrongGroup: 0 };
   for (const student of waiting) {
-    const group = groupOf.get(student.id);
-    if (group === undefined) {
+    const place = placeOf.get(student.id);
+    if (place === undefined) {
       counts.outsideDraft += 1;
       continue;
     }
-    if (!isInPlace(student, group)) counts.inWrongGroup += 1;
+    if (!isInPlace(student, place)) counts.inWrongGroup += 1;
   }
   return counts;
 }

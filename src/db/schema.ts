@@ -2179,7 +2179,10 @@ export const cohortAssignmentGroups = pgTable(
 
 /**
  * The students of a group being prepared. The student is the key, so a
- * student is in one such group at most.
+ * student is in one such group at most. A student added by hand to a
+ * group of another program studi or jalur keeps the program studi and
+ * jalur they had then; any other has none and stands in the place of
+ * their group.
  */
 export const cohortAssignmentMembers = pgTable(
   "cohort_assignment_members",
@@ -2190,8 +2193,16 @@ export const cohortAssignmentMembers = pgTable(
     groupId: uuid()
       .notNull()
       .references(() => cohortAssignmentGroups.id),
+    placedStudyProgramId: integer().references(() => studyPrograms.id),
+    placedEntryPath: entryPath(),
   },
-  (table) => [index("cohort_assignment_members_group").on(table.groupId)],
+  (table) => [
+    index("cohort_assignment_members_group").on(table.groupId),
+    check(
+      "cohort_assignment_members_placed_whole",
+      sql`(${table.placedStudyProgramId} is null) = (${table.placedEntryPath} is null)`,
+    ),
+  ],
 );
 
 /**

@@ -1,0 +1,4 @@
+ALTER TABLE "cohort_assignment_members" ADD COLUMN "placed_study_program_id" integer;--> statement-breakpoint
+ALTER TABLE "cohort_assignment_members" ADD COLUMN "placed_entry_path" "entry_path";--> statement-breakpoint
+ALTER TABLE "cohort_assignment_members" ADD CONSTRAINT "cohort_assignment_members_placed_study_program_id_study_programs_id_fk" FOREIGN KEY ("placed_study_program_id") REFERENCES "public"."study_programs"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cohort_assignment_members" ADD CONSTRAINT "cohort_assignment_members_placed_whole" CHECK (("cohort_assignment_members"."placed_study_program_id" is null) = ("cohort_assignment_members"."placed_entry_path" is null));

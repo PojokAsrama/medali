@@ -10,6 +10,7 @@ import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { addDraftGroup } from "./add-draft-group";
+import { addDraftMember } from "./add-draft-member";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
 import { deleteDraftGroup } from "./delete-draft-group";
@@ -181,4 +182,20 @@ export async function deleteGroupAction(
   if (!parsed.ok) return { error: parsed.error, done: null };
   const deleted = await deleteDraftGroup(database(), actor, parsed.value);
   return changeAnswer(deleted, null);
+}
+
+/** "Tambah anggota": a student of another group, of any place, moves to this one. */
+export async function addMemberAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseMove({
+    ...draftKey(form),
+    studentId: text(form, "studentId"),
+    toGroupId: text(form, "toGroupId"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const added = await addDraftMember(database(), actor, parsed.value);
+  return changeAnswer(added, null);
 }

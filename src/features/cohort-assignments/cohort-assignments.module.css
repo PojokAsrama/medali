@@ -73,6 +73,11 @@
   list-style: none;
 }
 
+/* "Tambah anggota" above the members of a group. */
+.addMember {
+  margin-bottom: var(--space-sm);
+}
+
 .member {
   display: flex;
   flex-wrap: wrap;

@@ -12,7 +12,11 @@ const FIRST = "11111111-1111-4111-8111-111111111111";
 const SECOND = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
 
-function members(count: number, tag: string): DraftMember[] {
+function members(
+  count: number,
+  tag: string,
+  studyProgramId = 1,
+): DraftMember[] {
   return Array.from({ length: count }, (_, place) => ({
     id: `${tag}-${place}`,
     nim: `99${tag}${place}`,
@@ -20,6 +24,9 @@ function members(count: number, tag: string): DraftMember[] {
     sex: place % 2 === 0 ? "female" : "male",
     province: "Bali",
     className: "1-01",
+    studyProgramId,
+    entryPath: "regular",
+    placedIn: null,
   }));
 }
 
@@ -50,7 +57,7 @@ const GROUPS = [
     programName: "D3 Akuntansi",
     programCode: "D3AKT",
     name: null,
-    members: members(17, "33"),
+    members: members(17, "33", 2),
   }),
 ];
 
@@ -125,13 +132,44 @@ describe("MentorStepPanel", () => {
 
     expect(panel).toContain("Anggota Uji 11 0");
     expect(panel).toContain("99110 · putri · Bali · 1-01");
-    expect(panel).not.toContain("Anggota Uji 22");
+    expect(panel).not.toContain("<b>Anggota Uji 22");
     expect(panel).toContain("Pindahkan ke…");
     expect(panel).toContain(
       `<option value="${SECOND}">KP 26-D3PJK-02</option>`,
     );
     expect(panel).not.toContain(`<option value="${OTHER}"`);
     expect(panel).toContain("Tutup");
+  });
+
+  it("offers the members of every other group, of any program studi, to add to the open group", () => {
+    const panel = step(FIRST);
+
+    expect(panel).toContain('aria-label="Tambah anggota KP 26-D3PJK-01"');
+    expect(panel).toContain('<optgroup label="KP 26-D3PJK-02">');
+    expect(panel).toContain(
+      '<option value="22-0">Anggota Uji 22 0 · 99220</option>',
+    );
+    expect(panel).toContain('<optgroup label="KP 26-D3AKT-01">');
+    expect(panel).not.toContain('<optgroup label="KP 26-D3PJK-01">');
+  });
+
+  it("says Campuran for the program studi of a group holding a member of another", () => {
+    const mixed = group(FIRST, {
+      members: [...members(25, "11"), ...members(1, "44", 2)],
+    });
+    const panel = renderToStaticMarkup(
+      <OneSaveAtATime>
+        <MentorStepPanel
+          assignment={{ cohortYear: 2026, version: 4, groups: [mixed] }}
+          check={checkOfGroups([mixed], [])}
+          pool={POOL}
+          places={[]}
+          openGroupId={null}
+        />
+      </OneSaveAtATime>,
+    );
+
+    expect(panel).toContain('<td data-title="Program studi">Campuran</td>');
   });
 
   it("offers no move in a program studi with one group", () => {

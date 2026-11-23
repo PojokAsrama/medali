@@ -24,7 +24,7 @@ export interface DraftCheck {
   withoutMembers: number;
   /** How many waiting students of the angkatan are in no group. */
   studentsOutside: number;
-  /** How many members are of another program studi or jalur than their group. */
+  /** How many members changed program studi or jalur after they were placed. */
   membersInWrongGroup: number;
   /** How many groups hold fewer than 25 or more than 35: a warning only. */
   outsideUsualSize: number;
@@ -47,8 +47,8 @@ function mentorsChosenTwice(groups: GroupToCheck[]): number {
  * Checks the groups of a penetapan. It may be submitted and fixed only
  * when it has groups, every group has a mentor and at least one member,
  * no mentor is chosen for two groups, every waiting student of the
- * angkatan is in a group, and every member is in a group of their own
- * program studi and jalur. A group of an unusual size holds nothing back:
+ * angkatan is in a group, and no member changed program studi or jalur
+ * after they were placed. A group of an unusual size holds nothing back:
  * a small program studi cannot fill one.
  */
 export function checkDraft(
