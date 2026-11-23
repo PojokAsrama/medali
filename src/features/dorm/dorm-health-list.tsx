@@ -26,11 +26,19 @@ import {
   type DormHealthParams,
   dormHealthAddress,
   MARK_CHOICE,
+  NO_STATUS_CHOICE,
+  STATUS_CHOICES,
+  statusChoice,
 } from "./dorm-health-address";
 import {
   DormHealthStatusChoice,
   DormHealthStatusLabel,
 } from "./dorm-health-status-cell";
+import {
+  DORM_HEALTH_STATUS_WORDS,
+  DORM_HEALTH_STATUSES,
+  NO_DORM_HEALTH_STATUS,
+} from "./dorm-health-status-ids";
 import { DormStatusMessageArea } from "./dorm-health-status-message";
 import {
   LISTED_NOUN,
@@ -94,8 +102,8 @@ function illnessChoice(params: DormHealthParams, offersMark: boolean): string {
 }
 
 /**
- * "Cari nama atau NIM" and the filters by dorm, category and illness,
- * the last with "Potensi kesehatan mental" for a reader of marks.
+ * "Cari nama atau NIM" and the filters by dorm, category, illness, with
+ * "Potensi kesehatan mental" for a reader of marks, and status.
  */
 function FilterRow({
   params,
@@ -154,6 +162,20 @@ function FilterRow({
         {FILTER_ILLNESSES.map((illness) => (
           <option key={illness} value={ILLNESS_CHOICES[illness]}>
             {ILLNESS_WORDS[illness]}
+          </option>
+        ))}
+      </select>
+      <select
+        name="status"
+        className={shared.input}
+        defaultValue={statusChoice(params.status)}
+        aria-label="Status"
+      >
+        <option value="">Semua status</option>
+        <option value={NO_STATUS_CHOICE}>{NO_DORM_HEALTH_STATUS}</option>
+        {DORM_HEALTH_STATUSES.map((status) => (
+          <option key={status} value={STATUS_CHOICES[status]}>
+            {DORM_HEALTH_STATUS_WORDS[status]}
           </option>
         ))}
       </select>

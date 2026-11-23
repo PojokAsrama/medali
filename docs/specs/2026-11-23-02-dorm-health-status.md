@@ -61,4 +61,4 @@ sick resident is.
   with its checks.
 - [x] 3. The Status column on the list, and the choice for the three
   roles.
-- [ ] 4. The Status filter on the list.
+- [x] 4. The Status filter on the list.

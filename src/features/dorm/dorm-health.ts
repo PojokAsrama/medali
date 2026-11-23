@@ -21,7 +21,7 @@ import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import type { DormHealthParams } from "./dorm-health-address";
 import { type HealthCounts, healthCounts } from "./dorm-health-counts";
 import type { DormHealthStatus } from "./dorm-health-status-ids";
-import { readStatusesOf } from "./dorm-health-statuses";
+import { readStatusesOf, statusFilterSql } from "./dorm-health-statuses";
 import type { MentalHealthMark } from "./mental-health-mark-ids";
 import {
   type MarkCounts,
@@ -72,6 +72,14 @@ export function residentsIn(
 function dormOf(parts: SickParts, params: DormHealthParams): SQL | undefined {
   if (params.dorm === "all") return undefined;
   return sql`${parts.dorm} = ${params.dorm}`;
+}
+
+/** What the filters by dorm and by status narrow the list to. */
+function narrowedBy(
+  parts: SickParts,
+  params: DormHealthParams,
+): SQL | undefined {
+  return and(dormOf(parts, params), statusFilterSql(params.status));
 }
 
 /** The list as read, before whether the account may change a status is added. */
@@ -160,7 +168,7 @@ async function readUnmarkedList(
   limits: FitnessLimits,
 ): Promise<ListRead> {
   const seen = residentsIn(parts, reach);
-  const narrowed = dormOf(parts, params);
+  const narrowed = narrowedBy(parts, params);
   const list = await readSickList(db, parts, seen, narrowed, params, limits);
   const statuses = await readStatusesOf(db, idsOf(list));
   return { list, reach, marks: null, statuses };
@@ -183,7 +191,7 @@ async function readMarkedList(
   const parts = withMarked(unmarked, shown);
   const seen = residentsIn(parts, reach);
   const narrowed = and(
-    dormOf(parts, params),
+    narrowedBy(parts, params),
     params.markOnly ? shown : undefined,
   );
   const [list, counts] = await Promise.all([

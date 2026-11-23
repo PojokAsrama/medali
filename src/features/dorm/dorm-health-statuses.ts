@@ -1,6 +1,7 @@
-import { inArray } from "drizzle-orm";
+import { inArray, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { dormHealthStatuses } from "@/db/schema";
+import { dormHealthStatuses, students } from "@/db/schema";
+import type { DormHealthParams } from "./dorm-health-address";
 import type { DormHealthStatus } from "./dorm-health-status-ids";
 
 /**
@@ -22,4 +23,15 @@ export async function readStatusesOf(
   const byStudent: Record<string, DormHealthStatus> = {};
   for (const row of kept) byStudent[row.studentId] = row.status;
   return byStudent;
+}
+
+/** The students the filter "Status" lets through: with that status, or with none for "Belum diisi". */
+export function statusFilterSql(
+  status: DormHealthParams["status"],
+): SQL | undefined {
+  if (status === "all") return undefined;
+  const kept = sql`select 1 from ${dormHealthStatuses}
+    where ${dormHealthStatuses.studentId} = ${students.id}`;
+  if (status === "none") return sql`not exists (${kept})`;
+  return sql`exists (${kept} and ${dormHealthStatuses.status} = ${status})`;
 }

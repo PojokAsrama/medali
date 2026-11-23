@@ -180,10 +180,9 @@ describe("Status on Asrama > Kesehatan for a reader who may not change it", () =
   });
 
   it("shows each status as plain text, and Belum diisi for none, with no choice", () => {
-    expect(html).toContain(">Sembuh<");
-    expect(html).toContain(">Belum diisi<");
-    expect(html).not.toContain('aria-label="Status Ani Contoh"');
-    expect(html).not.toContain(">Rawat Mandiri<");
+    expect(html).toContain("<span>Sembuh</span>");
+    expect(html).toMatch(/<span class="[^"]*">Belum diisi<\/span>/);
+    expect(html).not.toMatch(/aria-label="Status [^"]/);
   });
 });
 
@@ -217,7 +216,25 @@ describe("Status on Asrama > Kesehatan for Pengelola Asrama, Kepala Unit and BAM
     expect(html).toMatch(
       /<option value="" disabled="" selected="">Belum diisi<\/option>/,
     );
-    expect(html.match(/>Belum diisi</g)).toHaveLength(1);
+    expect(html.match(/disabled="" selected="">Belum diisi</g)).toHaveLength(1);
+  });
+});
+
+describe("the filter Status on Asrama > Kesehatan", () => {
+  it("offers Semua status, Belum diisi and the six, for every reader of the list", () => {
+    const html = screen(FOUND);
+    expect(html).toContain('aria-label="Status"');
+    expect(html).toMatch(/<option value=""[^>]*>Semua status</);
+    expect(html).toContain('<option value="belum-diisi">Belum diisi</option>');
+    expect(html).toContain('<option value="sembuh">Sembuh</option>');
+    expect(html).toContain(
+      '<option value="rawat-inap-rumah-sakit">Rawat Inap Rumah Sakit</option>',
+    );
+  });
+
+  it("shows the status chosen", () => {
+    const html = screen(FOUND, { ...DORM_HEALTH_START, status: "none" });
+    expect(html).toMatch(/<option value="belum-diisi" selected=""/);
   });
 });
 

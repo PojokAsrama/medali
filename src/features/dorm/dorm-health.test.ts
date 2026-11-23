@@ -268,6 +268,39 @@ describe("readDormHealthList", () => {
     },
   );
 
+  it("follows the status filter, Belum diisi among its choices, 25 a page", async () => {
+    await inTestDatabase(async (db) => {
+      const { ids } = await addResidents(db);
+      const kepala = await actorWith(db, ["head_of_unit"]);
+      const changedAt = new Date("2026-10-14T03:00:00Z");
+      await db.insert(dormHealthStatuses).values([
+        {
+          studentId: ids.ani,
+          status: "recovered",
+          changedBy: kepala.id,
+          changedAt,
+        },
+        {
+          studentId: ids.budi,
+          status: "self_care",
+          changedBy: kepala.id,
+          changedAt,
+        },
+      ]);
+      const bphk = await actorWith(db, ["bam_bphk"]);
+
+      expect(await namesFor(db, bphk, { status: "recovered" })).toEqual([
+        "Ani Asrama",
+      ]);
+      expect(await namesFor(db, bphk, { status: "none" })).toEqual([
+        "Fajar Asrama",
+      ]);
+      const none = await read(db, bphk, { status: "hospital_inpatient" });
+      expect(none?.list.matching).toBe(0);
+      expect(none?.list.numbers.listed).toBe(3);
+    });
+  });
+
   it.each([
     ["dorm_manager", true],
     ["head_of_unit", true],
