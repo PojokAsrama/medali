@@ -17,12 +17,14 @@ import {
   parseMentorChoice,
   parseMove,
   parseNewGroup,
+  parseRename,
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { formAssignment } from "./form-assignment";
 import { parseForming } from "./forming-input";
 import { moveDraftMember } from "./move-draft-member";
+import { renameDraftGroup } from "./rename-draft-group";
 
 /**
  * The signed-in account when it may prepare a penetapan. Any other is
@@ -143,4 +145,23 @@ export async function addGroupAction(
   if (!parsed.ok) return { error: parsed.error, done: null };
   const added = await addDraftGroup(database(), actor, parsed.value);
   return changeAnswer(added, `${parsed.value.name.trim()} ditambahkan.`);
+}
+
+/** "Ubah nama": the name a group of the draft is shown by from now on. */
+export async function renameGroupAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseRename({
+    ...draftKey(form),
+    groupId: text(form, "groupId"),
+    name: text(form, "name"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const renamed = await renameDraftGroup(database(), actor, parsed.value);
+  return changeAnswer(
+    renamed,
+    `Nama kelompok diubah menjadi ${parsed.value.name.trim()}.`,
+  );
 }

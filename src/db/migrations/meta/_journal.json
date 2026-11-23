@@ -610,6 +610,13 @@
       "when": 1795397163422,
       "tag": "0086_group-added-line",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795397617131,
+      "tag": "0087_group-renamed-line",
+      "breakpoints": true
     }
   ]
 }

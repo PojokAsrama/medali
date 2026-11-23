@@ -70,7 +70,7 @@ student out of the group they were in, from any prodi or jalur.
 - [x] 1. Groups in a draft and in force have a name, starting as the
   code, carried over at "Tetapkan" and shown in place of the code.
 - [x] 2. "Tambah kelompok", with its check.
-- [ ] 3. "Ubah nama" with its rules, with a check.
+- [x] 3. "Ubah nama" with its rules, with a check.
 - [ ] 4. "Hapus" for an empty group, with a check.
 - [ ] 5. "Tambah anggota" from any group, with "Campuran" and the
   relaxed submit rule.

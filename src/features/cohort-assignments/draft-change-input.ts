@@ -109,3 +109,23 @@ export function parseNewGroup(sent: SentNewGroup): Parsed<NewGroupInput> {
     },
   };
 }
+
+export interface SentRename extends SentDraftKey {
+  groupId: string;
+  name: string;
+}
+
+/** "Ubah nama": the group and its new name. */
+export interface RenameInput extends DraftKey {
+  groupId: string;
+  /** As typed: the rule of a name reads it. */
+  name: string;
+}
+
+export function parseRename(sent: SentRename): Parsed<RenameInput> {
+  const key = parseDraftKey(sent);
+  if (!key.ok) return key;
+  const { groupId, name } = sent;
+  if (!isUuid(groupId)) return NOT_UNDERSTOOD;
+  return { ok: true, value: { ...key.value, groupId, name } };
+}

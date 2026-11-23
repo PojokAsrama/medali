@@ -1,15 +1,15 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { DialogBox } from "@/ui/dialog-box";
 import { FormMessage } from "@/ui/form-message";
 import { addGroupAction } from "./actions";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
+import { useDialogSave } from "./dialog-save";
 import type { DraftKey } from "./draft-change-input";
 import type { GroupPlace } from "./group-places";
-import { useChangeAnswer, useOneSave } from "./one-save";
 
 /**
  * "Tambah kelompok" in a box over the page: the program studi and jalur
@@ -25,30 +25,19 @@ export function AddGroupButton({
   /** Each program studi and jalur of the draft. */
   places: GroupPlace[];
 }) {
-  const [state, sendChange] = useChangeAnswer(addGroupAction);
-  const { isSaving, save } = useOneSave();
-  const [isOpen, setOpen] = useState(false);
+  const box = useDialogSave(addGroupAction);
   const [placeAt, setPlaceAt] = useState(0);
   const [name, setName] = useState("");
-  /** Whether a save was sent since the box opened, so an older refusal is not shown. */
-  const [isSent, setSent] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   const place = places[placeAt];
-
-  useEffect(() => {
-    if (state.done !== null) dialog.current?.close();
-  }, [state]);
-
-  function open() {
-    setPlaceAt(0);
-    setName(places[0]?.nextName ?? "");
-    setSent(false);
-    setOpen(true);
-  }
 
   function choosePlace(at: number) {
     setPlaceAt(at);
     setName(places[at]?.nextName ?? "");
+  }
+
+  function open() {
+    choosePlace(0);
+    box.open();
   }
 
   function send(event: FormEvent<HTMLFormElement>) {
@@ -59,8 +48,7 @@ export function AddGroupButton({
       entryPath: place.entryPath,
       name,
     };
-    setSent(true);
-    save(() => sendChange(changeForm(shown, fields)));
+    box.send(changeForm(shown, fields));
   }
 
   if (places.length === 0) return null;
@@ -69,17 +57,17 @@ export function AddGroupButton({
       <button
         type="button"
         className={shared.quiet}
-        disabled={isSaving}
+        disabled={box.isSaving}
         onClick={open}
       >
         Tambah kelompok
       </button>
-      <FormMessage state={{ error: null, done: state.done }} />
-      {isOpen && (
+      <FormMessage state={{ error: null, done: box.state.done }} />
+      {box.isOpen && (
         <DialogBox
           label="Tambah kelompok"
-          onClose={() => setOpen(false)}
-          dialogRef={dialog}
+          onClose={box.closed}
+          dialogRef={box.dialog}
         >
           <h2 className={shared.heading}>Tambah kelompok</h2>
           <form onSubmit={send} className={shared.form}>
@@ -109,13 +97,13 @@ export function AddGroupButton({
               <button
                 type="submit"
                 className={shared.button}
-                disabled={isSaving}
+                disabled={box.isSaving}
               >
                 Simpan
               </button>
             </div>
-            {isSent && (
-              <FormMessage state={{ error: state.error, done: null }} />
+            {box.isSent && (
+              <FormMessage state={{ error: box.state.error, done: null }} />
             )}
           </form>
         </DialogBox>

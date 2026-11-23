@@ -112,7 +112,7 @@ describe("changeActionOf", () => {
     }
   });
 
-  it("has the words of the prototype for every line of the log, and its own for students who left a draft and for a group added", () => {
+  it("has the words of the prototype for every line of the log, and its own for students who left a draft and for a group added or renamed", () => {
     const actions = cohortAssignmentChangeAction.enumValues;
     expect(actions.map((action) => CHANGE_TITLES[action])).toEqual([
       "Membentuk kelompok",
@@ -123,6 +123,7 @@ describe("changeActionOf", () => {
       "Membatalkan",
       "Mengeluarkan mahasiswa yang sudah dihapus atau tidak aktif lagi",
       "Menambah kelompok",
+      "Mengubah nama kelompok",
     ]);
   });
 });

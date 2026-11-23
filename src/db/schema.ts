@@ -514,6 +514,7 @@ export const cohortAssignmentChangeAction = pgEnum(
     "cancelled",
     "members_dropped",
     "group_added",
+    "group_renamed",
   ],
 );
 

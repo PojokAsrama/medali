@@ -23,6 +23,14 @@
   align-items: flex-start;
 }
 
+/* What can be done to a group, folding onto more lines on a phone. */
+.groupActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  align-items: center;
+}
+
 /* A decree number has no blanks to fold at, and may be 100 characters long. */
 .sub {
   margin: 0;

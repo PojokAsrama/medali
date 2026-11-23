@@ -17,6 +17,7 @@ import {
   SAME_JURUSAN_MARK,
 } from "./mentor-options";
 import { MentorSelect } from "./mentor-select";
+import { RenameGroupButton } from "./rename-group-button";
 import type { DraftGroup, StoredAssignment } from "./stored-assignment";
 
 const COLUMNS = 5;
@@ -48,11 +49,18 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
           />
         </td>
         <td>
-          <MembersLink
-            cohortYear={shown.cohortYear}
-            groupId={group.id}
-            isOpen={isOpen}
-          />
+          <div className={styles.groupActions}>
+            <MembersLink
+              cohortYear={shown.cohortYear}
+              groupId={group.id}
+              isOpen={isOpen}
+            />
+            <RenameGroupButton
+              shown={shown}
+              groupId={group.id}
+              name={groupName(group)}
+            />
+          </div>
         </td>
       </tr>
       {isOpen && (
@@ -84,8 +92,8 @@ function notOfferedCount(groups: DraftGroup[], pool: PoolMentor[]): number {
 /**
  * "3. Pengasuh setiap kelompok", for an account that prepares the
  * penetapan: the mentor of each group, "Isi otomatis yang kosong",
- * "Tambah kelompok", and "Anggota" to see the members of a group and move
- * one. Every change is
+ * "Tambah kelompok", "Ubah nama" of a group, and "Anggota" to see the
+ * members of a group and move one. Every change is
  * saved as soon as it is made, so it stands inside `OneSaveAtATime`.
  */
 export function MentorStepPanel({

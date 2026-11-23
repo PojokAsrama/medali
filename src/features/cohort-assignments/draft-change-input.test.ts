@@ -4,6 +4,7 @@ import {
   parseMentorChoice,
   parseMove,
   parseNewGroup,
+  parseRename,
 } from "./draft-change-input";
 
 const KEY = { cohortYear: "2026", version: "3" };
@@ -102,5 +103,18 @@ describe("parseNewGroup", () => {
     { ...NEW, entryPath: "other", name: "A" },
   ])("refuses what the tab would not send: %o", (sent) => {
     expect(parseNewGroup(sent).ok).toBe(false);
+  });
+});
+
+describe("parseRename", () => {
+  it("reads the group and the name as it was typed", () => {
+    expect(parseRename({ ...KEY, groupId: GROUP, name: " Elang " })).toEqual({
+      ok: true,
+      value: { cohortYear: 2026, version: 3, groupId: GROUP, name: " Elang " },
+    });
+  });
+
+  it("refuses a group the tab would not send", () => {
+    expect(parseRename({ ...KEY, groupId: "1", name: "Elang" }).ok).toBe(false);
   });
 });
