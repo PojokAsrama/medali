@@ -79,8 +79,9 @@ Decided while building, where the spec gave no answer:
 11. A student moved to another prodi or jalur has their own prodi and
     jalur noted at that moment. The draft is held back only when that
     changes later.
-12. A group shows "Campuran" when any member's prodi or jalur differs
-    from the group's.
+12. A group shows "Campuran" when its members hold more than one prodi
+    or jalur, and also when they all hold one that is not the group's
+    own, so the prodi shown is never wrong.
 13. "Tambah anggota" is a choice above the member list when "Anggota" is
     open, listing students of every other group under that group's name.
 14. The note for an empty group points to "Tambah anggota" or deleting
