@@ -57,7 +57,7 @@ sick resident is.
 ## Steps
 
 - [x] 1. The status record, its six values and sample statuses.
-- [ ] 2. The right to change the status added to the permission list,
+- [x] 2. The right to change the status added to the permission list,
   with its checks.
 - [ ] 3. The Status column on the list, and the choice for the three
   roles.

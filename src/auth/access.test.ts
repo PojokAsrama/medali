@@ -1146,6 +1146,38 @@ describe("may", () => {
     }
   });
 
+  const dormStatusChangers: RoleId[] = [...dormHealthWriters, "dorm_manager"];
+
+  it("lets Pengelola Asrama, Kepala Unit and BAM - Kesehatan change a sick resident's status, on Asrama > Kesehatan, where they read the list", () => {
+    expect(ACTION_TITLES.change_dorm_health_status).toBe(
+      "Mengubah status perawatan penghuni asrama yang sakit",
+    );
+    for (const role of dormStatusChangers) {
+      expect(may([role], "change_dorm_health_status")).toBe(true);
+      expect(may([role], "view_dorm_health_notes")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "health")).toBe(true);
+    }
+  });
+
+  it("refuses to change a sick resident's status to every other role, BAM - BPHK, Pengasuh, Direktur and Ketua Program Studi among them", () => {
+    const others = ROLE_IDS.filter(
+      (role) => !dormStatusChangers.includes(role),
+    );
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "mentor",
+        "director",
+        "head_of_program",
+        "counsellor",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "change_dorm_health_status")).toBe(false);
+    }
+  });
+
   const markReaders: RoleId[] = [
     ...dormHealthWriters,
     "dorm_manager",
