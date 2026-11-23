@@ -390,13 +390,40 @@ describe("the Render setup", () => {
     );
   });
 
-  it("lets the preview app reach only its own database, and no file storage", () => {
+  it("lets the preview app reach only its own database", () => {
     expect(preview).toMatch(
       /key: DATABASE_URL\nfromDatabase:\nname: medali-preview-db\n/,
     );
     expect(preview).not.toContain("name: medali-db");
-    expect(preview).not.toContain("FILE_STORAGE");
-    expect(preview).not.toContain("medali-files");
+  });
+
+  it("lets the preview app reach only its own file storage, and medali.site only its own", () => {
+    for (const name of [
+      "FILE_STORAGE_URL",
+      "FILE_STORAGE_ACCESS_KEY",
+      "FILE_STORAGE_SECRET_KEY",
+    ]) {
+      expect(preview).toContain(
+        `key: ${name}\nfromService:\ntype: pserv\nname: medali-preview-files\n`,
+      );
+    }
+    expect(preview).toMatch(/key: FILE_STORAGE_BUCKET\nvalue: medali\n/);
+    expect(preview).not.toContain("name: medali-files");
+    expect(site).not.toContain("medali-preview-files");
+  });
+
+  it("gives the preview a file storage of the same size as that of medali.site", () => {
+    const withoutName = (part: string) =>
+      part
+        .split("\n")
+        .filter((line) => !line.startsWith("name: "))
+        .join("\n");
+    const siteFiles = parts.get("medali-files") ?? "";
+    const previewFiles = parts.get("medali-preview-files") ?? "";
+
+    expect(siteFiles).toContain("sizeGB: 1");
+    expect(previewFiles).toContain("type: pserv");
+    expect(withoutName(previewFiles)).toBe(withoutName(siteFiles));
   });
 
   it("gives the preview a database of the same size as that of medali.site", () => {

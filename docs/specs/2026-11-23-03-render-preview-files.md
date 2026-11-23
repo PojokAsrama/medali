@@ -51,7 +51,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The Render setup gets the preview's own file storage with a 1 GB
+- [x] 1. The Render setup gets the preview's own file storage with a 1 GB
   disk, given to the preview app only.
 - [ ] 2. When the preview starts its database over, it also empties its
   own files, makes its place for files if missing, and puts the sample

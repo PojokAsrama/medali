@@ -1,5 +1,6 @@
 # The setup at Render: the app, its database and its file storage, and
-# the one preview with its own database, all in Singapore. Render makes every key and password; none is written
+# the one preview with its own database and file storage, all in
+# Singapore. Render makes every key and password; none is written
 # here. docs/HOSTING.md says how to make the setup and what is filled in
 # by hand.
 
@@ -54,7 +55,7 @@ services:
   # The one preview: one PR at a time, the one pushed last, with sample
   # data only. It never deploys by itself: a GitHub step has its deploy
   # hook build a PR's last commit. The free size, which sleeps when nobody
-  # visits. No file storage: uploads keep no file here.
+  # visits.
   - type: web
     name: medali-preview
     runtime: node
@@ -77,6 +78,25 @@ services:
         fromDatabase:
           name: medali-preview-db
           property: connectionString
+      # Its own file storage, never that of medali.site. Host and port
+      # only; the app reaches it over http.
+      - key: FILE_STORAGE_URL
+        fromService:
+          type: pserv
+          name: medali-preview-files
+          property: hostport
+      - key: FILE_STORAGE_BUCKET
+        value: medali
+      - key: FILE_STORAGE_ACCESS_KEY
+        fromService:
+          type: pserv
+          name: medali-preview-files
+          envVarKey: MINIO_ROOT_USER
+      - key: FILE_STORAGE_SECRET_KEY
+        fromService:
+          type: pserv
+          name: medali-preview-files
+          envVarKey: MINIO_ROOT_PASSWORD
       # pnpm is fetched once while building, without asking.
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"
@@ -104,6 +124,28 @@ services:
       - key: MINIO_ROOT_PASSWORD
         generateValue: true
       # Tells Render which port the file storage answers at.
+      - key: PORT
+        value: 9000
+
+  # The preview's own file storage, sample files only, of the same size
+  # as that of medali.site. Reached only by the preview app.
+  - type: pserv
+    name: medali-preview-files
+    runtime: image
+    image:
+      url: docker.io/pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    region: singapore
+    plan: 0.5c-512mb
+    dockerCommand: minio server /data --console-address :9001
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: MINIO_ROOT_USER
+        value: medali
+      - key: MINIO_ROOT_PASSWORD
+        generateValue: true
       - key: PORT
         value: 9000
 
