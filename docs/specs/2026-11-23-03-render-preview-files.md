@@ -56,4 +56,4 @@ None.
 - [x] 2. When the preview starts its database over, it also empties its
   own files, makes its place for files if missing, and puts the sample
   pictures back; waking keeps them.
-- [ ] 3. The hosting doc says how to make the new part and what it costs.
+- [x] 3. The hosting doc says how to make the new part and what it costs.

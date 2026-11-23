@@ -289,7 +289,7 @@ own, described in "The preview at Render" below.
 ### The three parts
 
 The file `render.yaml` describes them, and Render makes all three from
-it, beside the two parts of the preview:
+it, beside the three parts of the preview:
 
 - `medali`: the app. It is built from `main` of the GitHub repo
   `PojokAsrama/medali`, and built again on every merge to `main`. On
@@ -355,14 +355,18 @@ record at Cloudflare.
 
 One more copy of the app, with sample data only. It shows one PR at a
 time: the PR pushed last. It never touches `medali.site` or its data.
-`render.yaml` describes its two parts:
+`render.yaml` describes its three parts:
 
 - `medali-preview`: the app, at its own Render link, ending in
-  `onrender.com`. It has no domain and no file storage: uploads keep no
-  file, as on a preview at Vercel without file storage. It never
-  deploys by itself, not even from `main`.
+  `onrender.com`. It has no domain. It never deploys by itself, not even
+  from `main`.
 - `medali-preview-db`: its own database, which only the preview app
   reaches; nothing on the internet may connect to it.
+- `medali-preview-files`: its own file storage, the same as
+  `medali-files`, with a 1 GB disk that keeps the files when it starts
+  again. Only the preview app reaches it, inside Render. The preview
+  never reaches `medali-files`, and `medali.site` never reaches this
+  one. The app makes the place for files in it on its first start.
 
 The app knows it is the preview from two signs: the setting
 `MEDALI_RENDER_PREVIEW`, which `render.yaml` gives this app only, and
@@ -406,6 +410,14 @@ starts the app again with the same commit, so the data is kept, and the
 log says "data kept". Running "Pratinjau Render" for the PR that is
 already shown, with no new push, keeps the data too.
 
+Right after the database, the start does the same to the files: when
+the database was started over, it empties the preview's files, and the
+log says "Files of the Render preview emptied", with how many. Waking
+keeps them, and the log says "Files of the Render preview kept". Then
+it puts back each missing sample picture: the attendance photos, the
+clarification papers and the photos of the sample reports and
+requests, and the log says how many of each.
+
 Before it changes anything, the start checks the database's mark, as a
 deploy at Vercel does: the database is marked as a PR preview one on
 its first start. It refuses a database marked for the campus server,
@@ -431,6 +443,13 @@ Do these steps by hand, once, after this setup is merged to `main`:
 
 From the next push to a PR on, the preview shows that PR.
 
+The preview's file storage came later. Where the preview was made
+before it, once its setup is merged to `main`, open the Blueprint again
+and choose "Manual Sync": Render makes `medali-preview-files`, gives
+the preview app its address and keys, and starts the preview again. If
+that start fails because the file storage was not ready yet, choose
+"Manual Deploy" on the page of `medali-preview`.
+
 #### What it costs
 
 - The app: Render's free size, which costs nothing. It sleeps when nobody
@@ -439,6 +458,9 @@ From the next push to a PR on, the preview shows that PR.
   `medali.site`, with 1 GB of storage, so Render does not remove it
   after a while. It costs as much as that one; Render's price page says
   how much.
+- The file storage: the same size as `medali-files`, about $7 a month,
+  and its 1 GB disk, about $0.25 a month. A private service at Render
+  has no free size.
 
 ## The campus server package
 
