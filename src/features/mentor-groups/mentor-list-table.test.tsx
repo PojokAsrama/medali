@@ -28,6 +28,7 @@ const HOLDING: ListedMentor = {
       entryPath: "regular",
       number: 1,
       programCode: "UJI",
+      name: null,
       members: 1234,
     },
   ],

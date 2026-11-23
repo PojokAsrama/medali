@@ -9,8 +9,20 @@ const NO_GROUP = {
 };
 
 const GROUPS = [
-  { cohortYear: 2024, entryPath: "regular", number: 1, programCode: "D3PJK" },
-  { cohortYear: 2025, entryPath: "transfer", number: 2, programCode: "MKN" },
+  {
+    cohortYear: 2024,
+    entryPath: "regular",
+    number: 1,
+    programCode: "D3PJK",
+    name: null,
+  },
+  {
+    cohortYear: 2025,
+    entryPath: "transfer",
+    number: 2,
+    programCode: "MKN",
+    name: null,
+  },
 ] as const;
 
 describe("titleAndUnit", () => {

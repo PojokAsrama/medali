@@ -1,5 +1,5 @@
 import { shownDay } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { mentorLabel } from "@/ui/mentor-label";
 import type { EvaluatedGroup, MentorOfToday } from "./evaluated-group";
 import { EvaluationBadge } from "./evaluation-badge";
@@ -27,7 +27,7 @@ export function MentorFacts({
 }) {
   return (
     <p className={styles.facts}>
-      <b>{mentorLabel(mentor)}</b> mengasuh {groupCode(group)} sejak{" "}
+      <b>{mentorLabel(mentor)}</b> mengasuh {groupName(group)} sejak{" "}
       {shownDay(mentor.since)}. {group.members.toLocaleString("id-ID")}{" "}
       mahasiswa aktif. Evaluasi terakhir:{" "}
       <EvaluationBadge average={group.last} />

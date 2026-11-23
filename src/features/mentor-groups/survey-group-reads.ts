@@ -84,6 +84,7 @@ export function readSurveyGroups(
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
       studyProgram: studyPrograms.name,
       members: MEMBERS,

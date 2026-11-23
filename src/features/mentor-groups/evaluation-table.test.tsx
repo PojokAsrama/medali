@@ -12,6 +12,7 @@ const EVALUATION: ListedEvaluation = {
     entryPath: "regular",
     number: 1,
     programCode: "UJI",
+    name: null,
   },
   mentorName: "Pengasuh Uji Ani",
   activity: 55,

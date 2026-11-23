@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { PAGE_SIZE } from "@/ui/list-pages";
 import { listGroups } from "./group-list";
 import {
@@ -33,7 +33,7 @@ async function codesFound(
   filters: Partial<GroupListFilters>,
 ): Promise<string[]> {
   const listed = await listGroups(db, limit, { ...NO_FILTERS, ...filters }, 1);
-  return listed.groups.map(groupCode);
+  return listed.groups.map(groupName);
 }
 
 /** A program with a 2024 group, a 2025 group and a 2025 alih program group. */
@@ -97,6 +97,7 @@ describe("listGroups", () => {
             cohortYear: 2024,
             entryPath: "regular",
             number: 1,
+            name: null,
             programCode: "UJIBARIS",
             studyProgram: "UJIBARIS",
             mentorName: "Pengasuh Uji Baru",
@@ -184,6 +185,22 @@ describe("listGroups", () => {
         "KP 25-UJISARING-12",
         "KP 25-UJISARING-AJ-01",
       ]);
+    });
+  });
+
+  it("shows a group by the name it was given, and finds it by that name", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "UJINAMA");
+      await addTestGroup(db, program, { name: "Kelompok Uji Garuda" });
+      const limit = onlyProgram(program);
+
+      expect(await codesFound(db, limit, {})).toEqual(["Kelompok Uji Garuda"]);
+      expect(await codesFound(db, limit, { query: "uji garuda" })).toEqual([
+        "Kelompok Uji Garuda",
+      ]);
+      expect(await codesFound(db, limit, { query: "KP 26-UJINAMA" })).toEqual(
+        [],
+      );
     });
   });
 
@@ -303,7 +320,7 @@ describe("listGroups", () => {
       expect(first.groups.length).toBe(PAGE_SIZE);
       expect(first.matching).toBe(PAGE_SIZE + 2);
       expect(past.page).toBe(2);
-      expect(past.groups.map(groupCode)).toEqual([
+      expect(past.groups.map(groupName)).toEqual([
         "KP 26-UJIHALAMAN-26",
         "KP 26-UJIHALAMAN-27",
       ]);

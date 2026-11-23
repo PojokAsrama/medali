@@ -13,6 +13,7 @@ export interface TestLiveGroup {
   id: string;
   studyProgramId: number;
   number: number;
+  name: string | null;
   startsOn: string;
   endedAt: Date | null;
   endedBy: string | null;

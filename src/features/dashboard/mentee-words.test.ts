@@ -7,6 +7,7 @@ const KP_26 = {
   entryPath: "regular",
   number: 1,
   programCode: "D3PJK",
+  name: null,
 } as const;
 
 describe("the line under Dashboard anak asuh", () => {

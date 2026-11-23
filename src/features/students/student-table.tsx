@@ -4,7 +4,7 @@ import { ownRoomWords } from "@/dorms/student-room";
 import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { DAY } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { toneBadge } from "@/ui/tone-badge";
 import type { AddedStudent } from "./added-students";
 import { shownBirthDate } from "./birth-date";
@@ -69,7 +69,7 @@ function MentorGroup({ group }: { group: AddedStudent["group"] }) {
   }
   return (
     <>
-      {groupCode(group)}
+      {groupName(group)}
       <small className={shared.detail}>{group.mentorName ?? "-"}</small>
     </>
   );

@@ -20,6 +20,7 @@ const GROUP: StudentMentorGroup = {
   entryPath: "regular",
   number: 1,
   programCode: "UJI",
+  name: null,
   mentor: { name: "Pengasuh Uji Detail", title: "M.Si.", since: "2025-08-01" },
   earlierMentors: [],
 };

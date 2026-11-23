@@ -91,6 +91,7 @@ describe("saveReplacement", () => {
             entryPath: "regular",
             number: 1,
             programCode: PROGRAM,
+            name: null,
           },
           newMentorName: "Pengasuh Uji Baru",
           startsOn: LATER,

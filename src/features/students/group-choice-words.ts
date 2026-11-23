@@ -1,4 +1,4 @@
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { GROUP_MAX } from "@/ui/group-size";
 import type { GroupChoice } from "./mentor-group-choices";
 
@@ -39,7 +39,7 @@ export function keptGroupId(chosenId: string, fitting: GroupChoice[]): string {
 /** A group as the choice names it: its code, its mentor and its size. */
 export function groupChoiceWords(group: GroupChoice): string {
   const mentor = group.mentorName ?? "-";
-  return `${groupCode(group)} · ${mentor} · ${group.members} anggota`;
+  return `${groupName(group)} · ${mentor} · ${group.members} anggota`;
 }
 
 /**

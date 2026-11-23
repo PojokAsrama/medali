@@ -7,6 +7,7 @@ import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import {
   type AssignmentStep,
+  type ChangeAction,
   changeActionOf,
   STEP_ACTIONS,
   statusAfter,
@@ -53,8 +54,9 @@ function isFixing(step: StoredStep): boolean {
  * groups, for a step that cannot be taken from where the penetapan
  * stands, and for one sent from an older version of it. A step that is
  * taken raises the version, moves the status and adds a line to "Riwayat
- * proses". It also takes out of the stored groups the students who have
- * left the draft, which the step itself no longer read.
+ * proses": the line of the step, or `line` when one is given. It also
+ * takes out of the stored groups the students who have left the draft,
+ * which the step itself no longer read.
  */
 export async function takeStep<T>(
   db: Database,
@@ -62,6 +64,7 @@ export async function takeStep<T>(
   key: DraftKey,
   step: StoredStep,
   work: StepWork<T>,
+  line?: ChangeAction,
 ): Promise<Parsed<T>> {
   if (!may(actor.roles, STEP_ACTIONS[step])) {
     return isFixing(step) ? NOT_ALLOWED_TO_FIX : NOT_ALLOWED;
@@ -90,7 +93,7 @@ export async function takeStep<T>(
       tx,
       stored.id,
       actor.id,
-      changeActionOf(step, stored.status),
+      line ?? changeActionOf(step, stored.status),
     );
     return done;
   });

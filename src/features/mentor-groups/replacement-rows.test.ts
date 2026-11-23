@@ -72,6 +72,7 @@ describe("listReplacements", () => {
             entryPath: "regular",
             number: 1,
             programCode: "UJIRIWAYAT",
+            name: null,
           },
           members: 2,
           oldMentorName: "Lama UJIRIWAYAT",

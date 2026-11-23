@@ -1,6 +1,6 @@
 import type { accounts } from "@/db/schema";
 import { shownDay } from "@/ui/day";
-import { type GroupCodeParts, groupCode } from "@/ui/group-code";
+import { groupName, type ShownGroup } from "@/ui/group-code";
 import { INACTIVE_REASON, type MentorStatus } from "@/ui/mentor-status";
 import type { InactiveFacts } from "./inactive-facts";
 
@@ -23,7 +23,7 @@ export function titleAndUnit(mentor: Pick<Account, "title" | "unit">): string {
 export interface MentorSummary extends InactiveFacts {
   status: MentorStatus;
   /** The groups held today. */
-  groups: GroupCodeParts[];
+  groups: ShownGroup[];
   /** How many Aktif students those groups hold. */
   students: number;
 }
@@ -35,7 +35,7 @@ export interface MentorSummary extends InactiveFacts {
  */
 export function standingWords(mentor: MentorSummary): string {
   if (mentor.status === "mentoring") {
-    const codes = mentor.groups.map(groupCode).join(", ");
+    const codes = mentor.groups.map(groupName).join(", ");
     const students = mentor.students.toLocaleString("id-ID");
     return `Mengasuh ${codes} dengan ${students} mahasiswa.`;
   }

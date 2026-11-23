@@ -11,7 +11,7 @@ import {
   students,
   studyPrograms,
 } from "@/db/schema";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import type { AssignmentStatus, ChangeAction } from "./assignment-steps";
 import { LEFT_DRAFT } from "./dropped-members";
 import { membersToday } from "./members-today";
@@ -20,11 +20,31 @@ import { inProgramsOf } from "./visible-assignments";
 
 type Student = typeof students.$inferSelect;
 
-/** A student of a group being prepared, as "Anggota" lists them. */
-export type DraftMember = Pick<
-  Student,
-  "id" | "nim" | "name" | "sex" | "province" | "className"
->;
+/** A program studi and jalur. */
+export type Place = Pick<Student, "studyProgramId" | "entryPath">;
+
+/**
+ * A student of a group being prepared, as "Anggota" lists them, with
+ * their own program studi and jalur of today.
+ */
+export interface DraftMember
+  extends Pick<
+    Student,
+    | "id"
+    | "nim"
+    | "name"
+    | "sex"
+    | "province"
+    | "className"
+    | "studyProgramId"
+    | "entryPath"
+  > {
+  /**
+   * The program studi and jalur the student had when added by hand to a
+   * group of another, or null for one placed in the place of the group.
+   */
+  placedIn: Place | null;
+}
 
 /**
  * The mentor of a group: of today for a group in force, or else the one
@@ -37,7 +57,7 @@ export interface ChosenMentor {
 }
 
 /** A group of a penetapan, with the mentor chosen for it and its members. */
-export interface DraftGroup extends GroupCodeParts {
+export interface DraftGroup extends ShownGroup {
   id: string;
   studyProgramId: number;
   programName: string;
@@ -115,6 +135,7 @@ const GROUP = {
   studyProgramId: cohortAssignmentGroups.studyProgramId,
   entryPath: cohortAssignmentGroups.entryPath,
   number: cohortAssignmentGroups.number,
+  name: cohortAssignmentGroups.name,
   programName: studyPrograms.name,
   programCode: studyPrograms.code,
   mentorId: MENTOR_ID_TODAY,
@@ -130,6 +151,8 @@ const MEMBER = {
   sex: students.sex,
   province: students.province,
   className: students.className,
+  studyProgramId: students.studyProgramId,
+  entryPath: students.entryPath,
   hasLeft: LEFT_DRAFT,
 };
 
@@ -165,7 +188,12 @@ function readGroupRows(db: Database, limit: RowLimit, assignmentId: string) {
 function readMemberRows(db: Database, limit: RowLimit, assignmentId: string) {
   const today = membersToday(db);
   return db
-    .select({ ...MEMBER, groupId: today.groupId })
+    .select({
+      ...MEMBER,
+      groupId: today.groupId,
+      placedStudyProgramId: today.placedStudyProgramId,
+      placedEntryPath: today.placedEntryPath,
+    })
     .from(today)
     .innerJoin(
       cohortAssignmentGroups,
@@ -203,10 +231,31 @@ function chosenMentor(row: GroupRow): ChosenMentor | null {
   return { id: row.mentorId, name: row.mentorName, title: row.mentorTitle };
 }
 
+function placedIn(row: MemberRow): Place | null {
+  if (row.placedStudyProgramId === null || row.placedEntryPath === null) {
+    return null;
+  }
+  return {
+    studyProgramId: row.placedStudyProgramId,
+    entryPath: row.placedEntryPath,
+  };
+}
+
 function membersOf(rows: MemberRow[], groupId: string): DraftMember[] {
   const members: DraftMember[] = [];
-  for (const { groupId: inGroup, hasLeft, ...member } of rows) {
-    if (inGroup === groupId && !hasLeft) members.push(member);
+  for (const row of rows) {
+    if (row.groupId !== groupId || row.hasLeft) continue;
+    members.push({
+      id: row.id,
+      nim: row.nim,
+      name: row.name,
+      sex: row.sex,
+      province: row.province,
+      className: row.className,
+      studyProgramId: row.studyProgramId,
+      entryPath: row.entryPath,
+      placedIn: placedIn(row),
+    });
   }
   return members;
 }

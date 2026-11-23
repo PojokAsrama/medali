@@ -7,11 +7,11 @@ import {
   mentorGroups,
   studyPrograms,
 } from "@/db/schema";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { groupsVisibleTo } from "./visible-groups";
 
 /** A group the form offers, with the name of its mentor of today. */
-export interface EvaluationChoice extends GroupCodeParts {
+export interface EvaluationChoice extends ShownGroup {
   id: string;
   /** Null for a group that has no mentor today. */
   mentorName: string | null;
@@ -42,6 +42,7 @@ export function listEvaluationChoices(
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
       mentorName: accounts.name,
     })

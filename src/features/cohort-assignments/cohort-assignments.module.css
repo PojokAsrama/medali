@@ -15,6 +15,22 @@
   margin-bottom: var(--space-sm);
 }
 
+/* The buttons beside a heading, under one another where they do not fit. */
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  align-items: flex-start;
+}
+
+/* What can be done to a group, folding onto more lines on a phone. */
+.groupActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  align-items: center;
+}
+
 /* A decree number has no blanks to fold at, and may be 100 characters long. */
 .sub {
   margin: 0;
@@ -55,6 +71,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* "Tambah anggota" above the members of a group. */
+.addMember {
+  margin-bottom: var(--space-sm);
 }
 
 .member {

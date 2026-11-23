@@ -11,7 +11,7 @@ import {
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
 import { MEMBERS } from "@/mentoring/member-count";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { searchText } from "@/ui/search-text";
 import type { SikuTotals } from "./siku-score";
 import { readTotalsOf } from "./siku-totals";
@@ -108,6 +108,7 @@ export async function readGroupChoices(db: Database): Promise<GroupChoice[]> {
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
       members: MEMBERS,
     })
@@ -122,7 +123,7 @@ export async function readGroupChoices(db: Database): Promise<GroupChoice[]> {
     );
   return rows.map((row) => ({
     id: row.id,
-    code: groupCode(row),
+    code: groupName(row),
     members: row.members,
   }));
 }

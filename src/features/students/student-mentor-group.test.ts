@@ -24,6 +24,7 @@ const GROUP = {
   entryPath: "regular",
   number: 1,
   programCode: "D3PJK",
+  name: null,
 } as const;
 
 const MENTOR_ID = "00000000-0000-4000-8000-000000000002";
@@ -149,6 +150,7 @@ describe("readStudentMentorGroup", () => {
         entryPath: "regular",
         number: 3,
         programCode: "UJIKP",
+        name: null,
         mentorId: mentor.id,
         mentor: { name: "Kini Uji", title: "M.Si.", since: "2026-10-01" },
         earlierMentors: ["Awal Uji"],

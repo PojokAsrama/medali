@@ -5,7 +5,7 @@ import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { type MentorDetail, readMentor } from "./mentor-detail";
 import {
   addTestEndedGroup,
@@ -102,11 +102,13 @@ describe("readMentor", () => {
         entryPath: "regular",
         number: 1,
         programCode: "UJIPGSATU",
+        name: null,
       };
       const foreignCode = {
         ...ownCode,
         cohortYear: 2024,
         programCode: "UJIPGDUA",
+        name: null,
       };
       expect(answer).toEqual({
         kind: "found",
@@ -236,9 +238,9 @@ describe("readMentor", () => {
       const own = await found(db, onlyPrograms([program]), id);
       const foreign = await found(db, onlyPrograms([other]), id);
 
-      expect(own.groups.map(groupCode)).toEqual(["KP 25-UJIPGSATU-01"]);
+      expect(own.groups.map(groupName)).toEqual(["KP 25-UJIPGSATU-01"]);
       expect(own.students).toBe(2);
-      expect(own.assignments.map(groupCode)).toEqual([
+      expect(own.assignments.map(groupName)).toEqual([
         "KP 25-UJIPGSATU-01",
         "KP 23-UJIPGSATU-01",
       ]);
@@ -247,8 +249,8 @@ describe("readMentor", () => {
         "9900020002",
         "9900020003",
       ]);
-      expect(foreign.groups.map(groupCode)).toEqual(["KP 24-UJIPGDUA-01"]);
-      expect(foreign.assignments.map(groupCode)).toEqual(["KP 24-UJIPGDUA-01"]);
+      expect(foreign.groups.map(groupName)).toEqual(["KP 24-UJIPGDUA-01"]);
+      expect(foreign.assignments.map(groupName)).toEqual(["KP 24-UJIPGDUA-01"]);
       expect(foreign.members.map((member) => member.nim)).toEqual([
         "9900020006",
       ]);
@@ -326,7 +328,7 @@ describe("readMentor", () => {
         students: 0,
         members: [],
       });
-      expect(mentor.assignments.map(groupCode)).toEqual([
+      expect(mentor.assignments.map(groupName)).toEqual([
         "KP 26-UJIPGLEPAS-01",
       ]);
     });

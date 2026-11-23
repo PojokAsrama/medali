@@ -596,6 +596,41 @@
       "when": 1795182107338,
       "tag": "0084_historical-character-grades",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795396458651,
+      "tag": "0085_group-names",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795397163422,
+      "tag": "0086_group-added-line",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795397617131,
+      "tag": "0087_group-renamed-line",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795397788618,
+      "tag": "0088_group-deleted-line",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795397878229,
+      "tag": "0089_members-placed-by-hand",
+      "breakpoints": true
     }
   ]
 }

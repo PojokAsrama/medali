@@ -1,0 +1,196 @@
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
+import { withTestDatabase } from "@/db/test-database";
+import { addDraftMember } from "./add-draft-member";
+import { cancelAssignment } from "./cancel-assignment";
+import { checkOfGroups } from "./draft-check";
+import { fixAssignment } from "./fix-assignment";
+import { groupProgramLabel, MIXED_LABEL } from "./group-program";
+import { sexCounts } from "./sex-counts";
+import {
+  addCompleteTestDraft,
+  fixTestDraft,
+  testDraftOf,
+  testGroupsOf,
+} from "./test-drafts";
+import { testLiveGroupsOf } from "./test-live-groups";
+import { addTestActor } from "./test-records";
+import { EVERY_ROW } from "./visible-assignments";
+import { readWaitingStudents } from "./waiting-students";
+
+const inTestDatabase = withTestDatabase();
+
+const YEAR = 2036;
+const FIRST_NIM = 9983300001;
+/** A complete draft stands at version 2: formed, then its mentors filled. */
+const KEY = { cohortYear: YEAR, version: 2 };
+
+/** A complete draft, a student of its Pajak group and its Akuntansi group. */
+async function addDraft(db: Database) {
+  const draft = await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJIANGGOTA");
+  const [pajak] = await testGroupsOf(db, YEAR, draft.large);
+  const [akuntansi] = await testGroupsOf(db, YEAR, draft.small);
+  const studentId = pajak?.members[0]?.id;
+  if (!pajak || !akuntansi || !studentId) {
+    throw new Error("The draft has not the groups the check needs.");
+  }
+  return { ...draft, pajak, akuntansi, studentId };
+}
+
+async function groupOf(db: Database, groupId: string) {
+  const draft = await testDraftOf(db, YEAR);
+  const group = draft.groups.find((one) => one.id === groupId);
+  if (!group) throw new Error("The group is not of the draft.");
+  return group;
+}
+
+async function checkNow(db: Database) {
+  const draft = await testDraftOf(db, YEAR);
+  const waiting = await readWaitingStudents(db, EVERY_ROW, YEAR);
+  return checkOfGroups(draft.groups, waiting);
+}
+
+describe("addDraftMember", () => {
+  it("moves a student of a group of another program studi to this one, and both groups' counts change", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, pajak, akuntansi, studentId } = await addDraft(db);
+      const before = sexCounts(akuntansi.members);
+
+      const added = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(added).toEqual({ ok: true, value: null });
+      const from = await groupOf(db, pajak.id);
+      const to = await groupOf(db, akuntansi.id);
+      expect(from.members).toHaveLength(29);
+      expect(to.members).toHaveLength(21);
+      const moved = to.members.find((member) => member.id === studentId);
+      const after = sexCounts(to.members);
+      expect(after.male + after.female).toBe(before.male + before.female + 1);
+      expect(moved?.placedIn).toEqual({
+        studyProgramId: pajak.studyProgramId,
+        entryPath: "regular",
+      });
+      expect(groupProgramLabel(to)).toBe(MIXED_LABEL);
+      expect(to.studyProgramId).toBe(akuntansi.studyProgramId);
+      const draft = await testDraftOf(db, YEAR);
+      expect(draft.version).toBe(3);
+    });
+  });
+
+  it("keeps the draft complete, and Tetapkan makes the mixed group a kelompok with the student in it", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, akuntansi, studentId } = await addDraft(db);
+      const head = await addTestActor(
+        db,
+        ["head_of_unit"],
+        "Kepala Uji Campur",
+      );
+      await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+
+      expect((await checkNow(db)).isComplete).toBe(true);
+      const fixed = await fixAssignment(db, head, {
+        cohortYear: YEAR,
+        version: 3,
+        decreeNumber: "KEP-UJIANGGOTA",
+        effectiveOn: `${YEAR}-09-01`,
+      });
+
+      expect(fixed).toEqual({ ok: true, value: null });
+      const live = await testLiveGroupsOf(db, YEAR);
+      const mixed = live.find(
+        (group) => group.studyProgramId === akuntansi.studyProgramId,
+      );
+      expect(mixed?.studentIds).toContain(studentId);
+    });
+  });
+
+  it("still holds the draft back once the student's own program studi changed after the move, also after a cancel", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, akuntansi, studentId, head } = await addDraft(db).then(
+        async (draft) => ({
+          ...draft,
+          head: await addTestActor(db, ["head_of_unit"], "Kepala Uji Batal"),
+        }),
+      );
+      await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+      await fixAssignment(db, head, {
+        cohortYear: YEAR,
+        version: 3,
+        decreeNumber: "KEP-UJIANGGOTA",
+        effectiveOn: `${YEAR}-09-01`,
+      });
+      const cancelled = await cancelAssignment(db, head, {
+        cohortYear: YEAR,
+        version: 4,
+      });
+      expect(cancelled.ok).toBe(true);
+      expect((await checkNow(db)).membersInWrongGroup).toBe(0);
+
+      await db
+        .update(students)
+        .set({ entryPath: "transfer" })
+        .where(eq(students.id, studentId));
+
+      const check = await checkNow(db);
+      expect(check.membersInWrongGroup).toBe(1);
+      expect(check.isComplete).toBe(false);
+    });
+  });
+
+  it("refuses the group the student is in, a student in no group, and a group not of the draft", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, pajak, akuntansi, studentId } = await addDraft(db);
+
+      const same = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: pajak.id,
+      });
+      const nobody = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId: "11111111-1111-4111-8111-111111111111",
+        toGroupId: akuntansi.id,
+      });
+      const unknown = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: "11111111-1111-4111-8111-111111111111",
+      });
+
+      expect(same.ok).toBe(false);
+      expect(nobody.ok).toBe(false);
+      expect(unknown.ok).toBe(false);
+      expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
+      expect((await testDraftOf(db, YEAR)).version).toBe(2);
+    });
+  });
+
+  it("refuses a fixed angkatan", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, akuntansi, studentId } = await addDraft(db);
+      await fixTestDraft(db, YEAR);
+
+      const added = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(added.ok).toBe(false);
+    });
+  });
+});

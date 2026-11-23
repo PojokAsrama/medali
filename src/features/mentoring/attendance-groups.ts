@@ -18,7 +18,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 
 const NO_GROUP = sql`false`;
 
@@ -30,7 +30,7 @@ export interface GroupMentor {
 }
 
 /** A group whose meetings an account may read. */
-export interface AttendanceGroup extends GroupCodeParts {
+export interface AttendanceGroup extends ShownGroup {
   id: string;
   /** Null for a group that has no mentor today. */
   mentor: GroupMentor | null;
@@ -113,6 +113,7 @@ export async function listAttendanceGroups(
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
       mentorId: accounts.id,
       mentorName: accounts.name,

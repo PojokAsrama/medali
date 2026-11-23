@@ -13,7 +13,7 @@ import {
   studyPrograms,
   surveyResultFixings,
 } from "@/db/schema";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { evaluationAverage } from "./evaluation-result";
 import { groupsVisibleTo } from "./visible-groups";
 
@@ -31,7 +31,7 @@ export interface ListedEvaluation {
   id: string;
   source: EvaluationSource;
   period: Pick<AcademicPeriod, "startYear" | "term">;
-  group: GroupCodeParts;
+  group: ShownGroup;
   /** The mentor who was evaluated. */
   mentorName: string;
   /** Null for a line of the survey, which has no such value. */
@@ -56,6 +56,7 @@ const GROUP = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
 };
 

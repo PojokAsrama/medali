@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { memberChoices, placedByHand } from "./add-member";
+import type { Place } from "./stored-assignment";
+
+const PAJAK = { studyProgramId: 1, entryPath: "regular" } as const;
+const ALIH = { studyProgramId: 1, entryPath: "transfer" } as const;
+
+function member(id: string, place: Place = PAJAK) {
+  return { id, name: `Uji ${id}`, nim: `99${id}`, ...place };
+}
+
+const GROUPS = [
+  { id: "a", ...PAJAK, name: "Kelompok A", members: [member("1")] },
+  { id: "b", ...PAJAK, name: "Kelompok B", members: [member("2")] },
+  { id: "c", ...ALIH, name: "Kelompok C", members: [member("3", ALIH)] },
+  { id: "d", ...ALIH, name: "Kelompok D", members: [] },
+];
+
+describe("placedByHand", () => {
+  it("keeps the program studi and jalur of a student added to a group of another", () => {
+    expect(placedByHand(PAJAK, ALIH)).toEqual(PAJAK);
+    expect(placedByHand(PAJAK, { ...PAJAK, studyProgramId: 2 })).toEqual(PAJAK);
+  });
+
+  it("keeps nothing for a student added to a group of their own place", () => {
+    expect(placedByHand(PAJAK, PAJAK)).toBeNull();
+  });
+});
+
+describe("memberChoices", () => {
+  it("offers the members of every other group of the draft, of any program studi or jalur, by group", () => {
+    const choices = memberChoices(
+      GROUPS.map((group) => ({ ...group, shownName: group.name })),
+      "c",
+    );
+
+    expect(choices).toEqual([
+      {
+        groupName: "Kelompok A",
+        students: [{ id: "1", label: "Uji 1 · 991" }],
+      },
+      {
+        groupName: "Kelompok B",
+        students: [{ id: "2", label: "Uji 2 · 992" }],
+      },
+    ]);
+  });
+});

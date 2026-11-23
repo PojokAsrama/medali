@@ -2,7 +2,7 @@ import { campusDay } from "@/academic-periods/campus-day";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { readEvaluatedGroup } from "./evaluated-group";
 import { evaluationAddress } from "./evaluation-address";
 import { resultOf } from "./evaluation-result";
@@ -48,7 +48,7 @@ export async function ReplacementPart({
   if (mentor === null) {
     return (
       <p className={styles.facts}>
-        {groupCode(group)} belum memiliki pengasuh, sehingga belum ada yang
+        {groupName(group)} belum memiliki pengasuh, sehingga belum ada yang
         diganti.
       </p>
     );
@@ -69,7 +69,7 @@ export async function ReplacementPart({
         key={group.id}
         group={{
           id: group.id,
-          code: groupCode(group),
+          code: groupName(group),
           members: group.members,
           oldMentorId: mentor.id,
           oldMentorName: mentor.name,

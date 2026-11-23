@@ -1,6 +1,6 @@
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { ListPager } from "@/ui/list-pager";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import styles from "./mentor-groups.module.css";
@@ -150,7 +150,7 @@ function openDetail(
     <GroupSurveyDetailView
       detail={shown.detail}
       groupId={row.group.id}
-      code={groupCode(row.group)}
+      code={groupName(row.group)}
     />
   );
   return { key, detail };

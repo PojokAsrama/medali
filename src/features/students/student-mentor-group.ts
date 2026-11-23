@@ -7,7 +7,7 @@ import {
   mentorGroups,
   studyPrograms,
 } from "@/db/schema";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 
 /** The mentor of today of a student's group. */
 export interface GroupMentor {
@@ -18,7 +18,7 @@ export interface GroupMentor {
 }
 
 /** The kelompok pengasuhan of one student, as their detail shows it. */
-export interface StudentMentorGroup extends GroupCodeParts {
+export interface StudentMentorGroup extends ShownGroup {
   id: string;
   /** Decides which accounts may open the group's page. */
   studyProgramId: number;
@@ -46,6 +46,7 @@ export function shownPartOf(group: StudentMentorGroup): ShownMentorGroup {
     cohortYear: group.cohortYear,
     entryPath: group.entryPath,
     number: group.number,
+    name: group.name,
     programCode: group.programCode,
     mentor: group.mentor,
     earlierMentors: group.earlierMentors,
@@ -73,6 +74,7 @@ const LINE = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
   mentorId: mentorGroupMentors.mentorId,
   mentorName: accounts.name,
@@ -85,7 +87,7 @@ const LINE = {
  * A student's group with one of its mentor lines, the oldest first. A
  * group that never had a mentor is one line with no mentor in it.
  */
-export interface MentorGroupLine extends GroupCodeParts {
+export interface MentorGroupLine extends ShownGroup {
   id: string;
   studyProgramId: number;
   mentorId: string | null;
@@ -142,6 +144,7 @@ export function mentorGroupOf(
     cohortYear: group.cohortYear,
     entryPath: group.entryPath,
     number: group.number,
+    name: group.name,
     programCode: group.programCode,
     mentor: today === null ? null : today.mentor,
     earlierMentors: mentorsBefore(lines),

@@ -15,6 +15,7 @@ function group(number: number, more: Partial<SurveyGroup> = {}): SurveyGroup {
     entryPath: "regular",
     number,
     programCode: "D3PJK",
+    name: null,
     studyProgram: "D3 Pajak",
     members: 4,
     mentorId: `pengasuh-${number}`,

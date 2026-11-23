@@ -39,6 +39,7 @@ const GROUP = {
   entryPath: "regular",
   number: 1,
   programCode: "D3PJK",
+  name: null,
   mentorName: "Pengasuh Contoh",
 } as const;
 

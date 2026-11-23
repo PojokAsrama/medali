@@ -54,6 +54,33 @@ describe("countDraftStudents", () => {
     });
   });
 
+  it("counts nobody added by hand to a group of another program studi or jalur, while their own stays as it was", () => {
+    const groups = [
+      ...GROUPS,
+      {
+        studyProgramId: 3,
+        entryPath: "transfer" as const,
+        members: [
+          {
+            id: "s4",
+            placedIn: { studyProgramId: 1, entryPath: "regular" as const },
+          },
+        ],
+      },
+    ];
+
+    expect(countDraftStudents(groups, [...WAITING, student("s4")])).toEqual({
+      outsideDraft: 0,
+      inWrongGroup: 0,
+    });
+    expect(
+      countDraftStudents(groups, [
+        ...WAITING,
+        student("s4", { studyProgramId: 2 }),
+      ]),
+    ).toEqual({ outsideDraft: 0, inWrongGroup: 1 });
+  });
+
   it("leaves a member who does not wait for a group any more to the check of the penetapan", () => {
     expect(countDraftStudents(GROUPS, [student("s1")])).toEqual({
       outsideDraft: 0,

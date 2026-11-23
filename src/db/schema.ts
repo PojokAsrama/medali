@@ -513,6 +513,9 @@ export const cohortAssignmentChangeAction = pgEnum(
     "fixed",
     "cancelled",
     "members_dropped",
+    "group_added",
+    "group_renamed",
+    "group_deleted",
   ],
 );
 
@@ -1981,6 +1984,8 @@ export const mentorGroups = pgTable(
     cohortYear: smallint().notNull(),
     entryPath: entryPath().notNull(),
     number: smallint().notNull(),
+    /** The name staff gave the group. Without one it is shown by its code. */
+    name: text(),
     startsOn: date().notNull(),
     endedAt: timestamp({ withTimezone: true }),
     endedBy: uuid().references(() => accounts.id),
@@ -1990,6 +1995,10 @@ export const mentorGroups = pgTable(
       .on(table.studyProgramId, table.cohortYear, table.entryPath, table.number)
       .where(sql`${table.endedAt} is null`),
     check("mentor_groups_number_from_1", sql`${table.number} >= 1`),
+    check(
+      "mentor_groups_name_length",
+      sql`char_length(${table.name}) between 1 and 40`,
+    ),
     check(
       "mentor_groups_ended_with_who_and_when",
       sql`(${table.endedAt} is null) = (${table.endedBy} is null)`,
@@ -2148,6 +2157,8 @@ export const cohortAssignmentGroups = pgTable(
       .references(() => studyPrograms.id),
     entryPath: entryPath().notNull(),
     number: smallint().notNull(),
+    /** The name staff gave the group. Without one it is shown by its code. */
+    name: text(),
     mentorId: uuid().references(() => accounts.id),
     mentorGroupId: uuid().references(() => mentorGroups.id),
   },
@@ -2159,12 +2170,19 @@ export const cohortAssignmentGroups = pgTable(
       table.number,
     ),
     check("cohort_assignment_groups_number_from_1", sql`${table.number} >= 1`),
+    check(
+      "cohort_assignment_groups_name_length",
+      sql`char_length(${table.name}) between 1 and 40`,
+    ),
   ],
 );
 
 /**
  * The students of a group being prepared. The student is the key, so a
- * student is in one such group at most.
+ * student is in one such group at most. A student added by hand to a
+ * group of another program studi or jalur keeps the program studi and
+ * jalur they had then; any other has none and stands in the place of
+ * their group.
  */
 export const cohortAssignmentMembers = pgTable(
   "cohort_assignment_members",
@@ -2175,8 +2193,16 @@ export const cohortAssignmentMembers = pgTable(
     groupId: uuid()
       .notNull()
       .references(() => cohortAssignmentGroups.id),
+    placedStudyProgramId: integer().references(() => studyPrograms.id),
+    placedEntryPath: entryPath(),
   },
-  (table) => [index("cohort_assignment_members_group").on(table.groupId)],
+  (table) => [
+    index("cohort_assignment_members_group").on(table.groupId),
+    check(
+      "cohort_assignment_members_placed_whole",
+      sql`(${table.placedStudyProgramId} is null) = (${table.placedEntryPath} is null)`,
+    ),
+  ],
 );
 
 /**

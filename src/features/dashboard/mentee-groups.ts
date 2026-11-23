@@ -34,6 +34,7 @@ export function readMenteeGroups(
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
     })
     .from(mentorGroupMentors)

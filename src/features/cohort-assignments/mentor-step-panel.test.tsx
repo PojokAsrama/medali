@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { checkOfGroups, READY_WORDS } from "./draft-check";
 import { DraftGroupsPanel } from "./draft-groups-panel";
+import { groupPlaces } from "./group-places";
 import type { PoolMentor } from "./mentor-options";
 import { MentorStepPanel } from "./mentor-step-panel";
 import { OneSaveAtATime } from "./one-save";
@@ -11,7 +12,11 @@ const FIRST = "11111111-1111-4111-8111-111111111111";
 const SECOND = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
 
-function members(count: number, tag: string): DraftMember[] {
+function members(
+  count: number,
+  tag: string,
+  studyProgramId = 1,
+): DraftMember[] {
   return Array.from({ length: count }, (_, place) => ({
     id: `${tag}-${place}`,
     nim: `99${tag}${place}`,
@@ -19,6 +24,9 @@ function members(count: number, tag: string): DraftMember[] {
     sex: place % 2 === 0 ? "female" : "male",
     province: "Bali",
     className: "1-01",
+    studyProgramId,
+    entryPath: "regular",
+    placedIn: null,
   }));
 }
 
@@ -28,6 +36,7 @@ function group(id: string, more: Partial<DraftGroup>): DraftGroup {
     studyProgramId: 1,
     programName: "D3 Pajak",
     programCode: "D3PJK",
+    name: null,
     cohortYear: 2026,
     entryPath: "regular",
     number: 1,
@@ -47,7 +56,8 @@ const GROUPS = [
     studyProgramId: 2,
     programName: "D3 Akuntansi",
     programCode: "D3AKT",
-    members: members(17, "33"),
+    name: null,
+    members: members(17, "33", 2),
   }),
 ];
 
@@ -81,6 +91,7 @@ function step(openGroupId: string | null): string {
         assignment={{ cohortYear: 2026, version: 4, groups: GROUPS }}
         check={checkOfGroups(GROUPS, WAITING)}
         pool={POOL}
+        places={groupPlaces(GROUPS, [])}
         openGroupId={openGroupId}
       />
     </OneSaveAtATime>,
@@ -95,6 +106,10 @@ describe("MentorStepPanel", () => {
     expect(panel).toContain("3 kelompok · 1 sudah punya pengasuh");
     expect(panel).toContain("KP 26-D3PJK-02");
     expect(panel).toContain("13 putra, 13 putri");
+    expect(panel).toContain("Tambah kelompok");
+    expect(panel).toContain('aria-label="Ubah nama KP 26-D3PJK-02"');
+    expect(panel).toContain('disabled="" aria-label="Hapus KP 26-D3PJK-02"');
+    expect(panel).toContain("Pindahkan dulu anggotanya.");
     expect(panel).toContain("Yuni Contoh, M.Si. · Jurusan Pajak ✓");
     expect(panel).toContain("Isi otomatis yang kosong");
     expect(panel).toContain(`kelompok=${SECOND}`);
@@ -117,13 +132,44 @@ describe("MentorStepPanel", () => {
 
     expect(panel).toContain("Anggota Uji 11 0");
     expect(panel).toContain("99110 · putri · Bali · 1-01");
-    expect(panel).not.toContain("Anggota Uji 22");
+    expect(panel).not.toContain("<b>Anggota Uji 22");
     expect(panel).toContain("Pindahkan ke…");
     expect(panel).toContain(
       `<option value="${SECOND}">KP 26-D3PJK-02</option>`,
     );
     expect(panel).not.toContain(`<option value="${OTHER}"`);
     expect(panel).toContain("Tutup");
+  });
+
+  it("offers the members of every other group, of any program studi, to add to the open group", () => {
+    const panel = step(FIRST);
+
+    expect(panel).toContain('aria-label="Tambah anggota KP 26-D3PJK-01"');
+    expect(panel).toContain('<optgroup label="KP 26-D3PJK-02">');
+    expect(panel).toContain(
+      '<option value="22-0">Anggota Uji 22 0 · 99220</option>',
+    );
+    expect(panel).toContain('<optgroup label="KP 26-D3AKT-01">');
+    expect(panel).not.toContain('<optgroup label="KP 26-D3PJK-01">');
+  });
+
+  it("says Campuran for the program studi of a group holding a member of another", () => {
+    const mixed = group(FIRST, {
+      members: [...members(25, "11"), ...members(1, "44", 2)],
+    });
+    const panel = renderToStaticMarkup(
+      <OneSaveAtATime>
+        <MentorStepPanel
+          assignment={{ cohortYear: 2026, version: 4, groups: [mixed] }}
+          check={checkOfGroups([mixed], [])}
+          pool={POOL}
+          places={[]}
+          openGroupId={null}
+        />
+      </OneSaveAtATime>,
+    );
+
+    expect(panel).toContain('<td data-title="Program studi">Campuran</td>');
   });
 
   it("offers no move in a program studi with one group", () => {
@@ -146,6 +192,7 @@ describe("MentorStepPanel", () => {
           assignment={{ cohortYear: 2026, version: 4, groups }}
           check={check}
           pool={POOL}
+          places={[]}
           openGroupId={null}
         />
       </OneSaveAtATime>,

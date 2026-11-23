@@ -12,6 +12,8 @@ import type { GroupNumber, GroupToFix } from "./fix-check";
 export interface GroupToStart extends GroupToFix {
   /** The id of the group of the draft. */
   id: string;
+  /** Null while the group is shown by its code. */
+  name: string | null;
 }
 
 /** The numbers the groups in force of an angkatan hold. */
@@ -40,10 +42,10 @@ async function startLiveGroup(
   cohortYear: number,
   startsOn: string,
 ): Promise<void> {
-  const { studyProgramId, entryPath, number } = group;
+  const { studyProgramId, entryPath, number, name } = group;
   const [live] = await tx
     .insert(mentorGroups)
-    .values({ studyProgramId, cohortYear, entryPath, number, startsOn })
+    .values({ studyProgramId, cohortYear, entryPath, number, name, startsOn })
     .returning({ id: mentorGroups.id });
   if (!live) throw new Error("The mentor group was not added.");
   await tx
@@ -64,8 +66,9 @@ async function startLiveGroup(
 
 /**
  * Makes each group of a draft a kelompok pengasuhan in force: the group
- * with its members and its mentor of today, both from "Berlaku mulai".
- * The group of the draft then names the kelompok it became.
+ * with its name, and its members and its mentor of today, both from
+ * "Berlaku mulai". The group of the draft then names the kelompok it
+ * became.
  */
 export async function startLiveGroups(
   tx: Database,

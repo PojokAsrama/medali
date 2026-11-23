@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupCode } from "./group-code";
+import { groupCode, groupName } from "./group-code";
 
 const GROUP = {
   cohortYear: 2024,
@@ -23,5 +23,17 @@ describe("groupCode", () => {
     const group = { ...GROUP, cohortYear: 2005, programCode: "ASP" };
     expect(groupCode({ ...group, number: 7 })).toBe("KP 05-ASP-07");
     expect(groupCode({ ...group, number: 12 })).toBe("KP 05-ASP-12");
+  });
+});
+
+describe("groupName", () => {
+  it("is the name a group was given", () => {
+    expect(groupName({ ...GROUP, name: "Kelompok Garuda" })).toBe(
+      "Kelompok Garuda",
+    );
+  });
+
+  it("is the code while the group has no name of its own", () => {
+    expect(groupName({ ...GROUP, name: null })).toBe("KP 24-D3PJK-01");
   });
 });

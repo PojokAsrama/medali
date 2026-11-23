@@ -47,3 +47,12 @@ export const NOT_UNDERSTOOD = {
   ok: false,
   error: "Data yang dikirim tidak lengkap. Muat ulang halaman, lalu coba lagi.",
 } as const;
+
+/** What the row of a group with members says beside "Hapus", which is off. */
+export const MOVE_MEMBERS_FIRST = "Pindahkan dulu anggotanya.";
+
+/** What "Hapus" is told for a group that still has members. */
+export const STILL_HAS_MEMBERS = {
+  ok: false,
+  error: `Kelompok ini masih punya anggota. ${MOVE_MEMBERS_FIRST}`,
+} as const;

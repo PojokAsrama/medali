@@ -26,6 +26,7 @@ function groupToStart(group: DraftGroup): GroupToStart {
     studyProgramId: group.studyProgramId,
     entryPath: group.entryPath,
     number: group.number,
+    name: group.name,
     mentorId: group.mentor.id,
     studentIds: group.members.map((member) => member.id),
   };

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import {
   afterGroupCode,
   BEFORE_GROUP_CODE,
@@ -41,7 +41,7 @@ function GroupWords({
     <>
       {BEFORE_GROUP_CODE}
       <Link href={address} className={`${shared.link} ${shared.inline}`}>
-        {groupCode(group)}
+        {groupName(group)}
       </Link>
       {afterGroupCode(group)}
     </>

@@ -9,18 +9,25 @@ import { database } from "@/db/database";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
+import { addDraftGroup } from "./add-draft-group";
+import { addDraftMember } from "./add-draft-member";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
+import { deleteDraftGroup } from "./delete-draft-group";
 import {
   parseDraftKey,
+  parseGroupKey,
   parseMentorChoice,
   parseMove,
+  parseNewGroup,
+  parseRename,
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { formAssignment } from "./form-assignment";
 import { parseForming } from "./forming-input";
 import { moveDraftMember } from "./move-draft-member";
+import { renameDraftGroup } from "./rename-draft-group";
 
 /**
  * The signed-in account when it may prepare a penetapan. Any other is
@@ -124,4 +131,71 @@ export async function moveMemberAction(
   if (!parsed.ok) return { error: parsed.error, done: null };
   const moved = await moveDraftMember(database(), actor, parsed.value);
   return changeAnswer(moved, null);
+}
+
+/** "Tambah kelompok": an empty group of a program studi and jalur of the draft. */
+export async function addGroupAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseNewGroup({
+    ...draftKey(form),
+    studyProgramId: text(form, "studyProgramId"),
+    entryPath: text(form, "entryPath"),
+    name: text(form, "name"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const added = await addDraftGroup(database(), actor, parsed.value);
+  return changeAnswer(added, `${parsed.value.name.trim()} ditambahkan.`);
+}
+
+/** "Ubah nama": the name a group of the draft is shown by from now on. */
+export async function renameGroupAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseRename({
+    ...draftKey(form),
+    groupId: text(form, "groupId"),
+    name: text(form, "name"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const renamed = await renameDraftGroup(database(), actor, parsed.value);
+  return changeAnswer(
+    renamed,
+    `Nama kelompok diubah menjadi ${parsed.value.name.trim()}.`,
+  );
+}
+
+/** "Hapus": an empty group leaves the draft, with its mentor choice. */
+export async function deleteGroupAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseGroupKey({
+    ...draftKey(form),
+    groupId: text(form, "groupId"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const deleted = await deleteDraftGroup(database(), actor, parsed.value);
+  return changeAnswer(deleted, null);
+}
+
+/** "Tambah anggota": a student of another group, of any place, moves to this one. */
+export async function addMemberAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseMove({
+    ...draftKey(form),
+    studentId: text(form, "studentId"),
+    toGroupId: text(form, "toGroupId"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const added = await addDraftMember(database(), actor, parsed.value);
+  return changeAnswer(added, null);
 }

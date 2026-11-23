@@ -13,6 +13,7 @@ describe("groupChoiceOf", () => {
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
+    name: null,
   } as const;
 
   it("names a group by its code and its mentor of today with the gelar", () => {
