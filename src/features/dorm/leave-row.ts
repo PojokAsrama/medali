@@ -25,6 +25,8 @@ export interface KeptLeave {
   contact: string;
   status: LeaveStatus;
   decisionNote: string;
+  /** Where the picture is kept; empty when it was never kept. */
+  fileKey: string | null;
   /** The picture's name, kind and size; empty for a request sent before one was asked for. */
   fileName: string | null;
   fileContentType: string | null;
@@ -63,10 +65,19 @@ export function purposeWords(
   return `${SPECIAL_REASON_WORDS[leave.specialReason]}: ${leave.purpose}`;
 }
 
-/** The picture of a request as the screens show it, or null for none. */
+/**
+ * The picture of a request as the screens show it, or null for none. A
+ * sample request loaded without file storage names a picture that was
+ * never kept, so it shows none rather than a link that leads nowhere.
+ */
 function attachmentOf(leave: KeptLeave): ClarificationFile | null {
-  const { fileName, fileContentType, fileSize } = leave;
-  if (fileName === null || fileContentType === null || fileSize === null) {
+  const { fileKey, fileName, fileContentType, fileSize } = leave;
+  if (
+    fileKey === null ||
+    fileName === null ||
+    fileContentType === null ||
+    fileSize === null
+  ) {
     return null;
   }
   return shownFileOf({ fileName, fileContentType, fileSize });
