@@ -74,4 +74,4 @@ student out of the group they were in, from any prodi or jalur.
 - [x] 4. "Hapus" for an empty group, with a check.
 - [x] 5. "Tambah anggota" from any group, with "Campuran" and the
   relaxed submit rule.
-- [ ] 6. Refusals for other roles, and the phone layout.
+- [x] 6. Refusals for other roles, and the phone layout.
