@@ -1,0 +1,95 @@
+import { and, eq, type SQL } from "drizzle-orm";
+import { type AccountForAccess, may } from "@/auth/access";
+import type { Database } from "@/db/connect";
+import { isUuid } from "@/db/is-uuid";
+import { dormLeaves, students } from "@/db/schema";
+import type { Download, Refusal } from "@/files/download-response";
+import type { FileStore } from "@/files/file-store";
+
+export type OpenedLeaveAttachment =
+  | { ok: true; file: Download }
+  | { ok: false; refusal: Refusal };
+
+function refused(refusal: Refusal): OpenedLeaveAttachment {
+  return { ok: false, refusal };
+}
+
+/** Which students' pictures an account may open. */
+function whichOf(account: AccountForAccess): SQL | null {
+  if (!may(account.roles, "ask_dorm_leave")) return null;
+  if (account.studentId === null) return null;
+  return eq(students.id, account.studentId);
+}
+
+interface KeptAttachment {
+  key: string;
+  name: string;
+  contentType: string;
+}
+
+/** The picture of a request, when its student is among `which`, or null. */
+async function attachmentWithin(
+  db: Database,
+  which: SQL,
+  leaveId: string,
+): Promise<KeptAttachment | null> {
+  const [leave] = await db
+    .select({
+      key: dormLeaves.fileKey,
+      name: dormLeaves.fileName,
+      contentType: dormLeaves.fileContentType,
+    })
+    .from(dormLeaves)
+    .innerJoin(students, eq(students.id, dormLeaves.studentId))
+    .where(and(eq(dormLeaves.id, leaveId), which));
+  if (!leave || leave.key === null) return null;
+  if (leave.name === null || leave.contentType === null) return null;
+  return { key: leave.key, name: leave.name, contentType: leave.contentType };
+}
+
+/**
+ * A storage that fails or cannot be reached is not an error to pass on:
+ * the person is told to try again, and the cause is logged, which names
+ * no person and no key.
+ */
+async function keptBytes(
+  store: FileStore,
+  key: string,
+): Promise<Uint8Array | "unreachable" | null> {
+  try {
+    return await store.get(key);
+  } catch (error) {
+    console.error("The kept picture of a leave request was not opened.", error);
+    return "unreachable";
+  }
+}
+
+/**
+ * The picture of "Lampiran data dukung" of a leave request, for the
+ * resident who sent it. The picture of a request out of reach answers as
+ * one that does not exist, so nobody learns which requests there are.
+ * `account` is null for a visitor who is not signed in, and `id` comes
+ * from the address and is not trusted.
+ */
+export async function openLeaveAttachment(
+  db: Database,
+  store: FileStore | null,
+  account: AccountForAccess | null,
+  id: string,
+): Promise<OpenedLeaveAttachment> {
+  if (account === null) return refused("not-signed-in");
+  const which = whichOf(account);
+  if (which === null) return refused("not-allowed");
+  // Where file keeping is off, no picture was kept.
+  if (store === null || !isUuid(id)) return refused("not-found");
+
+  const kept = await attachmentWithin(db, which, id);
+  if (kept === null) return refused("not-found");
+  const bytes = await keptBytes(store, kept.key);
+  if (bytes === "unreachable") return refused("unreachable");
+  if (bytes === null) return refused("not-found");
+  return {
+    ok: true,
+    file: { name: kept.name, contentType: kept.contentType, bytes },
+  };
+}

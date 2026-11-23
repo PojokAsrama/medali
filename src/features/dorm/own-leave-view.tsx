@@ -7,6 +7,7 @@ import { ListPager } from "@/ui/list-pager";
 import { CancelLeaveButton } from "./cancel-leave-button";
 import styles from "./leave.module.css";
 import { type LeaveListParams, ownLeaveAddress } from "./leave-address";
+import { LeaveAttachmentLink } from "./leave-attachment-link";
 import { ReportBadge, StatusBadge, TimelinessBadge } from "./leave-badges";
 import { coveredCountWords } from "./leave-row";
 import { KIND_WORDS } from "./leave-words";
@@ -107,7 +108,18 @@ function OwnLeaveRow({
           {row.end}
           <ReturnTime state={row.return} />
         </td>
-        <td data-title="Keperluan">{row.purpose}</td>
+        <td data-title="Keperluan">
+          {row.purpose}
+          {row.attachment && (
+            <p className={styles.quietLine}>
+              Lampiran:{" "}
+              <LeaveAttachmentLink
+                leaveId={row.id}
+                attachment={row.attachment}
+              />
+            </p>
+          )}
+        </td>
         <td data-title="Status">
           <StatusBadge status={row.status} />
           {row.decisionNote !== "" && (

@@ -54,12 +54,17 @@ approving or rejecting.
 4. JPG and PNG only, 4 MB at most, the same limit as other attachments.
 5. Pengelola Asrama may decide without opening the picture; it is
    supporting proof, not a required step.
+6. Decided while building: the picked picture is checked against JPG,
+   PNG and 4 MB on the screen, then made smaller on the phone or laptop
+   and sent as a JPG, as the attachment of a clarification is.
+7. Decided while building: requests sent before this change have no
+   picture; their history and cards show no "Lampiran".
 
 ## Steps
 
 - [x] 1. Each leave request can keep one picture in file storage, and
   some sample requests get a sample picture.
-- [ ] 2. Residents attach a picture when they ask for leave and see it in
+- [x] 2. Residents attach a picture when they ask for leave and see it in
   their history, with checks.
 - [ ] 3. Pengelola Asrama and the roles that read requests open and
   download the attachment, and others are refused, with checks.

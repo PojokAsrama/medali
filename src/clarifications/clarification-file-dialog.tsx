@@ -29,9 +29,9 @@ function Shown({
 }
 
 /**
- * The file of a clarification in a box over the screen, which a press on
- * its name opened: what it is and how large, "Unduh" and "Tutup", and
- * the file itself. "Tutup", Escape and a press outside the box all close
+ * The file of a clarification, or of another attachment, in a box over
+ * the screen, which a press on its name opened: what it is and how
+ * large, "Unduh" and "Tutup", and the file itself. "Tutup", Escape and a press outside the box all close
  * it, and the browser then puts the keyboard back on the name pressed.
  * The address of the page does not change, so the cards keep what was
  * decided on them. `addressOf` gives where the server answers with the
@@ -41,10 +41,13 @@ export function ClarificationFileDialog({
   file,
   addressOf,
   onClose,
+  label = "Lampiran klarifikasi",
 }: {
   file: ClarificationFile;
   addressOf: (isShown: boolean) => string;
   onClose: () => void;
+  /** What the box is called for a screen reader. */
+  label?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -65,7 +68,7 @@ export function ClarificationFileDialog({
     <dialog
       ref={dialog}
       className={modal.dialog}
-      aria-label="Lampiran klarifikasi"
+      aria-label={label}
       onClose={onClose}
       onClick={closeWhenOutside}
     >

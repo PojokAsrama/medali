@@ -11,6 +11,18 @@ import { KIND_SHORT_WORDS } from "./leave-words";
 
 export const LEAVE_ADDRESS = "/asrama/izin";
 
+/**
+ * Where the server answers with the picture of a request: to be shown
+ * inside the page, or to be downloaded.
+ */
+export function leaveAttachmentAddress(
+  leaveId: string,
+  isShown: boolean,
+): string {
+  const address = `${LEAVE_ADDRESS}/lampiran/${leaveId}`;
+  return isShown ? `${address}?lihat=1` : address;
+}
+
 /** How many request cards one page of the staff list shows. */
 export const LEAVE_CARDS_PAGE_SIZE = 20;
 

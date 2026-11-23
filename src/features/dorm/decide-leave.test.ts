@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { dormLeaves } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { memoryStore } from "@/files/memory-store";
 import { askLeave } from "./ask-leave";
 import { decideLeave, NO_DECISION, NOTE_TOO_LONG } from "./decide-leave";
 import {
@@ -30,7 +31,14 @@ async function addRecords(db: Database) {
     "dorm_manager",
   ]);
   const id = crypto.randomUUID();
-  const saved = await askLeave(db, ani, id, sentOuting("2890-10-13"), MOMENT);
+  const saved = await askLeave(
+    db,
+    memoryStore(),
+    ani,
+    id,
+    sentOuting("2890-10-13"),
+    MOMENT,
+  );
   if (!saved.ok) throw new Error(saved.error);
   return { ani, manager, id };
 }

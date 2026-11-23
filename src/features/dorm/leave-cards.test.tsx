@@ -39,6 +39,7 @@ const CARD: LeaveCard = {
   contact: "0812",
   decisionNote: "",
   covered: [],
+  attachment: null,
   name: "Penghuni Contoh",
   nim: "9937970001",
   room: "Asrama Dana Rakca, kamar 101",
