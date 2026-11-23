@@ -65,6 +65,27 @@ student out of the group they were in, from any prodi or jalur.
 5. A student can be moved to a group of another prodi or jalur.
 6. Kepala Unit keeps the right to change a submitted draft.
 
+Decided while building, where the spec gave no answer:
+
+7. A group that was never renamed has no stored name and shows its
+   code, so existing groups need no change.
+8. A name may not match another group of the draft or a group in force
+   of the angkatan, ignoring letter case and spaces at either end.
+9. "Tambah kelompok" offers the prodi and jalur the draft's groups hold.
+   The new group's number is one after the highest of the draft and the
+   groups in force there.
+10. "Riwayat proses" has its own line for adding, renaming and deleting.
+    "Tambah anggota" writes "Menyimpan draf", as a move does.
+11. A student moved to another prodi or jalur has their own prodi and
+    jalur noted at that moment. The draft is held back only when that
+    changes later.
+12. A group shows "Campuran" when any member's prodi or jalur differs
+    from the group's.
+13. "Tambah anggota" is a choice above the member list when "Anggota" is
+    open, listing students of every other group under that group's name.
+14. The note for an empty group points to "Tambah anggota" or deleting
+    it, not to "Bentuk ulang", which would undo the arrangement.
+
 ## Steps
 
 - [x] 1. Groups in a draft and in force have a name, starting as the
