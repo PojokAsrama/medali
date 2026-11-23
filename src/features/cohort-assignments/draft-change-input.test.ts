@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   parseDraftKey,
+  parseGroupKey,
   parseMentorChoice,
   parseMove,
   parseNewGroup,
@@ -116,5 +117,18 @@ describe("parseRename", () => {
 
   it("refuses a group the tab would not send", () => {
     expect(parseRename({ ...KEY, groupId: "1", name: "Elang" }).ok).toBe(false);
+  });
+});
+
+describe("parseGroupKey", () => {
+  it("reads the group", () => {
+    expect(parseGroupKey({ ...KEY, groupId: GROUP })).toEqual({
+      ok: true,
+      value: { cohortYear: 2026, version: 3, groupId: GROUP },
+    });
+  });
+
+  it("refuses a group the tab would not send", () => {
+    expect(parseGroupKey({ ...KEY, groupId: "" }).ok).toBe(false);
   });
 });

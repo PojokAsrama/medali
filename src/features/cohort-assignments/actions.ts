@@ -12,8 +12,10 @@ import type { FormState } from "@/ui/form-message";
 import { addDraftGroup } from "./add-draft-group";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
+import { deleteDraftGroup } from "./delete-draft-group";
 import {
   parseDraftKey,
+  parseGroupKey,
   parseMentorChoice,
   parseMove,
   parseNewGroup,
@@ -164,4 +166,19 @@ export async function renameGroupAction(
     renamed,
     `Nama kelompok diubah menjadi ${parsed.value.name.trim()}.`,
   );
+}
+
+/** "Hapus": an empty group leaves the draft, with its mentor choice. */
+export async function deleteGroupAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseGroupKey({
+    ...draftKey(form),
+    groupId: text(form, "groupId"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const deleted = await deleteDraftGroup(database(), actor, parsed.value);
+  return changeAnswer(deleted, null);
 }

@@ -32,6 +32,7 @@ export const CHANGE_TITLES: Record<ChangeAction, string> = {
     "Mengeluarkan mahasiswa yang sudah dihapus atau tidak aktif lagi",
   group_added: "Menambah kelompok",
   group_renamed: "Mengubah nama kelompok",
+  group_deleted: "Menghapus kelompok",
 };
 
 /** What can be done to the penetapan of an angkatan. */

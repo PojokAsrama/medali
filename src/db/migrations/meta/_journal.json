@@ -617,6 +617,13 @@
       "when": 1795397617131,
       "tag": "0087_group-renamed-line",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795397788618,
+      "tag": "0088_group-deleted-line",
+      "breakpoints": true
     }
   ]
 }

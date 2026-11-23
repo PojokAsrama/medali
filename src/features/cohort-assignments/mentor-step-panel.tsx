@@ -2,6 +2,7 @@ import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
 import { AddGroupButton } from "./add-group-button";
 import styles from "./cohort-assignments.module.css";
+import { DeleteGroupButton } from "./delete-group-button";
 import type { DraftKey } from "./draft-change-input";
 import type { DraftCheck } from "./draft-check";
 import { DraftCheckNote } from "./draft-check-note";
@@ -60,6 +61,12 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
               groupId={group.id}
               name={groupName(group)}
             />
+            <DeleteGroupButton
+              shown={shown}
+              groupId={group.id}
+              name={groupName(group)}
+              hasMembers={group.members.length > 0}
+            />
           </div>
         </td>
       </tr>
@@ -92,8 +99,8 @@ function notOfferedCount(groups: DraftGroup[], pool: PoolMentor[]): number {
 /**
  * "3. Pengasuh setiap kelompok", for an account that prepares the
  * penetapan: the mentor of each group, "Isi otomatis yang kosong",
- * "Tambah kelompok", "Ubah nama" of a group, and "Anggota" to see the
- * members of a group and move one. Every change is
+ * "Tambah kelompok", "Ubah nama" and "Hapus" of a group, and "Anggota" to
+ * see the members of a group and move one. Every change is
  * saved as soon as it is made, so it stands inside `OneSaveAtATime`.
  */
 export function MentorStepPanel({

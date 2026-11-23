@@ -129,3 +129,19 @@ export function parseRename(sent: SentRename): Parsed<RenameInput> {
   if (!isUuid(groupId)) return NOT_UNDERSTOOD;
   return { ok: true, value: { ...key.value, groupId, name } };
 }
+
+export interface SentGroupKey extends SentDraftKey {
+  groupId: string;
+}
+
+/** A change that names one group of the draft and nothing more. */
+export interface GroupKey extends DraftKey {
+  groupId: string;
+}
+
+export function parseGroupKey(sent: SentGroupKey): Parsed<GroupKey> {
+  const key = parseDraftKey(sent);
+  if (!key.ok) return key;
+  if (!isUuid(sent.groupId)) return NOT_UNDERSTOOD;
+  return { ok: true, value: { ...key.value, groupId: sent.groupId } };
+}
