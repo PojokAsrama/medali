@@ -57,7 +57,7 @@ approving or rejecting.
 
 ## Steps
 
-- [ ] 1. Each leave request can keep one picture in file storage, and
+- [x] 1. Each leave request can keep one picture in file storage, and
   some sample requests get a sample picture.
 - [ ] 2. Residents attach a picture when they ask for leave and see it in
   their history, with checks.

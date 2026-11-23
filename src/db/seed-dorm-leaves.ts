@@ -11,6 +11,7 @@ import {
 } from "./sample-dorm-leaves";
 import { accountRoles, dormLeaves, dormReturnReports } from "./schema";
 import { sampleResidents } from "./seed-dorm-counts";
+import { sampleAttachmentParts } from "./seed-leave-attachments";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -120,12 +121,31 @@ function reportRowOf(
   };
 }
 
+/** A sample request, and whether it names the sample picture. */
+interface SampleRequest {
+  leave: SampleLeave;
+  hasPicture: boolean;
+}
+
+/**
+ * The sample requests around today name the sample picture. Those of
+ * residents out or reported back name none, as a request sent before a
+ * picture was asked for.
+ */
+function sampleRequests(day: string, now: Date): SampleRequest[] {
+  return [
+    ...sampleDormLeaves(day).map((leave) => ({ leave, hasPicture: true })),
+    ...sampleReturns(now).map((leave) => ({ leave, hasPicture: false })),
+  ];
+}
+
 /**
  * Adds the sample leave requests around today, of the first residents
  * by name of the running sample period, decided by the sample Pengelola
  * Asrama, with the sample reports of a return, which the sample BAM -
- * BPHK verifies. Their photos are added by the sample photos command, as
- * those of the sample attendance are. `day` is today on campus.
+ * BPHK verifies. Their photos and pictures are added by the sample
+ * photos command, as those of the sample attendance are. `day` is today
+ * on campus.
  */
 export async function addSampleDormLeaves(
   db: Database,
@@ -141,12 +161,14 @@ export async function addSampleDormLeaves(
     managerId: await sampleAccount(db, "dorm_manager"),
     bamId: await sampleAccount(db, "bam_bphk"),
   };
-  const leaves = [...sampleDormLeaves(day), ...sampleReturns(now)];
   const reports: (typeof dormReturnReports.$inferInsert)[] = [];
-  const rows = leaves.map((leave) => {
+  const rows = sampleRequests(day, now).map(({ leave, hasPicture }) => {
     const resident = residents[leave.resident];
     if (!resident) throw new Error("A sample resident is missing.");
-    const row = rowOf(leave, resident.id, staff, now);
+    const row = {
+      ...rowOf(leave, resident.id, staff, now),
+      ...(hasPicture ? sampleAttachmentParts() : {}),
+    };
     if (leave.report) {
       reports.push(reportRowOf(leave.report, row.id, staff, now));
     }

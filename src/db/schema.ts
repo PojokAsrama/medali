@@ -1288,6 +1288,19 @@ export const dormLeaves = pgTable(
     returnedAt: timestamp({ withTimezone: true }),
     /** Who recorded the return directly; empty when a report was validated. */
     returnRecordedBy: uuid().references(() => accounts.id),
+    /**
+     * Where the picture of "Lampiran data dukung" is in the file storage.
+     * Empty only for sample data where no file storage is set.
+     */
+    fileKey: text().unique(),
+    /**
+     * The picture's name, kind and size. Empty for a request sent before
+     * a picture was asked for.
+     */
+    fileName: text(),
+    fileContentType: text(),
+    /** In bytes. */
+    fileSize: integer(),
   },
   (table) => [
     index("dorm_leaves_student").on(table.studentId, table.startsAt),
@@ -1356,6 +1369,10 @@ export const dormLeaves = pgTable(
     check(
       "dorm_leaves_cancelled_has_moment",
       sql`(${table.status} = 'cancelled') = (${table.cancelledAt} is not null)`,
+    ),
+    check(
+      "dorm_leaves_attachment_is_whole",
+      sql`(${table.fileName} is null) = (${table.fileContentType} is null) and (${table.fileName} is null) = (${table.fileSize} is null) and (${table.fileKey} is null or ${table.fileName} is not null)`,
     ),
   ],
 );
