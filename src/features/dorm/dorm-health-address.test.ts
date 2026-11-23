@@ -13,6 +13,7 @@ describe("readDormHealthParams", () => {
         asrama: "dana_rakca",
         kategori: "medis",
         riwayat: "asma",
+        status: "isolasi-asrama",
         hal: "3",
       }),
     ).toEqual({
@@ -21,7 +22,15 @@ describe("readDormHealthParams", () => {
       category: "medical",
       illness: "asthma",
       markOnly: false,
+      status: "dorm_isolation",
       page: 3,
+    });
+  });
+
+  it("reads Belum diisi of the status filter as a choice of its own", () => {
+    expect(readDormHealthParams({ status: "belum-diisi" })).toEqual({
+      ...DORM_HEALTH_START,
+      status: "none",
     });
   });
 
@@ -39,6 +48,7 @@ describe("readDormHealthParams", () => {
         asrama: "rumah",
         kategori: "belum",
         riwayat: "lainnya",
+        status: "sehat",
         hal: "0",
       }),
     ).toEqual(DORM_HEALTH_START);
@@ -54,10 +64,17 @@ describe("dormHealthAddress", () => {
         category: "attention",
         illness: "allergy",
         markOnly: false,
+        status: "hospital_inpatient",
         page: 2,
       }),
     ).toBe(
-      "/asrama/sehat?cari=Ani&asrama=cipta_bakti&kategori=perhatian&riwayat=alergi&hal=2",
+      "/asrama/sehat?cari=Ani&asrama=cipta_bakti&kategori=perhatian&riwayat=alergi&status=rawat-inap-rumah-sakit&hal=2",
+    );
+  });
+
+  it("names Belum diisi under the status filter", () => {
+    expect(dormHealthAddress({ ...DORM_HEALTH_START, status: "none" })).toBe(
+      "/asrama/sehat?status=belum-diisi",
     );
   });
 
@@ -76,6 +93,7 @@ describe("dormHealthAddress", () => {
       ...DORM_HEALTH_START,
       dorm: "wismantara_putri",
       illness: "epilepsy",
+      status: "recovered",
     } as const;
     const search = new URL(dormHealthAddress(params), "http://medali")
       .searchParams;

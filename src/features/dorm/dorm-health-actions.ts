@@ -11,7 +11,9 @@ import { readFitnessLimits } from "@/health-notes/fitness-limits";
 import type { HealthPick } from "@/health-notes/note-subject";
 import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
+import { changeDormHealthStatus } from "./change-dorm-health-status";
 import { DORM_HEALTH_ADDRESS } from "./dorm-health-address";
+import { dormStatusChangedMessage } from "./dorm-health-status-words";
 import {
   type DormHealthSubject,
   readDormHealthSubject,
@@ -110,4 +112,40 @@ export async function saveDormHealthNoteAction(
   if (!saved.ok) return { error: saved.error, done: null };
   revalidatePath(DORM_HEALTH_ADDRESS);
   return { error: null, done: savedDormHealthMessage(saved.value) };
+}
+
+/**
+ * The signed-in account when it may change a resident's status. Any
+ * other is refused before anything of what it sent is read.
+ */
+async function statusChanger(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "change_dorm_health_status")) forbidden();
+  return account;
+}
+
+/**
+ * "Status" chosen on a row of "Mahasiswa asrama yang sakit". Who changed
+ * it is the signed-in account, never a field. The tab is read again
+ * once a change is kept, so the row shows it.
+ */
+export async function changeDormHealthStatusAction(
+  studentId: string,
+  status: string,
+): Promise<FormState> {
+  const actor = await statusChanger();
+  const db = database();
+  const { limits } = await readFitnessLimits(db);
+  const changed = await changeDormHealthStatus(
+    db,
+    actor,
+    String(studentId),
+    String(status),
+    limits,
+    campusDay(),
+  );
+  if (!changed.ok) return { error: changed.error, done: null };
+  revalidatePath(DORM_HEALTH_ADDRESS);
+  const { name, status: kept } = changed.value;
+  return { error: null, done: dormStatusChangedMessage(name, kept) };
 }

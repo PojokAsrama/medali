@@ -1,5 +1,5 @@
 {
-  "id": "f2531c02-1c49-44e1-9f8c-2238606a2db2",
+  "id": "5f2480ec-eeb0-41cd-b610-277be7dde298",
   "prevId": "6a3aca92-bcfb-476c-9040-f394cfa5cfb7",
   "version": "7",
   "dialect": "postgresql",
@@ -5827,6 +5827,177 @@
       },
       "isRLSEnabled": false
     },
+    "public.dorm_health_status_changes": {
+      "name": "dorm_health_status_changes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status_before": {
+          "name": "status_before",
+          "type": "dorm_health_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status_after": {
+          "name": "status_after",
+          "type": "dorm_health_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "dorm_health_status_changes_student": {
+          "name": "dorm_health_status_changes_student",
+          "columns": [
+            {
+              "expression": "student_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "changed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dorm_health_status_changes_student_id_students_id_fk": {
+          "name": "dorm_health_status_changes_student_id_students_id_fk",
+          "tableFrom": "dorm_health_status_changes",
+          "tableTo": "students",
+          "columnsFrom": [
+            "student_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_health_status_changes_changed_by_accounts_id_fk": {
+          "name": "dorm_health_status_changes_changed_by_accounts_id_fk",
+          "tableFrom": "dorm_health_status_changes",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_health_status_changes_differs": {
+          "name": "dorm_health_status_changes_differs",
+          "value": "\"dorm_health_status_changes\".\"status_before\" is distinct from \"dorm_health_status_changes\".\"status_after\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dorm_health_statuses": {
+      "name": "dorm_health_statuses",
+      "schema": "",
+      "columns": {
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "dorm_health_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dorm_health_statuses_student_id_students_id_fk": {
+          "name": "dorm_health_statuses_student_id_students_id_fk",
+          "tableFrom": "dorm_health_statuses",
+          "tableTo": "students",
+          "columnsFrom": [
+            "student_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_health_statuses_changed_by_accounts_id_fk": {
+          "name": "dorm_health_statuses_changed_by_accounts_id_fk",
+          "tableFrom": "dorm_health_statuses",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.dorm_leaves": {
       "name": "dorm_leaves",
       "schema": "",
@@ -5937,30 +6108,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "file_key": {
-          "name": "file_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_content_type": {
-          "name": "file_content_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_size": {
-          "name": "file_size",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -6065,15 +6212,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "dorm_leaves_fileKey_unique": {
-          "name": "dorm_leaves_fileKey_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "file_key"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "dorm_leaves_ends_after_start": {
@@ -6131,10 +6270,6 @@
         "dorm_leaves_cancelled_has_moment": {
           "name": "dorm_leaves_cancelled_has_moment",
           "value": "(\"dorm_leaves\".\"status\" = 'cancelled') = (\"dorm_leaves\".\"cancelled_at\" is not null)"
-        },
-        "dorm_leaves_attachment_is_whole": {
-          "name": "dorm_leaves_attachment_is_whole",
-          "value": "(\"dorm_leaves\".\"file_name\" is null) = (\"dorm_leaves\".\"file_content_type\" is null) and (\"dorm_leaves\".\"file_name\" is null) = (\"dorm_leaves\".\"file_size\" is null) and (\"dorm_leaves\".\"file_key\" is null or \"dorm_leaves\".\"file_name\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -14391,6 +14526,18 @@
         "judged",
         "sent_back",
         "validated"
+      ]
+    },
+    "public.dorm_health_status": {
+      "name": "dorm_health_status",
+      "schema": "public",
+      "values": [
+        "recovered",
+        "self_care",
+        "dorm_isolation",
+        "clinic_isolation",
+        "health_centre_inpatient",
+        "hospital_inpatient"
       ]
     },
     "public.dorm_leave_kind": {

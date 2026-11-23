@@ -104,6 +104,7 @@ export const ACTIONS = [
   "write_dorm_health_notes",
   "view_dorm_health_notes",
   "view_dorm_health_numbers",
+  "change_dorm_health_status",
   "write_mental_health_marks",
   "view_mental_health_marks",
   "view_mental_health_mark_log",
@@ -268,6 +269,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat daftar mahasiswa asrama yang sakit, dengan riwayat penyakit dan catatannya",
   view_dorm_health_numbers:
     "Melihat angka kesehatan penghuni asrama, tanpa nama, riwayat penyakit, dan catatan",
+  change_dorm_health_status:
+    "Mengubah status perawatan penghuni asrama yang sakit",
   write_mental_health_marks:
     "Mengisi penanda potensi kesehatan mental penghuni asrama",
   view_mental_health_marks:
@@ -483,6 +486,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_health_recap",
       "write_dorm_health_notes",
       "view_dorm_health_notes",
+      "change_dorm_health_status",
       "write_mental_health_marks",
       "view_mental_health_marks",
       "view_mental_health_mark_log",
@@ -691,6 +695,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_dashboard_physical",
       "view_dorm_dashboard_physical_names",
       "view_dorm_health_notes",
+      "change_dorm_health_status",
       "view_mental_health_marks",
     ],
     rows: "all",
@@ -784,6 +789,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_dashboard_physical_names",
       "write_dorm_health_notes",
       "view_dorm_health_notes",
+      "change_dorm_health_status",
       "write_mental_health_marks",
       "view_mental_health_marks",
     ],

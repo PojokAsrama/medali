@@ -34,12 +34,17 @@ export interface SickRowMore {
   history: (row: RecapRow) => ReactNode;
 }
 
+/** A column "Status" a place adds after Kategori, with what each row shows in it. */
+export type SickStatusCell = (row: RecapRow) => ReactNode;
+
 function SickStudentRow({
   row,
   more,
+  status,
 }: {
   row: RecapRow;
   more: SickRowMore | undefined;
+  status: SickStatusCell | undefined;
 }) {
   const { note } = row;
   return (
@@ -56,6 +61,7 @@ function SickStudentRow({
         <FinalCategoryBadge final={row.final} showsMark />
         {more?.category(row)}
       </td>
+      {status && <td data-title="Status">{status(row)}</td>}
       <td data-title="Riwayat penyakit dan catatan">
         {more?.history(row)}
         <HistoryCell row={row} />
@@ -77,14 +83,17 @@ function SickStudentRow({
 /**
  * The rows of a list of sick students: Mahasiswa, Kamar, Pengasuh,
  * Kategori, "Riwayat penyakit dan catatan" and Dicatat. On a phone each
- * student is a block of its own. A place may add to each row.
+ * student is a block of its own. A place may add to each row, and may
+ * add the column Status.
  */
 export function SickTable({
   rows,
   more,
+  status,
 }: {
   rows: readonly RecapRow[];
   more?: SickRowMore;
+  status?: SickStatusCell;
 }) {
   return (
     <div className={shared.tableWrap}>
@@ -95,13 +104,19 @@ export function SickTable({
             <th>Kamar</th>
             <th>Pengasuh</th>
             <th>Kategori</th>
+            {status && <th>Status</th>}
             <th>Riwayat penyakit dan catatan</th>
             <th>Dicatat</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
-            <SickStudentRow key={row.id} row={row} more={more} />
+            <SickStudentRow
+              key={row.id}
+              row={row}
+              more={more}
+              status={status}
+            />
           ))}
         </tbody>
       </table>

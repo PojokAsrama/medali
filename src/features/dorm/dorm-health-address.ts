@@ -8,6 +8,10 @@ import { FITNESS_CATEGORIES } from "@/health-notes/fitness-ids";
 import type { SickFilters } from "@/health-notes/sick-list";
 import { firstParam, type SearchParams } from "@/ui/search-params";
 import { searchText } from "@/ui/search-text";
+import {
+  DORM_HEALTH_STATUSES,
+  type DormHealthStatus,
+} from "./dorm-health-status-ids";
 
 /*
  * The address of Asrama > Kesehatan and what it asks the list "Mahasiswa
@@ -24,10 +28,25 @@ export interface DormHealthParams extends SickFilters {
    * of the illness filter, offered and heeded only for who reads marks.
    */
   markOnly: boolean;
+  /** The filter "Status": one of the six, "none" for Belum diisi, or every one. */
+  status: DormHealthStatus | "none" | "all";
 }
 
 /** How the address names the choice "Potensi kesehatan mental" of the illness filter. */
 export const MARK_CHOICE = "potensi-mental";
+
+/** Each status of the filter "Status" as the address names it. */
+export const STATUS_CHOICES: Record<DormHealthStatus, string> = {
+  recovered: "sembuh",
+  self_care: "rawat-mandiri",
+  dorm_isolation: "isolasi-asrama",
+  clinic_isolation: "isolasi-poliklinik",
+  health_centre_inpatient: "rawat-inap-puskesmas",
+  hospital_inpatient: "rawat-inap-rumah-sakit",
+};
+
+/** How the address names "Belum diisi" of the filter "Status". */
+export const NO_STATUS_CHOICE = "belum-diisi";
 
 export const DORM_HEALTH_START: DormHealthParams = {
   query: "",
@@ -35,6 +54,7 @@ export const DORM_HEALTH_START: DormHealthParams = {
   category: "all",
   illness: "all",
   markOnly: false,
+  status: "all",
   page: 1,
 };
 
@@ -56,6 +76,21 @@ function illnessNamed(sent: string): DormHealthParams["illness"] {
   return named ?? "all";
 }
 
+function statusNamed(sent: string): DormHealthParams["status"] {
+  if (sent === NO_STATUS_CHOICE) return "none";
+  const named = DORM_HEALTH_STATUSES.find(
+    (each) => STATUS_CHOICES[each] === sent,
+  );
+  return named ?? "all";
+}
+
+/** How the address names a choice of the filter "Status", or "" for every one. */
+export function statusChoice(status: DormHealthParams["status"]): string {
+  if (status === "all") return "";
+  if (status === "none") return NO_STATUS_CHOICE;
+  return STATUS_CHOICES[status];
+}
+
 /**
  * What the address asks the list for. Nothing in an address is trusted:
  * a part that is not understood counts as not chosen, and a text too
@@ -69,6 +104,7 @@ export function readDormHealthParams(params: SearchParams): DormHealthParams {
     category: categoryNamed(firstParam(params.kategori)),
     illness: illnessNamed(firstParam(params.riwayat)),
     markOnly: firstParam(params.riwayat) === MARK_CHOICE,
+    status: statusNamed(firstParam(params.status)),
     page: PAGE.test(page) ? Number(page) : 1,
   };
 }
@@ -88,6 +124,8 @@ export function dormHealthAddress(params: DormHealthParams): string {
     search.set("riwayat", ILLNESS_CHOICES[params.illness]);
   }
   if (params.markOnly) search.set("riwayat", MARK_CHOICE);
+  if (params.status !== "all")
+    search.set("status", statusChoice(params.status));
   if (params.page > 1) search.set("hal", String(params.page));
   const text = search.toString();
   if (text === "") return DORM_HEALTH_ADDRESS;
