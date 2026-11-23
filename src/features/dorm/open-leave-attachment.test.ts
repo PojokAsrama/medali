@@ -1,9 +1,13 @@
 // Sample Tahun akademik of this file: 2922 to 2922.
 // Sample NIMs of this file: 9937981200 to 9937981299.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import type { AccountForAccess } from "@/auth/access";
+import { type AccountForAccess, rowLimitForAction } from "@/auth/access";
+import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { memoryStore, unreachableStore } from "@/files/memory-store";
 import { openLeaveAttachment } from "./open-leave-attachment";
 import { addTestResidents } from "./test-leave";
@@ -52,7 +56,31 @@ async function addRecords(db: Database) {
   });
   const store = memoryStore();
   await store.put(KEY, { bytes: PICTURE, contentType: "image/jpeg" });
+  const otherProgram = await addTestProgram(db, "UJILAMPIRANLAIN");
+  // A student of another program, so its head sees none of Ani's leave.
+  await addTestStudent(db, otherProgram, {
+    nim: "9937981203",
+    name: "Mahasiswa Uji Prodi Lain",
+  });
+  const [own] = await db
+    .select({ studyProgramId: students.studyProgramId })
+    .from(students)
+    .where(eq(students.id, ani.studentId));
+  if (!own) throw new Error("The student was not read.");
   return {
+    manager: accountOf(manager.id, ["dorm_manager"]),
+    staff: [
+      accountOf("bam", ["bam_bphk"]),
+      accountOf("unit", ["head_of_unit"]),
+      accountOf("director", ["director"]),
+      accountOf("kp-own", ["head_of_program"], {
+        studyProgramId: own.studyProgramId,
+      }),
+    ],
+    otherHead: accountOf("kp-other", ["head_of_program"], {
+      studyProgramId: otherProgram,
+    }),
+    mentor: accountOf("mentor", ["mentor"]),
     ani: accountOf(ani.studentId, ["student"], { studentId: ani.studentId }),
     bea: accountOf(bea.studentId, ["student"], { studentId: bea.studentId }),
     leaveId,
@@ -71,7 +99,7 @@ describe("openLeaveAttachment for the resident", () => {
     await inTestDatabase(async (db) => {
       const { ani, leaveId, store } = await addRecords(db);
 
-      expect(await openLeaveAttachment(db, store, ani, leaveId)).toEqual(
+      expect(await openLeaveAttachment(db, store, ani, null, leaveId)).toEqual(
         OPENED,
       );
     });
@@ -81,7 +109,7 @@ describe("openLeaveAttachment for the resident", () => {
     await inTestDatabase(async (db) => {
       const { bea, leaveId, store } = await addRecords(db);
 
-      expect(await openLeaveAttachment(db, store, bea, leaveId)).toEqual({
+      expect(await openLeaveAttachment(db, store, bea, null, leaveId)).toEqual({
         ok: false,
         refusal: "not-found",
       });
@@ -92,10 +120,10 @@ describe("openLeaveAttachment for the resident", () => {
     await inTestDatabase(async (db) => {
       const { ani, olderId, store } = await addRecords(db);
 
-      const visitor = await openLeaveAttachment(db, store, null, olderId);
-      const none = await openLeaveAttachment(db, store, ani, olderId);
-      const odd = await openLeaveAttachment(db, store, ani, "../rahasia");
-      const off = await openLeaveAttachment(db, null, ani, olderId);
+      const visitor = await openLeaveAttachment(db, store, null, null, olderId);
+      const none = await openLeaveAttachment(db, store, ani, null, olderId);
+      const odd = await openLeaveAttachment(db, store, ani, null, "../rahasia");
+      const off = await openLeaveAttachment(db, null, ani, null, olderId);
 
       expect(visitor).toEqual({ ok: false, refusal: "not-signed-in" });
       expect(none).toEqual({ ok: false, refusal: "not-found" });
@@ -109,8 +137,65 @@ describe("openLeaveAttachment for the resident", () => {
       const { ani, leaveId } = await addRecords(db);
 
       expect(
-        await openLeaveAttachment(db, unreachableStore(), ani, leaveId),
+        await openLeaveAttachment(db, unreachableStore(), ani, null, leaveId),
       ).toEqual({ ok: false, refusal: "unreachable" });
+    });
+  });
+});
+
+/** What the address of a picture passes on for an account that sees dorm leave. */
+function seenBy(account: AccountForAccess) {
+  return visibleTo(rowLimitForAction(account, "view_dorm_leave"));
+}
+
+describe("openLeaveAttachment for staff", () => {
+  it("gives the picture to Pengelola Asrama and to the roles that read the requests, Ketua Program Studi of the student's own program among them", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { leaveId, store } = records;
+
+      for (const account of [records.manager, ...records.staff]) {
+        const opened = await openLeaveAttachment(
+          db,
+          store,
+          account,
+          seenBy(account),
+          leaveId,
+        );
+        expect(opened).toEqual(OPENED);
+      }
+    });
+  });
+
+  it("answers Ketua Program Studi of another program as if there were no picture", async () => {
+    await inTestDatabase(async (db) => {
+      const { otherHead, leaveId, store } = await addRecords(db);
+
+      const opened = await openLeaveAttachment(
+        db,
+        store,
+        otherHead,
+        seenBy(otherHead),
+        leaveId,
+      );
+
+      expect(opened).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("refuses a role without the right to see the requests", async () => {
+    await inTestDatabase(async (db) => {
+      const { mentor, leaveId, store } = await addRecords(db);
+
+      const opened = await openLeaveAttachment(
+        db,
+        store,
+        mentor,
+        null,
+        leaveId,
+      );
+
+      expect(opened).toEqual({ ok: false, refusal: "not-allowed" });
     });
   });
 });

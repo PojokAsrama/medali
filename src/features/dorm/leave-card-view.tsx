@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "./leave.module.css";
+import { LeaveAttachmentLink } from "./leave-attachment-link";
 import {
   KindBadge,
   LateBadge,
@@ -41,7 +42,8 @@ function orDash(words: string): string {
  * One request as staff see it: the student and where they live, its
  * kind and status, or Di luar asrama while the resident is out, with
  * Terlambat when the return is late, the times with the length, Keperluan, and Tujuan and
- * Kontak or, for ITMK, the dorm activities it covers. Who decided it and
+ * Kontak or, for ITMK, the dorm activities it covers, and Lampiran, the
+ * picture pressed to open it, when one was sent. Who decided it and
  * their note, the actual return with who recorded it, and any warning,
  * follow. `children` holds what the card offers below that.
  */
@@ -80,6 +82,14 @@ export function LeaveCardView({
         ) : (
           <Fact title="Tujuan dan kontak">
             {orDash(card.destination)} · {orDash(card.contact)}
+          </Fact>
+        )}
+        {card.attachment && (
+          <Fact title="Lampiran">
+            <LeaveAttachmentLink
+              leaveId={card.id}
+              attachment={card.attachment}
+            />
           </Fact>
         )}
         {card.decision && (

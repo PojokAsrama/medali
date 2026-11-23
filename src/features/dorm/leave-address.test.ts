@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  leaveAttachmentAddress,
   leaveListAddress,
   ownLeaveAddress,
   ownLeavePageOf,
@@ -147,5 +148,16 @@ describe("ownLeavePageOf", () => {
     expect(ownLeavePageOf({})).toBe(1);
     expect(ownLeavePageOf({ riwayat: "-1" })).toBe(1);
     expect(ownLeavePageOf({ hal: "2" })).toBe(1);
+  });
+});
+
+describe("leaveAttachmentAddress", () => {
+  it("shows the picture of a request inside the page, or downloads it", () => {
+    expect(leaveAttachmentAddress("abc", true)).toBe(
+      "/asrama/izin/lampiran/abc?lihat=1",
+    );
+    expect(leaveAttachmentAddress("abc", false)).toBe(
+      "/asrama/izin/lampiran/abc",
+    );
   });
 });

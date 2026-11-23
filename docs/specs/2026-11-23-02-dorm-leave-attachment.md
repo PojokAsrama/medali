@@ -66,5 +66,5 @@ approving or rejecting.
   some sample requests get a sample picture.
 - [x] 2. Residents attach a picture when they ask for leave and see it in
   their history, with checks.
-- [ ] 3. Pengelola Asrama and the roles that read requests open and
+- [x] 3. Pengelola Asrama and the roles that read requests open and
   download the attachment, and others are refused, with checks.

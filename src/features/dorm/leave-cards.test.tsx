@@ -89,6 +89,27 @@ function withReport(more: Partial<ReportCard>): LeaveCard {
   return { ...CARD, report: { ...REPORT, ...more } };
 }
 
+describe("the picture of a request on a card", () => {
+  it("shows Lampiran with the picture's name, to be opened, to every role that reads the card", () => {
+    const attachment = {
+      name: "bukti-izin.jpg",
+      isPdf: false,
+      facts: "Gambar · 12 KB",
+    };
+
+    for (const rights of [NONE, MANAGER]) {
+      const card = shown({ ...CARD, attachment }, rights);
+
+      expect(card).toContain("<dt>Lampiran</dt>");
+      expect(card).toContain(">bukti-izin.jpg</button>");
+    }
+  });
+
+  it("shows no Lampiran on a request sent without a picture", () => {
+    expect(shown(CARD, MANAGER)).not.toContain("<dt>Lampiran</dt>");
+  });
+});
+
 describe("the report of a return on a card", () => {
   it("shows the photo, when it was sent, where it stands and how late", () => {
     const card = shown(CARD, NONE);

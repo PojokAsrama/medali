@@ -15,7 +15,8 @@ function refused(refusal: Refusal): OpenedLeaveAttachment {
 }
 
 /** Which students' pictures an account may open. */
-function whichOf(account: AccountForAccess): SQL | null {
+function whichOf(account: AccountForAccess, visible: SQL | null): SQL | null {
+  if (visible !== null) return visible;
   if (!may(account.roles, "ask_dorm_leave")) return null;
   if (account.studentId === null) return null;
   return eq(students.id, account.studentId);
@@ -66,7 +67,11 @@ async function keptBytes(
 
 /**
  * The picture of "Lampiran data dukung" of a leave request, for the
- * resident who sent it. The picture of a request out of reach answers as
+ * accounts that may open it: the resident who sent it, and staff who may
+ * see that leave, among the students `visible` holds, which the caller
+ * reads from the right to see dorm leave: for Ketua Program Studi those
+ * of their own program only. `visible` is null for an account without
+ * that right. The picture of a request out of reach answers as
  * one that does not exist, so nobody learns which requests there are.
  * `account` is null for a visitor who is not signed in, and `id` comes
  * from the address and is not trusted.
@@ -75,10 +80,11 @@ export async function openLeaveAttachment(
   db: Database,
   store: FileStore | null,
   account: AccountForAccess | null,
+  visible: SQL | null,
   id: string,
 ): Promise<OpenedLeaveAttachment> {
   if (account === null) return refused("not-signed-in");
-  const which = whichOf(account);
+  const which = whichOf(account, visible);
   if (which === null) return refused("not-allowed");
   // Where file keeping is off, no picture was kept.
   if (store === null || !isUuid(id)) return refused("not-found");
