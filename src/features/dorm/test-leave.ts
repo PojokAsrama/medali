@@ -3,6 +3,7 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { academicPeriods, dormLeaves } from "@/db/schema";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
+import type { SentFile } from "@/files/file-check";
 import type { SentLeave } from "./leave-input";
 
 /** Made-up leave requests for the checks of this area. */
@@ -43,8 +44,19 @@ export async function addTestResidents(
   return residents;
 }
 
-/** Izin pesiar from 09:00 to 16:00 on campus on a day, with nothing wrong in it. */
-export function sentOuting(day: string, more: Partial<SentLeave> = {}) {
+/** A picture of "Lampiran data dukung" as the form sends it: a JPEG. */
+export function testPicture(name = "bukti.jpg"): SentFile {
+  return { name, bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) };
+}
+
+/**
+ * Izin pesiar from 09:00 to 16:00 on campus on a day, with its picture,
+ * with nothing wrong in it.
+ */
+export function sentOuting(
+  day: string,
+  more: Partial<SentLeave & { attachment: SentFile | null }> = {},
+) {
   return {
     kind: "outing",
     startsAt: `${day}T09:00`,
@@ -53,6 +65,7 @@ export function sentOuting(day: string, more: Partial<SentLeave> = {}) {
     purpose: "Membeli buku kuliah",
     destination: "Bintaro",
     contact: "0812-0000-0000",
+    attachment: testPicture() as SentFile | null,
     ...more,
   };
 }

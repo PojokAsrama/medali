@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { sampleDormLeaves, sampleReturns } from "./sample-dorm-leaves";
 import { accountRoles, dormLeaves, dormReturnReports } from "./schema";
 import { fillWithSampleData } from "./seed";
+import { sampleAttachmentParts } from "./seed-leave-attachments";
 import { withTestDatabase } from "./test-database";
 
 const inTestDatabase = withTestDatabase();
@@ -60,6 +61,21 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
         if (report.validatedBy !== null) {
           expect(report.validatedBy).toBe(manager?.id);
         }
+      }
+    });
+  });
+
+  it("name the sample picture on the requests around today and on none of those out or back, with no picture kept until the sample photos command", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const kept = await db.select().from(dormLeaves);
+
+      const named = kept.filter((leave) => leave.fileName !== null);
+      expect(named).toHaveLength(sampleDormLeaves("2026-10-14").length);
+      for (const leave of named) {
+        expect(leave).toMatchObject(sampleAttachmentParts());
+        expect(leave.fileKey).toBeNull();
       }
     });
   });

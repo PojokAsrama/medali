@@ -71,6 +71,29 @@ describe("the table of dorm leave requests", () => {
     });
   });
 
+  it("keeps the picture of a request, and a request sent before pictures were asked for", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      await addLeave(db, records, {
+        fileKey: "leave-attachments/uji",
+        fileName: "lampiran.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: 1200,
+      });
+      await addLeave(db, records, {
+        startsAt: new Date("2026-10-21T02:00:00Z"),
+        endsAt: new Date("2026-10-21T08:00:00Z"),
+      });
+
+      const kept = await db.select().from(dormLeaves);
+      expect(kept.map((leave) => leave.fileName).sort()).toEqual([
+        "lampiran.jpg",
+        null,
+      ]);
+    });
+  });
+
   it.each<[string, (records: Records) => Partial<LeaveRow>]>([
     [
       "an end that is not after the start",
@@ -135,6 +158,14 @@ describe("the table of dorm leave requests", () => {
     [
       "who recorded a return without the return",
       (records) => ({ returnRecordedBy: records.accountId }),
+    ],
+    [
+      "the place of a picture without its name",
+      () => ({ fileKey: "leave-attachments/uji" }),
+    ],
+    [
+      "the name of a picture without its kind and size",
+      () => ({ fileName: "lampiran.jpg" }),
     ],
   ])("refuses %s", async (_name, more) => {
     await inTestDatabase(async (db) => {

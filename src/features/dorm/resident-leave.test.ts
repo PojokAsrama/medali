@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { memoryStore } from "@/files/memory-store";
 import { askLeave } from "./ask-leave";
 import { describeLeave } from "./describe-leave";
 import { LEAVE_OVERLAPS } from "./leave-messages";
@@ -51,6 +52,7 @@ async function ask(
   const { day, ...sent } = more;
   const saved = await askLeave(
     db,
+    memoryStore(),
     who,
     crypto.randomUUID(),
     sentOuting(day, sent),

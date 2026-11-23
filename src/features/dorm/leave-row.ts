@@ -1,3 +1,7 @@
+import {
+  type ClarificationFile,
+  shownFileOf,
+} from "@/clarifications/shown-file";
 import { shownMoment } from "@/ui/day";
 import type { CoveredActivity } from "./leave-cover";
 import type { LeaveKind, LeaveStatus, SpecialReason } from "./leave-ids";
@@ -21,6 +25,12 @@ export interface KeptLeave {
   contact: string;
   status: LeaveStatus;
   decisionNote: string;
+  /** Where the picture is kept; empty when it was never kept. */
+  fileKey: string | null;
+  /** The picture's name, kind and size; empty for a request sent before one was asked for. */
+  fileName: string | null;
+  fileContentType: string | null;
+  fileSize: number | null;
 }
 
 /**
@@ -43,6 +53,8 @@ export interface LeaveRow {
   decisionNote: string;
   /** The dorm activities an ITMK covers; none for the other kinds. */
   covered: CoveredActivity[];
+  /** The picture of "Lampiran data dukung", or null when none was sent. */
+  attachment: ClarificationFile | null;
 }
 
 /** Keperluan as the screens show it: Izin khusus names Jenis keperluan first. */
@@ -51,6 +63,24 @@ export function purposeWords(
 ): string {
   if (leave.specialReason === null) return leave.purpose;
   return `${SPECIAL_REASON_WORDS[leave.specialReason]}: ${leave.purpose}`;
+}
+
+/**
+ * The picture of a request as the screens show it, or null for none. A
+ * sample request loaded without file storage names a picture that was
+ * never kept, so it shows none rather than a link that leads nowhere.
+ */
+function attachmentOf(leave: KeptLeave): ClarificationFile | null {
+  const { fileKey, fileName, fileContentType, fileSize } = leave;
+  if (
+    fileKey === null ||
+    fileName === null ||
+    fileContentType === null ||
+    fileSize === null
+  ) {
+    return null;
+  }
+  return shownFileOf({ fileName, fileContentType, fileSize });
 }
 
 export function rowOfLeave(
@@ -69,6 +99,7 @@ export function rowOfLeave(
     contact: leave.contact,
     decisionNote: leave.decisionNote,
     covered,
+    attachment: attachmentOf(leave),
   };
 }
 

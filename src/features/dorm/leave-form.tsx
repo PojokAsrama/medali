@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { sendForm } from "@/ui/send-form";
+import { shrinkPhoto } from "@/ui/shrink-photo";
 import { SEARCH_DELAY_MS } from "@/ui/use-found";
 import { useSaveState } from "@/ui/use-save-state";
 import styles from "./leave.module.css";
 import { askLeaveAction, describeLeaveAction } from "./leave-actions";
+import {
+  ATTACHMENT_FIELD,
+  leaveSendFault,
+  readyLeaveForm,
+} from "./leave-draft";
 import {
   CONTACT_MAX_LENGTH,
   DESTINATION_MAX_LENGTH,
@@ -25,6 +31,12 @@ import {
 } from "./leave-words";
 
 const START: FormState = { error: null, done: null };
+
+/**
+ * The kinds the file chooser offers; the server checks what is sent. A
+ * phone offers its camera for a picture, beside its gallery and files.
+ */
+const TAKEN_KINDS = "image/jpeg,image/png";
 
 /**
  * The note for the kind and times typed, asked from the server after a
@@ -148,8 +160,22 @@ export function LeaveForm({ newLeaveId }: { newLeaveId: string }) {
   const labels = timeLabels(kind);
   const isSkipping = kind === "skip_activities";
 
-  async function save(before: FormState, sent: FormData): Promise<FormState> {
-    const after = await askLeaveAction(before, sent);
+  /** The send, or what the form says when it was refused for its size. */
+  async function sent(before: FormState, ready: FormData): Promise<FormState> {
+    try {
+      return await askLeaveAction(before, ready);
+    } catch (error) {
+      const fault = leaveSendFault(error, ready);
+      if (fault === null) throw error;
+      return { error: fault, done: null };
+    }
+  }
+
+  async function save(before: FormState, filled: FormData): Promise<FormState> {
+    // What is wrong with the picture is said before anything is sent.
+    const ready = await readyLeaveForm(filled, shrinkPhoto);
+    if (!ready.ok) return { error: ready.error, done: null };
+    const after = await sent(before, ready.value);
     if (after.done) {
       form.current?.reset();
       setKind("outing");
@@ -235,6 +261,15 @@ export function LeaveForm({ newLeaveId }: { newLeaveId: string }) {
             />
           </>
         )}
+        <label className={`${shared.field} ${styles.field} ${styles.full}`}>
+          Lampiran data dukung (gambar JPG atau PNG, maks. 4 MB)
+          <input
+            type="file"
+            name={ATTACHMENT_FIELD}
+            accept={TAKEN_KINDS}
+            className={shared.input}
+          />
+        </label>
         <div className={`${shared.actions} ${styles.full}`}>
           <button type="submit" className={shared.button} disabled={pending}>
             Ajukan izin

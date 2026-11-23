@@ -1,6 +1,7 @@
 // Sample NIMs of this file: 9937850000 to 9937850099.
 import { describe, expect, it } from "vitest";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
+import { memoryStore } from "@/files/memory-store";
 import type { Parsed } from "@/parsed";
 import { askLeave } from "./ask-leave";
 import { cancelLeave } from "./cancel-leave";
@@ -49,7 +50,14 @@ async function resident(place: number): Promise<TestResident> {
 async function waitingRequest(place: number) {
   const asker = await resident(place);
   const id = crypto.randomUUID();
-  const saved = await askLeave(own.db, asker, id, sentOuting(TOMORROW), MOMENT);
+  const saved = await askLeave(
+    own.db,
+    memoryStore(),
+    asker,
+    id,
+    sentOuting(TOMORROW),
+    MOMENT,
+  );
   if (!saved.ok) throw new Error(saved.error);
   const manager = await addTestActor(own.db, `Pengelola Uji ${place}`, [
     "dorm_manager",
@@ -107,19 +115,21 @@ describe("one decision pressed twice at the same moment", () => {
 });
 
 describe("two requests of one resident at the same moment", () => {
-  it("keeps a form pressed twice once: the second waits, then answers the same", async () => {
+  it("keeps a form pressed twice once, with one picture: the second waits, then answers the same", async () => {
     const ani = await resident(0);
     const id = crypto.randomUUID();
     const sent = sentOuting(TOMORROW);
+    const store = memoryStore();
 
     const both = await own.atOnce(
-      (db) => askLeave(db, ani, id, sent, MOMENT),
-      (db) => askLeave(db, ani, id, sent, MOMENT),
+      (db) => askLeave(db, store, ani, id, sent, MOMENT),
+      (db) => askLeave(db, store, ani, id, sent, MOMENT),
     );
 
     expect(both.sooner.ok).toBe(true);
     expect(both.later).toEqual(both.sooner);
     expect(await leavesOf(own.db, ani.studentId)).toHaveLength(1);
+    expect(store.files.size).toBe(1);
   });
 
   it("never keeps two that overlap: the second waits, then is refused", async () => {
@@ -127,10 +137,18 @@ describe("two requests of one resident at the same moment", () => {
 
     const both = await own.atOnce(
       (db) =>
-        askLeave(db, bea, crypto.randomUUID(), sentOuting(TOMORROW), MOMENT),
+        askLeave(
+          db,
+          memoryStore(),
+          bea,
+          crypto.randomUUID(),
+          sentOuting(TOMORROW),
+          MOMENT,
+        ),
       (db) =>
         askLeave(
           db,
+          memoryStore(),
           bea,
           crypto.randomUUID(),
           sentOuting(TOMORROW, { startsAt: `${TOMORROW}T10:00` }),

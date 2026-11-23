@@ -6,18 +6,18 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
-import { shapeFault } from "@/files/file-check";
+import { type SentFile, shapeFault } from "@/files/file-check";
 import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
-import { askLeave } from "./ask-leave";
+import { askLeave, type SentLeaveRequest } from "./ask-leave";
 import { cancelLeave } from "./cancel-leave";
 import { decideLeave } from "./decide-leave";
 import { validateReturn, verifyReturn } from "./decide-return";
 import { describeLeave } from "./describe-leave";
 import { LEAVE_ADDRESS } from "./leave-address";
-import type { SentLeave } from "./leave-input";
+import { ATTACHMENT_FIELD } from "./leave-draft";
 import {
   type Decided,
   type DecisionAnswer,
@@ -52,7 +52,17 @@ async function decider(): Promise<Account> {
   return account;
 }
 
-function sentLeave(form: FormData): SentLeave {
+/** The picture of the form; a browser sends an empty file when none was picked. */
+async function sentAttachment(form: FormData): Promise<SentFile | null> {
+  const picked = form.get(ATTACHMENT_FIELD);
+  if (!(picked instanceof File) || picked.size === 0) return null;
+  return {
+    name: picked.name,
+    bytes: new Uint8Array(await picked.arrayBuffer()),
+  };
+}
+
+async function sentLeave(form: FormData): Promise<SentLeaveRequest> {
   return {
     kind: text(form, "kind"),
     startsAt: text(form, "startsAt"),
@@ -61,6 +71,7 @@ function sentLeave(form: FormData): SentLeave {
     purpose: text(form, "purpose"),
     destination: text(form, "destination"),
     contact: text(form, "contact"),
+    attachment: await sentAttachment(form),
   };
 }
 
@@ -71,7 +82,13 @@ export async function askLeaveAction(
 ): Promise<FormState> {
   const actor = await resident();
   const id = text(form, "id");
-  const saved = await askLeave(database(), actor, id, sentLeave(form));
+  const saved = await askLeave(
+    database(),
+    fileStorage(),
+    actor,
+    id,
+    await sentLeave(form),
+  );
   if (!saved.ok) return { error: saved.error, done: null };
   revalidatePath(LEAVE_ADDRESS);
   const kind = KIND_WORDS[saved.value.kind];

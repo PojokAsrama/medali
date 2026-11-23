@@ -2,6 +2,7 @@ import { connect } from "@/db/connect";
 import { noteFilesEmptied, startWaitsForFiles } from "@/db/deploy-start";
 import { samplePhotosAdded } from "@/db/seed-attendance-photos";
 import { samplePapersAdded } from "@/db/seed-clarification-papers";
+import { sampleLeaveAttachmentsAdded } from "@/db/seed-leave-attachments";
 import { sampleReturnPhotosAdded } from "@/db/seed-return-photos";
 import { sampleRequestPhotosAdded } from "@/db/seed-siku-request-photos";
 import {
@@ -36,9 +37,9 @@ async function deploy(): Promise<string> {
     // Only after the step above, which refuses anywhere but a preview: the
     // sample attendance of a database that was started over has no photo
     // yet, and one that kept its data has none left without. The same
-    // goes for the papers of the sample clarifications and the photos of
-    // the sample reports of a return from leave and of the sample
-    // requests for a SIKU gain.
+    // goes for the papers of the sample clarifications, the pictures of
+    // the sample leave requests, and the photos of the sample reports of
+    // a return from leave and of the sample requests for a SIKU gain.
     const photos = await samplePhotosAdded(connection.db, fileStorage());
     const papers = await samplePapersAdded(connection.db, fileStorage());
     const returns = await sampleReturnPhotosAdded(connection.db, fileStorage());
@@ -46,7 +47,11 @@ async function deploy(): Promise<string> {
       connection.db,
       fileStorage(),
     );
-    return `${emptied}\n${photos}\n${papers}\n${returns}\n${requests}`;
+    const leaves = await sampleLeaveAttachmentsAdded(
+      connection.db,
+      fileStorage(),
+    );
+    return `${emptied}\n${photos}\n${papers}\n${returns}\n${requests}\n${leaves}`;
   } finally {
     await connection.close();
   }

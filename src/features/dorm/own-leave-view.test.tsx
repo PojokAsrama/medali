@@ -21,6 +21,7 @@ const ROW: OwnLeaveRow = {
   contact: "",
   decisionNote: "",
   covered: [],
+  attachment: null,
   return: { kind: "none" },
 };
 
@@ -117,6 +118,21 @@ describe("Riwayat izin saya", () => {
     expect(shown).toContain("Pengajuan dibatalkan.");
     expect(shown).toContain(">Dibatalkan</span>");
     expect(shown).not.toContain(">Batalkan</button>");
+  });
+
+  it("shows the picture of a request by its name, to be opened, and nothing for a request sent without one", () => {
+    const attachment = {
+      name: "bukti-izin.jpg",
+      isPdf: false,
+      facts: "Gambar · 12 KB",
+    };
+
+    const withPicture = table([{ ...ROW, attachment }], null);
+    const without = table([ROW], null);
+
+    expect(withPicture).toContain("Lampiran: ");
+    expect(withPicture).toContain(">bukti-izin.jpg</button>");
+    expect(without).not.toContain("Lampiran:");
   });
 });
 
