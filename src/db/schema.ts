@@ -79,6 +79,7 @@ import {
   PLACE_NAME_MIN_LENGTH,
 } from "@/features/dorm/cleaning-ids";
 import { type CountMarks, NOTE_MAX_LENGTH } from "@/features/dorm/count-ids";
+import { DORM_HEALTH_STATUSES } from "@/features/dorm/dorm-health-status-ids";
 import {
   CONTACT_MAX_LENGTH,
   DECISION_NOTE_MAX_LENGTH,
@@ -4824,6 +4825,59 @@ export const coachingStatusChanges = pgTable(
     check(
       "coaching_status_changes_differs",
       sql`(${table.statusBefore}, ${table.noteBefore}) is distinct from (${table.statusAfter}, ${table.noteAfter})`,
+    ),
+  ],
+);
+
+export const dormHealthStatus = pgEnum(
+  "dorm_health_status",
+  DORM_HEALTH_STATUSES,
+);
+
+/**
+ * Where a dorm resident is cared for now, "Status" on Asrama > Kesehatan,
+ * as staff set it last, with who set it and when. A resident without a
+ * row has none yet. It belongs to the resident, not to a health note.
+ * Never deleted: every change is in its log.
+ */
+export const dormHealthStatuses = pgTable("dorm_health_statuses", {
+  studentId: uuid()
+    .primaryKey()
+    .references(() => students.id),
+  status: dormHealthStatus().notNull(),
+  changedBy: uuid()
+    .notNull()
+    .references(() => accounts.id),
+  changedAt: timestamp({ withTimezone: true }).notNull(),
+});
+
+/**
+ * Every change of a dorm health status: who, when, and the status before
+ * and after; a resident's first change has none before it. Rows here
+ * cannot be changed or deleted; the database refuses it.
+ */
+export const dormHealthStatusChanges = pgTable(
+  "dorm_health_status_changes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    statusBefore: dormHealthStatus(),
+    statusAfter: dormHealthStatus().notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("dorm_health_status_changes_student").on(
+      table.studentId,
+      table.changedAt,
+    ),
+    check(
+      "dorm_health_status_changes_differs",
+      sql`${table.statusBefore} is distinct from ${table.statusAfter}`,
     ),
   ],
 );
