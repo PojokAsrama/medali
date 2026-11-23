@@ -12,8 +12,9 @@ import {
   listedHint,
   medicalHint,
 } from "@/health-notes/health-words";
+import type { RecapRow } from "@/health-notes/sick-list";
 import { SICK_PAGE_SIZE } from "@/health-notes/sick-list";
-import { SickTable } from "@/health-notes/sick-table";
+import { type SickStatusCell, SickTable } from "@/health-notes/sick-table";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
@@ -26,6 +27,11 @@ import {
   dormHealthAddress,
   MARK_CHOICE,
 } from "./dorm-health-address";
+import {
+  DormHealthStatusChoice,
+  DormHealthStatusLabel,
+} from "./dorm-health-status-cell";
+import { DormStatusMessageArea } from "./dorm-health-status-message";
 import {
   LISTED_NOUN,
   NOBODY_SICK,
@@ -158,6 +164,22 @@ function FilterRow({
   );
 }
 
+/** "Status" of each row: the choice for who may change it, plain text for the others. */
+function statusCell(found: DormHealthList): SickStatusCell {
+  const { statuses, changesStatus } = found;
+  return (row: RecapRow) => {
+    const status = statuses[row.id] ?? null;
+    if (!changesStatus) return <DormHealthStatusLabel status={status} />;
+    return (
+      <DormHealthStatusChoice
+        studentId={row.id}
+        name={row.name}
+        status={status}
+      />
+    );
+  };
+}
+
 /**
  * "Mahasiswa asrama yang sakit": the search, the filters and one page of
  * the residents the list holds. On a phone each resident is a card.
@@ -190,9 +212,10 @@ export function DormHealthListPanel({
       {list.matching === 0 ? (
         <p className={shared.empty}>{NOBODY_SICK}</p>
       ) : (
-        <>
+        <DormStatusMessageArea>
           <SickTable
             rows={list.rows}
+            status={statusCell(found)}
             {...(marks ? { more: markColumns(marks.byStudent) } : {})}
           />
           <ListPager
@@ -202,7 +225,7 @@ export function DormHealthListPanel({
             noun={LISTED_NOUN}
             addressOf={(page) => dormHealthAddress({ ...params, page })}
           />
-        </>
+        </DormStatusMessageArea>
       )}
     </section>
   );

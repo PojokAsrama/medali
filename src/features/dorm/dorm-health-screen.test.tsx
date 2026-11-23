@@ -18,6 +18,7 @@ vi.mock("./dorm-health-actions", () => ({
   dormHealthSubjectAction: vi.fn(),
   saveDormHealthNoteAction: vi.fn(),
   searchDormHealthStudentsAction: vi.fn(),
+  changeDormHealthStatusAction: vi.fn(),
 }));
 
 const TABS = { pagePath: "asrama", tabs: [], open: "sehat" };
@@ -60,6 +61,8 @@ const FOUND: DormHealthList = {
   },
   reach: { kind: "all" },
   marks: null,
+  statuses: {},
+  changesStatus: false,
 };
 
 /** Budi, listed by his mark alone, with no note. */
@@ -161,6 +164,60 @@ describe("Asrama > Kesehatan for a reader of the list", () => {
     expect(screen(none)).toContain(
       "Tidak ada mahasiswa asrama yang sakit pada filter ini.",
     );
+  });
+});
+
+describe("Status on Asrama > Kesehatan for a reader who may not change it", () => {
+  const html = screen({
+    ...FOUND,
+    list: { ...FOUND.list, rows: [ANI, BUDI], matching: 2 },
+    statuses: { [ANI.id]: "recovered" },
+  });
+
+  it("shows the column Status, as a line of each card on a phone", () => {
+    expect(html).toContain("<th>Status</th>");
+    expect(html).toContain('data-title="Status"');
+  });
+
+  it("shows each status as plain text, and Belum diisi for none, with no choice", () => {
+    expect(html).toContain(">Sembuh<");
+    expect(html).toContain(">Belum diisi<");
+    expect(html).not.toContain('aria-label="Status Ani Contoh"');
+    expect(html).not.toContain(">Rawat Mandiri<");
+  });
+});
+
+describe("Status on Asrama > Kesehatan for Pengelola Asrama, Kepala Unit and BAM - Kesehatan", () => {
+  const html = screen({
+    ...FOUND,
+    list: { ...FOUND.list, rows: [ANI, BUDI], matching: 2 },
+    statuses: { [ANI.id]: "clinic_isolation" },
+    changesStatus: true,
+  });
+
+  it("offers on each row the six statuses, the saved one chosen", () => {
+    expect(html).toContain('aria-label="Status Ani Contoh"');
+    expect(html).toContain('aria-label="Status Budi Contoh"');
+    for (const word of [
+      "Sembuh",
+      "Rawat Mandiri",
+      "Isolasi Asrama",
+      "Isolasi Poliklinik",
+      "Rawat Inap Puskesmas",
+      "Rawat Inap Rumah Sakit",
+    ]) {
+      expect(html).toContain(`>${word}</option>`);
+    }
+    expect(html).toMatch(
+      /<option value="clinic_isolation" selected="">Isolasi Poliklinik/,
+    );
+  });
+
+  it("starts a resident with none at Belum diisi, which cannot be chosen back", () => {
+    expect(html).toMatch(
+      /<option value="" disabled="" selected="">Belum diisi<\/option>/,
+    );
+    expect(html.match(/>Belum diisi</g)).toHaveLength(1);
   });
 });
 

@@ -1,4 +1,4 @@
-import { and, type SQL, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 import {
   type AccountForAccess,
   may,
@@ -7,6 +7,7 @@ import {
 } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import {
@@ -19,6 +20,8 @@ import {
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import type { DormHealthParams } from "./dorm-health-address";
 import { type HealthCounts, healthCounts } from "./dorm-health-counts";
+import type { DormHealthStatus } from "./dorm-health-status-ids";
+import { readStatusesOf } from "./dorm-health-statuses";
 import type { MentalHealthMark } from "./mental-health-mark-ids";
 import {
   type MarkCounts,
@@ -42,6 +45,10 @@ export interface DormHealthList {
   reach: RowLimit;
   /** Null for an account that may not read marks: it is told nothing of them. */
   marks: DormHealthMarks | null;
+  /** "Status" of the residents on the page, by student; none yet is left out. */
+  statuses: Record<string, DormHealthStatus>;
+  /** Whether the account may change a status, and so is offered the choice. */
+  changesStatus: boolean;
 }
 
 /** The parts of a read of residents on a day: none live in the dorm while no period runs. */
@@ -66,6 +73,9 @@ function dormOf(parts: SickParts, params: DormHealthParams): SQL | undefined {
   if (params.dorm === "all") return undefined;
   return sql`${parts.dorm} = ${params.dorm}`;
 }
+
+/** The list as read, before whether the account may change a status is added. */
+type ListRead = Omit<DormHealthList, "changesStatus">;
 
 /** The numbers of the residents' health for a numbers-only role. */
 export interface DormHealthNumbersOnly {
@@ -94,9 +104,48 @@ export async function readDormHealthNumbers(
   return { counts: healthCounts(numbers), reach };
 }
 
+/** The residents with a mark the account may read, which the list holds too. */
+function shownMarks(markReach: SQL): SQL {
+  return sql`(${markedSql()} and ${markReach})`;
+}
+
 /** The list's parts with the residents a shown mark lists too. */
 function withMarked(parts: SickParts, shown: SQL): SickParts {
   return { ...parts, listed: sql`(${parts.listed} or ${shown})` };
+}
+
+/**
+ * The name of a resident "Mahasiswa asrama yang sakit" holds for an
+ * account by the rows of `reach`, as the account's list holds them: an
+ * Aktif resident with an illness history, a note with a category of its
+ * own, Perlu tindak lanjut medis, or a mark the account may read. Null
+ * for any other student. The caller checks the account's right.
+ */
+export async function listedResidentName(
+  db: Database,
+  actor: AccountForAccess,
+  reach: RowLimit,
+  studentId: string,
+  limits: FitnessLimits,
+  today: string,
+): Promise<string | null> {
+  const unmarked = await residentParts(db, limits, today);
+  const markReach = markReachOf(actor);
+  const parts =
+    markReach === null ? unmarked : withMarked(unmarked, shownMarks(markReach));
+  const [found] = await db
+    .select({ name: students.name })
+    .from(students)
+    .leftJoin(parts.latest, eq(parts.latest.studentId, students.id))
+    .leftJoin(parts.note, eq(parts.note.studentId, students.id))
+    .where(
+      and(eq(students.id, studentId), residentsIn(parts, reach), parts.listed),
+    );
+  return found?.name ?? null;
+}
+
+function idsOf(list: SickList): string[] {
+  return list.rows.map((row) => row.id);
 }
 
 /**
@@ -109,11 +158,12 @@ async function readUnmarkedList(
   reach: RowLimit,
   params: DormHealthParams,
   limits: FitnessLimits,
-): Promise<DormHealthList> {
+): Promise<ListRead> {
   const seen = residentsIn(parts, reach);
   const narrowed = dormOf(parts, params);
   const list = await readSickList(db, parts, seen, narrowed, params, limits);
-  return { list, reach, marks: null };
+  const statuses = await readStatusesOf(db, idsOf(list));
+  return { list, reach, marks: null, statuses };
 }
 
 /**
@@ -128,8 +178,8 @@ async function readMarkedList(
   markReach: SQL,
   params: DormHealthParams,
   limits: FitnessLimits,
-): Promise<DormHealthList> {
-  const shown = sql`(${markedSql()} and ${markReach})`;
+): Promise<ListRead> {
+  const shown = shownMarks(markReach);
   const parts = withMarked(unmarked, shown);
   const seen = residentsIn(parts, reach);
   const narrowed = and(
@@ -140,9 +190,12 @@ async function readMarkedList(
     readSickList(db, parts, seen, narrowed, params, limits),
     readMarkCounts(db, seen, markReach),
   ]);
-  const ids = list.rows.map((row) => row.id);
-  const byStudent = await readMarksOf(db, ids, markReach);
-  return { list, reach, marks: { counts, byStudent } };
+  const ids = idsOf(list);
+  const [byStudent, statuses] = await Promise.all([
+    readMarksOf(db, ids, markReach),
+    readStatusesOf(db, ids),
+  ]);
+  return { list, reach, marks: { counts, byStudent }, statuses };
 }
 
 /**
@@ -152,8 +205,9 @@ async function readMarkedList(
  * history, a note with a category of its own, or Perlu tindak lanjut
  * medis, that match the search and the filters. For an account that may
  * read marks, also those with a mark it may read, Pengasuh their own
- * mentees' only, with the number of marks and each mark. Null, with
- * nothing read, for any other account.
+ * mentees' only, with the number of marks and each mark. Each row's
+ * "Status", and whether the account may change it. Null, with nothing
+ * read, for any other account.
  */
 export async function readDormHealthList(
   db: Database,
@@ -166,8 +220,10 @@ export async function readDormHealthList(
   const reach = rowLimitForAction(actor, "view_dorm_health_notes");
   const parts = await residentParts(db, limits, today);
   const markReach = markReachOf(actor);
-  if (markReach === null) {
-    return readUnmarkedList(db, parts, reach, params, limits);
-  }
-  return readMarkedList(db, parts, reach, markReach, params, limits);
+  const found =
+    markReach === null
+      ? await readUnmarkedList(db, parts, reach, params, limits)
+      : await readMarkedList(db, parts, reach, markReach, params, limits);
+  const changesStatus = may(actor.roles, "change_dorm_health_status");
+  return { ...found, changesStatus };
 }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { dormHealthStatuses } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestProgram,
@@ -222,6 +223,64 @@ describe("readDormHealthList", () => {
       const none = await read(db, bam, { dorm: "dana_rakca" });
       expect(none?.list.matching).toBe(0);
       expect(none?.list.rows).toEqual([]);
+    });
+  });
+
+  it.each(["bam_bphk", "dorm_manager", "mentor"] as const)(
+    "gives %s each row's status, none for a resident with none yet, and keeps a resident who is Sembuh",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const { ids, hana } = await addResidents(db);
+        const kepala = await actorWith(db, ["head_of_unit"]);
+        const changedAt = new Date("2026-10-14T03:00:00Z");
+        await db.insert(dormHealthStatuses).values([
+          {
+            studentId: ids.ani,
+            status: "dorm_isolation",
+            changedBy: kepala.id,
+            changedAt,
+          },
+          {
+            studentId: ids.budi,
+            status: "recovered",
+            changedBy: kepala.id,
+            changedAt,
+          },
+        ]);
+        const actor = role === "mentor" ? hana : await actorWith(db, [role]);
+
+        const found = await read(db, actor);
+
+        const shown =
+          role === "mentor"
+            ? { [ids.ani]: "dorm_isolation" }
+            : {
+                [ids.ani]: "dorm_isolation",
+                [ids.budi]: "recovered",
+              };
+        expect(found?.statuses).toEqual(shown);
+        if (role !== "mentor") {
+          expect(found?.list.rows.map((row) => row.name)).toContain(
+            "Budi Asrama",
+          );
+        }
+      });
+    },
+  );
+
+  it.each([
+    ["dorm_manager", true],
+    ["head_of_unit", true],
+    ["bam_health", true],
+    ["bam_bphk", false],
+    ["mentor", false],
+  ] as const)("tells whether %s may change a status: %s", async (role, may) => {
+    await inTestDatabase(async (db) => {
+      await addResidents(db);
+
+      const found = await read(db, await actorWith(db, [role]));
+
+      expect(found?.changesStatus).toBe(may);
     });
   });
 
