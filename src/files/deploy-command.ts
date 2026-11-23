@@ -21,17 +21,18 @@ import { ensureBucket, objectStore } from "./object-store";
 async function deploy(): Promise<string> {
   const settings = readFileStorageSettings();
   const store = settings ? objectStore(settings) : null;
-  // The Render preview's file storage is its own, so the place for files
-  // is made here the first time, before anything in it is listed.
-  if (settings && currentStage() === "render-preview") {
-    await ensureBucket(settings);
-  }
   const connection = connect(readSetting("DATABASE_URL"));
   try {
-    const emptied = await deployFiles(store, currentStage(), deployBranch(), {
-      waitsForFiles: () => startWaitsForFiles(connection.db),
-      noteFilesEmptied: () => noteFilesEmptied(connection.db),
-    });
+    const emptied = await deployFiles(
+      store,
+      currentStage(),
+      deployBranch(),
+      {
+        waitsForFiles: () => startWaitsForFiles(connection.db),
+        noteFilesEmptied: () => noteFilesEmptied(connection.db),
+      },
+      () => (settings ? ensureBucket(settings) : Promise.resolve()),
+    );
     // Only after the step above, which refuses anywhere but a preview: the
     // sample attendance of a database that was started over has no photo
     // yet, and one that kept its data has none left without. The same

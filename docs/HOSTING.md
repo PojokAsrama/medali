@@ -159,10 +159,12 @@ the build stops and names the missing one.
 - **PR previews** keep theirs in the part named `pr-previews`, shared by
   all PR previews, like their database.
 - **The preview of `main`** keeps its in the part named `main-preview`.
+- **The preview at Render** keeps its in the part named
+  `render-preview`, in its own file storage.
 
-The app picks the part from the environment Vercel says it is in, the
-same way the database step does. A preview cannot read or remove a file
-of the other part.
+The app picks the part from the environment it is in, the same way the
+database step does. A preview cannot read or remove a file of another
+part.
 
 ### What a deploy does to the files
 
@@ -179,8 +181,8 @@ of the other part.
   deploy that follows no start removes nothing. The build log says
   "Files of main emptied", with how many, or "Files of main kept."
 
-The step that empties refuses any part other than `pr-previews` and
-`main-preview`, so never the part of the campus server, and a
+The step that empties refuses any part other than `pr-previews`,
+`main-preview` and `render-preview`, so never the part of the campus server, and a
 production deploy that does not come from `main` is refused before
 anything is touched. While the four settings are empty the step does
 nothing and says so in the build log; the files of `main-preview` are
@@ -413,7 +415,11 @@ already shown, with no new push, keeps the data too.
 Right after the database, the start does the same to the files: when
 the database was started over, it empties the preview's files, and the
 log says "Files of the Render preview emptied", with how many. Waking
-keeps them, and the log says "Files of the Render preview kept". Then
+keeps them, and the log says "Files of the Render preview kept". If
+this step fails, for example while the file storage is not up yet, the
+app does not start, and the next start empties the files then. A file
+uploaded in between is removed while its row is kept, which is accepted
+because the preview holds sample data only. Then
 it puts back each missing sample picture: the attendance photos, the
 clarification papers and the photos of the sample reports and
 requests, and the log says how many of each.

@@ -198,6 +198,50 @@ describe("deployFiles", () => {
     expect(store.files.has("render-preview/student-files/s")).toBe(true);
   });
 
+  it("makes the Render preview's own place for files before anything in it is listed", async () => {
+    const store = memoryStore();
+    const said: string[] = [];
+    const listing = store.list.bind(store);
+    store.list = async (prefix) => {
+      said.push("listed");
+      return listing(prefix);
+    };
+
+    await deployFiles(
+      store,
+      "render-preview",
+      undefined,
+      startsOfMain(true),
+      async () => {
+        said.push("made");
+      },
+    );
+
+    expect(said).toEqual(["made", "listed"]);
+  });
+
+  it.each([
+    ["pr-preview", "feat/uji"],
+    ["main-preview", "main"],
+  ] as const)(
+    "leaves the place for files of %s to be made by hand",
+    async (stage, branch) => {
+      let made = false;
+
+      await deployFiles(
+        await sharedStore(),
+        stage,
+        branch,
+        startsOfMain(true),
+        async () => {
+          made = true;
+        },
+      );
+
+      expect(made).toBe(false);
+    },
+  );
+
   it("leaves the start waiting when the files could not be emptied", async () => {
     const starts = startsOfMain(true);
 

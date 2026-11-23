@@ -1,6 +1,11 @@
 import { deployPlanFor } from "@/db/deploy-plan";
 import type { Stage } from "@/settings";
-import { FILE_PLACES, filePlaceOf, placePrefix } from "./file-places";
+import {
+  FILE_PLACES,
+  filePlaceOf,
+  makesOwnPlace,
+  placePrefix,
+} from "./file-places";
 import type { FileStore } from "./file-store";
 
 const PREVIEW_PLACES = [
@@ -21,7 +26,7 @@ export interface MainStarts {
 
 /**
  * Removes every file one kind of preview keeps, and gives how many. Only
- * the two previews' own places are ever emptied: named any other place,
+ * the previews' own places are ever emptied: named any other place,
  * such as that of the campus server, it refuses and removes nothing.
  */
 export async function emptyPreviewFiles(
@@ -64,16 +69,20 @@ async function deployStartedFiles(
  * the PR previews' files over, as it starts their database over, and a
  * deploy of `main` or a start of the Render preview starts its files over
  * only when its database was started over. `store` is the whole
- * storage, or null while its settings are empty.
+ * storage, or null while its settings are empty. Where the file storage
+ * is the preview's own, `makePlace` makes the place for files first, so
+ * the first start finds it; elsewhere it is made by hand.
  */
 export async function deployFiles(
   store: FileStore | null,
   stage: Stage,
   branch: string | undefined,
   starts: MainStarts,
+  makePlace: () => Promise<unknown> = async () => {},
 ): Promise<string> {
   const plan = deployPlanFor(stage, branch);
   if (!store) return "The file storage settings are empty; no file is kept.";
+  if (makesOwnPlace(stage)) await makePlace();
   if (plan === "apply-table-changes") {
     return deployStartedFiles(store, "main-preview", starts);
   }
