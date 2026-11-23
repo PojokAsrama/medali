@@ -384,19 +384,46 @@ describe("the Render setup", () => {
     expect(preview).toMatch(/key: MEDALI_RENDER_PREVIEW\nvalue: "1"/);
   });
 
-  it("starts the preview's database over before the app starts", () => {
+  it("starts the preview's database over, then its files, before the app starts", () => {
     expect(preview).toContain(
-      "startCommand: node_modules/.bin/tsx src/db/deploy-command.ts && node_modules/.bin/next start",
+      "startCommand: node_modules/.bin/tsx src/db/deploy-command.ts && node_modules/.bin/tsx src/files/deploy-command.ts && node_modules/.bin/next start",
     );
   });
 
-  it("lets the preview app reach only its own database, and no file storage", () => {
+  it("lets the preview app reach only its own database", () => {
     expect(preview).toMatch(
       /key: DATABASE_URL\nfromDatabase:\nname: medali-preview-db\n/,
     );
     expect(preview).not.toContain("name: medali-db");
-    expect(preview).not.toContain("FILE_STORAGE");
-    expect(preview).not.toContain("medali-files");
+  });
+
+  it("lets the preview app reach only its own file storage, and medali.site only its own", () => {
+    for (const name of [
+      "FILE_STORAGE_URL",
+      "FILE_STORAGE_ACCESS_KEY",
+      "FILE_STORAGE_SECRET_KEY",
+    ]) {
+      expect(preview).toContain(
+        `key: ${name}\nfromService:\ntype: pserv\nname: medali-preview-files\n`,
+      );
+    }
+    expect(preview).toMatch(/key: FILE_STORAGE_BUCKET\nvalue: medali\n/);
+    expect(preview).not.toContain("name: medali-files");
+    expect(site).not.toContain("medali-preview-files");
+  });
+
+  it("gives the preview a file storage of the same size as that of medali.site", () => {
+    const withoutName = (part: string) =>
+      part
+        .split("\n")
+        .filter((line) => !line.startsWith("name: "))
+        .join("\n");
+    const siteFiles = parts.get("medali-files") ?? "";
+    const previewFiles = parts.get("medali-preview-files") ?? "";
+
+    expect(siteFiles).toContain("sizeGB: 1");
+    expect(previewFiles).toContain("type: pserv");
+    expect(withoutName(previewFiles)).toBe(withoutName(siteFiles));
   });
 
   it("gives the preview a database of the same size as that of medali.site", () => {

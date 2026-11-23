@@ -11,7 +11,7 @@ import { memoryStore } from "./memory-store";
 const FILE = { bytes: new Uint8Array([1, 2, 3]), contentType: "text/csv" };
 
 describe("makesOwnPlace", () => {
-  it.each(["local", "campus"] as const)(
+  it.each(["local", "campus", "render-preview"] as const)(
     "lets %s make the place for files: the file storage is its own",
     (stage) => {
       expect(makesOwnPlace(stage)).toBe(true);
