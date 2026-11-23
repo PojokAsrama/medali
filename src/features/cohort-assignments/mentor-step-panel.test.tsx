@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { checkOfGroups, READY_WORDS } from "./draft-check";
 import { DraftGroupsPanel } from "./draft-groups-panel";
+import { groupPlaces } from "./group-places";
 import type { PoolMentor } from "./mentor-options";
 import { MentorStepPanel } from "./mentor-step-panel";
 import { OneSaveAtATime } from "./one-save";
@@ -83,6 +84,7 @@ function step(openGroupId: string | null): string {
         assignment={{ cohortYear: 2026, version: 4, groups: GROUPS }}
         check={checkOfGroups(GROUPS, WAITING)}
         pool={POOL}
+        places={groupPlaces(GROUPS, [])}
         openGroupId={openGroupId}
       />
     </OneSaveAtATime>,
@@ -97,6 +99,7 @@ describe("MentorStepPanel", () => {
     expect(panel).toContain("3 kelompok · 1 sudah punya pengasuh");
     expect(panel).toContain("KP 26-D3PJK-02");
     expect(panel).toContain("13 putra, 13 putri");
+    expect(panel).toContain("Tambah kelompok");
     expect(panel).toContain("Yuni Contoh, M.Si. · Jurusan Pajak ✓");
     expect(panel).toContain("Isi otomatis yang kosong");
     expect(panel).toContain(`kelompok=${SECOND}`);
@@ -148,6 +151,7 @@ describe("MentorStepPanel", () => {
           assignment={{ cohortYear: 2026, version: 4, groups }}
           check={check}
           pool={POOL}
+          places={[]}
           openGroupId={null}
         />
       </OneSaveAtATime>,

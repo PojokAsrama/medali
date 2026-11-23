@@ -1,4 +1,5 @@
 import { isUuid } from "@/db/is-uuid";
+import type { entryPath } from "@/db/schema";
 import type { Parsed } from "@/parsed";
 import { cohortYearOf, versionOf } from "./forming-input";
 import { NOT_UNDERSTOOD } from "./refusals";
@@ -63,4 +64,48 @@ export function parseMove(sent: SentMove): Parsed<MoveInput> {
   const { studentId, toGroupId } = sent;
   if (!isUuid(studentId) || !isUuid(toGroupId)) return NOT_UNDERSTOOD;
   return { ok: true, value: { ...key.value, studentId, toGroupId } };
+}
+
+type EntryPath = (typeof entryPath.enumValues)[number];
+
+/** Written out here: the table definitions stay out of the browser. */
+const ENTRY_PATHS: readonly EntryPath[] = ["regular", "transfer"];
+
+const PROGRAM_ID = /^\d{1,9}$/;
+
+function entryPathOf(sent: string): EntryPath | null {
+  for (const path of ENTRY_PATHS) if (path === sent) return path;
+  return null;
+}
+
+export interface SentNewGroup extends SentDraftKey {
+  studyProgramId: string;
+  entryPath: string;
+  name: string;
+}
+
+/** "Tambah kelompok": where the new group stands and its name. */
+export interface NewGroupInput extends DraftKey {
+  studyProgramId: number;
+  entryPath: EntryPath;
+  /** As typed: the rule of a name reads it. */
+  name: string;
+}
+
+export function parseNewGroup(sent: SentNewGroup): Parsed<NewGroupInput> {
+  const key = parseDraftKey(sent);
+  if (!key.ok) return key;
+  const path = entryPathOf(sent.entryPath);
+  if (!PROGRAM_ID.test(sent.studyProgramId) || path === null) {
+    return NOT_UNDERSTOOD;
+  }
+  return {
+    ok: true,
+    value: {
+      ...key.value,
+      studyProgramId: Number(sent.studyProgramId),
+      entryPath: path,
+      name: sent.name,
+    },
+  };
 }

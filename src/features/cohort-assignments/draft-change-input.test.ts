@@ -3,6 +3,7 @@ import {
   parseDraftKey,
   parseMentorChoice,
   parseMove,
+  parseNewGroup,
 } from "./draft-change-input";
 
 const KEY = { cohortYear: "2026", version: "3" };
@@ -76,5 +77,30 @@ describe("parseMove", () => {
     { ...KEY, cohortYear: "", studentId: OTHER, toGroupId: GROUP },
   ])("refuses what the tab would not send: %o", (sent) => {
     expect(parseMove(sent).ok).toBe(false);
+  });
+});
+
+describe("parseNewGroup", () => {
+  const NEW = { ...KEY, studyProgramId: "12", entryPath: "transfer" };
+
+  it("reads the program studi, the jalur and the name as it was typed", () => {
+    expect(parseNewGroup({ ...NEW, name: " Kelompok Elang " })).toEqual({
+      ok: true,
+      value: {
+        cohortYear: 2026,
+        version: 3,
+        studyProgramId: 12,
+        entryPath: "transfer",
+        name: " Kelompok Elang ",
+      },
+    });
+  });
+
+  it.each([
+    { ...NEW, studyProgramId: "", name: "A" },
+    { ...NEW, studyProgramId: "1.5", name: "A" },
+    { ...NEW, entryPath: "other", name: "A" },
+  ])("refuses what the tab would not send: %o", (sent) => {
+    expect(parseNewGroup(sent).ok).toBe(false);
   });
 });

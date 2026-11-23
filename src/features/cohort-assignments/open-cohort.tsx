@@ -9,8 +9,10 @@ import { droppedWords } from "./dropped-members";
 import { FixingPanel } from "./fixing-panel";
 import type { FormingStart } from "./forming-form";
 import { FormingPanel } from "./forming-panel";
+import { groupPlaces } from "./group-places";
 import { IntakePanel } from "./intake-panel";
 import { intakeSummary } from "./intake-summary";
+import { readLiveNumbers } from "./live-groups";
 import { readMentorPool } from "./mentor-pool";
 import { MentorStepPanel } from "./mentor-step-panel";
 import { DEFAULT_METHOD } from "./methods";
@@ -54,7 +56,10 @@ function PrepareSteps({
   );
 }
 
-/** Step 3, with the mentors that may be chosen read for it. */
+/**
+ * Step 3, with the mentors that may be chosen read for it, and the
+ * numbers of the groups in force that a new group is numbered after.
+ */
 async function MentorStep({
   assignment,
   check,
@@ -64,12 +69,17 @@ async function MentorStep({
   check: DraftCheck;
   openGroupId: string | null;
 }) {
-  const pool = await readMentorPool(database(), assignment.cohortYear);
+  const db = database();
+  const [pool, liveNumbers] = await Promise.all([
+    readMentorPool(db, assignment.cohortYear),
+    readLiveNumbers(db, assignment.cohortYear),
+  ]);
   return (
     <MentorStepPanel
       assignment={assignment}
       check={check}
       pool={pool}
+      places={groupPlaces(assignment.groups, liveNumbers)}
       openGroupId={openGroupId}
     />
   );

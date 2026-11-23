@@ -9,12 +9,14 @@ import { database } from "@/db/database";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
+import { addDraftGroup } from "./add-draft-group";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
 import {
   parseDraftKey,
   parseMentorChoice,
   parseMove,
+  parseNewGroup,
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
@@ -124,4 +126,21 @@ export async function moveMemberAction(
   if (!parsed.ok) return { error: parsed.error, done: null };
   const moved = await moveDraftMember(database(), actor, parsed.value);
   return changeAnswer(moved, null);
+}
+
+/** "Tambah kelompok": an empty group of a program studi and jalur of the draft. */
+export async function addGroupAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseNewGroup({
+    ...draftKey(form),
+    studyProgramId: text(form, "studyProgramId"),
+    entryPath: text(form, "entryPath"),
+    name: text(form, "name"),
+  });
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const added = await addDraftGroup(database(), actor, parsed.value);
+  return changeAnswer(added, `${parsed.value.name.trim()} ditambahkan.`);
 }

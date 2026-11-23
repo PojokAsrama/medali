@@ -6,8 +6,9 @@ const FOLDER = "src/features/cohort-assignments";
 const browserFiles = browserFilesIn(FOLDER);
 
 describe("the screen parts of Penetapan angkatan baru that run in the browser", () => {
-  it("are found: the form that forms the groups, the choices of a mentor and of a group, the buttons that fill the mentors and cancel, the form that fixes, and the one save at a time", () => {
+  it("are found: the form that forms the groups, the choices of a mentor and of a group, the buttons that add a group, fill the mentors and cancel, the form that fixes, and the one save at a time", () => {
     expect(browserFiles.sort()).toEqual([
+      `${FOLDER}/add-group-button.tsx`,
       `${FOLDER}/cancel-button.tsx`,
       `${FOLDER}/fill-mentors-button.tsx`,
       `${FOLDER}/fixing-form.tsx`,

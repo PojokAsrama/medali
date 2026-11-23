@@ -1,5 +1,6 @@
 import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
+import { AddGroupButton } from "./add-group-button";
 import styles from "./cohort-assignments.module.css";
 import type { DraftKey } from "./draft-change-input";
 import type { DraftCheck } from "./draft-check";
@@ -8,6 +9,7 @@ import { FillMentorsButton } from "./fill-mentors-button";
 import { countNotOffered } from "./fix-check";
 import { GroupFactCells, GroupFactTitles } from "./group-fact-cells";
 import { GroupMembers } from "./group-members";
+import type { GroupPlace } from "./group-places";
 import { MembersLink } from "./members-link";
 import {
   mentorOptions,
@@ -81,20 +83,24 @@ function notOfferedCount(groups: DraftGroup[], pool: PoolMentor[]): number {
 
 /**
  * "3. Pengasuh setiap kelompok", for an account that prepares the
- * penetapan: the mentor of each group, "Isi otomatis yang kosong", and
- * "Anggota" to see the members of a group and move one. Every change is
+ * penetapan: the mentor of each group, "Isi otomatis yang kosong",
+ * "Tambah kelompok", and "Anggota" to see the members of a group and move
+ * one. Every change is
  * saved as soon as it is made, so it stands inside `OneSaveAtATime`.
  */
 export function MentorStepPanel({
   assignment,
   check,
   pool,
+  places,
   openGroupId,
 }: {
   assignment: Pick<StoredAssignment, "cohortYear" | "version" | "groups">;
   /** What the note under the groups says of the draft. */
   check: DraftCheck;
   pool: PoolMentor[];
+  /** Where "Tambah kelompok" may add a group. */
+  places: GroupPlace[];
   openGroupId: string | null;
 }) {
   const { cohortYear, version, groups } = assignment;
@@ -109,7 +115,10 @@ export function MentorStepPanel({
             pengasuh
           </p>
         </div>
-        <FillMentorsButton shown={step.shown} />
+        <div className={styles.headActions}>
+          <AddGroupButton shown={step.shown} places={places} />
+          <FillMentorsButton shown={step.shown} />
+        </div>
       </div>
       <div className={shared.tableWrap}>
         <table className={`${shared.table} ${shared.stacked}`}>

@@ -30,6 +30,7 @@ export const CHANGE_TITLES: Record<ChangeAction, string> = {
   cancelled: "Membatalkan",
   members_dropped:
     "Mengeluarkan mahasiswa yang sudah dihapus atau tidak aktif lagi",
+  group_added: "Menambah kelompok",
 };
 
 /** What can be done to the penetapan of an angkatan. */
