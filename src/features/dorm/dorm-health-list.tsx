@@ -231,24 +231,26 @@ export function DormHealthListPanel({
           {illnessLine(list.matching, illness, LISTED_NOUN)}
         </p>
       )}
-      {list.matching === 0 ? (
-        <p className={shared.empty}>{NOBODY_SICK}</p>
-      ) : (
-        <DormStatusMessageArea>
-          <SickTable
-            rows={list.rows}
-            status={statusCell(found)}
-            {...(marks ? { more: markColumns(marks.byStudent) } : {})}
-          />
-          <ListPager
-            page={list.page}
-            matching={list.matching}
-            pageSize={SICK_PAGE_SIZE}
-            noun={LISTED_NOUN}
-            addressOf={(page) => dormHealthAddress({ ...params, page })}
-          />
-        </DormStatusMessageArea>
-      )}
+      <DormStatusMessageArea>
+        {list.matching === 0 ? (
+          <p className={shared.empty}>{NOBODY_SICK}</p>
+        ) : (
+          <>
+            <SickTable
+              rows={list.rows}
+              status={statusCell(found)}
+              {...(marks ? { more: markColumns(marks.byStudent) } : {})}
+            />
+            <ListPager
+              page={list.page}
+              matching={list.matching}
+              pageSize={SICK_PAGE_SIZE}
+              noun={LISTED_NOUN}
+              addressOf={(page) => dormHealthAddress({ ...params, page })}
+            />
+          </>
+        )}
+      </DormStatusMessageArea>
     </section>
   );
 }
