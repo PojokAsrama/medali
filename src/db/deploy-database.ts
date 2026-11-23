@@ -77,9 +77,10 @@ async function deployMainPreview(db: PostgresJsDatabase): Promise<string> {
 
 /**
  * The Render preview starts its database over once for each commit it
- * shows, and keeps the data when it only wakes from sleep. The commit is
- * noted last, so a start that failed anywhere is tried again. Without a
- * commit named, every start is a new one.
+ * shows, and keeps the data when it only wakes from sleep. Each start
+ * over is noted as waiting for its files to be emptied, the next step.
+ * The commit is noted last, so a start that failed anywhere is tried
+ * again. Without a commit named, every start is a new one.
  */
 async function deployRenderPreview(
   db: PostgresJsDatabase,
@@ -89,7 +90,9 @@ async function deployRenderPreview(
     return `Render preview database already holds the sample data of commit ${commit}; data kept.`;
   }
   await forgetStartedCommit(db);
+  await forgetStarts(db);
   await startOver(db);
+  await noteStart(db);
   if (!commit) {
     return "Render preview database started over with sample data; Render named no commit.";
   }

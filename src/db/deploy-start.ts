@@ -3,8 +3,8 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 /*
  * The mark of a start: a row for the last time the database of the
- * preview of `main` was started over with sample data and the start
- * finished. It lives beside the mark of the database's kind, in the
+ * preview of `main`, or of the Render preview, was started over with
+ * sample data and the start finished. It lives beside the mark of the database's kind, in the
  * schema that making the tables again never removes. A database filled
  * before this mark existed has none, and neither has one whose last start
  * failed, which is how a start over is known to be still due.

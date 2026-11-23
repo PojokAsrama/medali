@@ -20,11 +20,12 @@ export function filePlaceOf(stage: Stage): string {
 
 /**
  * Whether the app makes the place for files itself. It does where the
- * file storage is its own: on a local computer and in the campus server
- * package. At the previews' service the place is made by hand, once.
+ * file storage is its own: on a local computer, in the campus server
+ * package and on the Render preview. At the Vercel previews' service the
+ * place is made by hand, once.
  */
 export function makesOwnPlace(stage: Stage): boolean {
-  return stage === "local" || stage === "campus";
+  return stage === "local" || stage === "campus" || stage === "render-preview";
 }
 
 /** Every key of a place starts with this; no other place's key does. */

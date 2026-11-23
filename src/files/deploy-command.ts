@@ -13,18 +13,27 @@ import {
 } from "@/settings";
 import { deployFiles } from "./deploy-files";
 import { fileStorage } from "./file-storage";
-import { objectStore } from "./object-store";
+import { ensureBucket, objectStore } from "./object-store";
 
-/** The file storage step of a Vercel build. It fails loudly. */
+/**
+ * The file storage step of a Vercel build, or of a start of the Render
+ * preview, after its database step. It fails loudly.
+ */
 async function deploy(): Promise<string> {
   const settings = readFileStorageSettings();
   const store = settings ? objectStore(settings) : null;
   const connection = connect(readSetting("DATABASE_URL"));
   try {
-    const emptied = await deployFiles(store, currentStage(), deployBranch(), {
-      waitsForFiles: () => startWaitsForFiles(connection.db),
-      noteFilesEmptied: () => noteFilesEmptied(connection.db),
-    });
+    const emptied = await deployFiles(
+      store,
+      currentStage(),
+      deployBranch(),
+      {
+        waitsForFiles: () => startWaitsForFiles(connection.db),
+        noteFilesEmptied: () => noteFilesEmptied(connection.db),
+      },
+      () => (settings ? ensureBucket(settings) : Promise.resolve()),
+    );
     // Only after the step above, which refuses anywhere but a preview: the
     // sample attendance of a database that was started over has no photo
     // yet, and one that kept its data has none left without. The same
