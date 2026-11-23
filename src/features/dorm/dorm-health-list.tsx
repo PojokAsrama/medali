@@ -12,8 +12,9 @@ import {
   listedHint,
   medicalHint,
 } from "@/health-notes/health-words";
+import type { RecapRow } from "@/health-notes/sick-list";
 import { SICK_PAGE_SIZE } from "@/health-notes/sick-list";
-import { SickTable } from "@/health-notes/sick-table";
+import { type SickStatusCell, SickTable } from "@/health-notes/sick-table";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
@@ -25,7 +26,20 @@ import {
   type DormHealthParams,
   dormHealthAddress,
   MARK_CHOICE,
+  NO_STATUS_CHOICE,
+  STATUS_CHOICES,
+  statusChoice,
 } from "./dorm-health-address";
+import {
+  DormHealthStatusChoice,
+  DormHealthStatusLabel,
+} from "./dorm-health-status-cell";
+import {
+  DORM_HEALTH_STATUS_WORDS,
+  DORM_HEALTH_STATUSES,
+  NO_DORM_HEALTH_STATUS,
+} from "./dorm-health-status-ids";
+import { DormStatusMessageArea } from "./dorm-health-status-message";
 import {
   LISTED_NOUN,
   NOBODY_SICK,
@@ -88,8 +102,8 @@ function illnessChoice(params: DormHealthParams, offersMark: boolean): string {
 }
 
 /**
- * "Cari nama atau NIM" and the filters by dorm, category and illness,
- * the last with "Potensi kesehatan mental" for a reader of marks.
+ * "Cari nama atau NIM" and the filters by dorm, category, illness, with
+ * "Potensi kesehatan mental" for a reader of marks, and status.
  */
 function FilterRow({
   params,
@@ -151,11 +165,41 @@ function FilterRow({
           </option>
         ))}
       </select>
+      <select
+        name="status"
+        className={shared.input}
+        defaultValue={statusChoice(params.status)}
+        aria-label="Status"
+      >
+        <option value="">Semua status</option>
+        <option value={NO_STATUS_CHOICE}>{NO_DORM_HEALTH_STATUS}</option>
+        {DORM_HEALTH_STATUSES.map((status) => (
+          <option key={status} value={STATUS_CHOICES[status]}>
+            {DORM_HEALTH_STATUS_WORDS[status]}
+          </option>
+        ))}
+      </select>
       <button type="submit" className={shared.quiet}>
         Cari
       </button>
     </div>
   );
+}
+
+/** "Status" of each row: the choice for who may change it, plain text for the others. */
+function statusCell(found: DormHealthList): SickStatusCell {
+  const { statuses, changesStatus } = found;
+  return (row: RecapRow) => {
+    const status = statuses[row.id] ?? null;
+    if (!changesStatus) return <DormHealthStatusLabel status={status} />;
+    return (
+      <DormHealthStatusChoice
+        studentId={row.id}
+        name={row.name}
+        status={status}
+      />
+    );
+  };
 }
 
 /**
@@ -187,23 +231,26 @@ export function DormHealthListPanel({
           {illnessLine(list.matching, illness, LISTED_NOUN)}
         </p>
       )}
-      {list.matching === 0 ? (
-        <p className={shared.empty}>{NOBODY_SICK}</p>
-      ) : (
-        <>
-          <SickTable
-            rows={list.rows}
-            {...(marks ? { more: markColumns(marks.byStudent) } : {})}
-          />
-          <ListPager
-            page={list.page}
-            matching={list.matching}
-            pageSize={SICK_PAGE_SIZE}
-            noun={LISTED_NOUN}
-            addressOf={(page) => dormHealthAddress({ ...params, page })}
-          />
-        </>
-      )}
+      <DormStatusMessageArea>
+        {list.matching === 0 ? (
+          <p className={shared.empty}>{NOBODY_SICK}</p>
+        ) : (
+          <>
+            <SickTable
+              rows={list.rows}
+              status={statusCell(found)}
+              {...(marks ? { more: markColumns(marks.byStudent) } : {})}
+            />
+            <ListPager
+              page={list.page}
+              matching={list.matching}
+              pageSize={SICK_PAGE_SIZE}
+              noun={LISTED_NOUN}
+              addressOf={(page) => dormHealthAddress({ ...params, page })}
+            />
+          </>
+        )}
+      </DormStatusMessageArea>
     </section>
   );
 }

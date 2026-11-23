@@ -21,3 +21,11 @@
   padding-top: var(--space-md);
   border-top: var(--line-width) solid var(--line);
 }
+
+/* "Status" of a row, kept within the card on a narrow phone. */
+select.statusChoice {
+  min-width: 0;
+  max-width: 100%;
+  padding-top: var(--decide-control-padding);
+  padding-bottom: var(--decide-control-padding);
+}

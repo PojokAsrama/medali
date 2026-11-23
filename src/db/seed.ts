@@ -38,6 +38,7 @@ import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
 import { addSampleDormCounts } from "./seed-dorm-counts";
+import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
 import { addSampleDormLeaves } from "./seed-dorm-leaves";
 import { addSampleDormViolations } from "./seed-dorm-violations";
 import { addSampleDormWarnings } from "./seed-dorm-warnings";
@@ -194,7 +195,8 @@ async function addSampleFirstYears(
  * sessions Konselor wrote down, sharings of counselling data in every
  * status, health notes of
  * students in and out of the dorm in every category, and mental health
- * marks of dorm residents of both kinds, and violation notes and
+ * marks of dorm residents of both kinds, and health statuses of some
+ * of those residents, and violation notes and
  * discipline penalties of this semester and the one before, and the
  * coaching statuses of some students their assessment lists.
  * Every role given is logged as the
@@ -301,6 +303,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleHealthNotes(tx, today);
     await addSampleDormHealthNotes(tx, running, today);
     await addSampleMentalHealthMarks(tx, running, today);
+    await addSampleDormHealthStatuses(tx, running, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
   });
