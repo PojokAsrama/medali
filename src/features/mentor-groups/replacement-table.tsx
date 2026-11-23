@@ -3,7 +3,7 @@ import type { RowLimit } from "@/auth/access";
 import { REPLACEMENT_REASON_TITLES } from "@/mentoring/replacement-ids";
 import shared from "@/ui/data-screen.module.css";
 import { DAY, shownDay } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { MENTOR_STATUS_TITLES } from "@/ui/mentor-status";
 import { CancelReplacementButton } from "./cancel-replacement-button";
 import { groupAddress } from "./group-list-address";
@@ -30,7 +30,7 @@ function GroupCell({
   groupLimit: RowLimit | null;
 }) {
   const { group } = replacement;
-  const code = groupCode(group);
+  const code = groupName(group);
   const opensPage =
     groupLimit !== null && maySeeGroup(groupLimit, group.studyProgramId);
   return (
@@ -74,7 +74,7 @@ function StatusCell({
           replacementId={replacement.id}
           isWaiting={replacement.status === "scheduled"}
           question={cancelQuestion({
-            groupCode: groupCode(replacement.group),
+            groupCode: groupName(replacement.group),
             newMentorName: replacement.newMentorName,
             startsOn: replacement.startsOn,
           })}

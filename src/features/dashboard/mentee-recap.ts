@@ -7,7 +7,7 @@ import type {
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import type { PhysicalRecap } from "@/health-notes/fitness-recap";
 import type { PublishedMental } from "@/mental-health/mental-recap";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import type { Recap } from "./achievement-recap";
 import type { GradeRecap } from "./grade-recap";
 import type { AttentionRow } from "./mentee-attention";
@@ -21,7 +21,7 @@ import type { LatestNote } from "./mentoring-recap";
  */
 
 /** A group in force that a mentor holds today. */
-export interface MenteeGroup extends GroupCodeParts {
+export interface MenteeGroup extends ShownGroup {
   id: string;
 }
 

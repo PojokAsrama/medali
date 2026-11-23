@@ -82,6 +82,36 @@ describe("fixAssignment", () => {
     });
   });
 
+  it("gives each kelompok the name of its group, or none while the group kept its code", async () => {
+    await inTestDatabase(async (db) => {
+      const { head, large } = await addDraftAndHead(db);
+      const [named, unnamed] = await testGroupsOf(db, YEAR, large);
+      if (!named || !unnamed) throw new Error("The draft has two groups.");
+      await db
+        .update(cohortAssignmentGroups)
+        .set({ name: "Kelompok Uji Garuda" })
+        .where(eq(cohortAssignmentGroups.id, named.id));
+
+      await fixAssignment(db, head, INPUT);
+
+      const live = await testLiveGroupsOf(db, YEAR);
+      expect(live).toContainEqual(
+        expect.objectContaining({
+          number: named.number,
+          studyProgramId: large,
+          name: "Kelompok Uji Garuda",
+        }),
+      );
+      expect(live).toContainEqual(
+        expect.objectContaining({
+          number: unnamed.number,
+          studyProgramId: large,
+          name: null,
+        }),
+      );
+    });
+  });
+
   it("keeps the decree number and the day, says who fixed it, and names the kelompok each group became", async () => {
     await inTestDatabase(async (db) => {
       const { head } = await addDraftAndHead(db);

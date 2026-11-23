@@ -161,6 +161,7 @@ describe("listAttendanceGroups", () => {
         entryPath: "regular",
         number: 1,
         programCode: "UJIKELOMPOKHADIR-A",
+        name: null,
         mentor: {
           id: records.mentorA.id,
           name: "Pengasuh Uji Hadir A",

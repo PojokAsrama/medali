@@ -15,6 +15,7 @@ const WAITING: ListedReplacement = {
     entryPath: "regular",
     number: 1,
     programCode: "UJI",
+    name: null,
   },
   members: 30,
   oldMentorName: "Pengasuh Uji Lama",

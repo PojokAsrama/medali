@@ -1,5 +1,5 @@
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { CHOSEN_GROUP_PARAM } from "./evaluation-address";
 import { choicesByCohort, type EvaluationChoice } from "./evaluation-choices";
 import styles from "./mentor-groups.module.css";
@@ -7,7 +7,7 @@ import { NO_MENTOR } from "./mentor-history";
 
 /** A group as the choice names it: its code, then its mentor of today. */
 function choiceWords(group: EvaluationChoice): string {
-  return `${groupCode(group)} · ${group.mentorName ?? NO_MENTOR}`;
+  return `${groupName(group)} · ${group.mentorName ?? NO_MENTOR}`;
 }
 
 /** "Kelompok pengasuhan": the groups a form may be opened for, by angkatan. */

@@ -12,7 +12,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { opensDetailOf } from "@/mentoring/opens-detail";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { MentorStatus } from "@/ui/mentor-status";
 import { type GroupMember, MEMBER } from "./group-detail";
@@ -31,7 +31,7 @@ import { groupsVisibleTo } from "./visible-groups";
 import { heldTodayBy, MENTOR_END, mentorsVisibleTo } from "./visible-mentors";
 
 /** One time a mentor held a group. */
-export interface MentorAssignment extends GroupCodeParts {
+export interface MentorAssignment extends ShownGroup {
   id: string;
   groupId: string;
   startsOn: string;
@@ -42,7 +42,7 @@ export interface MentorAssignment extends GroupCodeParts {
 
 /** A student a mentor looks after today, with the group they are in. */
 export interface MentorStudent extends GroupMember {
-  group: GroupCodeParts;
+  group: ShownGroup;
 }
 
 /** What the page of one mentor shows. The NIP is never read. */
@@ -84,6 +84,7 @@ const GROUP_CODE = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
 };
 

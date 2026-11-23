@@ -3,7 +3,7 @@ import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestReplacement } from "@/mentoring/test-replacements";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { mentorStatus } from "@/ui/mentor-status";
 import { listMentors, MENTOR_PAGE_SIZE } from "./mentor-list";
 import {
@@ -136,6 +136,7 @@ describe("listMentors", () => {
                 entryPath: "regular",
                 number: 1,
                 programCode: "UJIBARISPG",
+                name: null,
                 members: 1,
               },
               {
@@ -145,6 +146,7 @@ describe("listMentors", () => {
                 entryPath: "regular",
                 number: 1,
                 programCode: "UJIBARISPG",
+                name: null,
                 members: 2,
               },
             ],
@@ -493,7 +495,7 @@ describe("listMentors", () => {
       );
       const whole = await listMentors(db, EVERYONE, inTestUnit(), 1);
 
-      expect(limited.mentors[0]?.groups.map(groupCode)).toEqual([
+      expect(limited.mentors[0]?.groups.map(groupName)).toEqual([
         "KP 26-UJISENDIRI-01",
       ]);
       expect(limited.mentors[0]?.students).toBe(1);

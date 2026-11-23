@@ -28,6 +28,7 @@ function group(id: string, more: Partial<DraftGroup>): DraftGroup {
     studyProgramId: 1,
     programName: "D3 Pajak",
     programCode: "D3PJK",
+    name: null,
     cohortYear: 2026,
     entryPath: "regular",
     number: 1,
@@ -47,6 +48,7 @@ const GROUPS = [
     studyProgramId: 2,
     programName: "D3 Akuntansi",
     programCode: "D3AKT",
+    name: null,
     members: members(17, "33"),
   }),
 ];

@@ -22,3 +22,14 @@ export function groupCode(group: GroupCodeParts): string {
   }
   return `KP ${cohort}-${group.programCode}-${number}`;
 }
+
+/** A group as it is shown: its name, or its code while it has none. */
+export type ShownGroup = GroupCodeParts & Pick<MentorGroup, "name">;
+
+/**
+ * What a kelompok pengasuhan is shown by everywhere: the name staff gave
+ * it, or else its code.
+ */
+export function groupName(group: ShownGroup): string {
+  return group.name ?? groupCode(group);
+}

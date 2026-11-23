@@ -4,7 +4,7 @@ import { periodTitle } from "@/academic-periods/period-labels";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { type EvaluatedGroup, readEvaluatedGroup } from "./evaluated-group";
 import { EvaluationForm, type PeriodChoice } from "./evaluation-form";
 import { evaluationPeriods, periodsHeldSince } from "./evaluation-periods";
@@ -23,7 +23,7 @@ function ChosenGroup({
   if (mentor === null) {
     return (
       <p className={styles.facts}>
-        {groupCode(group)} belum memiliki pengasuh, sehingga belum ada yang
+        {groupName(group)} belum memiliki pengasuh, sehingga belum ada yang
         dievaluasi.
       </p>
     );

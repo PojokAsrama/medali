@@ -38,6 +38,7 @@ function group(number: number, members = 3): SurveyGroup {
     entryPath: "regular",
     number,
     programCode: "D3PJK",
+    name: null,
     studyProgram: "D3 Pajak",
     members,
     mentorId: `pengasuh-${number}`,

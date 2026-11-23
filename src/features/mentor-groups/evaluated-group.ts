@@ -10,7 +10,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { MEMBERS } from "@/mentoring/member-count";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import type { EvaluationScores } from "./evaluation-aspects";
 import { readLastGroupEvaluations, SCORES } from "./last-evaluations";
 import { groupsVisibleTo } from "./visible-groups";
@@ -32,7 +32,7 @@ export interface StoredEvaluation extends EvaluationScores {
 }
 
 /** The group chosen on the form, with what the box above the form says. */
-export interface EvaluatedGroup extends GroupCodeParts {
+export interface EvaluatedGroup extends ShownGroup {
   id: string;
   /** Null for a group that has no mentor today. */
   mentor: MentorOfToday | null;
@@ -59,6 +59,7 @@ async function findGroup(db: Database, limit: RowLimit, id: string) {
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
       members: MEMBERS,
       mentorId: accounts.id,

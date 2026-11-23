@@ -1,5 +1,5 @@
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import styles from "./cohort-assignments.module.css";
 import type { DraftKey } from "./draft-change-input";
 import type { DraftCheck } from "./draft-check";
@@ -40,7 +40,7 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
           <MentorSelect
             shown={shown}
             groupId={group.id}
-            groupCode={groupCode(group)}
+            groupCode={groupName(group)}
             chosenId={group.mentor?.id ?? null}
             options={mentorOptions(pool, group.programName, group.mentor)}
           />

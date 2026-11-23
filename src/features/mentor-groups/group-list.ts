@@ -21,13 +21,13 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { MEMBERS } from "@/mentoring/member-count";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { GroupListFilters } from "./group-list-address";
 import { groupsVisibleTo } from "./visible-groups";
 
 /** One row of the Kelompok pengasuhan list. */
-export interface ListedGroup extends GroupCodeParts {
+export interface ListedGroup extends ShownGroup {
   id: string;
   studyProgram: string;
   /** The mentor of today. Null for a group that has none. */
@@ -53,6 +53,7 @@ const ROW = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
   studyProgram: studyPrograms.name,
   mentorName: accounts.name,
@@ -62,22 +63,23 @@ const ROW = {
 };
 
 /**
- * The code of a group as `groupCode` writes it, for the database to
- * search in. A check keeps the two the same.
+ * The name of a group as `groupName` shows it, for the database to search
+ * in: its own name, or else its code as `groupCode` writes it. A check
+ * keeps the two the same.
  */
-const SHOWN_CODE = sql`(
+const SHOWN_NAME = sql`coalesce(${mentorGroups.name}, (
   'KP ' || right(${mentorGroups.cohortYear}::text, 2) || '-'
   || ${studyPrograms.code}
   || case when ${mentorGroups.entryPath} = 'transfer' then '-AJ-' else '-' end
   || case when ${mentorGroups.number} < 10 then '0' else '' end
   || ${mentorGroups.number}::text
-)`;
+))`;
 
-/** Groups whose code or mentor of today holds the text. */
+/** Groups whose name or mentor of today holds the text. */
 function matchesSearch(query: string): SQL | undefined {
   if (query === "") return undefined;
   const pattern = containsPattern(query);
-  return or(ilike(SHOWN_CODE, pattern), ilike(accounts.name, pattern));
+  return or(ilike(SHOWN_NAME, pattern), ilike(accounts.name, pattern));
 }
 
 function inProgram(id: number | null): SQL | undefined {

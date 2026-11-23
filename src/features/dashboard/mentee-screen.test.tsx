@@ -24,6 +24,7 @@ const SHOWN: MenteeDashboard = {
       entryPath: "regular",
       number: 1,
       programCode: "D3PJK",
+      name: null,
     },
   ],
   progress: null,

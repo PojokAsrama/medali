@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { PressableRow } from "@/ui/pressable-row";
 import pressable from "@/ui/pressable-row.module.css";
 import { ResultBadge } from "./evaluation-badge";
@@ -34,7 +34,7 @@ function ResultRow({ row, address }: { row: SurveyGroupRow; address: string }) {
     <PressableRow address={address}>
       <td data-title="Kelompok">
         <Link href={address} className={pressable.open} scroll={false}>
-          <b>{groupCode(group)}</b>
+          <b>{groupName(group)}</b>
         </Link>
         <small className={shared.detail}>{programAndCohort(group)}</small>
       </td>

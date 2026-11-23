@@ -1,4 +1,4 @@
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { mentorLabel } from "@/ui/mentor-label";
 import type { AttendanceGroup } from "./attendance-groups";
 
@@ -17,7 +17,7 @@ const NO_MENTOR = "-";
 export function groupChoiceOf(group: AttendanceGroup): GroupChoice {
   return {
     id: group.id,
-    code: groupCode(group),
+    code: groupName(group),
     mentor: group.mentor ? mentorLabel(group.mentor) : NO_MENTOR,
   };
 }

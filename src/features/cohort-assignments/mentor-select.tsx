@@ -25,7 +25,7 @@ export function MentorSelect({
   /** The draft the choice is shown with. */
   shown: DraftKey;
   groupId: string;
-  /** The code of the group, for a screen reader. */
+  /** The name of the group, for a screen reader. */
   groupCode: string;
   chosenId: string | null;
   options: MentorOption[];

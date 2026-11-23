@@ -1,6 +1,6 @@
 import { isDay } from "@/db/is-day";
 import { shownDay } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import type { SavedReplacement } from "./save-replacement";
 
 /** What the sentence beside the tick box names. */
@@ -36,7 +36,7 @@ export function savedReplacementWords(saved: SavedReplacement): string {
   if (!saved.isInForce) {
     return `Penggantian dijadwalkan mulai ${shownDay(saved.startsOn)}.`;
   }
-  return `Pengasuh ${groupCode(saved.group)} kini ${saved.newMentorName}.`;
+  return `Pengasuh ${groupName(saved.group)} kini ${saved.newMentorName}.`;
 }
 
 /** What the form and the server say of a group that has a Terjadwal replacement. */

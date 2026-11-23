@@ -75,6 +75,7 @@ describe("listAddedStudents", () => {
             entryPath: "regular",
             number: 4,
             programCode: "DAFTARKP",
+            name: null,
             mentorName: "Pengasuh Daftar",
           },
         ],

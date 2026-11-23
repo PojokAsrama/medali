@@ -13,7 +13,7 @@ import {
 } from "@/db/schema";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
 import { opensDetailOf } from "@/mentoring/opens-detail";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import { LISTED_MEMBER } from "./member-conditions";
 import {
@@ -52,7 +52,7 @@ export interface GroupMember {
 }
 
 /** What the page of one group shows. */
-export interface GroupDetail extends GroupCodeParts {
+export interface GroupDetail extends ShownGroup {
   id: string;
   /** Decides which accounts may open the page of its mentor. */
   studyProgramId: number;
@@ -86,6 +86,7 @@ const GROUP = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
   studyProgram: studyPrograms.name,
   startsOn: mentorGroups.startsOn,

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { groupAddress } from "./group-list-address";
 import type { MentorAssignment } from "./mentor-detail";
 import styles from "./mentor-groups.module.css";
@@ -10,7 +10,7 @@ function AssignmentLine({ line }: { line: MentorAssignment }) {
   return (
     <li>
       <Link href={groupAddress(line.groupId)} className={shared.link}>
-        {groupCode(line)}
+        {groupName(line)}
       </Link>{" "}
       {line.endsOn === null && <span className={shared.badge}>Saat ini</span>}
       <small className={shared.detail}>{mentorLineWords(line)}</small>

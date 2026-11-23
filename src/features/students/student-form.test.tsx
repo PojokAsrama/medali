@@ -24,6 +24,7 @@ function group(id: string, parts: Partial<GroupChoice> = {}): GroupChoice {
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
+    name: null,
     mentorName: "Pengasuh Contoh",
     members: 28,
     ...parts,

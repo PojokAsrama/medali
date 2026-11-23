@@ -78,6 +78,7 @@ describe("readGroup", () => {
           entryPath: "regular",
           number: 1,
           programCode: "UJIRINCI",
+          name: null,
           studyProgram: "UJIRINCI",
           startsOn: TEST_GROUP_STARTS_ON,
           mentors: [

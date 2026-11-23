@@ -14,7 +14,7 @@ import { carryOutReplacement } from "@/mentoring/carry-out-replacement";
 import { waitForOtherMentorChanges } from "@/mentoring/mentor-change-lock";
 import { isKeptForReplacement } from "@/mentoring/waiting-replacement";
 import type { Parsed } from "@/parsed";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { resultOf } from "./evaluation-result";
 import { readLastGroupEvaluations } from "./last-evaluations";
 import { lockGroup, readMentorOfToday } from "./locked-group";
@@ -46,7 +46,7 @@ type Refusal = { ok: false; error: string };
 /** What "Tetapkan penggantian" tells the one who saved. */
 export interface SavedReplacement {
   id: string;
-  group: GroupCodeParts;
+  group: ShownGroup;
   newMentorName: string;
   startsOn: string;
   /** Whether the group has its new mentor already. False while it waits. */
@@ -62,12 +62,13 @@ interface HeldGroup {
 async function readGroupCode(
   tx: Database,
   groupId: string,
-): Promise<GroupCodeParts> {
+): Promise<ShownGroup> {
   const [group] = await tx
     .select({
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
     })
     .from(mentorGroups)

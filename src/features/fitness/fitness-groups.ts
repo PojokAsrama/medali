@@ -13,7 +13,7 @@ import { latestFitnessScores } from "@/health-notes/latest-fitness-scores";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
 import { MEMBERS } from "@/mentoring/member-count";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 
 /** A kelompok pengasuhan "Kelompok mahasiswa" offers, by its code. */
 export interface GroupChoice {
@@ -42,6 +42,7 @@ export async function readFitnessGroupChoices(
       cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
+      name: mentorGroups.name,
       programCode: studyPrograms.code,
       members: MEMBERS,
     })
@@ -56,7 +57,7 @@ export async function readFitnessGroupChoices(
     );
   return rows.map((row) => ({
     id: row.id,
-    code: groupCode(row),
+    code: groupName(row),
     members: row.members,
   }));
 }

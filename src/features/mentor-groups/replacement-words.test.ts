@@ -24,6 +24,7 @@ const SAVED: SavedReplacement = {
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
+    name: null,
   },
   newMentorName: "Pengasuh Uji Baru",
   startsOn: "2026-11-02",

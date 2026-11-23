@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { groupAddress } from "./group-list-address";
 import type { HeldGroup } from "./mentor-held-groups";
 
@@ -11,7 +11,7 @@ export function MentorGroupLinks({ groups }: { groups: HeldGroup[] }) {
     <Fragment key={group.id}>
       {place > 0 && ", "}
       <Link href={groupAddress(group.id)} className={shared.link}>
-        {groupCode(group)}
+        {groupName(group)}
       </Link>
     </Fragment>
   ));

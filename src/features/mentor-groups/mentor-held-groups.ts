@@ -3,11 +3,11 @@ import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { mentorGroupMentors, mentorGroups, studyPrograms } from "@/db/schema";
 import { MEMBERS } from "@/mentoring/member-count";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { heldTodayBy } from "./visible-mentors";
 
 /** A group a mentor holds today. */
-export interface HeldGroup extends GroupCodeParts {
+export interface HeldGroup extends ShownGroup {
   id: string;
   mentorId: string;
   /** How many Aktif students the group holds. */
@@ -20,6 +20,7 @@ const HELD_GROUP = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
   members: MEMBERS,
 };

@@ -7,7 +7,7 @@ import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { GROUP_MIN, isSmallGroup } from "@/ui/group-size";
 import { ListPager } from "@/ui/list-pager";
 import { PAGE_SIZE } from "@/ui/list-pages";
@@ -113,7 +113,7 @@ export async function GroupScreen({
           Semua kelompok pengasuhan
         </Link>
       </p>
-      <PageHead title={groupCode(group)}>{groupLede(group)}</PageHead>
+      <PageHead title={groupName(group)}>{groupLede(group)}</PageHead>
       {hasMentor && (
         <GroupHeadActions
           evaluateAddress={evaluateAddress}

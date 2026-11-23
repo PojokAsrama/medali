@@ -45,6 +45,7 @@ describe("listGroupChoices", () => {
           entryPath: "regular",
           number: 3,
           programCode: "PILIHKP",
+          name: null,
           mentorName: "Pengasuh Kini",
           members: 1,
         },

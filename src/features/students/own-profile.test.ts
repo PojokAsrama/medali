@@ -121,6 +121,7 @@ describe("readOwnProfile", () => {
             entryPath: "regular",
             number: 1,
             programCode: "Prodi Uji Profil",
+            name: null,
             mentor: {
               name: "Profil Uji Pengasuh",
               title: "M.Si.",
@@ -201,6 +202,7 @@ describe("readOwnProfile", () => {
         entryPath: "regular",
         number: 2,
         programCode: "Prodi Uji Profil",
+        name: null,
         mentor: {
           name: "Profil Uji Pengasuh Baru",
           title: "M.Ak.",

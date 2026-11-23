@@ -14,7 +14,7 @@ import type {
   ReplacementReason,
 } from "@/mentoring/replacement-ids";
 import { IS_WAITING } from "@/mentoring/waiting-replacement";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import {
   type ReplacementStatus,
   replacementStatus,
@@ -29,7 +29,7 @@ export interface ListedReplacement {
   id: string;
   /** "Tanggal efektif". */
   startsOn: string;
-  group: GroupCodeParts & { id: string; studyProgramId: number };
+  group: ShownGroup & { id: string; studyProgramId: number };
   /** How many Aktif students the group holds today. */
   members: number;
   oldMentorName: string;
@@ -56,6 +56,7 @@ const ROW = {
     cohortYear: mentorGroups.cohortYear,
     entryPath: mentorGroups.entryPath,
     number: mentorGroups.number,
+    name: mentorGroups.name,
     programCode: studyPrograms.code,
   },
   members: MEMBERS,

@@ -1981,6 +1981,8 @@ export const mentorGroups = pgTable(
     cohortYear: smallint().notNull(),
     entryPath: entryPath().notNull(),
     number: smallint().notNull(),
+    /** The name staff gave the group. Without one it is shown by its code. */
+    name: text(),
     startsOn: date().notNull(),
     endedAt: timestamp({ withTimezone: true }),
     endedBy: uuid().references(() => accounts.id),
@@ -1990,6 +1992,10 @@ export const mentorGroups = pgTable(
       .on(table.studyProgramId, table.cohortYear, table.entryPath, table.number)
       .where(sql`${table.endedAt} is null`),
     check("mentor_groups_number_from_1", sql`${table.number} >= 1`),
+    check(
+      "mentor_groups_name_length",
+      sql`char_length(${table.name}) between 1 and 40`,
+    ),
     check(
       "mentor_groups_ended_with_who_and_when",
       sql`(${table.endedAt} is null) = (${table.endedBy} is null)`,
@@ -2148,6 +2154,8 @@ export const cohortAssignmentGroups = pgTable(
       .references(() => studyPrograms.id),
     entryPath: entryPath().notNull(),
     number: smallint().notNull(),
+    /** The name staff gave the group. Without one it is shown by its code. */
+    name: text(),
     mentorId: uuid().references(() => accounts.id),
     mentorGroupId: uuid().references(() => mentorGroups.id),
   },
@@ -2159,6 +2167,10 @@ export const cohortAssignmentGroups = pgTable(
       table.number,
     ),
     check("cohort_assignment_groups_number_from_1", sql`${table.number} >= 1`),
+    check(
+      "cohort_assignment_groups_name_length",
+      sql`char_length(${table.name}) between 1 and 40`,
+    ),
   ],
 );
 

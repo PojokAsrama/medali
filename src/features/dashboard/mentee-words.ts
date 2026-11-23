@@ -1,5 +1,5 @@
 import type { PublishedCounts } from "@/mental-health/mental-recap";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import type { MenteeContent } from "./mentee-recap";
 
 /** What Dashboard anak asuh says, alone, to a Pengasuh who holds no group. */
@@ -25,7 +25,7 @@ function shown(amount: number): string {
 export function menteeLede(
   content: Pick<MenteeContent, "students" | "groups">,
 ): string {
-  const codes = content.groups.map(groupCode);
+  const codes = content.groups.map(groupName);
   const years = [...new Set(content.groups.map((group) => group.cohortYear))];
   return `Empat aspek penilaian ${shown(content.students)} anak asuh Anda di ${codes.join(", ")}, angkatan ${years.join(", ")}.`;
 }

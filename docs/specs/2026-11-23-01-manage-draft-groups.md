@@ -67,7 +67,7 @@ student out of the group they were in, from any prodi or jalur.
 
 ## Steps
 
-- [ ] 1. Groups in a draft and in force have a name, starting as the
+- [x] 1. Groups in a draft and in force have a name, starting as the
   code, carried over at "Tetapkan" and shown in place of the code.
 - [ ] 2. "Tambah kelompok", with its check.
 - [ ] 3. "Ubah nama" with its rules, with a check.

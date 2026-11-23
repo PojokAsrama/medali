@@ -5,7 +5,7 @@ import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { ListPager } from "@/ui/list-pager";
 import { PAGE_SIZE } from "@/ui/list-pages";
 import { MENTOR_STATUS_TITLES } from "@/ui/mentor-status";
@@ -107,7 +107,7 @@ export async function MentorScreen({
             period={period}
             scores={scores}
             detailAddressOf={studentAddressOf}
-            groupOf={(member) => groupCode(member.group)}
+            groupOf={(member) => groupName(member.group)}
           />
         ) : (
           <p className={shared.empty}>Tidak ada mahasiswa binaan saat ini.</p>

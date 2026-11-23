@@ -1,7 +1,7 @@
 import { periodTitle } from "@/academic-periods/period-labels";
 import shared from "@/ui/data-screen.module.css";
 import { DAY } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import {
   ASPECT_SHORT_TITLES,
   EVALUATION_ASPECTS,
@@ -41,7 +41,7 @@ function EvaluationRow({ evaluation }: { evaluation: ListedEvaluation }) {
     <tr>
       <td data-title="Periode">{periodTitle(evaluation.period)}</td>
       <td data-title="Pengasuh">{evaluation.mentorName}</td>
-      <td data-title="Kelompok">{groupCode(evaluation.group)}</td>
+      <td data-title="Kelompok">{groupName(evaluation.group)}</td>
       {EVALUATION_ASPECTS.map((aspect) => (
         <td key={aspect} data-title={ASPECT_SHORT_TITLES[aspect]}>
           {aspectWords(evaluation, aspect)}

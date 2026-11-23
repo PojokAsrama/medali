@@ -1,5 +1,5 @@
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { isUsualSize, USUAL_SIZE_WORDS } from "@/ui/group-size";
 import styles from "./cohort-assignments.module.css";
 import { batchLabel } from "./intake-summary";
@@ -18,7 +18,7 @@ export function GroupFactTitles() {
 }
 
 /**
- * The first cells of the row of a group: its code, its program studi and
+ * The first cells of the row of a group: its name, its program studi and
  * how many members it holds, putra and putri. A size outside the usual
  * one is marked, as a warning only. No member is named here.
  */
@@ -28,7 +28,7 @@ export function GroupFactCells({ group }: { group: DraftGroup }) {
   return (
     <>
       <td data-title="Kelompok">
-        <b>{groupCode(group)}</b>
+        <b>{groupName(group)}</b>
       </td>
       <td data-title="Program studi">{batchLabel(group)}</td>
       <td data-title="Anggota">

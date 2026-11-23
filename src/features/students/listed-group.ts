@@ -9,10 +9,10 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 
 /** The kelompok pengasuhan of a student as the list names it. */
-export interface ListedGroup extends GroupCodeParts {
+export interface ListedGroup extends ShownGroup {
   /** The mentor of today. Null for a group that has none. */
   mentorName: string | null;
 }
@@ -44,6 +44,7 @@ export const GROUP_COLUMNS = {
   groupCohortYear: mentorGroups.cohortYear,
   groupEntryPath: mentorGroups.entryPath,
   groupNumber: mentorGroups.number,
+  groupName: mentorGroups.name,
   groupProgramCode: groupProgram.code,
   groupMentorName: groupMentor.name,
 };
@@ -53,6 +54,7 @@ export interface GroupColumns {
   groupCohortYear: number | null;
   groupEntryPath: ListedGroup["entryPath"] | null;
   groupNumber: number | null;
+  groupName: string | null;
   groupProgramCode: string | null;
   groupMentorName: string | null;
 }
@@ -71,6 +73,7 @@ export function listedGroupOf(row: GroupColumns): ListedGroup | null {
     cohortYear: row.groupCohortYear,
     entryPath: row.groupEntryPath,
     number: row.groupNumber,
+    name: row.groupName,
     programCode: row.groupProgramCode,
     mentorName: row.groupMentorName,
   };

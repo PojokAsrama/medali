@@ -13,6 +13,7 @@ const GROUP: ListedGroup = {
   entryPath: "regular",
   number: 1,
   programCode: "UJI",
+  name: null,
   studyProgram: "Prodi Uji",
   mentorName: "Pengasuh Uji Ani",
   mentorSince: "2024-09-01",

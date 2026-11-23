@@ -1,5 +1,5 @@
 import { shownDay } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { mentorLabel } from "@/ui/mentor-label";
 import type { ShownMentorGroup } from "./student-mentor-group";
 
@@ -26,5 +26,5 @@ export function afterGroupCode(group: ShownMentorGroup): string {
 
 /** The line under the mentor, as plain words. */
 export function mentorGroupWords(group: ShownMentorGroup): string {
-  return `${BEFORE_GROUP_CODE}${groupCode(group)}${afterGroupCode(group)}`;
+  return `${BEFORE_GROUP_CODE}${groupName(group)}${afterGroupCode(group)}`;
 }

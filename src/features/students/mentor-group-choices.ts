@@ -8,11 +8,11 @@ import {
 } from "@/db/schema";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
 import { MEMBERS } from "@/mentoring/member-count";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import { HELD_TODAY } from "./listed-group";
 
 /** A kelompok pengasuhan the student form may offer. */
-export interface GroupChoice extends GroupCodeParts {
+export interface GroupChoice extends ShownGroup {
   id: string;
   studyProgramId: number;
   /** The mentor of today. Null for a group that has none. */
@@ -27,6 +27,7 @@ const CHOICE = {
   cohortYear: mentorGroups.cohortYear,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
+  name: mentorGroups.name,
   programCode: studyPrograms.code,
   mentorName: accounts.name,
   members: MEMBERS,

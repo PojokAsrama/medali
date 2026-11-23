@@ -21,6 +21,7 @@ const FIXED: StoredAssignment = {
       studyProgramId: 1,
       programName: "D3 Pajak",
       programCode: "D3PJK",
+      name: null,
       cohortYear: 2026,
       entryPath: "regular",
       number: 1,

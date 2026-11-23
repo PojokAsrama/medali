@@ -1,4 +1,4 @@
-import { type GroupCodeParts, groupCode } from "@/ui/group-code";
+import { groupName, type ShownGroup } from "@/ui/group-code";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import {
   type AnswerSums,
@@ -14,7 +14,7 @@ import type { SurveyResultChoices } from "./survey-results-address";
  */
 
 /** A group of the results, with the mentor who held it on the day of the numbers. */
-export interface SurveyGroup extends GroupCodeParts {
+export interface SurveyGroup extends ShownGroup {
   id: string;
   studyProgram: string;
   /** How many Aktif members the group holds. */
@@ -110,7 +110,7 @@ function membersOfGroup(rows: readonly SurveyGroupRow[]): number {
 function matchesSearch(row: SurveyGroupRow, query: string): boolean {
   if (query === "") return true;
   const wanted = query.toLocaleLowerCase("id-ID");
-  const code = groupCode(row.group).toLocaleLowerCase("id-ID");
+  const code = groupName(row.group).toLocaleLowerCase("id-ID");
   const mentor = (row.mentorName ?? "").toLocaleLowerCase("id-ID");
   return code.includes(wanted) || mentor.includes(wanted);
 }
@@ -133,7 +133,7 @@ function lowestFirst(one: SurveyGroupRow, other: SurveyGroupRow): number {
   }
   if (first === null && second !== null) return 1;
   if (first !== null && second === null) return -1;
-  return groupCode(one.group).localeCompare(groupCode(other.group));
+  return groupName(one.group).localeCompare(groupName(other.group));
 }
 
 export interface ResultPage {

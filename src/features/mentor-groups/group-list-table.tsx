@@ -2,7 +2,7 @@ import Link from "next/link";
 import { shownRerata } from "@/character-scores/shown-rerata";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import { PressableRow } from "@/ui/pressable-row";
 import pressable from "@/ui/pressable-row.module.css";
 import { EvaluationBadge } from "./evaluation-badge";
@@ -37,7 +37,7 @@ function GroupRow({
     <PressableRow address={address} opens="page">
       <td data-title="Kelompok">
         <Link href={address} className={pressable.open}>
-          <b>{groupCode(group)}</b>
+          <b>{groupName(group)}</b>
         </Link>
         <small className={shared.detail}>{programAndCohort(group)}</small>
       </td>

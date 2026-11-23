@@ -11,7 +11,7 @@ import {
   students,
   studyPrograms,
 } from "@/db/schema";
-import type { GroupCodeParts } from "@/ui/group-code";
+import type { ShownGroup } from "@/ui/group-code";
 import type { AssignmentStatus, ChangeAction } from "./assignment-steps";
 import { LEFT_DRAFT } from "./dropped-members";
 import { membersToday } from "./members-today";
@@ -37,7 +37,7 @@ export interface ChosenMentor {
 }
 
 /** A group of a penetapan, with the mentor chosen for it and its members. */
-export interface DraftGroup extends GroupCodeParts {
+export interface DraftGroup extends ShownGroup {
   id: string;
   studyProgramId: number;
   programName: string;
@@ -115,6 +115,7 @@ const GROUP = {
   studyProgramId: cohortAssignmentGroups.studyProgramId,
   entryPath: cohortAssignmentGroups.entryPath,
   number: cohortAssignmentGroups.number,
+  name: cohortAssignmentGroups.name,
   programName: studyPrograms.name,
   programCode: studyPrograms.code,
   mentorId: MENTOR_ID_TODAY,

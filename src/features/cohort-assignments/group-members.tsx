@@ -1,5 +1,5 @@
 import shared from "@/ui/data-screen.module.css";
-import { groupCode } from "@/ui/group-code";
+import { groupName } from "@/ui/group-code";
 import styles from "./cohort-assignments.module.css";
 import type { DraftKey } from "./draft-change-input";
 import { moveTargets } from "./move-member";
@@ -34,7 +34,7 @@ function moveTargetsOf(group: DraftGroup, move: MoveOffer | undefined) {
   if (move === undefined) return [];
   return moveTargets(move.groups, group.id).map((target) => ({
     id: target.id,
-    code: groupCode(target),
+    code: groupName(target),
   }));
 }
 
