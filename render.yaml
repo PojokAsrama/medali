@@ -66,8 +66,9 @@ services:
     autoDeployTrigger: "off"
     buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
     # Starts its database over with sample data, once for each commit,
-    # then the app. Waking from sleep keeps the data.
-    startCommand: node_modules/.bin/tsx src/db/deploy-command.ts && node_modules/.bin/next start
+    # then empties its files with it and puts the sample pictures back,
+    # then the app. Waking from sleep keeps the data and the files.
+    startCommand: node_modules/.bin/tsx src/db/deploy-command.ts && node_modules/.bin/tsx src/files/deploy-command.ts && node_modules/.bin/next start
     healthCheckPath: /masuk
     envVars:
       # The sign that this is the preview: sample data and Ganti peran.

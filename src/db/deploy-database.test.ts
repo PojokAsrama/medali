@@ -2,7 +2,11 @@ import { count, eq, sql } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { describe, expect, it } from "vitest";
 import { deployDatabase } from "./deploy-database";
-import { hasStartMark } from "./deploy-start";
+import {
+  hasStartMark,
+  noteFilesEmptied,
+  startWaitsForFiles,
+} from "./deploy-start";
 import { markDatabase, readDeployTarget } from "./deploy-target";
 import { accounts } from "./schema";
 import { withEmptyTestDatabase } from "./test-database-alone";
@@ -174,6 +178,21 @@ describe("the database step of the Render preview", {
     expect(done).toContain("started over");
     expect(await countAddedByHand(own.db)).toBe(0);
     expect(await countAccounts(own.db)).toBeGreaterThan(0);
+  });
+
+  it("has its files emptied once for each start over, and not on a wake", async () => {
+    await deployRender("ccc333");
+
+    expect(await startWaitsForFiles(own.db)).toBe(true);
+    await noteFilesEmptied(own.db);
+
+    await deployRender("ccc333");
+
+    expect(await startWaitsForFiles(own.db)).toBe(false);
+
+    await deployRender("ddd444");
+
+    expect(await startWaitsForFiles(own.db)).toBe(true);
   });
 
   it("starts over on every start when Render names no commit", async () => {

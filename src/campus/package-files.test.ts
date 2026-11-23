@@ -384,9 +384,9 @@ describe("the Render setup", () => {
     expect(preview).toMatch(/key: MEDALI_RENDER_PREVIEW\nvalue: "1"/);
   });
 
-  it("starts the preview's database over before the app starts", () => {
+  it("starts the preview's database over, then its files, before the app starts", () => {
     expect(preview).toContain(
-      "startCommand: node_modules/.bin/tsx src/db/deploy-command.ts && node_modules/.bin/next start",
+      "startCommand: node_modules/.bin/tsx src/db/deploy-command.ts && node_modules/.bin/tsx src/files/deploy-command.ts && node_modules/.bin/next start",
     );
   });
 

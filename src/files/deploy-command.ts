@@ -12,12 +12,20 @@ import {
 } from "@/settings";
 import { deployFiles } from "./deploy-files";
 import { fileStorage } from "./file-storage";
-import { objectStore } from "./object-store";
+import { ensureBucket, objectStore } from "./object-store";
 
-/** The file storage step of a Vercel build. It fails loudly. */
+/**
+ * The file storage step of a Vercel build, or of a start of the Render
+ * preview, after its database step. It fails loudly.
+ */
 async function deploy(): Promise<string> {
   const settings = readFileStorageSettings();
   const store = settings ? objectStore(settings) : null;
+  // The Render preview's file storage is its own, so the place for files
+  // is made here the first time, before anything in it is listed.
+  if (settings && currentStage() === "render-preview") {
+    await ensureBucket(settings);
+  }
   const connection = connect(readSetting("DATABASE_URL"));
   try {
     const emptied = await deployFiles(store, currentStage(), deployBranch(), {
