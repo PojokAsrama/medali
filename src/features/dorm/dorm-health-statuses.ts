@@ -35,3 +35,12 @@ export function statusFilterSql(
   if (status === "none") return sql`not exists (${kept})`;
   return sql`exists (${kept} and ${dormHealthStatuses.status} = ${status})`;
 }
+
+const RECOVERED: DormHealthStatus = "recovered";
+
+/** The students whose status is not Sembuh, those with none yet among them. */
+export function notRecoveredSql(): SQL {
+  return sql`not exists (select 1 from ${dormHealthStatuses}
+    where ${dormHealthStatuses.studentId} = ${students.id}
+      and ${dormHealthStatuses.status} = ${RECOVERED})`;
+}

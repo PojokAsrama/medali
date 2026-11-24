@@ -35,6 +35,7 @@ const SHOWN: PhysicalPanel = {
   byDorm: BY_DORM,
   limits: STARTING_LIMITS,
   care: null,
+  sick: null,
 };
 
 const CARE: CareRow[] = [

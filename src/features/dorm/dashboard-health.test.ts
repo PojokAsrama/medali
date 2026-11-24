@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { academicPeriods, students } from "@/db/schema";
+import { academicPeriods, dormHealthStatuses, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestProgram,
@@ -15,6 +15,7 @@ import {
 } from "@/dorms/test-records";
 import { addTestNote } from "@/health-notes/test-health";
 import { loadDormHealth } from "./dashboard-health";
+import type { DormHealthStatus } from "./dorm-health-status-ids";
 import {
   addHealthActor,
   addHealthGroup,
@@ -212,6 +213,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
         byDorm: null,
         limits: expect.any(Object),
         care: null,
+        sick: null,
       });
     });
   });
@@ -422,6 +424,147 @@ describe("loadDormHealth: Perlu perhatian dan tindak lanjut medis", () => {
         expect(physical?.care).toBeNull();
         expect(JSON.stringify(physical)).not.toContain("Penghuni Uji");
         expect(JSON.stringify(physical)).not.toContain("Rujuk");
+      });
+    },
+  );
+});
+
+async function setStatus(
+  db: Database,
+  changedBy: HealthActor,
+  studentId: string,
+  status: DormHealthStatus,
+) {
+  await db.insert(dormHealthStatuses).values({
+    studentId,
+    status,
+    changedBy: changedBy.id,
+    changedAt: new Date("3911-10-02T03:00:00Z"),
+  });
+}
+
+describe("loadDormHealth: Mahasiswa asrama yang sedang sakit", () => {
+  it.each(["dorm_manager", "head_of_unit", "bam_health", "bam_bphk"] as const)(
+    "gives %s the residents of the list of Kesehatan who are not Sembuh, heaviest first, then by name, with each status",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const { kepala, idsA, idsB } = await addCareRecords(db);
+        const [, , goodA, , , medicalA] = idsA;
+        const [firstB] = idsB;
+        if (!goodA || !medicalA || !firstB) throw new Error("No resident.");
+        await setStatus(db, kepala, firstB, "dorm_isolation");
+        const actor = await actorWith(db, [role]);
+
+        const { physical } = await loadDormHealth(db, actor, MOMENT);
+
+        expect(physical?.sick?.rows.map((row) => row.name)).toEqual([
+          "Penghuni Uji Kesehatan 06",
+          "Penghuni Uji Kesehatan 10",
+          "Penghuni Uji Kesehatan 03",
+        ]);
+        expect(physical?.sick?.rows[0]).toMatchObject({
+          id: medicalA,
+          room: { number: "DH-01" },
+          final: { category: "medical", fromNote: false },
+          note: null,
+        });
+        expect(physical?.sick?.statuses).toEqual({
+          [firstB]: "dorm_isolation",
+        });
+        expect(physical?.sick?.matching).toBe(3);
+        expect(physical?.sick?.page).toBe(1);
+      });
+    },
+  );
+
+  it("leaves out a resident whose status is Sembuh, and keeps one with another status or none yet", async () => {
+    await inTestDatabase(async (db) => {
+      const { kepala, idsA, idsB } = await addCareRecords(db);
+      const [, , goodA, , , medicalA] = idsA;
+      const [firstB] = idsB;
+      if (!goodA || !medicalA || !firstB) throw new Error("No resident.");
+      await setStatus(db, kepala, medicalA, "recovered");
+      await setStatus(db, kepala, firstB, "hospital_inpatient");
+      const actor = await actorWith(db, ["dorm_manager"]);
+
+      const { physical } = await loadDormHealth(db, actor, MOMENT);
+
+      expect(physical?.sick?.rows.map((row) => row.id)).toEqual([
+        firstB,
+        goodA,
+      ]);
+      expect(physical?.sick?.statuses).toEqual({
+        [firstB]: "hospital_inpatient",
+      });
+      expect(physical?.sick?.matching).toBe(2);
+    });
+  });
+
+  it("gives 25 residents a page, and the last page for a page past it", async () => {
+    await inTestDatabase(async (db) => {
+      const { kepala, programA } = await addCareRecords(db);
+      const savedAt = new Date("3911-10-01T03:00:00Z");
+      for (let added = 0; added < 25; added += 1) {
+        const studentId = await addResident(db, { program: programA });
+        await addTestNote(db, kepala, {
+          studentId,
+          savedAt,
+          category: "attention",
+        });
+      }
+      const actor = await actorWith(db, ["bam_health"]);
+
+      const first = await loadDormHealth(db, actor, MOMENT, 1);
+      const second = await loadDormHealth(db, actor, MOMENT, 2);
+      const past = await loadDormHealth(db, actor, MOMENT, 9);
+
+      expect(first.physical?.sick?.rows).toHaveLength(25);
+      expect(first.physical?.sick?.matching).toBe(28);
+      expect(second.physical?.sick?.rows).toHaveLength(3);
+      expect(second.physical?.sick?.page).toBe(2);
+      expect(past.physical?.sick?.page).toBe(2);
+    });
+  });
+
+  it("gives an empty table when every resident of the list is Sembuh", async () => {
+    await inTestDatabase(async (db) => {
+      const { kepala, idsA, idsB } = await addCareRecords(db);
+      for (const studentId of [idsA[2], idsA[5], idsB[0]]) {
+        if (studentId === undefined) throw new Error("No resident.");
+        await setStatus(db, kepala, studentId, "recovered");
+      }
+      const actor = await actorWith(db, ["head_of_unit"]);
+
+      const { physical } = await loadDormHealth(db, actor, MOMENT);
+
+      expect(physical?.sick).toEqual({
+        rows: [],
+        matching: 0,
+        page: 1,
+        statuses: {},
+      });
+    });
+  });
+
+  it.each([
+    ["director", null],
+    ["head_of_program", "A"],
+  ] as const)(
+    "reads no sick resident for %s, who sees numbers only, and sends no name",
+    async (role, program) => {
+      await inTestDatabase(async (db) => {
+        const { programA } = await addCareRecords(db);
+        const actor = await actorWith(
+          db,
+          [role],
+          program === null ? null : programA,
+        );
+
+        const { physical } = await loadDormHealth(db, actor, MOMENT, 1);
+
+        expect(physical?.recap.kind).toBe("shown");
+        expect(physical?.sick).toBeNull();
+        expect(JSON.stringify(physical)).not.toContain("Penghuni Uji");
       });
     },
   );

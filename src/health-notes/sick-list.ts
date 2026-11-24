@@ -279,6 +279,37 @@ export function readNeedingCare(
   return readRecapRows(db, parts, where, limits, { limit, offset: 0 });
 }
 
+/** One page of a list of sick students, without its numbers. */
+export type SickPage = Omit<SickList, "numbers">;
+
+/**
+ * One page of the students `where` lets through, the most serious
+ * category first, then by name, with their latest notes, and how many
+ * it lets through; the last page when `page` asks for more. The caller
+ * decides who may read them and whose rows they are.
+ */
+export async function readSickPage(
+  db: Database,
+  parts: SickParts,
+  where: SQL | undefined,
+  limits: FitnessLimits,
+  page: number,
+): Promise<SickPage> {
+  const [found] = await db
+    .select({ matching: count() })
+    .from(students)
+    .leftJoin(parts.latest, eq(parts.latest.studentId, students.id))
+    .leftJoin(parts.note, eq(parts.note.studentId, students.id))
+    .where(where);
+  const matching = found?.matching ?? 0;
+  const shown = pageWithin(page, matching, SICK_PAGE_SIZE);
+  const rows = await readRecapRows(db, parts, where, limits, {
+    limit: SICK_PAGE_SIZE,
+    offset: (shown - 1) * SICK_PAGE_SIZE,
+  });
+  return { rows, matching, page: shown };
+}
+
 /**
  * The four numbers of the students `seen` lets through, and one page of
  * those with an illness history, a note with a category of its own, or
@@ -295,20 +326,9 @@ export async function readSickList(
   limits: FitnessLimits,
 ): Promise<SickList> {
   const where = and(seen, parts.listed, narrowed, filtersOf(parts, filters));
-  const [numbers, [found]] = await Promise.all([
+  const [numbers, found] = await Promise.all([
     readSickNumbers(db, parts, seen),
-    db
-      .select({ matching: count() })
-      .from(students)
-      .leftJoin(parts.latest, eq(parts.latest.studentId, students.id))
-      .leftJoin(parts.note, eq(parts.note.studentId, students.id))
-      .where(where),
+    readSickPage(db, parts, where, limits, filters.page),
   ]);
-  const matching = found?.matching ?? 0;
-  const page = pageWithin(filters.page, matching, SICK_PAGE_SIZE);
-  const rows = await readRecapRows(db, parts, where, limits, {
-    limit: SICK_PAGE_SIZE,
-    offset: (page - 1) * SICK_PAGE_SIZE,
-  });
-  return { numbers, rows, matching, page };
+  return { numbers, ...found };
 }
