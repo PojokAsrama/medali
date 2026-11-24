@@ -57,5 +57,5 @@ Decided while building, where the spec gave no answer:
 
 - [x] 1. Moving is allowed to any group of the draft, with the
   student's own prodi and jalur noted, with a check.
-- [ ] 2. "Pindahkan ke…" lists every other group with its mentor, and
+- [x] 2. "Pindahkan ke…" lists every other group with its mentor, and
   the phone layout.

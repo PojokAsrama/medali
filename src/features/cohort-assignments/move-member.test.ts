@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveTargets } from "./move-member";
+import { moveTargetLabel, moveTargets } from "./move-member";
 
 const DRAFT = [
   { id: "pajak-1", studyProgramId: 7, entryPath: "regular" },
@@ -21,5 +21,31 @@ describe("moveTargets", () => {
 
   it("offers none for a group that is not of the draft", () => {
     expect(moveTargets(DRAFT, "tidak-ada")).toEqual([]);
+  });
+});
+
+describe("moveTargetLabel", () => {
+  const shown = {
+    name: null,
+    cohortYear: 2026,
+    entryPath: "regular" as const,
+    number: 2,
+    programCode: "D3AKT",
+  };
+
+  it("names the group by its code and its mentor with the gelar", () => {
+    const mentor = { name: "Yuni Contoh", title: "M.Si." };
+
+    expect(moveTargetLabel({ ...shown, mentor })).toBe(
+      "KP 26-D3AKT-02 · Yuni Contoh, M.Si.",
+    );
+  });
+
+  it("names a renamed group by its name, and says when it has no mentor yet", () => {
+    const renamed = { ...shown, name: "Kelompok Melati", mentor: null };
+
+    expect(moveTargetLabel(renamed)).toBe(
+      "Kelompok Melati · belum ada pengasuh",
+    );
   });
 });

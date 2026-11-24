@@ -4,7 +4,7 @@ import { memberChoices } from "./add-member";
 import { AddMemberSelect } from "./add-member-select";
 import styles from "./cohort-assignments.module.css";
 import type { DraftKey } from "./draft-change-input";
-import { moveTargets } from "./move-member";
+import { moveTargetLabel, moveTargets } from "./move-member";
 import { MoveSelect, type MoveTarget } from "./move-select";
 import type { DraftGroup, DraftMember } from "./stored-assignment";
 
@@ -36,7 +36,7 @@ function moveTargetsOf(group: DraftGroup, move: MoveOffer | undefined) {
   if (move === undefined) return [];
   return moveTargets(move.groups, group.id).map((target) => ({
     id: target.id,
-    code: groupName(target),
+    label: moveTargetLabel(target),
   }));
 }
 
