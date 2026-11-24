@@ -58,8 +58,7 @@ function AddMember({ group, move }: { group: DraftGroup; move: MoveOffer }) {
 /**
  * "Anggota": the members of one group of a penetapan by name. In a draft
  * the group has "Tambah anggota" to take a student of any other group,
- * and each member has the other groups of the same program studi and
- * jalur to move to; in a fixed penetapan they are to read only. Shown
+ * and each member has every other group to move to; in a fixed penetapan they are to read only. Shown
  * only to an account that prepares the penetapan.
  */
 export function GroupMembers({

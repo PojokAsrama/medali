@@ -48,9 +48,14 @@ choice already offers mentors of every prodi and stays as it is.
 3. A group with no mentor yet is still listed, with "belum ada
    pengasuh".
 
+Decided while building, where the spec gave no answer:
+
+4. "Pindahkan ke…" and "Tambah anggota" save a move the same way, so a
+   refused move shows the same message as "Tambah anggota".
+
 ## Steps
 
-- [ ] 1. Moving is allowed to any group of the draft, with the
+- [x] 1. Moving is allowed to any group of the draft, with the
   student's own prodi and jalur noted, with a check.
 - [ ] 2. "Pindahkan ke…" lists every other group with its mentor, and
   the phone layout.
