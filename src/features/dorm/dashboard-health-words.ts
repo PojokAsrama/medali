@@ -34,6 +34,15 @@ export const NOBODY_NEEDS_CARE = "Tidak ada.";
 /** The link under it to the full list on Asrama > Kesehatan. */
 export const CARE_LINK = "Daftar lengkap di Kesehatan";
 
+/** The heading of the residents sick now, for an account that may see their names. */
+export const SICK_NOW_HEADING = "Mahasiswa asrama yang sedang sakit";
+
+/** What that part says with nobody sick now. */
+export const NOBODY_SICK_NOW = "Tidak ada mahasiswa asrama yang sedang sakit.";
+
+/** The link under it to the list on Asrama > Kesehatan. */
+export const SICK_NOW_LINK = "Lihat semua";
+
 /** The line beside "Kesehatan jasmani penghuni". */
 export function testedLine(tested: number, residents: number): string {
   return `${shown(tested)} dari ${shown(residents)} sudah dites`;

@@ -4,6 +4,7 @@ import { TabbedHead } from "@/ui/tabbed-head";
 import { attendanceRate, rateWords } from "./attendance-rate";
 import board from "./dashboard.module.css";
 import { DashboardActivities } from "./dashboard-activities";
+import { dashboardAddress } from "./dashboard-address";
 import { AttendanceBars } from "./dashboard-bars";
 import type { DormHealthPanels } from "./dashboard-health";
 import { LeavePanel } from "./dashboard-leave-panel";
@@ -62,6 +63,8 @@ export function DashboardScreen({
   /** Whether the account counts the attendance, for the link of a row. */
   mayCount: boolean;
 }) {
+  const activitiesPage = view.activities.page;
+  const sickPage = health.physical?.sick?.page ?? 1;
   return (
     <>
       <TabbedHead
@@ -74,6 +77,7 @@ export function DashboardScreen({
         activities={view.activities}
         today={view.today}
         mayCount={mayCount}
+        pageAddressOf={(page) => dashboardAddress(page, sickPage)}
       />
       <div className={board.parts}>
         <AttendanceBars
@@ -88,18 +92,32 @@ export function DashboardScreen({
           outCount={view.leave.out}
         />
       </div>
-      <HealthPanels health={health} />
+      <HealthPanels
+        health={health}
+        sickAddressOf={(page) => dashboardAddress(activitiesPage, page)}
+      />
     </>
   );
 }
 
 /** The health panels, below the rest, for an account that may see one. */
-function HealthPanels({ health }: { health: DormHealthPanels }) {
+function HealthPanels({
+  health,
+  sickAddressOf,
+}: {
+  health: DormHealthPanels;
+  sickAddressOf: (page: number) => string;
+}) {
   const { physical, mental } = health;
   if (physical === null && mental === null) return null;
   return (
     <div className={board.parts}>
-      {physical !== null && <PhysicalHealthPanel physical={physical} />}
+      {physical !== null && (
+        <PhysicalHealthPanel
+          physical={physical}
+          sickAddressOf={sickAddressOf}
+        />
+      )}
       {mental !== null && <MentalHealthPanel mental={mental} />}
     </div>
   );

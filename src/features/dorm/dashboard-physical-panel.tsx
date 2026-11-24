@@ -23,6 +23,7 @@ import {
   PHYSICAL_TOO_FEW,
   testedLine,
 } from "./dashboard-health-words";
+import { SickNowTable } from "./dashboard-sick-table";
 import { DORM_HEALTH_ADDRESS } from "./dorm-health-address";
 
 function cellWords(
@@ -138,9 +139,17 @@ function CareList({ care }: { care: readonly CareRow[] }) {
 /**
  * "Kesehatan jasmani penghuni": how many residents in reach are tested,
  * a bar per category and each dorm's counts, as the server sent them,
- * and for an account that may see names, the residents who need care.
+ * and for an account that may see names, the residents sick now and the
+ * residents who need care.
  */
-export function PhysicalHealthPanel({ physical }: { physical: PhysicalPanel }) {
+export function PhysicalHealthPanel({
+  physical,
+  sickAddressOf,
+}: {
+  physical: PhysicalPanel;
+  /** The address of a page of "Mahasiswa asrama yang sedang sakit". */
+  sickAddressOf: (page: number) => string;
+}) {
   const { recap } = physical;
   return (
     <section className={shared.panel}>
@@ -153,6 +162,9 @@ export function PhysicalHealthPanel({ physical }: { physical: PhysicalPanel }) {
         )}
       </div>
       <PhysicalCounts physical={physical} />
+      {physical.sick !== null && (
+        <SickNowTable sick={physical.sick} addressOf={sickAddressOf} />
+      )}
       {physical.care !== null && <CareList care={physical.care} />}
     </section>
   );

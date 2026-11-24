@@ -2,16 +2,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DormId } from "@/dorms/dorms";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
+import type { RecapRow } from "@/health-notes/sick-list";
+import { dashboardAddress } from "./dashboard-address";
 import type { PhysicalPanel } from "./dashboard-health";
 import type { CareRow, DormCategories } from "./dashboard-health-recap";
 import {
   CARE_HEADING,
   DORM_HELD_BACK,
   NOBODY_NEEDS_CARE,
+  NOBODY_SICK_NOW,
   NOBODY_TESTED,
   PHYSICAL_TOO_FEW,
+  SICK_NOW_HEADING,
 } from "./dashboard-health-words";
 import { PhysicalHealthPanel } from "./dashboard-physical-panel";
+import type { SickNow } from "./dashboard-sick";
 
 const NONE = { excellent: 0, good: 0, attention: 0, medical: 0 };
 
@@ -35,6 +40,7 @@ const SHOWN: PhysicalPanel = {
   byDorm: BY_DORM,
   limits: STARTING_LIMITS,
   care: null,
+  sick: null,
 };
 
 const CARE: CareRow[] = [
@@ -54,8 +60,50 @@ const CARE: CareRow[] = [
   },
 ];
 
+const ANI: RecapRow = {
+  id: "s3",
+  name: "Ani Contoh",
+  nim: "9986310161",
+  program: "D3 Pajak",
+  dorm: "dana_rakca",
+  room: { dorm: "dana_rakca", floor: 2, number: "12" },
+  mentorName: "Pengasuh Contoh",
+  final: { category: "medical", fromNote: true },
+  note: {
+    id: "n3",
+    examinedOn: "2026-10-12",
+    examiner: null,
+    illnesses: [{ illness: "asthma", note: "sejak SMP" }],
+    otherHistory: "",
+    medicine: "",
+    advice: "Bawa inhaler.",
+    category: "medical",
+    savedBy: "BAM Contoh",
+  },
+};
+
+const BUDI: RecapRow = {
+  ...ANI,
+  id: "s4",
+  name: "Budi Contoh",
+  final: { category: "attention", fromNote: false },
+  note: null,
+};
+
+const SICK: SickNow = {
+  rows: [ANI, BUDI],
+  matching: 27,
+  page: 1,
+  statuses: { [ANI.id]: "dorm_isolation" },
+};
+
 function render(physical: PhysicalPanel): string {
-  return renderToStaticMarkup(<PhysicalHealthPanel physical={physical} />);
+  return renderToStaticMarkup(
+    <PhysicalHealthPanel
+      physical={physical}
+      sickAddressOf={(page) => dashboardAddress(3, page)}
+    />,
+  );
 }
 
 describe("PhysicalHealthPanel", () => {
@@ -183,5 +231,64 @@ describe("PhysicalHealthPanel", () => {
 
     expect(shown).not.toContain(CARE_HEADING);
     expect(shown).not.toContain("/asrama/sehat");
+  });
+
+  it("shows the residents sick now under the counts, in the columns of Kesehatan, each status as plain text, with Lihat semua", () => {
+    const shown = render({ ...SHOWN, care: [], sick: SICK });
+
+    expect(shown).toContain(SICK_NOW_HEADING);
+    for (const column of [
+      "Mahasiswa",
+      "Kamar",
+      "Pengasuh",
+      "Kategori",
+      "Status",
+      "Riwayat penyakit dan catatan",
+    ]) {
+      expect(shown).toContain(`<th>${column}</th>`);
+    }
+    expect(shown).toContain("Dana Rakca, lantai 2, kamar 12");
+    expect(shown).toContain("Isolasi Asrama");
+    expect(shown).toContain("Belum diisi");
+    expect(shown).toContain("Bawa inhaler.");
+    expect(shown).not.toContain("<select");
+    expect(shown).toContain(">Lihat semua</a>");
+    expect(shown.indexOf("<table")).toBeLessThan(
+      shown.indexOf(SICK_NOW_HEADING),
+    );
+    expect(shown.indexOf("Ani Contoh")).toBeLessThan(
+      shown.indexOf("Budi Contoh"),
+    );
+  });
+
+  it("lays the residents sick now out as cards on a phone", () => {
+    const shown = render({ ...SHOWN, sick: SICK });
+    const table = shown.slice(shown.indexOf(SICK_NOW_HEADING));
+
+    expect(table).toMatch(/<table class="[^"]*stacked/);
+    expect(table).toContain('data-title="Mahasiswa"');
+  });
+
+  it("steps to the next page of the residents sick now, keeping the page of Kehadiran kegiatan", () => {
+    const shown = render({ ...SHOWN, sick: SICK });
+
+    expect(shown).toContain('href="/asrama/dash?hal=3&amp;sakit=2"');
+  });
+
+  it("says so when no resident is sick now, and keeps Lihat semua", () => {
+    const shown = render({
+      ...SHOWN,
+      sick: { rows: [], matching: 0, page: 1, statuses: {} },
+    });
+
+    expect(shown).toContain(`>${NOBODY_SICK_NOW}<`);
+    expect(shown).toContain(">Lihat semua</a>");
+  });
+
+  it("shows no table of the residents sick now to an account without the right to names", () => {
+    const shown = render(SHOWN);
+
+    expect(shown).not.toContain(SICK_NOW_HEADING);
+    expect(shown).not.toContain("Lihat semua");
   });
 });
