@@ -4246,8 +4246,10 @@ function atMost(column: AnyPgColumn, most: number): SQL {
  * with who saved it and when. The illnesses picked are in
  * `health_note_illnesses`. The key is made by the form that sent it, so
  * a form sent twice is kept once. A student's note saved last counts;
- * the earlier ones stay as history. Rows here cannot be changed or
- * deleted; the database refuses it, so the notes are their own log.
+ * the earlier ones stay as history. A note saved by mistake is marked
+ * removed, once, with who and when, and is then read nowhere. Nothing
+ * else of a row can be changed and no row deleted; the database refuses
+ * it, so the notes are their own log.
  */
 export const healthNotes = pgTable(
   "health_notes",
@@ -4266,9 +4268,15 @@ export const healthNotes = pgTable(
       .notNull()
       .references(() => accounts.id),
     savedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     index("health_notes_student_saved_at").on(table.studentId, table.savedAt),
+    check(
+      "health_notes_removal_is_whole",
+      sql`(${table.removedBy} is null) = (${table.removedAt} is null)`,
+    ),
     check(
       "health_notes_short_texts",
       sql`${atMost(table.examiner, HEALTH_SHORT_TEXT_MAX)} and ${atMost(table.otherHistory, HEALTH_SHORT_TEXT_MAX)} and ${atMost(table.medicine, HEALTH_SHORT_TEXT_MAX)}`,
@@ -4855,18 +4863,31 @@ export const dormHealthStatus = pgEnum(
  * Where a dorm resident is cared for now, "Status" on Asrama > Kesehatan,
  * as staff set it last, with who set it and when. A resident without a
  * row has none yet. It belongs to the resident, not to a health note.
- * Never deleted: every change is in its log.
+ * Removed with the resident's notes, it is marked with who and when and
+ * read as none, until a status is set again. Never deleted: every change
+ * is in its log.
  */
-export const dormHealthStatuses = pgTable("dorm_health_statuses", {
-  studentId: uuid()
-    .primaryKey()
-    .references(() => students.id),
-  status: dormHealthStatus().notNull(),
-  changedBy: uuid()
-    .notNull()
-    .references(() => accounts.id),
-  changedAt: timestamp({ withTimezone: true }).notNull(),
-});
+export const dormHealthStatuses = pgTable(
+  "dorm_health_statuses",
+  {
+    studentId: uuid()
+      .primaryKey()
+      .references(() => students.id),
+    status: dormHealthStatus().notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    check(
+      "dorm_health_statuses_removal_is_whole",
+      sql`(${table.removedBy} is null) = (${table.removedAt} is null)`,
+    ),
+  ],
+);
 
 /**
  * Every change of a dorm health status: who, when, and the status before

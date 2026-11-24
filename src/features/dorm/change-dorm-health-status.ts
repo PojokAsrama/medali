@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -47,11 +47,19 @@ async function statusBefore(
   const [kept] = await tx
     .select({ status: dormHealthStatuses.status })
     .from(dormHealthStatuses)
-    .where(eq(dormHealthStatuses.studentId, studentId));
+    .where(
+      and(
+        eq(dormHealthStatuses.studentId, studentId),
+        isNull(dormHealthStatuses.removedAt),
+      ),
+    );
   return kept?.status ?? null;
 }
 
-/** Keeps the status in place of the one before, and logs the change. */
+/**
+ * Keeps the status in place of the one before, a removed one among
+ * them, and logs the change.
+ */
 async function keep(
   tx: Database,
   actorId: string,
@@ -59,7 +67,13 @@ async function keep(
   before: DormHealthStatus | null,
   after: DormHealthStatus,
 ): Promise<void> {
-  const changed = { status: after, changedBy: actorId, changedAt: WRITTEN_NOW };
+  const changed = {
+    status: after,
+    changedBy: actorId,
+    changedAt: WRITTEN_NOW,
+    removedBy: null,
+    removedAt: null,
+  };
   await tx
     .insert(dormHealthStatuses)
     .values({ studentId, ...changed })

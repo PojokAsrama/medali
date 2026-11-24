@@ -166,6 +166,31 @@ describe("changeDormHealthStatus", () => {
     });
   });
 
+  it("sets a status again after it was removed, as a resident's first", async () => {
+    await inTestDatabase(async (db) => {
+      const { sari } = await addResidents(db);
+      const kepala = await actorWith(db, ["head_of_unit"]);
+      await change(db, kepala, sari, "self_care");
+      await db
+        .update(dormHealthStatuses)
+        .set({ removedAt: new Date(), removedBy: kepala.id })
+        .where(eq(dormHealthStatuses.studentId, sari));
+
+      await change(db, kepala, sari, "self_care");
+
+      const [kept] = await db
+        .select({ removedAt: dormHealthStatuses.removedAt })
+        .from(dormHealthStatuses)
+        .where(eq(dormHealthStatuses.studentId, sari));
+      expect(kept).toEqual({ removedAt: null });
+      const log = await logOf(db, sari);
+      expect(log.map(({ before, after }) => ({ before, after }))).toEqual([
+        { before: null, after: "self_care" },
+        { before: null, after: "self_care" },
+      ]);
+    });
+  });
+
   it.each([
     "bam_bphk",
     "mentor",

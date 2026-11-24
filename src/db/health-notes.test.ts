@@ -124,6 +124,57 @@ describe("a health note", () => {
       ).rejects.toThrow();
     });
   });
+
+  it("can be marked removed once, with who and when, and nothing else of it changes", async () => {
+    await inTestDatabase(async (db) => {
+      const { kepala, noteId } = await addNote(db);
+      const thisNote = eq(healthNotes.id, noteId);
+      const removedAt = new Date();
+
+      await expect(
+        inOwnStep(db, (tx) =>
+          tx.update(healthNotes).set({ removedAt }).where(thisNote),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        inOwnStep(db, (tx) =>
+          tx
+            .update(healthNotes)
+            .set({ removedAt, removedBy: kepala.id, advice: "Diubah." })
+            .where(thisNote),
+        ),
+      ).rejects.toThrow();
+      await db
+        .update(healthNotes)
+        .set({ removedAt, removedBy: kepala.id })
+        .where(thisNote);
+
+      const [kept] = await db
+        .select({
+          removedAt: healthNotes.removedAt,
+          removedBy: healthNotes.removedBy,
+          advice: healthNotes.advice,
+        })
+        .from(healthNotes)
+        .where(thisNote);
+      expect(kept).toEqual({
+        removedAt,
+        removedBy: kepala.id,
+        advice: "Kondisi umum baik.",
+      });
+      await expect(
+        inOwnStep(db, (tx) =>
+          tx
+            .update(healthNotes)
+            .set({ removedAt: null, removedBy: null })
+            .where(thisNote),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        inOwnStep(db, (tx) => tx.delete(healthNotes).where(thisNote)),
+      ).rejects.toThrow();
+    });
+  });
 });
 
 describe("a reading of the health recap", () => {
