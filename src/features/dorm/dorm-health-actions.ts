@@ -13,6 +13,7 @@ import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { changeDormHealthStatus } from "./change-dorm-health-status";
 import { DORM_HEALTH_ADDRESS } from "./dorm-health-address";
+import { notesRemovedMessage } from "./dorm-health-removal-words";
 import { dormStatusChangedMessage } from "./dorm-health-status-words";
 import {
   type DormHealthSubject,
@@ -22,6 +23,7 @@ import {
 import { savedDormHealthMessage } from "./dorm-health-words";
 import type { SentMark } from "./mental-health-mark-input";
 import { isOwnStudent, readMarkOf } from "./mental-health-marks";
+import { removeDormHealthNotes } from "./remove-dorm-health-notes";
 import { saveDormHealthNote } from "./save-dorm-health-note";
 
 /**
@@ -148,4 +150,38 @@ export async function changeDormHealthStatusAction(
   revalidatePath(DORM_HEALTH_ADDRESS);
   const { name, status: kept } = changed.value;
   return { error: null, done: dormStatusChangedMessage(name, kept) };
+}
+
+/**
+ * The signed-in account when it may remove a resident's notes. Any
+ * other is refused before anything of what it sent is read.
+ */
+async function notesRemover(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "remove_dorm_health_notes")) forbidden();
+  return account;
+}
+
+/**
+ * "Hapus" confirmed on a row of "Mahasiswa asrama yang sakit". Who
+ * removed is the signed-in account, never a field. The tab is read again
+ * once the notes are removed, so the row leaves and the numbers count
+ * again.
+ */
+export async function removeDormHealthNotesAction(
+  studentId: string,
+): Promise<FormState> {
+  const actor = await notesRemover();
+  const db = database();
+  const { limits } = await readFitnessLimits(db);
+  const removed = await removeDormHealthNotes(
+    db,
+    actor,
+    String(studentId),
+    limits,
+    campusDay(),
+  );
+  if (!removed.ok) return { error: removed.error, done: null };
+  revalidatePath(DORM_HEALTH_ADDRESS);
+  return { error: null, done: notesRemovedMessage(removed.value.name) };
 }

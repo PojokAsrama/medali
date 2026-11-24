@@ -31,7 +31,10 @@ export interface DormStatusChanged {
  * Holds the student until the change ends, so a second change of the
  * same student waits here for the first and then sees what it kept.
  */
-async function holdStudent(tx: Database, studentId: string): Promise<boolean> {
+export async function holdStudent(
+  tx: Database,
+  studentId: string,
+): Promise<boolean> {
   const [held] = await tx
     .select({ id: students.id })
     .from(students)

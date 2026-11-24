@@ -317,6 +317,25 @@ describe("readDormHealthList", () => {
     });
   });
 
+  it.each([
+    ["dorm_manager", true],
+    ["head_of_unit", true],
+    ["bam_health", true],
+    ["bam_bphk", false],
+    ["mentor", false],
+  ] as const)(
+    "tells whether %s may remove a resident's notes: %s",
+    async (role, may) => {
+      await inTestDatabase(async (db) => {
+        await addResidents(db);
+
+        const found = await read(db, await actorWith(db, [role]));
+
+        expect(found?.removesNotes).toBe(may);
+      });
+    },
+  );
+
   it("keeps the numbers to every resident whatever the filters", async () => {
     await inTestDatabase(async (db) => {
       await addResidents(db);

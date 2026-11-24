@@ -49,6 +49,8 @@ export interface DormHealthList {
   statuses: Record<string, DormHealthStatus>;
   /** Whether the account may change a status, and so is offered the choice. */
   changesStatus: boolean;
+  /** Whether the account may remove a resident's notes, and so is offered "Hapus". */
+  removesNotes: boolean;
 }
 
 /** The parts of a read of residents on a day: none live in the dorm while no period runs. */
@@ -82,8 +84,8 @@ function narrowedBy(
   return and(dormOf(parts, params), statusFilterSql(params.status));
 }
 
-/** The list as read, before whether the account may change a status is added. */
-type ListRead = Omit<DormHealthList, "changesStatus">;
+/** The list as read, before what the account may change on it is added. */
+type ListRead = Omit<DormHealthList, "changesStatus" | "removesNotes">;
 
 /** The numbers of the residents' health for a numbers-only role. */
 export interface DormHealthNumbersOnly {
@@ -214,8 +216,9 @@ async function readMarkedList(
  * medis, that match the search and the filters. For an account that may
  * read marks, also those with a mark it may read, Pengasuh their own
  * mentees' only, with the number of marks and each mark. Each row's
- * "Status", and whether the account may change it. Null, with nothing
- * read, for any other account.
+ * "Status", whether the account may change it, and whether it may
+ * remove a resident's notes. Null, with nothing read, for any other
+ * account.
  */
 export async function readDormHealthList(
   db: Database,
@@ -233,5 +236,6 @@ export async function readDormHealthList(
       ? await readUnmarkedList(db, parts, reach, params, limits)
       : await readMarkedList(db, parts, reach, markReach, params, limits);
   const changesStatus = may(actor.roles, "change_dorm_health_status");
-  return { ...found, changesStatus };
+  const removesNotes = may(actor.roles, "remove_dorm_health_notes");
+  return { ...found, changesStatus, removesNotes };
 }

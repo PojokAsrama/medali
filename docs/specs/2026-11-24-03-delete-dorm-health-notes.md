@@ -52,4 +52,4 @@ erased, as the building rules require.
   removed ones are left out everywhere.
 - [x] 2. The right to remove notes added to the permission list for the
   three roles, with its checks.
-- [ ] 3. The "Hapus" button, its question and its message on the list.
+- [x] 3. The "Hapus" button, its question and its message on the list.
