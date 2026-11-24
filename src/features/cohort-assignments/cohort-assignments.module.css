@@ -126,3 +126,9 @@
 .fit {
   max-width: 100%;
 }
+
+/* "Pindahkan ke…" beside a member's name may shrink to the phone's width. */
+.moveTo {
+  min-width: 0;
+  max-width: 100%;
+}

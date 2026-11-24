@@ -127,7 +127,7 @@ describe("MentorStepPanel", () => {
     );
   });
 
-  it("lists the members of the open group, each with the other groups of its program studi to move to", () => {
+  it("lists the members of the open group, each with every other group of the draft to move to", () => {
     const panel = step(FIRST);
 
     expect(panel).toContain("Anggota Uji 11 0");
@@ -135,10 +135,19 @@ describe("MentorStepPanel", () => {
     expect(panel).not.toContain("<b>Anggota Uji 22");
     expect(panel).toContain("Pindahkan ke…");
     expect(panel).toContain(
-      `<option value="${SECOND}">KP 26-D3PJK-02</option>`,
+      `<option value="${SECOND}">KP 26-D3PJK-02 · belum ada pengasuh</option>`,
     );
-    expect(panel).not.toContain(`<option value="${OTHER}"`);
+    expect(panel).toContain(
+      `<option value="${OTHER}">KP 26-D3AKT-01 · belum ada pengasuh</option>`,
+    );
+    expect(panel).not.toContain(`<option value="${FIRST}">`);
     expect(panel).toContain("Tutup");
+  });
+
+  it("names the mentor of a group to move to", () => {
+    expect(step(SECOND)).toContain(
+      `<option value="${FIRST}">KP 26-D3PJK-01 · Yuni Contoh, M.Si.</option>`,
+    );
   });
 
   it("offers the members of every other group, of any program studi, to add to the open group", () => {
@@ -172,8 +181,22 @@ describe("MentorStepPanel", () => {
     expect(panel).toContain('<td data-title="Program studi">Campuran</td>');
   });
 
-  it("offers no move in a program studi with one group", () => {
-    expect(step(OTHER)).not.toContain("Pindahkan ke…");
+  it("offers no move in a draft with one group", () => {
+    const only = [group(FIRST, { mentor: YUNI })];
+    const panel = renderToStaticMarkup(
+      <OneSaveAtATime>
+        <MentorStepPanel
+          assignment={{ cohortYear: 2026, version: 4, groups: only }}
+          check={checkOfGroups(only, [])}
+          pool={POOL}
+          places={[]}
+          openGroupId={FIRST}
+        />
+      </OneSaveAtATime>,
+    );
+
+    expect(panel).toContain("Anggota Uji 11 0");
+    expect(panel).not.toContain("Pindahkan ke…");
   });
 
   it("does not call a complete draft ready while it names a mentor who can no longer be chosen", () => {

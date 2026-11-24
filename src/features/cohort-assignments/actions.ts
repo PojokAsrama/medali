@@ -26,7 +26,6 @@ import {
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { formAssignment } from "./form-assignment";
 import { parseForming } from "./forming-input";
-import { moveDraftMember } from "./move-draft-member";
 import { renameDraftGroup } from "./rename-draft-group";
 
 /**
@@ -129,7 +128,7 @@ export async function moveMemberAction(
     toGroupId: text(form, "toGroupId"),
   });
   if (!parsed.ok) return { error: parsed.error, done: null };
-  const moved = await moveDraftMember(database(), actor, parsed.value);
+  const moved = await addDraftMember(database(), actor, parsed.value);
   return changeAnswer(moved, null);
 }
 

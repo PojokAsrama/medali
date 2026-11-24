@@ -4,7 +4,7 @@ import { memberChoices } from "./add-member";
 import { AddMemberSelect } from "./add-member-select";
 import styles from "./cohort-assignments.module.css";
 import type { DraftKey } from "./draft-change-input";
-import { moveTargets } from "./move-member";
+import { moveTargetLabel, moveTargets } from "./move-member";
 import { MoveSelect, type MoveTarget } from "./move-select";
 import type { DraftGroup, DraftMember } from "./stored-assignment";
 
@@ -36,7 +36,7 @@ function moveTargetsOf(group: DraftGroup, move: MoveOffer | undefined) {
   if (move === undefined) return [];
   return moveTargets(move.groups, group.id).map((target) => ({
     id: target.id,
-    code: groupName(target),
+    label: moveTargetLabel(target),
   }));
 }
 
@@ -58,8 +58,7 @@ function AddMember({ group, move }: { group: DraftGroup; move: MoveOffer }) {
 /**
  * "Anggota": the members of one group of a penetapan by name. In a draft
  * the group has "Tambah anggota" to take a student of any other group,
- * and each member has the other groups of the same program studi and
- * jalur to move to; in a fixed penetapan they are to read only. Shown
+ * and each member has every other group to move to; in a fixed penetapan they are to read only. Shown
  * only to an account that prepares the penetapan.
  */
 export function GroupMembers({
