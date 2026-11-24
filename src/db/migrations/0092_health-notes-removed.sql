@@ -1,3 +1,4 @@
+ALTER TABLE "dorm_health_status_changes" ALTER COLUMN "status_after" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "dorm_health_statuses" ADD COLUMN "removed_by" uuid;--> statement-breakpoint
 ALTER TABLE "dorm_health_statuses" ADD COLUMN "removed_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "health_notes" ADD COLUMN "removed_by" uuid;--> statement-breakpoint

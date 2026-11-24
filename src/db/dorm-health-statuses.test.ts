@@ -165,6 +165,29 @@ describe("the log of dorm health statuses", () => {
     });
   });
 
+  it("keeps a line of a removal, with the status before and none after", async () => {
+    await inTestDatabase(async (db) => {
+      const { studentId, by } = await addNamed(db, "9985800007");
+      await db.insert(dormHealthStatusChanges).values({
+        studentId,
+        statusBefore: "self_care",
+        statusAfter: null,
+        changedBy: by,
+        changedAt: new Date(),
+      });
+      const none = inOwnStep(db, (tx) =>
+        tx.insert(dormHealthStatusChanges).values({
+          studentId,
+          statusBefore: null,
+          statusAfter: null,
+          changedBy: by,
+          changedAt: new Date(),
+        }),
+      );
+      await expect(none).rejects.toThrow();
+    });
+  });
+
   it("refuses a line where nothing changes", async () => {
     await inTestDatabase(async (db) => {
       const { studentId, by } = await addNamed(db, "9985800005");

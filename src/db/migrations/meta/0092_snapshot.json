@@ -1,5 +1,5 @@
 {
-  "id": "b245b5b5-191c-4ba2-a224-ff30fea450e0",
+  "id": "78fd82e5-db1a-451e-a6af-88e2e60adde6",
   "prevId": "e39f343e-57e1-42ad-ac41-758b2597a49d",
   "version": "7",
   "dialect": "postgresql",
@@ -5856,7 +5856,7 @@
           "type": "dorm_health_status",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "changed_by": {
           "name": "changed_by",

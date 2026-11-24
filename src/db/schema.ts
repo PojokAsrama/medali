@@ -4864,8 +4864,8 @@ export const dormHealthStatus = pgEnum(
  * as staff set it last, with who set it and when. A resident without a
  * row has none yet. It belongs to the resident, not to a health note.
  * Removed with the resident's notes, it is marked with who and when and
- * read as none, until a status is set again. Never deleted: every change
- * is in its log.
+ * read as none, until a status is set again. Never deleted: every change,
+ * a removal among them, is in its log.
  */
 export const dormHealthStatuses = pgTable(
   "dorm_health_statuses",
@@ -4891,8 +4891,9 @@ export const dormHealthStatuses = pgTable(
 
 /**
  * Every change of a dorm health status: who, when, and the status before
- * and after; a resident's first change has none before it. Rows here
- * cannot be changed or deleted; the database refuses it.
+ * and after; a resident's first change, or the first after a removal,
+ * has none before it, and a removal has none after it. Rows here cannot
+ * be changed or deleted; the database refuses it.
  */
 export const dormHealthStatusChanges = pgTable(
   "dorm_health_status_changes",
@@ -4902,7 +4903,7 @@ export const dormHealthStatusChanges = pgTable(
       .notNull()
       .references(() => students.id),
     statusBefore: dormHealthStatus(),
-    statusAfter: dormHealthStatus().notNull(),
+    statusAfter: dormHealthStatus(),
     changedBy: uuid()
       .notNull()
       .references(() => accounts.id),

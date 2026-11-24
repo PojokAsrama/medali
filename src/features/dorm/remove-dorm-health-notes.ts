@@ -2,7 +2,11 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import { dormHealthStatuses, healthNotes } from "@/db/schema";
+import {
+  dormHealthStatusChanges,
+  dormHealthStatuses,
+  healthNotes,
+} from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import type { Parsed } from "@/parsed";
@@ -36,7 +40,10 @@ async function hasRemovedNotes(
   return found !== undefined;
 }
 
-/** Marks the student's live notes and status removed; whether any was. */
+/**
+ * Marks the student's live notes and status removed, and logs the
+ * removal of the status with the one it was; whether any was removed.
+ */
 async function markRemoved(
   tx: Database,
   actorId: string,
@@ -59,7 +66,16 @@ async function markRemoved(
         isNull(dormHealthStatuses.removedAt),
       ),
     )
-    .returning({ id: dormHealthStatuses.studentId });
+    .returning({ status: dormHealthStatuses.status });
+  for (const { status } of statuses) {
+    await tx.insert(dormHealthStatusChanges).values({
+      studentId,
+      statusBefore: status,
+      statusAfter: null,
+      changedBy: actorId,
+      changedAt: WRITTEN_NOW,
+    });
+  }
   return notes.length > 0 || statuses.length > 0;
 }
 

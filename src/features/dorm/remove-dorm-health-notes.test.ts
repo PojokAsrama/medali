@@ -1,9 +1,13 @@
 // Sample NIMs of this file: 9985920000 to 9985920099.
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { dormHealthStatuses, healthNotes } from "@/db/schema";
+import {
+  dormHealthStatusChanges,
+  dormHealthStatuses,
+  healthNotes,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
@@ -118,6 +122,21 @@ describe("removeDormHealthNotes", () => {
           [],
         );
         expect(await readStatusesOf(db, [sari])).toEqual({});
+        const [removal] = await db
+          .select({
+            before: dormHealthStatusChanges.statusBefore,
+            after: dormHealthStatusChanges.statusAfter,
+            changedBy: dormHealthStatusChanges.changedBy,
+          })
+          .from(dormHealthStatusChanges)
+          .where(eq(dormHealthStatusChanges.studentId, sari))
+          .orderBy(desc(dormHealthStatusChanges.changedAt))
+          .limit(1);
+        expect(removal).toEqual({
+          before: "dorm_isolation",
+          after: null,
+          changedBy: actor.id,
+        });
       });
     },
   );
