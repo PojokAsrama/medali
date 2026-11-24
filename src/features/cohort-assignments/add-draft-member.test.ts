@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
@@ -8,6 +9,7 @@ import { cancelAssignment } from "./cancel-assignment";
 import { checkOfGroups } from "./draft-check";
 import { fixAssignment } from "./fix-assignment";
 import { groupProgramLabel, MIXED_LABEL } from "./group-program";
+import { DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
 import { sexCounts } from "./sex-counts";
 import {
   addCompleteTestDraft,
@@ -80,6 +82,7 @@ describe("addDraftMember", () => {
       expect(to.studyProgramId).toBe(akuntansi.studyProgramId);
       const draft = await testDraftOf(db, YEAR);
       expect(draft.version).toBe(3);
+      expect(draft.log[0]?.action).toBe("draft_saved");
     });
   });
 
@@ -178,6 +181,65 @@ describe("addDraftMember", () => {
       expect((await testDraftOf(db, YEAR)).version).toBe(2);
     });
   });
+
+  it("moves a student to a group of the other jalur and keeps their own jalur", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, pajak, akuntansi, studentId } = await addDraft(db);
+      await db
+        .update(students)
+        .set({ entryPath: "transfer" })
+        .where(eq(students.id, studentId));
+
+      const added = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(added).toEqual({ ok: true, value: null });
+      const to = await groupOf(db, akuntansi.id);
+      const moved = to.members.find((member) => member.id === studentId);
+      expect(moved?.placedIn).toEqual({
+        studyProgramId: pajak.studyProgramId,
+        entryPath: "transfer",
+      });
+    });
+  });
+
+  it("refuses a move made from an older draft", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, akuntansi, studentId } = await addDraft(db);
+
+      const stale = await addDraftMember(db, actor, {
+        ...KEY,
+        version: 1,
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(stale).toEqual(DRAFT_CHANGED);
+      expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
+    });
+  });
+
+  it.each<RoleId>(["director", "head_of_program", "mentor"])(
+    "refuses %s, and moves nobody",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const { akuntansi, studentId } = await addDraft(db);
+        const other = await addTestActor(db, [role], "Akun Uji Ditolak");
+
+        const added = await addDraftMember(db, other, {
+          ...KEY,
+          studentId,
+          toGroupId: akuntansi.id,
+        });
+
+        expect(added).toEqual(NOT_ALLOWED);
+        expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
+      });
+    },
+  );
 
   it("refuses a fixed angkatan", async () => {
     await inTestDatabase(async (db) => {

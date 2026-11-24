@@ -16,8 +16,8 @@ const NOT_IN_OTHER_GROUP = {
 } as const;
 
 /**
- * "Tambah anggota": moves a student of another group of the draft, of
- * any program studi or jalur, to this group. The groups and the student
+ * "Tambah anggota" and "Pindahkan ke…": moves a student of a group of
+ * the draft to another of its groups, of any program studi or jalur. The groups and the student
  * are read here and never taken from the browser. A student added to a
  * group of another place keeps their own program studi and jalur of
  * now, so the check of the draft can tell later whether those changed.
