@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DashboardActivities, NO_ACTIVITIES } from "./dashboard-activities";
+import { dashboardAddress } from "./dashboard-address";
 
 describe("DashboardActivities", () => {
   it("is headed Kehadiran kegiatan asrama, apart from the part of the character grade", () => {
@@ -9,6 +10,7 @@ describe("DashboardActivities", () => {
         activities={{ lines: [], matching: 0, page: 1 }}
         today="2026-10-16"
         mayCount={false}
+        pageAddressOf={dashboardAddress}
       />,
     );
 
@@ -21,6 +23,7 @@ describe("DashboardActivities", () => {
         activities={{ lines: [], matching: 0, page: 1 }}
         today="2026-10-16"
         mayCount={false}
+        pageAddressOf={dashboardAddress}
       />,
     );
 

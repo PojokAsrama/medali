@@ -57,5 +57,5 @@ Unit, Pengelola Asrama, BAM - BPHK and BAM - Kesehatan.
 
 - [x] 1. Read the residents who are sick now, not Sembuh, in that order
   and 25 per page, only for the roles allowed, with checks.
-- [ ] 2. The table on Dashboard asrama, with its paging, the empty text,
+- [x] 2. The table on Dashboard asrama, with its paging, the empty text,
   the link to Kesehatan and the phone layout.
