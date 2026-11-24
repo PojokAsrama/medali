@@ -37,14 +37,26 @@ export interface SickRowMore {
 /** A column "Status" a place adds after Kategori, with what each row shows in it. */
 export type SickStatusCell = (row: RecapRow) => ReactNode;
 
+/**
+ * A last column a place adds with the buttons of each row, with the name
+ * the column has in the head. Its cells have no title, so on a phone
+ * they take the width of the card.
+ */
+export interface SickButtons {
+  label: string;
+  cell: (row: RecapRow) => ReactNode;
+}
+
 function SickStudentRow({
   row,
   more,
   status,
+  buttons,
 }: {
   row: RecapRow;
   more: SickRowMore | undefined;
   status: SickStatusCell | undefined;
+  buttons: SickButtons["cell"] | undefined;
 }) {
   const { note } = row;
   return (
@@ -76,6 +88,7 @@ function SickStudentRow({
           </>
         )}
       </td>
+      {buttons && <td>{buttons(row)}</td>}
     </tr>
   );
 }
@@ -84,16 +97,18 @@ function SickStudentRow({
  * The rows of a list of sick students: Mahasiswa, Kamar, Pengasuh,
  * Kategori, "Riwayat penyakit dan catatan" and Dicatat. On a phone each
  * student is a block of its own. A place may add to each row, and may
- * add the column Status.
+ * add the column Status and a last column of buttons.
  */
 export function SickTable({
   rows,
   more,
   status,
+  buttons,
 }: {
   rows: readonly RecapRow[];
   more?: SickRowMore;
   status?: SickStatusCell;
+  buttons?: SickButtons | undefined;
 }) {
   return (
     <div className={shared.tableWrap}>
@@ -107,6 +122,7 @@ export function SickTable({
             {status && <th>Status</th>}
             <th>Riwayat penyakit dan catatan</th>
             <th>Dicatat</th>
+            {buttons && <th aria-label={buttons.label} />}
           </tr>
         </thead>
         <tbody>
@@ -116,6 +132,7 @@ export function SickTable({
               row={row}
               more={more}
               status={status}
+              buttons={buttons?.cell}
             />
           ))}
         </tbody>

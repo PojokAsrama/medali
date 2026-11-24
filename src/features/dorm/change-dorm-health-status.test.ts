@@ -14,6 +14,7 @@ import {
   NOT_ALLOWED_TO_CHANGE_STATUS,
   NOT_IN_DORM_HEALTH_LIST,
 } from "./dorm-health-status-words";
+import { removeDormHealthNotes } from "./remove-dorm-health-notes";
 import { addHealthActor, type HealthActor } from "./test-health";
 
 const inTestDatabase = withTestDatabase();
@@ -162,6 +163,41 @@ describe("changeDormHealthStatus", () => {
       ).toEqual([
         { before: null, after: "hospital_inpatient", changedBy: pengelola.id },
         { before: "hospital_inpatient", after: "recovered", changedBy: bam.id },
+      ]);
+    });
+  });
+
+  it("sets a status again after it was removed, as a resident's first", async () => {
+    await inTestDatabase(async (db) => {
+      const { sari } = await addResidents(db);
+      const kepala = await actorWith(db, ["head_of_unit"]);
+      const pengelola = await actorWith(db, ["dorm_manager"]);
+      await change(db, kepala, sari, "self_care");
+      await removeDormHealthNotes(db, pengelola, sari, STARTING_LIMITS, TODAY);
+      await addTestNote(db, kepala, {
+        studentId: sari,
+        savedAt: new Date("2026-10-14T03:00:00Z"),
+        category: "attention",
+      });
+
+      await change(db, kepala, sari, "self_care");
+
+      const [kept] = await db
+        .select({ removedAt: dormHealthStatuses.removedAt })
+        .from(dormHealthStatuses)
+        .where(eq(dormHealthStatuses.studentId, sari));
+      expect(kept).toEqual({ removedAt: null });
+      const log = await logOf(db, sari);
+      expect(
+        log.map(({ before, after, changedBy }) => ({
+          before,
+          after,
+          changedBy,
+        })),
+      ).toEqual([
+        { before: null, after: "self_care", changedBy: kepala.id },
+        { before: "self_care", after: null, changedBy: pengelola.id },
+        { before: null, after: "self_care", changedBy: kepala.id },
       ]);
     });
   });

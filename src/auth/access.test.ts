@@ -1178,6 +1178,36 @@ describe("may", () => {
     }
   });
 
+  it("lets Pengelola Asrama, Kepala Unit and BAM - Kesehatan remove a resident's health notes, on Asrama > Kesehatan, where they read the list", () => {
+    expect(ACTION_TITLES.remove_dorm_health_notes).toBe(
+      "Menghapus catatan kesehatan dan status penghuni asrama",
+    );
+    for (const role of dormStatusChangers) {
+      expect(may([role], "remove_dorm_health_notes")).toBe(true);
+      expect(may([role], "view_dorm_health_notes")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "health")).toBe(true);
+    }
+  });
+
+  it("refuses to remove a resident's health notes to every other role, BAM - BPHK, Pengasuh, Direktur and Ketua Program Studi among them", () => {
+    const others = ROLE_IDS.filter(
+      (role) => !dormStatusChangers.includes(role),
+    );
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "mentor",
+        "director",
+        "head_of_program",
+        "counsellor",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_dorm_health_notes")).toBe(false);
+    }
+  });
+
   const markReaders: RoleId[] = [
     ...dormHealthWriters,
     "dorm_manager",

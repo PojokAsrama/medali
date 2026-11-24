@@ -14,7 +14,11 @@ import {
 } from "@/health-notes/health-words";
 import type { RecapRow } from "@/health-notes/sick-list";
 import { SICK_PAGE_SIZE } from "@/health-notes/sick-list";
-import { type SickStatusCell, SickTable } from "@/health-notes/sick-table";
+import {
+  type SickButtons,
+  type SickStatusCell,
+  SickTable,
+} from "@/health-notes/sick-table";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
@@ -30,6 +34,7 @@ import {
   STATUS_CHOICES,
   statusChoice,
 } from "./dorm-health-address";
+import { RemoveDormHealthNotesButton } from "./dorm-health-remove-button";
 import {
   DormHealthStatusChoice,
   DormHealthStatusLabel,
@@ -203,6 +208,23 @@ function statusCell(found: DormHealthList): SickStatusCell {
 }
 
 /**
+ * "Hapus", for who may remove a resident's notes, on each row with a
+ * note or a status left. A row listed by the fitness test or a mark
+ * alone has neither, so it has none.
+ */
+function removeButtons(found: DormHealthList): SickButtons | undefined {
+  if (!found.removesNotes) return undefined;
+  return {
+    label: "Hapus",
+    cell: (row) => {
+      const hasStatus = found.statuses[row.id] !== undefined;
+      if (row.note === null && !hasStatus) return null;
+      return <RemoveDormHealthNotesButton studentId={row.id} name={row.name} />;
+    },
+  };
+}
+
+/**
  * "Mahasiswa asrama yang sakit": the search, the filters and one page of
  * the residents the list holds. On a phone each resident is a card.
  */
@@ -239,6 +261,7 @@ export function DormHealthListPanel({
             <SickTable
               rows={list.rows}
               status={statusCell(found)}
+              buttons={removeButtons(found)}
               {...(marks ? { more: markColumns(marks.byStudent) } : {})}
             />
             <ListPager

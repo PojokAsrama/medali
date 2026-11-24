@@ -19,6 +19,7 @@ vi.mock("./dorm-health-actions", () => ({
   saveDormHealthNoteAction: vi.fn(),
   searchDormHealthStudentsAction: vi.fn(),
   changeDormHealthStatusAction: vi.fn(),
+  removeDormHealthNotesAction: vi.fn(),
 }));
 
 const TABS = { pagePath: "asrama", tabs: [], open: "sehat" };
@@ -63,6 +64,7 @@ const FOUND: DormHealthList = {
   marks: null,
   statuses: {},
   changesStatus: false,
+  removesNotes: false,
 };
 
 /** Budi, listed by his mark alone, with no note. */
@@ -217,6 +219,44 @@ describe("Status on Asrama > Kesehatan for Pengelola Asrama, Kepala Unit and BAM
       /<option value="" disabled="" selected="">Belum diisi<\/option>/,
     );
     expect(html.match(/disabled="" selected="">Belum diisi</g)).toHaveLength(1);
+  });
+});
+
+describe("Hapus on Asrama > Kesehatan for a reader who may not remove notes", () => {
+  const html = screen({ ...FOUND, changesStatus: true });
+
+  it("offers no Hapus", () => {
+    expect(html).not.toContain(">Hapus</button>");
+    expect(html).not.toContain('aria-label="Hapus"');
+  });
+});
+
+describe("Hapus on Asrama > Kesehatan for Pengelola Asrama, Kepala Unit and BAM - Kesehatan", () => {
+  const html = screen({
+    ...FOUND,
+    list: { ...FOUND.list, rows: [ANI, BUDI], matching: 2 },
+    changesStatus: true,
+    removesNotes: true,
+  });
+
+  it("offers Hapus on a row with a note, in a cell of its own that takes the card's width on a phone", () => {
+    expect(html).toContain('<th aria-label="Hapus"></th>');
+    expect(html).toMatch(/<td><button type="button" class="[^"]*">Hapus</);
+  });
+
+  it("offers no Hapus on a row with no note and no status, listed by a mark or the fitness test alone", () => {
+    expect(html.match(/>Hapus<\/button>/g)).toHaveLength(1);
+    expect(html).toMatch(/Budi Contoh(?:(?!<tr>).)*<td><\/td><\/tr>/);
+  });
+
+  it("offers Hapus on a row with a status left but no note", () => {
+    const withStatus = screen({
+      ...FOUND,
+      list: { ...FOUND.list, rows: [BUDI], matching: 1 },
+      statuses: { [BUDI.id]: "self_care" },
+      removesNotes: true,
+    });
+    expect(withStatus.match(/>Hapus<\/button>/g)).toHaveLength(1);
   });
 });
 

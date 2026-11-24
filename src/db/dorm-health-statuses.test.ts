@@ -60,7 +60,7 @@ describe("a dorm health status", () => {
         .select()
         .from(dormHealthStatuses)
         .where(eq(dormHealthStatuses.studentId, studentId));
-      expect(kept).toEqual(status);
+      expect(kept).toEqual({ ...status, removedBy: null, removedAt: null });
       const again = inOwnStep(db, (tx) =>
         tx
           .insert(dormHealthStatuses)
@@ -104,6 +104,40 @@ describe("a dorm health status", () => {
       await expect(emptying).rejects.toThrow();
     });
   });
+
+  it("is marked removed with both who and when, or neither", async () => {
+    await inTestDatabase(async (db) => {
+      const { studentId, by } = await addNamed(db, "9985800006");
+      await db.insert(dormHealthStatuses).values({
+        studentId,
+        status: "self_care",
+        changedBy: by,
+        changedAt: new Date(),
+      });
+      const thisOne = eq(dormHealthStatuses.studentId, studentId);
+
+      const half = inOwnStep(db, (tx) =>
+        tx
+          .update(dormHealthStatuses)
+          .set({ removedAt: new Date() })
+          .where(thisOne),
+      );
+      await expect(half).rejects.toThrow();
+      const removedAt = new Date();
+      await db
+        .update(dormHealthStatuses)
+        .set({ removedAt, removedBy: by })
+        .where(thisOne);
+      const [kept] = await db
+        .select({
+          removedAt: dormHealthStatuses.removedAt,
+          removedBy: dormHealthStatuses.removedBy,
+        })
+        .from(dormHealthStatuses)
+        .where(thisOne);
+      expect(kept).toEqual({ removedAt, removedBy: by });
+    });
+  });
 });
 
 describe("the log of dorm health statuses", () => {
@@ -128,6 +162,29 @@ describe("the log of dorm health statuses", () => {
         tx.execute(sql`truncate ${dormHealthStatusChanges}`),
       );
       await expect(emptying).rejects.toThrow();
+    });
+  });
+
+  it("keeps a line of a removal, with the status before and none after", async () => {
+    await inTestDatabase(async (db) => {
+      const { studentId, by } = await addNamed(db, "9985800007");
+      await db.insert(dormHealthStatusChanges).values({
+        studentId,
+        statusBefore: "self_care",
+        statusAfter: null,
+        changedBy: by,
+        changedAt: new Date(),
+      });
+      const none = inOwnStep(db, (tx) =>
+        tx.insert(dormHealthStatusChanges).values({
+          studentId,
+          statusBefore: null,
+          statusAfter: null,
+          changedBy: by,
+          changedAt: new Date(),
+        }),
+      );
+      await expect(none).rejects.toThrow();
     });
   });
 

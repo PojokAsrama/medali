@@ -1,4 +1,4 @@
-import { desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { accounts, healthNoteIllnesses, healthNotes } from "@/db/schema";
 import { type HealthNote, ILLNESSES, type NoteIllness } from "./health-ids";
@@ -32,7 +32,8 @@ async function readIllnesses(
 
 /**
  * The notes `where` lets through, newest first, each with its illnesses
- * and the name of who saved it. The caller decides who may read them.
+ * and the name of who saved it; a removed note never. The caller
+ * decides who may read them.
  */
 export async function readNotes(
   db: Database,
@@ -52,7 +53,7 @@ export async function readNotes(
     })
     .from(healthNotes)
     .innerJoin(accounts, eq(accounts.id, healthNotes.savedBy))
-    .where(where)
+    .where(and(isNull(healthNotes.removedAt), where))
     .orderBy(desc(healthNotes.savedAt), desc(healthNotes.id));
   const illnesses = await readIllnesses(
     db,
