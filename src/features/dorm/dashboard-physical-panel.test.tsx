@@ -63,7 +63,7 @@ const CARE: CareRow[] = [
 const ANI: RecapRow = {
   id: "s3",
   name: "Ani Contoh",
-  nim: "9986300161",
+  nim: "9986310161",
   program: "D3 Pajak",
   dorm: "dana_rakca",
   room: { dorm: "dana_rakca", floor: 2, number: "12" },
