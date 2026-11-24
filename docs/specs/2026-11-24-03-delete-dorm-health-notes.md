@@ -18,13 +18,15 @@ erased, as the building rules require.
 
 ## What should happen
 
-- When one of the three roles opens Kesehatan, then each row shows
-  "Hapus"; on a phone it fits the card.
+- When one of the three roles opens Kesehatan, then each row with a
+  note or a Status left shows "Hapus"; on a phone it fits the card.
 - When they press "Hapus", then a question names the student; "Batal"
   changes nothing.
 - When they confirm, then all the student's health notes and their
-  Status are removed, a message names the student, the row leaves the
-  list, and the numbers at the top count again.
+  Status are removed, a message names the student, and the numbers at
+  the top count again. The row leaves the list, unless the student is
+  still listed because of the fitness test result or a "Potensi
+  kesehatan mental" mark; then the row stays, without "Hapus".
 - When the notes are removed, then they no longer show on Penilaian
   jasmani, Profil saya or Dashboard asrama, and "Catatan kesehatan"
   starts empty for that student.
@@ -45,6 +47,10 @@ erased, as the building rules require.
 1. "Hapus" removes all of the student's notes, not only the latest.
 2. Removal is a mark with who and when; nothing is erased.
 3. The Status is cleared with the notes.
+4. "Hapus" shows only on rows with a note or a Status left. A resident
+   listed only because of the fitness test result or a "Potensi
+   kesehatan mental" mark stays on the list without "Hapus", as those
+   are not health notes.
 
 ## Steps
 

@@ -207,14 +207,20 @@ function statusCell(found: DormHealthList): SickStatusCell {
   };
 }
 
-/** "Hapus" on each row, for who may remove a resident's notes. */
+/**
+ * "Hapus", for who may remove a resident's notes, on each row with a
+ * note or a status left. A row listed by the fitness test or a mark
+ * alone has neither, so it has none.
+ */
 function removeButtons(found: DormHealthList): SickButtons | undefined {
   if (!found.removesNotes) return undefined;
   return {
     label: "Hapus",
-    cell: (row) => (
-      <RemoveDormHealthNotesButton studentId={row.id} name={row.name} />
-    ),
+    cell: (row) => {
+      const hasStatus = found.statuses[row.id] !== undefined;
+      if (row.note === null && !hasStatus) return null;
+      return <RemoveDormHealthNotesButton studentId={row.id} name={row.name} />;
+    },
   };
 }
 

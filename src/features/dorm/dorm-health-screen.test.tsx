@@ -239,10 +239,24 @@ describe("Hapus on Asrama > Kesehatan for Pengelola Asrama, Kepala Unit and BAM 
     removesNotes: true,
   });
 
-  it("offers Hapus on each row, in a cell of its own that takes the card's width on a phone", () => {
+  it("offers Hapus on a row with a note, in a cell of its own that takes the card's width on a phone", () => {
     expect(html).toContain('<th aria-label="Hapus"></th>');
-    expect(html.match(/>Hapus<\/button>/g)).toHaveLength(2);
     expect(html).toMatch(/<td><button type="button" class="[^"]*">Hapus</);
+  });
+
+  it("offers no Hapus on a row with no note and no status, listed by a mark or the fitness test alone", () => {
+    expect(html.match(/>Hapus<\/button>/g)).toHaveLength(1);
+    expect(html).toMatch(/Budi Contoh(?:(?!<tr>).)*<td><\/td><\/tr>/);
+  });
+
+  it("offers Hapus on a row with a status left but no note", () => {
+    const withStatus = screen({
+      ...FOUND,
+      list: { ...FOUND.list, rows: [BUDI], matching: 1 },
+      statuses: { [BUDI.id]: "self_care" },
+      removesNotes: true,
+    });
+    expect(withStatus.match(/>Hapus<\/button>/g)).toHaveLength(1);
   });
 });
 
