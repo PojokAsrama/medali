@@ -50,6 +50,6 @@ erased, as the building rules require.
 
 - [x] 1. Notes and Status can be marked as removed, with who and when;
   removed ones are left out everywhere.
-- [ ] 2. The right to remove notes added to the permission list for the
+- [x] 2. The right to remove notes added to the permission list for the
   three roles, with its checks.
 - [ ] 3. The "Hapus" button, its question and its message on the list.
