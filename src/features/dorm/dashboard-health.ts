@@ -27,7 +27,6 @@ import {
   dormMentalOf,
   dormPhysicalOf,
 } from "./dashboard-health-recap";
-import { readSickNow, type SickNow } from "./dashboard-sick";
 import { residentsIn } from "./dorm-health";
 
 /** How many residents "Perlu perhatian dan tindak lanjut medis" shows at most. */
@@ -38,8 +37,6 @@ export interface PhysicalPanel extends DormPhysical {
   limits: FitnessLimits;
   /** The residents who need care, heaviest first; null for an account without the right to names. */
   care: CareRow[] | null;
-  /** One page of the residents sick now; null for an account without the right to names. */
-  sick: SickNow | null;
 }
 
 /** The health panels of Dashboard asrama; null for a panel the account may not see. */
@@ -88,15 +85,13 @@ async function readPhysicalPanel(
   account: AccountForAccess,
   reach: SQL,
   dormCohorts: number[],
-  sickPage: number,
 ): Promise<PhysicalPanel> {
   const { limits } = await readFitnessLimits(db);
-  const [tallies, care, sick] = await Promise.all([
+  const [tallies, care] = await Promise.all([
     readFitnessByGroup(db, limits, reach, dormInSql(dormCohorts)),
     readCare(db, account, limits, dormCohorts),
-    readSickNow(db, account, limits, dormCohorts, sickPage),
   ]);
-  return { ...dormPhysicalOf(tallies), limits, care, sick };
+  return { ...dormPhysicalOf(tallies), limits, care };
 }
 
 /**
@@ -163,13 +158,11 @@ async function readMentalPanel(
  * counted over the Aktif residents of the dorms that its own right lets
  * the account see: Ketua Program Studi their own program only. A panel
  * or a list of names the account has no right to is not read at all.
- * `sickPage` is the page of "Mahasiswa asrama yang sedang sakit".
  */
 export async function loadDormHealth(
   db: Database,
   account: AccountForAccess,
   now: Date,
-  sickPage = 1,
 ): Promise<DormHealthPanels> {
   const physicalReach = reachOf(account, "view_dorm_dashboard_physical");
   const mentalReach = reachOf(account, "view_dorm_dashboard_mental");
@@ -178,7 +171,7 @@ export async function loadDormHealth(
   const [physical, mental] = await Promise.all([
     physicalReach === null
       ? null
-      : readPhysicalPanel(db, account, physicalReach, dormCohorts, sickPage),
+      : readPhysicalPanel(db, account, physicalReach, dormCohorts),
     mentalReach === null
       ? null
       : readMentalPanel(db, account, mentalReach, dormCohorts, now),

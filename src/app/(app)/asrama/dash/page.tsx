@@ -3,7 +3,6 @@ import { may, rowLimitForAction } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
-import { sickPageOf } from "@/features/dorm/dashboard-address";
 import { loadDormHealth } from "@/features/dorm/dashboard-health";
 import { DashboardScreen } from "@/features/dorm/dashboard-screen";
 import { loadDashboard } from "@/features/dorm/dashboard-view";
@@ -15,9 +14,7 @@ import { pageOf } from "@/features/dorm/leave-address";
  * own students only. The names, Tujuan and rooms of those out of the
  * dorm are read only for an account with the right to them, among the
  * students that right lets it see. The health panels are read only for
- * an account with the right to each, among the residents it lets it see;
- * "Mahasiswa asrama yang sedang sakit" turns its pages by its own part
- * of the address.
+ * an account with the right to each, among the residents it lets it see.
  */
 export default async function DormDashboardPage(
   props: PageProps<"/asrama/dash">,
@@ -34,10 +31,9 @@ export default async function DormDashboardPage(
   };
   const db = database();
   const now = new Date();
-  const params = await props.searchParams;
   const [view, health] = await Promise.all([
-    loadDashboard(db, reader, now, pageOf(params)),
-    loadDormHealth(db, account, now, sickPageOf(params)),
+    loadDashboard(db, reader, now, pageOf(await props.searchParams)),
+    loadDormHealth(db, account, now),
   ]);
   return (
     <DashboardScreen
