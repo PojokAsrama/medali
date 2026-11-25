@@ -90,7 +90,7 @@ export async function addActivity(
   sent: SentActivity,
   today = campusDay(),
 ): Promise<Parsed<ActivityInput>> {
-  if (!may(actor.roles, "manage_dorm_activities")) {
+  if (!may(actor.roles, "edit_dorm_activities")) {
     return ACTIVITIES_NOT_ALLOWED;
   }
   const parsed = parseActivity(sent);

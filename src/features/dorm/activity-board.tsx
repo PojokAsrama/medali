@@ -31,6 +31,8 @@ import { ViewSwitch } from "./view-switch";
 export interface FormParts {
   /** The key the next activity a form adds is kept under. */
   newActivityId: string;
+  /** Whether it may also mark a day off and remove an activity. */
+  mayManage: boolean;
 }
 
 type ActionsOf = ((activity: ActivityRow) => ReactNode) | null;
@@ -158,7 +160,7 @@ export function ActivityBoard({
             Ubah
           </button>
         )}
-        {dayShown !== null && mayMarkDayOff(activity) && (
+        {form?.mayManage && dayShown !== null && mayMarkDayOff(activity) && (
           <DayOffButton
             id={activity.id}
             day={dayShown}
@@ -209,6 +211,7 @@ export function ActivityBoard({
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={
+              form.mayManage &&
               removing &&
               mayChange(removing, now.day) && (
                 <RemoveActivityButton

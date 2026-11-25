@@ -17,6 +17,14 @@ import { changeActivity } from "./change-activity";
 import { markDayOff } from "./mark-day-off";
 import { removeActivity, restoreActivity } from "./remove-activity";
 
+/** The account asking, refused unless it may add and change activities. */
+async function activityEditor(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "edit_dorm_activities")) forbidden();
+  return account;
+}
+
+/** The account asking, refused unless it may mark days off and remove. */
 async function activityManager(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "manage_dorm_activities")) forbidden();
@@ -60,7 +68,7 @@ export async function saveActivityAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const manager = await activityManager();
+  const actor = await activityEditor();
   const sent = sentActivity(form);
   // A form with a version changes the activity it was opened for; one
   // without adds a new one under the key it made.
@@ -68,8 +76,8 @@ export async function saveActivityAction(
   const version = text(form, "version");
   const saved =
     version === ""
-      ? await addActivity(database(), manager, id, sent)
-      : await changeActivity(database(), manager, id, version, sent);
+      ? await addActivity(database(), actor, id, sent)
+      : await changeActivity(database(), actor, id, version, sent);
   if (!saved.ok) return refusal(saved.error);
   revalidatePath(ACTIVITIES_ADDRESS);
   return { error: null, done: savedWords(saved.value) };

@@ -129,7 +129,7 @@ describe("markDayOff", () => {
     });
   });
 
-  it.each(["bam_household", "bam_health", "director"] as const)(
+  it.each(["bam_bphk", "bam_household", "bam_health", "director"] as const)(
     "refuses a hand-made mark by %s, and marks nothing",
     async (role) => {
       await inTestDatabase(async (db) => {

@@ -109,7 +109,12 @@ describe("removeActivity", () => {
     });
   });
 
-  it.each(["bam_household", "bam_spiritual", "head_of_unit"] as const)(
+  it.each([
+    "bam_bphk",
+    "bam_household",
+    "bam_spiritual",
+    "head_of_unit",
+  ] as const)(
     "refuses a hand-made removal by %s, and marks nothing",
     async (role) => {
       await inTestDatabase(async (db) => {
@@ -168,15 +173,18 @@ describe("restoreActivity", () => {
     });
   });
 
-  it("refuses a role that may not manage the activities", async () => {
-    await inTestDatabase(async (db) => {
-      const actor = await manager(db);
-      const id = await addAndRemove(db, actor);
-      const bam = await addTestActor(db, "BAM Uji", ["bam_household"]);
+  it.each(["bam_bphk", "bam_household"] as const)(
+    "refuses %s, who may not manage the activities",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const actor = await manager(db);
+        const id = await addAndRemove(db, actor);
+        const bam = await addTestActor(db, "BAM Uji", [role]);
 
-      expect(await restoreActivity(db, bam, id)).toEqual(
-        ACTIVITIES_NOT_ALLOWED,
-      );
-    });
-  });
+        expect(await restoreActivity(db, bam, id)).toEqual(
+          ACTIVITIES_NOT_ALLOWED,
+        );
+      });
+    },
+  );
 });
