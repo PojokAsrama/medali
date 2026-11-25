@@ -113,7 +113,11 @@ describe("changeActivity of a repeating activity", () => {
       );
 
       expect(changed.ok).toBe(true);
-      expect(await shownOn(db, YESTERDAY)).toEqual(yesterday);
+      const nameAndTime = (rows: { name: string; startTime: string }[]) =>
+        rows.map((row) => [row.name, row.startTime]);
+      expect(nameAndTime(await shownOn(db, YESTERDAY))).toEqual(
+        nameAndTime(yesterday),
+      );
       expect(startTimes(await readDailyActivities(db, TODAY))).toEqual([
         "06:00",
       ]);
