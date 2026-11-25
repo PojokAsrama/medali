@@ -42,5 +42,5 @@ that saw the table.
 
 ## Steps
 
-- [ ] 1. Remove the table, its reading of the data and its checks, so
+- [x] 1. Remove the table, its reading of the data and its checks, so
   Dashboard asrama is as before and Kesehatan is unchanged.
