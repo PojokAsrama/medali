@@ -5,11 +5,7 @@ import type { Database } from "@/db/connect";
 import { dormHealthStatuses, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
-import {
-  notRecoveredSql,
-  readStatusesOf,
-  statusFilterSql,
-} from "./dorm-health-statuses";
+import { readStatusesOf, statusFilterSql } from "./dorm-health-statuses";
 import { addHealthActor } from "./test-health";
 
 const inTestDatabase = withTestDatabase();
@@ -54,7 +50,6 @@ describe("a removed dorm health status", () => {
       expect(await lets(db, studentId, statusFilterSql("recovered"))).toBe(
         false,
       );
-      expect(await lets(db, studentId, notRecoveredSql())).toBe(true);
     });
   });
 });

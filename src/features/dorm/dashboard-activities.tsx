@@ -9,6 +9,7 @@ import { OrganiserBadge, StateBadge } from "./activity-badges";
 import { audienceWords, dayWords, hoursWords } from "./activity-words";
 import { rateWords } from "./attendance-rate";
 import board from "./dashboard.module.css";
+import { dashboardAddress } from "./dashboard-address";
 import { kehadiranOf, type ShownLine } from "./dashboard-lines";
 import type { LinePage } from "./dashboard-view";
 
@@ -81,13 +82,10 @@ export function DashboardActivities({
   activities,
   today,
   mayCount,
-  pageAddressOf,
 }: {
   activities: LinePage;
   today: string;
   mayCount: boolean;
-  /** The address of Dashboard asrama on a page of the list. */
-  pageAddressOf: (page: number) => string;
 }) {
   const addressOf = (line: ShownLine) =>
     activitiesAddress(
@@ -140,7 +138,7 @@ export function DashboardActivities({
             noun="kegiatan"
             keepsPlace
             stepsOnOnePage={false}
-            addressOf={pageAddressOf}
+            addressOf={dashboardAddress}
           />
         </>
       )}
