@@ -47,6 +47,6 @@ does now. Pengelola Asrama keeps every right it has today.
 
 - [x] 1. A new right, to add and change dorm activities, is given to
   Pengelola Asrama and BAM - BPHK, with its checks.
-- [ ] 2. Kegiatan asrama shows the add buttons and "Ubah" to BAM - BPHK,
+- [x] 2. Kegiatan asrama shows the add buttons and "Ubah" to BAM - BPHK,
   and saving uses the new right. "Tiada kegiatan" and "Hapus kegiatan"
   stay behind the old right.

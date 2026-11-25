@@ -131,7 +131,7 @@ export async function changeActivity(
   sent: SentActivity,
   today = campusDay(),
 ): Promise<Parsed<ActivityInput>> {
-  if (!may(actor.roles, "manage_dorm_activities")) {
+  if (!may(actor.roles, "edit_dorm_activities")) {
     return ACTIVITIES_NOT_ALLOWED;
   }
   if (!isUuid(id)) return ACTIVITY_NOT_FOUND;

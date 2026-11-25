@@ -146,8 +146,30 @@ describe("addActivity", () => {
     });
   });
 
-  it.each(["bam_household", "bam_bphk", "head_of_unit", "student"] as const)(
-    "refuses %s, who may not manage the activities, and saves nothing",
+  it("lets BAM - BPHK add an activity with its days off, as Pengelola Asrama does", async () => {
+    await inTestDatabase(async (db) => {
+      const bphk = await addTestActor(db, "BPHK Tambah", ["bam_bphk"]);
+      const sent = { ...SENT_ROUTINE, daysOff: ["2026-10-21"] };
+
+      const added = await addActivity(db, bphk, NEW_ACTIVITY_ID, sent);
+
+      expect(added).toMatchObject({
+        ok: true,
+        value: { name: "Apel pagi uji" },
+      });
+      const [kept] = await db.select().from(dormActivities);
+      expect(kept).toMatchObject({ id: NEW_ACTIVITY_ID, changedBy: bphk.id });
+      expect(await daysOffOf(db, NEW_ACTIVITY_ID)).toEqual(["2026-10-21"]);
+    });
+  });
+
+  it.each([
+    "bam_household",
+    "bam_compliance",
+    "head_of_unit",
+    "student",
+  ] as const)(
+    "refuses %s, who may not add the activities, and saves nothing",
     async (role) => {
       await inTestDatabase(async (db) => {
         const actor = await addTestActor(db, "Bukan Pengelola", [role]);

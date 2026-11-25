@@ -28,7 +28,11 @@ function params(view: ActivitiesParams["view"]): ActivitiesParams {
 
 const FORM: FormParts = {
   newActivityId: "00000000-0000-4000-8000-00000000f001",
+  mayManage: true,
 };
+
+/** The form of an account that may add and change, but not take away. */
+const EDIT_FORM: FormParts = { ...FORM, mayManage: false };
 
 function board(view: ActivitiesView, form: FormParts | null = null): string {
   return renderToStaticMarkup(
@@ -206,6 +210,17 @@ describe("the board for an account that only reads", () => {
       expect(shown).not.toContain("<form");
     },
   );
+});
+
+describe("the board for BAM - BPHK", () => {
+  it("offers both ways to add an activity and Ubah on each one, but no Tiada kegiatan", () => {
+    const shown = board(DAILY, EDIT_FORM);
+
+    expect(shown).toContain("Tambah kegiatan rutin</button>");
+    expect(shown).toContain("Tambah kegiatan non rutin</button>");
+    expect(shown.match(/>Ubah<\/button>/g)).toHaveLength(2);
+    expect(shown).not.toContain("Tiada kegiatan");
+  });
 });
 
 describe("the board for Pengelola Asrama", () => {

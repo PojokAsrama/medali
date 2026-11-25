@@ -22,6 +22,7 @@ export async function ActivitiesScreen({
   tabs,
   searchParams,
   visible,
+  mayEdit,
   mayManage,
   mayCount,
   attendanceVisible,
@@ -31,7 +32,9 @@ export async function ActivitiesScreen({
   tabs: TabLinksProps;
   searchParams: SearchParams;
   visible: SQL;
-  /** Whether the account may change the activities, or only see them. */
+  /** Whether the account may add and change the activities. */
+  mayEdit: boolean;
+  /** Whether it may also mark a day off and remove an activity. */
   mayManage: boolean;
   /** Whether the account may count and announce the attendance. */
   mayCount: boolean;
@@ -59,14 +62,14 @@ export async function ActivitiesScreen({
         tabs={tabs}
         lede="Jadwal kegiatan rutin dan non rutin para penghuni asrama."
       >
-        {!mayManage && <ManagedNote />}
+        {!mayEdit && <ManagedNote />}
       </TabbedHead>
       {ownPart}
       <ActivityBoard
         params={params}
         view={view}
         now={now}
-        form={mayManage ? { newActivityId: randomUUID() } : null}
+        form={mayEdit ? { newActivityId: randomUUID(), mayManage } : null}
         ownStudentId={ownStudentId}
       />
     </>

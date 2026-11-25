@@ -5,6 +5,7 @@ import { forbidden } from "next/navigation";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
+import type { Action } from "@/auth/roles";
 import { database } from "@/db/database";
 import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
@@ -17,9 +18,10 @@ import { changeActivity } from "./change-activity";
 import { markDayOff } from "./mark-day-off";
 import { removeActivity, restoreActivity } from "./remove-activity";
 
-async function activityManager(): Promise<Account> {
+/** The account asking, refused unless it may do this action. */
+async function accountThatMay(action: Action): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "manage_dorm_activities")) forbidden();
+  if (!account || !may(account.roles, action)) forbidden();
   return account;
 }
 
@@ -60,7 +62,7 @@ export async function saveActivityAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const manager = await activityManager();
+  const actor = await accountThatMay("edit_dorm_activities");
   const sent = sentActivity(form);
   // A form with a version changes the activity it was opened for; one
   // without adds a new one under the key it made.
@@ -68,8 +70,8 @@ export async function saveActivityAction(
   const version = text(form, "version");
   const saved =
     version === ""
-      ? await addActivity(database(), manager, id, sent)
-      : await changeActivity(database(), manager, id, version, sent);
+      ? await addActivity(database(), actor, id, sent)
+      : await changeActivity(database(), actor, id, version, sent);
   if (!saved.ok) return refusal(saved.error);
   revalidatePath(ACTIVITIES_ADDRESS);
   return { error: null, done: savedWords(saved.value) };
@@ -79,7 +81,7 @@ export async function markDayOffAction(
   id: string,
   day: string,
 ): Promise<FormState> {
-  const manager = await activityManager();
+  const manager = await accountThatMay("manage_dorm_activities");
   const marked = await markDayOff(database(), manager, id, day);
   if (!marked.ok) return refusal(marked.error);
   revalidatePath(ACTIVITIES_ADDRESS);
@@ -87,7 +89,7 @@ export async function markDayOffAction(
 }
 
 export async function removeActivityAction(id: string): Promise<FormState> {
-  const manager = await activityManager();
+  const manager = await accountThatMay("manage_dorm_activities");
   const removed = await removeActivity(database(), manager, id);
   if (!removed.ok) return refusal(removed.error);
   revalidatePath(ACTIVITIES_ADDRESS);
@@ -95,7 +97,7 @@ export async function removeActivityAction(id: string): Promise<FormState> {
 }
 
 export async function restoreActivityAction(id: string): Promise<FormState> {
-  const manager = await activityManager();
+  const manager = await accountThatMay("manage_dorm_activities");
   const restored = await restoreActivity(database(), manager, id);
   if (!restored.ok) return refusal(restored.error);
   revalidatePath(ACTIVITIES_ADDRESS);

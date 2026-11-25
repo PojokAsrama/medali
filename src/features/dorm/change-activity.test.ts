@@ -96,6 +96,31 @@ describe("changeActivity of a repeating activity", () => {
     });
   });
 
+  it("lets BAM - BPHK change an activity Pengelola Asrama made, its days off among it, from today on", async () => {
+    await inTestDatabase(async (db) => {
+      const owner = await manager(db);
+      const id = await addTestActivity(db, owner.id);
+      const yesterday = await shownOn(db, YESTERDAY);
+      const bphk = await addTestActor(db, "BPHK Ubah", ["bam_bphk"]);
+
+      const changed = await changeActivity(
+        db,
+        bphk,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ROUTINE, startTime: "06:00", daysOff: ["2026-10-21"] },
+        TODAY,
+      );
+
+      expect(changed.ok).toBe(true);
+      expect(await shownOn(db, YESTERDAY)).toEqual(yesterday);
+      expect(startTimes(await readDailyActivities(db, TODAY))).toEqual([
+        "06:00",
+      ]);
+      expect(await daysOffOf(db, id)).toEqual(["2026-10-21"]);
+    });
+  });
+
   it("ends the version it had yesterday and keeps the new one from today, as one activity", async () => {
     await inTestDatabase(async (db) => {
       const actor = await manager(db);
@@ -392,7 +417,7 @@ describe("changeActivity refuses", () => {
   });
 
   it.each(["bam_household", "bam_compliance", "director", "student"] as const)(
-    "a hand-made change by %s, who may not manage the activities",
+    "a hand-made change by %s, who may not change the activities",
     async (role) => {
       await inTestDatabase(async (db) => {
         const owner = await manager(db);
