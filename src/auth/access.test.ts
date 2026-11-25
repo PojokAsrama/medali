@@ -516,6 +516,22 @@ describe("may", () => {
     },
   );
 
+  it.each(["dorm_manager", "bam_bphk"] as const)(
+    "lets %s add and change the dorm activities",
+    (role) => {
+      expect(may([role], "edit_dorm_activities")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to add and change the dorm activities", () => {
+    const allowed: RoleId[] = ["dorm_manager", "bam_bphk"];
+    const others = ROLE_IDS.filter((role) => !allowed.includes(role));
+    expect(others.length).toBe(ROLE_IDS.length - 2);
+    for (const role of others) {
+      expect(may([role], "edit_dorm_activities")).toBe(false);
+    }
+  });
+
   it.each(BAM_ROLES)(
     "lets %s count and announce the attendance at the dorm activities, and see it",
     (role) => {
