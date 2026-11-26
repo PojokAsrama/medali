@@ -5,7 +5,11 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import styles from "./activities.module.css";
-import { type ActivitiesParams, activitiesAddress } from "./activities-address";
+import {
+  type ActivitiesParams,
+  type ActivityView,
+  activitiesAddress,
+} from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
 import {
   DayOffButton,
@@ -20,6 +24,7 @@ import {
   mayMarkDayOff,
 } from "./activity-row";
 import { dayWords } from "./activity-words";
+import { CommanderPanel } from "./commander-panel";
 import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
@@ -61,6 +66,9 @@ function OpenList({
 }) {
   if (view.view === "rutin") {
     return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
+  }
+  if (view.view === "komandan") {
+    return <CommanderPanel day={view.day} floors={view.floors} now={now} />;
   }
   if (view.view === "nonrutin") {
     return (
@@ -116,12 +124,15 @@ function AddButtons({ onAdd }: { onAdd: (isRoutine: boolean) => void }) {
  */
 export function ActivityBoard({
   params,
+  views,
   view,
   now,
   form,
   ownStudentId,
 }: {
   params: ActivitiesParams;
+  /** The lists the account may open. */
+  views: readonly ActivityView[];
   view: ActivitiesView;
   /** The moment on campus the states are told at. */
   now: CampusMoment;
@@ -177,7 +188,7 @@ export function ActivityBoard({
   return (
     <>
       <div className={styles.toolbar}>
-        <ViewSwitch params={params} today={now.day} />
+        <ViewSwitch params={params} views={views} today={now.day} />
         {form && !target && (
           <AddButtons
             onAdd={(isRoutine) => openFor({ isRoutine, activity: null })}

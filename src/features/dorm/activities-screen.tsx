@@ -7,14 +7,18 @@ import { database } from "@/db/database";
 import type { SearchParams } from "@/ui/search-params";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
-import { readActivitiesParams } from "./activities-address";
+import {
+  openedParams,
+  readActivitiesParams,
+  viewsFor,
+} from "./activities-address";
 import { loadActivitiesView } from "./activities-view";
 import { ActivityBoard } from "./activity-board";
 import { ManagedNote } from "./managed-note";
 
 /**
- * Kegiatan asrama for staff: Jadwal harian, Kegiatan rutin and Kegiatan
- * non rutin. `visible` is the students the account may see: the Peserta
+ * Kegiatan asrama for staff: Jadwal harian, Kegiatan rutin, Kegiatan non
+ * rutin and, for an account that may see them, Komandan lantai. `visible` is the students the account may see: the Peserta
  * are counted among them. `ownPart` is the resident part of an account
  * that also lives in the dorm, shown above the schedule.
  */
@@ -25,6 +29,7 @@ export async function ActivitiesScreen({
   mayEdit,
   mayManage,
   mayCount,
+  mayViewCommanders,
   attendanceVisible,
   ownPart,
   ownStudentId,
@@ -38,6 +43,8 @@ export async function ActivitiesScreen({
   mayManage: boolean;
   /** Whether the account may count and announce the attendance. */
   mayCount: boolean;
+  /** Whether the account may see the floor commander rooms. */
+  mayViewCommanders: boolean;
   /** The students whose attendance it may see; null for none. */
   attendanceVisible: SQL | null;
   /** The account's own resident part; null when it has none. */
@@ -48,7 +55,11 @@ export async function ActivitiesScreen({
   // The server's clock in campus time, so every browser sees one state.
   const moment = new Date();
   const now = { day: campusDay(moment), time: campusTime(moment) };
-  const params = readActivitiesParams(searchParams, now.day);
+  const views = viewsFor(mayViewCommanders);
+  const params = openedParams(
+    readActivitiesParams(searchParams, now.day),
+    views,
+  );
   const view = await loadActivitiesView(database(), params, {
     visible,
     mayCount,
@@ -67,6 +78,7 @@ export async function ActivitiesScreen({
       {ownPart}
       <ActivityBoard
         params={params}
+        views={views}
         view={view}
         now={now}
         form={mayEdit ? { newActivityId: randomUUID(), mayManage } : null}

@@ -28,6 +28,7 @@ export const ACTIONS = [
   "view_dorm_attendance",
   "view_own_dorm_attendance",
   "fill_floor_attendance",
+  "view_floor_commanders",
   "view_dorm_leave",
   "decide_dorm_leave",
   "ask_dorm_leave",
@@ -167,6 +168,7 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_own_dorm_attendance: "Melihat kehadiran kegiatan asrama sendiri",
   fill_floor_attendance:
     "Mengisi presensi lantai sendiri sebagai komandan lantai",
+  view_floor_commanders: "Melihat kamar komandan lantai",
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
@@ -409,6 +411,7 @@ const BAM_DORM_ACTIVITY_ACTIONS = [
   "view_dorm_activities",
   "view_dorm_attendance",
   "count_dorm_attendance",
+  "view_floor_commanders",
 ] as const satisfies readonly Action[];
 
 /** What the BAM roles that record dorm violations may do with them. */
@@ -710,6 +713,7 @@ export const ROLES: Record<RoleId, Role> = {
       "manage_dorm_activities",
       "edit_dorm_activities",
       "view_dorm_attendance",
+      "view_floor_commanders",
       "view_dorm_leave",
       "decide_dorm_leave",
       "validate_dorm_return",

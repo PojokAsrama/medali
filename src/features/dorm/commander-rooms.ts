@@ -14,21 +14,13 @@ import {
   type CommandedFloor,
   commanderFloorOf,
   type FixedRoom,
+  type FloorCommander,
   inRoomOrder,
   ROTATION_START,
   rotatedRoom,
   startRoomOf,
 } from "@/dorms/floor-commanders";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
-
-/** One floor with floor commanders, and its commander room on a day. */
-export interface FloorCommander {
-  floor: CommandedFloor;
-  /** The commander room, or null for a floor with no room with residents. */
-  room: string | null;
-  /** The rooms of the floor with residents on the day, in number order. */
-  rooms: string[];
-}
 
 function keyOf(floor: CommandedFloor): string {
   return `${floor.dorm} ${floor.floor}`;

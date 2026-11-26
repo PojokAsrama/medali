@@ -90,6 +90,9 @@ Decided while building, because the spec did not say:
 6. A room has residents on a date when a resident of that dorm has a
    place in it then. A kakak pendamping's own room does not count by
    itself.
+7. "Komandan lantai" is a fourth choice beside Jadwal harian, Kegiatan
+   rutin and Kegiatan non rutin. Every BAM role and Pengelola Asrama
+   see it; the spec names no other role.
 
 ## Steps
 
@@ -100,7 +103,7 @@ Decided while building, because the spec did not say:
   its checks.
 - [x] 3. Presensi lantai uses the commander room of the date instead of
   the fixed list.
-- [ ] 4. The tab "Komandan lantai" shows each floor's commander room per
+- [x] 4. The tab "Komandan lantai" shows each floor's commander room per
   date.
 - [ ] 5. Kabid Sisfo and Pengelola Asrama change a floor's commander room
   with "Ganti".

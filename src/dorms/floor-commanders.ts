@@ -33,6 +33,15 @@ export interface CommandedFloor {
   floor: number;
 }
 
+/** One floor with floor commanders, and its commander room on a day. */
+export interface FloorCommander {
+  floor: CommandedFloor;
+  /** The commander room, or null for a floor with no room with residents. */
+  room: string | null;
+  /** The rooms of the floor with residents on the day, in number order. */
+  rooms: string[];
+}
+
 /** A room a floor's rotation goes on from: a start room, or one chosen. */
 export interface FixedRoom {
   day: string;

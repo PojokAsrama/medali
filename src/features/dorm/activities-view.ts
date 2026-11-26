@@ -1,11 +1,13 @@
 import type { SQL } from "drizzle-orm";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { Database } from "@/db/connect";
+import type { FloorCommander } from "@/dorms/floor-commanders";
 import type { ActivitiesParams } from "./activities-address";
 import type { ResidentsByDorm } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
 import type { DayAttendance } from "./announced-attendance";
+import { readFloorCommanders } from "./commander-rooms";
 import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
@@ -40,7 +42,13 @@ export type ActivitiesView =
       attendance: DayAttendance | null;
     }
   | { view: "rutin"; routines: ActivityRow[] }
-  | { view: "nonrutin"; list: OneOffPage };
+  | { view: "nonrutin"; list: OneOffPage }
+  | {
+      view: "komandan";
+      day: string;
+      /** The commander room of each floor on the day. */
+      floors: FloorCommander[];
+    };
 
 /** Who reads the screen, and when. */
 export interface Reader {
@@ -59,7 +67,9 @@ export interface Reader {
 
 /**
  * Reads the list the address asks for: one day of Jadwal harian, every
- * repeating activity, or one page of the one-off ones. Jadwal harian of
+ * repeating activity, one page of the one-off ones, or the commander
+ * rooms of one day. Whether the account may open the list is decided
+ * before. Jadwal harian of
  * an account that may count holds "Penghitungan kehadiran" too.
  */
 export async function loadActivitiesView(
@@ -72,6 +82,10 @@ export async function loadActivitiesView(
   }
   if (params.view === "nonrutin") {
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
+  }
+  if (params.view === "komandan") {
+    const floors = await readFloorCommanders(db, params.day);
+    return { view: "komandan", day: params.day, floors };
   }
   const { attendanceVisible } = reader;
   const [activities, residents, commanderParticipants, attendance] =

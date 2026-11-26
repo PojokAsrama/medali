@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ACTIVITIES_ADDRESS,
   activitiesAddress,
+  openedParams,
   readActivitiesParams,
+  viewsFor,
 } from "./activities-address";
 
 const TODAY = "2026-10-14";
@@ -103,6 +105,21 @@ describe("activitiesAddress", () => {
     ).toBe("/asrama/kegiatan?lihat=rutin");
   });
 
+  it("names the list and another day for Komandan lantai, and reads it back", () => {
+    const params = {
+      view: "komandan",
+      day: "2026-10-15",
+      page: 1,
+      counted: null,
+    } as const;
+    const address = activitiesAddress(params, TODAY);
+
+    expect(address).toBe("/asrama/kegiatan?lihat=komandan&tgl=2026-10-15");
+    expect(
+      readActivitiesParams({ lihat: "komandan", tgl: "2026-10-15" }, TODAY),
+    ).toEqual(params);
+  });
+
   it("names only the list for Kegiatan rutin", () => {
     const address = activitiesAddress(
       { view: "rutin", day: "2026-10-15", page: 2, counted: null },
@@ -123,5 +140,24 @@ describe("activitiesAddress", () => {
     const asked = Object.fromEntries(new URL(address, "http://x").searchParams);
 
     expect(readActivitiesParams(asked, TODAY)).toEqual(params);
+  });
+});
+
+describe("viewsFor and openedParams", () => {
+  const komandan = {
+    view: "komandan",
+    day: TODAY,
+    page: 1,
+    counted: null,
+  } as const;
+
+  it("offers Komandan lantai only to an account that may see the commander rooms", () => {
+    expect(viewsFor(true)).toEqual(["harian", "rutin", "nonrutin", "komandan"]);
+    expect(viewsFor(false)).toEqual(["harian", "rutin", "nonrutin"]);
+  });
+
+  it("opens Jadwal harian for an account that asks for Komandan lantai without the right", () => {
+    expect(openedParams(komandan, viewsFor(false)).view).toBe("harian");
+    expect(openedParams(komandan, viewsFor(true))).toEqual(komandan);
   });
 });

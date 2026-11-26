@@ -41,7 +41,12 @@ export function DailyPanel({
           </h2>
           <p className={styles.quietLine}>{dayWords(day)}</p>
         </div>
-        <DaySwitch day={day} today={now.day} leaveQuestion={leaveQuestion} />
+        <DaySwitch
+          view="harian"
+          day={day}
+          today={now.day}
+          leaveQuestion={leaveQuestion}
+        />
       </div>
       {activities.length === 0 ? (
         <p className={shared.empty}>Tidak ada kegiatan pada tanggal ini.</p>

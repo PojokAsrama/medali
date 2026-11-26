@@ -4,8 +4,16 @@ import { firstParam, type SearchParams } from "@/ui/search-params";
 
 export const ACTIVITIES_ADDRESS = "/asrama/kegiatan";
 
-/** The three lists of Kegiatan asrama, as the address names them. */
-export const ACTIVITY_VIEWS = ["harian", "rutin", "nonrutin"] as const;
+/**
+ * The lists of Kegiatan asrama, as the address names them. Komandan
+ * lantai is only for the roles that may see the commander rooms.
+ */
+export const ACTIVITY_VIEWS = [
+  "harian",
+  "rutin",
+  "nonrutin",
+  "komandan",
+] as const;
 
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];
 
@@ -13,12 +21,13 @@ export const VIEW_WORDS: Record<ActivityView, string> = {
   harian: "Jadwal harian",
   rutin: "Kegiatan rutin",
   nonrutin: "Kegiatan non rutin",
+  komandan: "Komandan lantai",
 };
 
 /** What the Kegiatan asrama screen shows. */
 export interface ActivitiesParams {
   view: ActivityView;
-  /** The day of Jadwal harian. */
+  /** The day of Jadwal harian and of Komandan lantai. */
   day: string;
   /** The page of Kegiatan non rutin, counted from 1. */
   page: number;
@@ -59,6 +68,25 @@ export function readActivitiesParams(
   };
 }
 
+/** The lists an account opens: Komandan lantai only for those who may see it. */
+export function viewsFor(mayViewCommanders: boolean): ActivityView[] {
+  if (mayViewCommanders) return [...ACTIVITY_VIEWS];
+  return ACTIVITY_VIEWS.filter((view) => view !== "komandan");
+}
+
+/** What the screen opens: a list the account may not open is Jadwal harian. */
+export function openedParams(
+  params: ActivitiesParams,
+  views: readonly ActivityView[],
+): ActivitiesParams {
+  if (views.includes(params.view)) return params;
+  return { ...params, view: "harian" };
+}
+
+function hasDay(view: ActivityView): boolean {
+  return view === "harian" || view === "komandan";
+}
+
 /**
  * The address of the screen. Jadwal harian, today and the first page are
  * left out, and so are the day, the page and the counted activity of a
@@ -70,7 +98,7 @@ export function activitiesAddress(
 ): string {
   const params = new URLSearchParams();
   if (view !== "harian") params.set("lihat", view);
-  if (view === "harian" && day !== today) params.set("tgl", day);
+  if (hasDay(view) && day !== today) params.set("tgl", day);
   if (view === "harian" && counted !== null) params.set("hitung", counted);
   if (view === "nonrutin" && page > 1) params.set("hal", String(page));
   const text = params.toString();

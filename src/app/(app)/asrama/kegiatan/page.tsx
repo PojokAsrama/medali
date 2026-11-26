@@ -73,6 +73,7 @@ export default async function DormActivitiesPage(
         mayEdit={may(account.roles, "edit_dorm_activities")}
         mayManage={may(account.roles, "manage_dorm_activities")}
         mayCount={may(account.roles, "count_dorm_attendance")}
+        mayViewCommanders={may(account.roles, "view_floor_commanders")}
         attendanceVisible={
           may(account.roles, "view_dorm_attendance")
             ? visibleTo(rowLimitForAction(account, "view_dorm_attendance"))
