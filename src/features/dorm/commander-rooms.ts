@@ -155,9 +155,8 @@ export async function readFloorCommander(
   floor: CommandedFloor,
   day: string,
 ): Promise<FloorCommander> {
-  const [occupied, chosen] = await Promise.all([
-    readOccupiedRooms(db, day, floor),
-    readChosenRooms(db, day, floor),
-  ]);
+  // One after the other, as this is read inside a save's transaction too.
+  const occupied = await readOccupiedRooms(db, day, floor);
+  const chosen = await readChosenRooms(db, day, floor);
   return commanderOf(floor, occupied, chosen, day);
 }

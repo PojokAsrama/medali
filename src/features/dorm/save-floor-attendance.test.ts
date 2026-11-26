@@ -7,6 +7,7 @@ import {
   academicPeriods,
   dormAttendanceChanges,
   dormFloorAttendances,
+  dormFloorCommanderChoices,
   dormRoomPlaces,
   type students,
 } from "@/db/schema";
@@ -110,6 +111,15 @@ async function addRecords(db: Database): Promise<Records> {
     ["student"],
     commanderId,
   );
+  // Room 334 is the commander room of floor 3 that day.
+  await db.insert(dormFloorCommanderChoices).values({
+    dorm: "dana_rakca",
+    floor: 3,
+    day: DAY,
+    room: "334",
+    chosenBy: commander.id,
+    chosenAt: new Date(),
+  });
   return {
     commander,
     ani: await resident("9990020002", "301"),

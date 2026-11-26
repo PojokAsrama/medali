@@ -183,16 +183,22 @@ export interface SampleResident {
   isMuslim: boolean;
 }
 
+/** The number of the room after a room: 213 after 212. */
+export function roomAfter(number: string): string {
+  return String(Number(number) + 1);
+}
+
 /**
  * The rooms Dana Rakca and Cipta Bakti add for the floor commanders: on
- * each floor from 2 to 8, the commander room and a room beside it.
+ * each floor from 2 to 8, the start room and the room after it, which
+ * the rotation reaches the next day.
  */
 export function sampleCommanderRooms(dorm: CommanderDorm): SampleRoom[] {
   return COMMANDER_ROOMS[dorm].flatMap((number) => {
     const floor = Number(number.charAt(0));
     return [
       { floor, number, capacity: 4, placed: 1 },
-      { floor, number: `${floor}10`, capacity: 4, placed: 2 },
+      { floor, number: roomAfter(number), capacity: 4, placed: 2 },
     ];
   });
 }
@@ -213,9 +219,10 @@ function takeFirst(
 
 /**
  * Puts residents who have no room yet, in NIM order, into the floor
- * commander rooms: on each floor a Muslim one into the commander room,
- * and a Muslim one and one of another Agama into the room beside it, so
- * "Presensi lantai" lists more than its commander and leaves someone out.
+ * commander rooms: on each floor a Muslim one into the start room, and a
+ * Muslim one and one of another Agama into the room after it, so
+ * "Presensi lantai" lists more than its commander and leaves someone out,
+ * and the next day the commander is in another room.
  */
 export function sampleCommanderPlaces(
   dorm: CommanderDorm,

@@ -98,7 +98,7 @@ Decided while building, because the spec did not say:
 - [x] 2. The start rooms of 26 Nov 2026 and later choices are kept, and
   each floor's commander room on a date is worked out by rotation, with
   its checks.
-- [ ] 3. Presensi lantai uses the commander room of the date instead of
+- [x] 3. Presensi lantai uses the commander room of the date instead of
   the fixed list.
 - [ ] 4. The tab "Komandan lantai" shows each floor's commander room per
   date.

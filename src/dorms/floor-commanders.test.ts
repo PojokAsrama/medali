@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   COMMANDER_FLOORS,
   COMMANDER_ROOMS,
-  commandedFloor,
   commanderFloorOf,
   floorOfRoom,
   inRoomOrder,
@@ -42,21 +41,6 @@ describe("floorOfRoom", () => {
     expect(floorOfRoom("A12")).toBeNull();
     expect(floorOfRoom("912")).toBeNull();
     expect(floorOfRoom("012")).toBeNull();
-  });
-});
-
-describe("commandedFloor", () => {
-  it("gives the dorm and floor of a resident of a start room", () => {
-    expect(commandedFloor({ dorm: "cipta_bakti", number: "413" })).toEqual({
-      dorm: "cipta_bakti",
-      floor: 4,
-    });
-  });
-
-  it("is null for a room that is not a start room of its own dorm, and without a room", () => {
-    expect(commandedFloor({ dorm: "cipta_bakti", number: "235" })).toBeNull();
-    expect(commandedFloor({ dorm: "dana_rakca", number: "236" })).toBeNull();
-    expect(commandedFloor(null)).toBeNull();
   });
 });
 

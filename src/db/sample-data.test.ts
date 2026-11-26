@@ -6,8 +6,9 @@ import { isDay } from "@/db/is-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import {
   COMMANDER_ROOMS,
-  commandedFloor,
   floorOfRoom,
+  ROTATION_START,
+  rotatedRoom,
 } from "@/dorms/floor-commanders";
 import { dormOf } from "@/dorms/resident-rule";
 import { companionDormOf } from "@/features/dorm/companion-dorms";
@@ -22,6 +23,7 @@ import {
   samplePeriods,
 } from "./sample-data";
 import {
+  roomAfter,
   SAMPLE_COMPANIONS,
   SAMPLE_ROOMS,
   sampleCommanderPlaces,
@@ -406,11 +408,14 @@ describe("the sample kakak pendamping", () => {
 
 describe("the sample floor commander rooms", () => {
   it.each(["dana_rakca", "cipta_bakti"] as const)(
-    "give %s each commander room, and a room beside it on the same floor",
+    "give %s each start room, and the room after it on the same floor",
     (dorm) => {
       const rooms = sampleCommanderRooms(dorm);
-      const commanders = rooms.filter(
-        (room) => commandedFloor({ dorm, number: room.number }) !== null,
+      const commanders = rooms.filter((room) =>
+        COMMANDER_ROOMS[dorm].includes(room.number),
+      );
+      expect(rooms.map((room) => room.number)).toEqual(
+        COMMANDER_ROOMS[dorm].flatMap((number) => [number, roomAfter(number)]),
       );
 
       expect(commanders.map((room) => room.number)).toEqual([
@@ -425,7 +430,7 @@ describe("the sample floor commander rooms", () => {
     },
   );
 
-  it("put a Muslim resident in each commander room, and a Muslim one and one of another Agama beside it", () => {
+  it("put a Muslim resident in each start room, and a Muslim one and one of another Agama in the room after it", () => {
     const residents = Array.from({ length: 40 }, (_, place) => ({
       nim: `99002610${String(place).padStart(2, "0")}`,
       isMuslim: place % 2 === 0,
@@ -441,7 +446,7 @@ describe("the sample floor commander rooms", () => {
       expect(inRoom).toHaveLength(1);
       expect(muslims.has(inRoom[0]?.nim ?? "")).toBe(true);
       const beside = places.filter(
-        (place) => place.roomNumber === `${number.charAt(0)}10`,
+        (place) => place.roomNumber === roomAfter(number),
       );
       expect(beside.map((place) => muslims.has(place.nim))).toEqual([
         true,
@@ -453,4 +458,23 @@ describe("the sample floor commander rooms", () => {
   it("refuse to fill them from too few residents", () => {
     expect(() => sampleCommanderPlaces("cipta_bakti", [])).toThrow();
   });
+
+  it.each(["dana_rakca", "cipta_bakti"] as const)(
+    "move the commander of each floor of %s to the room after the start room on the next day",
+    (dorm) => {
+      const rooms = [...SAMPLE_ROOMS, ...sampleCommanderRooms(dorm)];
+      for (const start of COMMANDER_ROOMS[dorm]) {
+        const lived = rooms.filter(
+          (room) => room.placed > 0 && room.floor === floorOfRoom(start),
+        );
+        const numbers = lived.map((room) => room.number);
+        const fixed = { day: ROTATION_START, room: start };
+
+        expect(rotatedRoom(fixed, numbers, ROTATION_START)).toBe(start);
+        expect(rotatedRoom(fixed, numbers, "2026-11-27")).toBe(
+          roomAfter(start),
+        );
+      }
+    },
+  );
 });

@@ -1,8 +1,13 @@
 // Sample Tahun akademik of this file: 7490 to 7491.
 // Sample NIMs of this file: 9990010000 to 9990010099.
 import { describe, expect, it } from "vitest";
+import { daysAfter } from "@/academic-periods/days-after";
 import type { Database } from "@/db/connect";
-import { academicPeriods, dormRoomPlaces } from "@/db/schema";
+import {
+  academicPeriods,
+  dormFloorCommanderChoices,
+  dormRoomPlaces,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestProgram,
@@ -10,6 +15,7 @@ import {
   addTestStudent,
 } from "@/dorms/test-records";
 import { readCommandedFloor } from "./commanded-floor";
+import { addTestActor } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
@@ -47,8 +53,21 @@ async function addResident(db: Database, nim: string, roomNumber: string) {
   return studentId;
 }
 
+/** Makes `room` the commander room of its floor of Dana Rakca on DAY. */
+async function choose(db: Database, room: string) {
+  const actor = await addTestActor(db, "Pemilih Uji", ["dorm_manager"]);
+  await db.insert(dormFloorCommanderChoices).values({
+    dorm: "dana_rakca",
+    floor: Number(room.charAt(0)),
+    day: DAY,
+    room,
+    chosenBy: actor.id,
+    chosenAt: new Date(),
+  });
+}
+
 describe("readCommandedFloor", () => {
-  it("gives the floor of a Mahasiswa who lives in a commander room", async () => {
+  it("gives the floor of a Mahasiswa who lives in the commander room of that date", async () => {
     await inTestDatabase(async (db) => {
       await db.insert(academicPeriods).values(ODD_7490);
       const studentId = await addResident(db, "9990010001", "434");
@@ -63,25 +82,42 @@ describe("readCommandedFloor", () => {
     });
   });
 
-  it("is null for a resident of another room, and for an account without the right", async () => {
+  it("is null for a resident of another room of the floor until the rotation reaches it, and for an account without the right", async () => {
     await inTestDatabase(async (db) => {
       await db.insert(academicPeriods).values(ODD_7490);
       const other = await addResident(db, "9990010002", "431");
-      const commander = await addResident(db, "9990010003", "734");
+      const commander = await addResident(db, "9990010003", "434");
+      await choose(db, "434");
+      const of = (studentId: string, day: string) =>
+        readCommandedFloor(db, { roles: ["student"], studentId }, day);
 
-      expect(
-        await readCommandedFloor(
-          db,
-          { roles: ["student"], studentId: other },
-          DAY,
-        ),
-      ).toBeNull();
+      expect(await of(commander, DAY)).toEqual({
+        dorm: "dana_rakca",
+        floor: 4,
+      });
+      expect(await of(other, DAY)).toBeNull();
+      expect(await of(other, daysAfter(DAY, 1))).toEqual({
+        dorm: "dana_rakca",
+        floor: 4,
+      });
+      expect(await of(commander, daysAfter(DAY, 1))).toBeNull();
       expect(
         await readCommandedFloor(
           db,
           { roles: ["bam_bphk"], studentId: commander },
           DAY,
         ),
+      ).toBeNull();
+    });
+  });
+
+  it("is null for a resident of floor 1, which has no floor commander", async () => {
+    await inTestDatabase(async (db) => {
+      await db.insert(academicPeriods).values(ODD_7490);
+      const studentId = await addResident(db, "9990010005", "131");
+
+      expect(
+        await readCommandedFloor(db, { roles: ["student"], studentId }, DAY),
       ).toBeNull();
     });
   });

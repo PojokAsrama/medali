@@ -68,22 +68,6 @@ export function commanderFloorOf(
   return { dorm, floor: room.floor };
 }
 
-/**
- * The floor a resident of this room commands by the start rooms, or null
- * when the room is not a start room of its dorm, or there is no room.
- */
-export function commandedFloor(
-  room: { dorm: DormId; number: string } | null,
-): CommandedFloor | null {
-  if (room === null) return null;
-  const dorm = commanderDormOf(room.dorm);
-  if (dorm === null) return null;
-  if (!COMMANDER_ROOMS[dorm].includes(room.number)) return null;
-  const floor = floorOfRoom(room.number);
-  if (floor === null) return null;
-  return { dorm, floor };
-}
-
 /** The commander room of a floor on `ROTATION_START`. */
 export function startRoomOf(floor: CommandedFloor): string {
   const room = COMMANDER_ROOMS[floor.dorm].find(
