@@ -128,7 +128,7 @@ describe("shownLineOf", () => {
     ];
 
     expect(
-      shownLineOf(line({ countId: "c1" }), GROUPS, changed, RESIDENTS),
+      shownLineOf(line({ countId: "c1" }), GROUPS, changed, RESIDENTS, 7),
     ).toMatchObject({
       participants: 10,
       attendance: { present: 8, absent: 1, leave: 1 },
@@ -139,8 +139,16 @@ describe("shownLineOf", () => {
     const women = { ...TEST_ROW, audience: "women" as const };
 
     expect(
-      shownLineOf(line({ activity: women }), GROUPS, [], RESIDENTS),
+      shownLineOf(line({ activity: women }), GROUPS, [], RESIDENTS, 7),
     ).toMatchObject({ participants: 36, attendance: null });
+  });
+
+  it("gives an activity the floor commanders fill, before any floor is saved, the Muslim residents of Dana Rakca and Cipta Bakti as its Peserta", () => {
+    const byCommanders = { ...TEST_ROW, byFloorCommanders: true };
+
+    expect(
+      shownLineOf(line({ activity: byCommanders }), GROUPS, [], RESIDENTS, 7),
+    ).toMatchObject({ participants: 7, attendance: null });
   });
 });
 
