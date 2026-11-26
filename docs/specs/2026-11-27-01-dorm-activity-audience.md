@@ -111,9 +111,10 @@ activities.
 - "n hari presensi" counts every date with a count, a draft too. When
   that number changed after the question was asked, the removal is
   refused and the page asks to be loaded again.
-- "Hapus beserta riwayat" sits in the Ubah form, so it is offered where
-  Ubah is: not for a one-off activity whose date is past, nor a removed
-  one.
+- "Hapus beserta riwayat" is in the Ubah form, and also in Rincian of
+  every activity in Jadwal harian on any date, so a one-off activity
+  whose date is past, and one removed with "Hapus kegiatan" on the dates
+  before its removal, can be cleared too.
 - The log lines of counts and clarifications can be deleted only in the
   same database step that writes the removal's log line.
 - Sample data: a weekly "Persekutuan doa penghuni" for Kristen Protestan

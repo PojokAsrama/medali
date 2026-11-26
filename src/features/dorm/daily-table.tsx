@@ -130,6 +130,7 @@ export function DailyTable({
   groups,
   attendance,
   actionsOf,
+  eraseOf = null,
 }: {
   activities: ActivityRow[];
   day: string;
@@ -140,6 +141,8 @@ export function DailyTable({
   /** The announced counts of the day, or null for an account without the right. */
   attendance: DayAttendance | null;
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
+  /** What Rincian offers to remove an activity with its history, or null. */
+  eraseOf?: ((activity: ActivityRow) => ReactNode) | null;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const columns = COLUMNS + (attendance ? ATTENDANCE_COLUMNS : 0);
@@ -203,6 +206,7 @@ export function DailyTable({
                         activity={activity}
                         participants={participants}
                         attendance={attendance ? announced : null}
+                        erase={eraseOf?.(activity)}
                       />
                     </td>
                   </tr>

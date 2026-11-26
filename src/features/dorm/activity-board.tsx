@@ -58,12 +58,35 @@ interface Said {
   removedId: string | null;
 }
 
+/**
+ * "Hapus beserta riwayat" in Rincian of every activity of Jadwal harian,
+ * on any date, a one-off of a day gone by and one removed with "Hapus
+ * kegiatan" among them, for an account that may remove an activity with
+ * its history; null for any other.
+ */
+export function eraseOf(
+  form: FormParts | null,
+  onErased: (message: string) => void,
+): ActionsOf {
+  const countedDays = form?.countedDays;
+  if (!countedDays) return null;
+  return (activity) => (
+    <EraseActivityButton
+      id={activity.id}
+      name={activity.name}
+      countedDays={countedDays[activity.id] ?? 0}
+      onErased={onErased}
+    />
+  );
+}
+
 /** The list the address asks for. */
 function OpenList({
   view,
   params,
   now,
   actionsOf,
+  eraseOf,
   leaveQuestion,
   mayChangeCommanders,
 }: {
@@ -71,6 +94,7 @@ function OpenList({
   params: ActivitiesParams;
   now: CampusMoment;
   actionsOf: ActionsOf;
+  eraseOf: ActionsOf;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
   /** Whether the account may change the commander rooms. */
@@ -107,6 +131,7 @@ function OpenList({
       attendance={view.attendance}
       now={now}
       actionsOf={actionsOf}
+      eraseOf={eraseOf}
       leaveQuestion={leaveQuestion}
     />
   );
@@ -273,6 +298,7 @@ export function ActivityBoard({
         params={params}
         now={now}
         actionsOf={form ? rowActions : null}
+        eraseOf={eraseOf(form, (text) => closeWith(text))}
         leaveQuestion={isCountUnsaved ? LEAVE_QUESTION : null}
         mayChangeCommanders={mayChangeCommanders}
       />

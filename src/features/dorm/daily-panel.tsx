@@ -17,6 +17,7 @@ export function DailyPanel({
   attendance,
   now,
   actionsOf,
+  eraseOf,
   leaveQuestion,
 }: {
   day: string;
@@ -26,6 +27,8 @@ export function DailyPanel({
   attendance: DayAttendance | null;
   now: CampusMoment;
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
+  /** What Rincian offers to remove an activity with its history, or null. */
+  eraseOf: ((activity: ActivityRow) => ReactNode) | null;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
 }) {
@@ -55,6 +58,7 @@ export function DailyPanel({
           groups={groups}
           attendance={attendance}
           actionsOf={actionsOf}
+          eraseOf={eraseOf}
         />
       )}
     </section>

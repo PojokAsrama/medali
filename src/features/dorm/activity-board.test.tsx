@@ -5,7 +5,8 @@ import type { RoleId } from "@/auth/role-ids";
 import { type ActivitiesParams, viewsFor } from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
 import type { ResidentGroup } from "./activity-audience";
-import { ActivityBoard, type FormParts } from "./activity-board";
+import { ActivityBoard, eraseOf, type FormParts } from "./activity-board";
+import { ActivityDetail } from "./activity-detail";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -384,5 +385,48 @@ describe("Komandan lantai", () => {
   it("is offered in the switch only to an account that may see the commander rooms", () => {
     expect(board(DAILY, null, true)).toContain("lihat=komandan");
     expect(board(DAILY)).not.toContain("lihat=komandan");
+  });
+});
+
+describe("Hapus beserta riwayat in Rincian of Jadwal harian", () => {
+  /** A one-off of a day gone by, removed with "Hapus kegiatan" since. */
+  const PAST = {
+    ...TEST_ONE_OFF,
+    startsOn: "2026-10-01",
+    endsOn: "2026-10-01",
+    removedFrom: "2026-10-05",
+  };
+
+  /** Rincian of the row, with the form parts the page gives the role. */
+  function rincianOf(role: RoleId): string {
+    const countedDays = may([role], "erase_dorm_activities")
+      ? { [PAST.id]: 2 }
+      : null;
+    const erase = eraseOf({ ...formOf(role), countedDays }, vi.fn());
+    return renderToStaticMarkup(
+      <ActivityDetail
+        activity={PAST}
+        participants={0}
+        attendance={null}
+        erase={erase?.(PAST)}
+      />,
+    );
+  }
+
+  it("is offered to BAM - Kabid Sisfo for a one-off of a day gone by, one removed since among them", () => {
+    expect(rincianOf("bam_kabid_sisfo")).toContain(
+      "Hapus beserta riwayat</button>",
+    );
+  });
+
+  it.each<RoleId>(["bam_bphk", "dorm_manager", "bam_compliance"])(
+    "is not offered to %s",
+    (role) => {
+      expect(rincianOf(role)).not.toContain("Hapus beserta riwayat");
+    },
+  );
+
+  it("is not offered to an account that may not change the activities", () => {
+    expect(eraseOf(null, vi.fn())).toBeNull();
   });
 });
