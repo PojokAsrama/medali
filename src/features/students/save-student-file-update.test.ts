@@ -478,4 +478,36 @@ describe("saveStudentFile, for the rows of registered students", () => {
       });
     });
   });
+
+  it("saves the last row once when a registered student is in the file twice, one row with an empty Agama", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const program = context.programs[0]?.id ?? 0;
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      await addTestStudent(db, program, {
+        nim: "9900004191",
+        name: "Ganda Uji",
+        religion: "buddhist",
+      });
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(
+          { nim: "9900004191", kelas: "1-01" },
+          { nim: "9900004191", kelas: "2-02", agama: "" },
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        saved: 0,
+        updated: 1,
+        preview: { repeated: 1, broken: 0, registered: 0, firstSkipped: [] },
+      });
+      const after = await studentWithNim(db, "9900004191");
+      expect(after).toMatchObject({ className: "2-02", religion: "buddhist" });
+    });
+  });
 });

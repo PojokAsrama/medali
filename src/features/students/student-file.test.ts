@@ -678,6 +678,70 @@ describe("sortRegistered", () => {
     ]);
   });
 
+  it("keeps the last of a complete and a later incomplete row of one registered student", () => {
+    const rows = read(
+      TITLES,
+      row("9900001661", { 6: "1-01" }),
+      row("9900001661", { 6: "2-02", 13: "" }),
+    );
+    const found = new Map([["9900001661", registered("9900001661")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([
+      {
+        row: 3,
+        student: found.get("9900001661"),
+        update: { fields: { className: "2-02" }, email: null },
+      },
+    ]);
+    expect(sorted.repeated).toBe(1);
+    expect(sorted.skipped).toEqual([]);
+  });
+
+  it("keeps the last of an incomplete and a later complete row of one registered student", () => {
+    const rows = read(
+      TITLES,
+      row("9900001662", { 6: "1-01", 13: "" }),
+      row("9900001662", { 6: "2-02" }),
+    );
+    const found = new Map([["9900001662", registered("9900001662")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated.map(({ row, update }) => [row, update])).toEqual([
+      [3, { fields: { className: "2-02" }, email: null }],
+    ]);
+    expect(sorted.repeated).toBe(1);
+  });
+
+  it("keeps the last of two incomplete rows of one registered student", () => {
+    const rows = read(
+      TITLES,
+      row("9900001663", { 6: "1-01", 14: "" }),
+      row("9900001663", { 6: "2-02", 15: "" }),
+    );
+    const found = new Map([["9900001663", registered("9900001663")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated.map(({ row, update }) => [row, update])).toEqual([
+      [3, { fields: { className: "2-02" }, email: null }],
+    ]);
+    expect(sorted.repeated).toBe(1);
+  });
+
+  it("keeps an earlier complete row of a new NIM when a later row of it is incomplete", () => {
+    const rows = read(TITLES, row("9900001664"), row("9900001664", { 13: "" }));
+
+    const sorted = sortRegistered(rows, new Map());
+
+    expect(sorted.ready.map(({ row }) => row)).toEqual([2]);
+    expect(sorted.skipped).toEqual([
+      { row: 3, nim: "9900001664", reason: "Agama wajib diisi." },
+    ]);
+  });
+
   it("skips the row of a removed student with an empty Agama as one to correct, as today", () => {
     const rows = read(TITLES, row("9900001660", { 13: "" }));
     const found = new Map([

@@ -258,7 +258,9 @@ function byRow<T extends { row: number }>(rows: T[]): T[] {
  * nothing the student does not have already as unchanged; the others
  * change the data of their student. An incomplete row is read as for a
  * registered student when its NIM has one who is not removed, and is
- * skipped otherwise. `found` holds the students by NIM.
+ * skipped otherwise. Of the rows of one registered student only the last
+ * is kept; the others count as repeated. `found` holds the students by
+ * NIM.
  */
 export function sortRegistered(
   rows: FileRows,
@@ -269,15 +271,14 @@ export function sortRegistered(
   const registered = [...rows.registered];
   const updated = [...rows.updated];
   const unchanged = [...rows.unchanged];
+  // The last row of each registered student, complete or incomplete.
+  const toUpdate = new Map<string, { row: number; input: RowStudent }>();
+  let repeated = rows.repeated;
 
-  function sortUpdate(
-    row: number,
-    student: RegisteredStudent,
-    input: RowStudent,
-  ) {
-    const update = updateOf(student, input);
-    if (update) updated.push({ row, student, update });
-    else unchanged.push({ row, nim: student.nim, reason: UNCHANGED });
+  function keepLast(row: number, input: RowStudent) {
+    const earlier = toUpdate.get(input.nim);
+    if (earlier) repeated += 1;
+    if (!earlier || earlier.row < row) toUpdate.set(input.nim, { row, input });
   }
 
   for (const { row, student: input } of rows.ready) {
@@ -285,14 +286,21 @@ export function sortRegistered(
     if (!student) ready.push({ row, student: input });
     else if (student.removed)
       registered.push({ row, nim: input.nim, reason: REGISTERED });
-    else sortUpdate(row, student, input);
+    else keepLast(row, input);
   }
   for (const { row, nim, reason, asRegistered } of rows.incomplete) {
     const student = found.get(nim);
     if (!student || student.removed) skipped.push({ row, nim, reason });
     else if (!asRegistered.ok)
       skipped.push({ row, nim, reason: asRegistered.error });
-    else sortUpdate(row, student, asRegistered.value);
+    else keepLast(row, asRegistered.value);
+  }
+  for (const [nim, { row, input }] of toUpdate) {
+    const student = found.get(nim);
+    if (!student) continue;
+    const update = updateOf(student, input);
+    if (update) updated.push({ row, student, update });
+    else unchanged.push({ row, nim, reason: UNCHANGED });
   }
   return {
     ...rows,
@@ -302,6 +310,7 @@ export function sortRegistered(
     updated: byRow(updated),
     unchanged: byRow(unchanged),
     incomplete: [],
+    repeated,
   };
 }
 
