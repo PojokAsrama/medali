@@ -56,6 +56,20 @@ function adding(db: Database, version: Version) {
 }
 
 describe("a version of a dorm activity", () => {
+  it("is for every religion and every study program unless told otherwise", async () => {
+    await inTestDatabase(async (db) => {
+      const { version } = await addActivity(db);
+
+      const [kept] = await db
+        .insert(dormActivityVersions)
+        .values(version)
+        .returning();
+
+      expect(kept?.religions).toEqual([]);
+      expect(kept?.studyProgramIds).toEqual([]);
+    });
+  });
+
   it("is kept daily, weekly, monthly and once, with its rincian as it was given", async () => {
     await inTestDatabase(async (db) => {
       const { version } = await addActivity(db);
@@ -101,6 +115,9 @@ describe("a version of a dorm activity", () => {
     ["monthly on the 29th", { pattern: "monthly", monthDay: 29 }],
     ["monthly on the 0th", { pattern: "monthly", monthDay: 0 }],
     ["daily with a date of the month", { monthDay: 1 }],
+    ["for a religion not in the list", { religions: ["kejawen" as never] }],
+    ["for an empty religion", { religions: [null as never] }],
+    ["for an empty study program", { studyProgramIds: [null as never] }],
   ])("is refused %s", async (_kind, wrong) => {
     await inTestDatabase(async (db) => {
       const { version } = await addActivity(db);

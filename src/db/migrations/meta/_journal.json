@@ -694,6 +694,13 @@
       "when": 1795717740405,
       "tag": "0098_dorm-activity-two-dorms",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795718007829,
+      "tag": "0099_dorm-activity-religions-and-programs",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
+import { religion } from "@/db/schema";
+import { RELIGIONS } from "./activity-ids";
 import { parseActivity, type SentActivity } from "./activity-input";
 import { SENT_ONE_OFF, SENT_ROUTINE } from "./test-activities";
 
@@ -27,6 +29,8 @@ describe("parseActivity for a repeating activity", () => {
         organiser: "coach",
         organiserName: "Tim Pelatih Uji",
         audience: "all",
+        religions: [],
+        studyProgramIds: [],
         isRequired: true,
         byFloorCommanders: false,
         rundown: [{ time: "05:30", activity: "Apel uji" }],
@@ -148,6 +152,73 @@ describe("parseActivity and the days off one form sends", () => {
       );
     },
   );
+});
+
+describe("parseActivity for Agama peserta and Prodi peserta", () => {
+  function kept(sent: Partial<SentActivity>) {
+    const parsed = parseActivity({ ...SENT_ROUTINE, ...sent });
+    if (!parsed.ok) throw new Error(parsed.error);
+    return parsed.value;
+  }
+
+  it("offers every Agama a student is kept with", () => {
+    expect(RELIGIONS).toEqual(religion.enumValues);
+  });
+
+  it("keeps Semua agama and Semua prodi as no religion and no study program", () => {
+    const value = kept({
+      allReligions: true,
+      religions: ["islam"],
+      allStudyPrograms: true,
+      studyProgramIds: ["3"],
+    });
+
+    expect(value.religions).toEqual([]);
+    expect(value.studyProgramIds).toEqual([]);
+  });
+
+  it("keeps the religions ticked once each, in the order of the form", () => {
+    const value = kept({
+      allReligions: false,
+      religions: ["hindu", "islam", "hindu"],
+    });
+
+    expect(value.religions).toEqual(["islam", "hindu"]);
+  });
+
+  it("keeps the study programs ticked once each, in order", () => {
+    const value = kept({
+      allStudyPrograms: false,
+      studyProgramIds: ["12", "3", "12"],
+    });
+
+    expect(value.studyProgramIds).toEqual([3, 12]);
+  });
+
+  it.each<[Partial<SentActivity>, string]>([
+    [
+      { allReligions: false, religions: [] },
+      "Pilih minimal satu agama peserta, atau Semua agama.",
+    ],
+    [
+      { allReligions: false, religions: ["islam", "kejawen"] },
+      "Pilih agama peserta dari daftar.",
+    ],
+    [
+      { allStudyPrograms: false, studyProgramIds: [] },
+      "Pilih minimal satu prodi peserta, atau Semua prodi.",
+    ],
+    [
+      { allStudyPrograms: false, studyProgramIds: ["D3 Pajak"] },
+      "Pilih prodi peserta dari daftar.",
+    ],
+    [
+      { allStudyPrograms: false, studyProgramIds: ["0"] },
+      "Pilih prodi peserta dari daftar.",
+    ],
+  ])("refuses %j", (sent, error) => {
+    expect(refusal(sent)).toBe(error);
+  });
 });
 
 describe("parseActivity refuses", () => {

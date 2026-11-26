@@ -15,12 +15,14 @@ import {
 import {
   ACTIVITIES_NOT_ALLOWED,
   ACTIVITY_ALREADY_SENT,
+  UNKNOWN_STUDY_PROGRAM,
 } from "./activity-messages";
 import {
   inputOf,
   putDaysOff,
   readCurrentVersion,
   readDaysOff,
+  studyProgramsExist,
   versionParts,
 } from "./activity-store";
 import { daysOffToKeep } from "./days-off-kept";
@@ -57,6 +59,9 @@ async function save(
   id: string,
   input: ActivityInput,
 ): Promise<Parsed<ActivityInput>> {
+  if (!(await studyProgramsExist(tx, input.studyProgramIds))) {
+    return UNKNOWN_STUDY_PROGRAM;
+  }
   const added = await tx
     .insert(dormActivities)
     .values({ id, changedAt: new Date(), changedBy: actorId })

@@ -4,6 +4,7 @@ import type {
   ActivityPattern,
   Audience,
   Organiser,
+  Religion,
   RundownLine,
 } from "@/features/dorm/activity-ids";
 
@@ -28,6 +29,10 @@ export interface SampleActivityVersion {
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
+  /** Empty for Semua agama. */
+  religions: Religion[];
+  /** The names of its study programs; empty for Semua prodi. */
+  studyPrograms: string[];
   isRequired: boolean;
   byFloorCommanders: boolean;
   rundown: RundownLine[];
@@ -77,6 +82,8 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     startsOn: daysAfter(day, ROUTINES_BEGAN),
     endsOn: null,
     audience: "all",
+    religions: [],
+    studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
     ...parts,
@@ -95,6 +102,8 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     startsOn: on,
     endsOn: on,
     audience: "all",
+    religions: [],
+    studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
     ...parts,
@@ -287,6 +296,7 @@ function oneOffs(day: string): SampleDormActivity[] {
       startTime: "12:00",
       endTime: "12:30",
       ...BAM,
+      religions: ["islam"],
       byFloorCommanders: true,
       rundown: [],
     }),

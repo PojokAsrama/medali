@@ -237,6 +237,24 @@ export function ActivityForm({
           choices={AUDIENCES}
           wordsOf={audienceWords}
         />
+        {/* Kept as they are until the form shows them. */}
+        {start.religions.length === 0 && (
+          <input type="hidden" name="allReligions" value="on" />
+        )}
+        {start.religions.map((religion) => (
+          <input
+            key={religion}
+            type="hidden"
+            name="religions"
+            value={religion}
+          />
+        ))}
+        {start.studyProgramIds.length === 0 && (
+          <input type="hidden" name="allStudyPrograms" value="on" />
+        )}
+        {start.studyProgramIds.map((id) => (
+          <input key={id} type="hidden" name="studyProgramIds" value={id} />
+        ))}
         <label className={shared.role}>
           <input
             type="checkbox"

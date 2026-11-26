@@ -5,6 +5,7 @@ import {
   dormActivities,
   dormActivityDaysOff,
   dormActivityVersions,
+  studyPrograms,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
 import type { ActivityRow } from "./activity-row";
@@ -15,6 +16,22 @@ const DAYS_OFF = sql<string[]>`array(
   from ${dormActivityDaysOff}
   where ${dormActivityDaysOff.activityId} = ${dormActivities.id}
   order by ${dormActivityDaysOff.day}
+)`;
+
+/** The names of the study programs of a version, by name. */
+const STUDY_PROGRAM_NAMES = sql<string[]>`array(
+  select ${studyPrograms.name}
+  from ${studyPrograms}
+  where ${studyPrograms.id} = any(${dormActivityVersions.studyProgramIds})
+  order by ${studyPrograms.name}
+)`;
+
+/** The study programs of a version, in the order of their names. */
+const STUDY_PROGRAM_IDS = sql<number[]>`array(
+  select ${studyPrograms.id}
+  from ${studyPrograms}
+  where ${studyPrograms.id} = any(${dormActivityVersions.studyProgramIds})
+  order by ${studyPrograms.name}
 )`;
 
 const ROW = {
@@ -36,6 +53,9 @@ const ROW = {
   organiser: dormActivityVersions.organiser,
   organiserName: dormActivityVersions.organiserName,
   audience: dormActivityVersions.audience,
+  religions: dormActivityVersions.religions,
+  studyProgramIds: STUDY_PROGRAM_IDS,
+  studyProgramNames: STUDY_PROGRAM_NAMES,
   isRequired: dormActivityVersions.isRequired,
   byFloorCommanders: dormActivityVersions.byFloorCommanders,
   rundown: dormActivityVersions.rundown,

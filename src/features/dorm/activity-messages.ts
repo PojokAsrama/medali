@@ -28,6 +28,12 @@ export const ACTIVITY_ALREADY_SENT = {
     "Formulir ini sudah pernah terkirim, jadi isian yang sekarang tidak disimpan. Muat ulang halaman, periksa daftar kegiatan, lalu tambahkan lagi bila masih perlu.",
 } as const;
 
+/** A form sent by hand with a study program that is not there. */
+export const UNKNOWN_STUDY_PROGRAM = {
+  ok: false,
+  error: "Prodi peserta tidak ditemukan. Muat ulang halaman, lalu pilih lagi.",
+} as const;
+
 /** A one-off activity of a day gone by is kept as it was held. */
 export const ONE_OFF_IS_PAST = {
   ok: false,

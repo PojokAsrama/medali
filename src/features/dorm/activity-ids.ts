@@ -48,6 +48,21 @@ export const AUDIENCES = [
 
 export type Audience = (typeof AUDIENCES)[number];
 
+/**
+ * The religions an activity may be for ("Agama peserta"), in the order
+ * the form offers them: those a student's Agama is kept as.
+ */
+export const RELIGIONS = [
+  "islam",
+  "protestant",
+  "catholic",
+  "hindu",
+  "buddhist",
+  "confucian",
+] as const;
+
+export type Religion = (typeof RELIGIONS)[number];
+
 /** One line of Rincian kegiatan: a time as it was typed, and what happens. */
 export interface RundownLine {
   time: string;

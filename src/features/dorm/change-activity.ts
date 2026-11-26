@@ -26,6 +26,7 @@ import {
   KIND_KEPT,
   ONE_OFF_BEFORE_TODAY,
   ONE_OFF_IS_PAST,
+  UNKNOWN_STUDY_PROGRAM,
 } from "./activity-messages";
 import { isRoutine } from "./activity-row";
 import {
@@ -35,6 +36,7 @@ import {
   readCurrentVersion,
   readDaysOff,
   type StoredVersion,
+  studyProgramsExist,
   versionParts,
 } from "./activity-store";
 import { daysOffToKeep } from "./days-off-kept";
@@ -156,6 +158,9 @@ async function save(
   if (wrong) return wrong;
   const wrongBox = await wrongBoxChange(tx, current, parsed.value);
   if (wrongBox) return wrongBox;
+  if (!(await studyProgramsExist(tx, parsed.value.studyProgramIds))) {
+    return UNKNOWN_STUDY_PROGRAM;
+  }
   const stored = await readDaysOff(tx, change.id);
   const daysOff = daysOffToKeep(stored, parsed.value.daysOff, change.today);
   if (!daysOff.ok) return daysOff;

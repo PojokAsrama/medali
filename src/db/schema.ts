@@ -56,6 +56,7 @@ import {
   AUDIENCES,
   LAST_MONTH_DAY,
   ORGANISERS,
+  RELIGIONS,
   type RundownLine,
 } from "@/features/dorm/activity-ids";
 import {
@@ -247,14 +248,7 @@ export const entryPath = pgEnum("entry_path", ["regular", "transfer"]);
 
 export const sex = pgEnum("sex", ["male", "female"]);
 
-export const religion = pgEnum("religion", [
-  "islam",
-  "protestant",
-  "catholic",
-  "hindu",
-  "buddhist",
-  "confucian",
-]);
+export const religion = pgEnum("religion", RELIGIONS);
 
 export const studentStatus = pgEnum("student_status", [
   "active",
@@ -1104,6 +1098,13 @@ export const dormActivityVersions = pgTable(
     /** Empty when no name was given. */
     organiserName: text().notNull(),
     audience: dormActivityAudience().notNull(),
+    /** "Agama peserta": the religions it is for; empty for Semua agama. */
+    religions: religion().array().notNull().default(sql`'{}'`),
+    /**
+     * "Prodi peserta": the study programs it is for; empty for Semua
+     * prodi. Each is checked to exist when the activity is saved.
+     */
+    studyProgramIds: integer().array().notNull().default(sql`'{}'`),
     isRequired: boolean().notNull(),
     /**
      * "Presensi oleh komandan lantai": the floor commanders count who is
@@ -1148,6 +1149,14 @@ export const dormActivityVersions = pgTable(
     check(
       "dorm_activity_versions_monthly_has_month_day",
       sql`(${table.pattern} = 'monthly') = (${table.monthDay} is not null)`,
+    ),
+    check(
+      "dorm_activity_versions_religions_without_empty",
+      sql`array_position(${table.religions}, null) is null`,
+    ),
+    check(
+      "dorm_activity_versions_study_programs_without_empty",
+      sql`array_position(${table.studyProgramIds}, null) is null`,
     ),
     check(
       "dorm_activity_versions_month_day_in_range",

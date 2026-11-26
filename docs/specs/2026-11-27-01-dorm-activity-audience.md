@@ -83,7 +83,7 @@ activities.
 ## Steps
 
 - [x] 1. Peserta gets "Asrama Dana Rakca dan Cipta Bakti".
-- [ ] 2. Activities keep their religions and study programs, with their
+- [x] 2. Activities keep their religions and study programs, with their
   checks; existing ones are all religions and programs, and those with
   "Presensi oleh komandan lantai" are Islam.
 - [ ] 3. The form shows "Agama peserta" and "Prodi peserta".
