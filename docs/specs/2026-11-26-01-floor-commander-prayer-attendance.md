@@ -71,7 +71,7 @@ tick who is Hadir on their own floor, and the result counts at once.
 
 - [x] 1. Dorm activities get the "Presensi oleh komandan lantai" box on
   the non rutin form, and the label in Jadwal harian.
-- [ ] 2. The fixed list of commander rooms and the right to fill floor
+- [x] 2. The fixed list of commander rooms and the right to fill floor
   attendance are added, with their checks.
 - [ ] 3. Commanders see "Presensi lantai", tick Hadir and save.
 - [ ] 4. BAM's count is closed for this activity. Staff and residents
