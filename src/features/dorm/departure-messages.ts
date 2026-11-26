@@ -47,3 +47,8 @@ export function departureSentWords(sentAt: string): string {
 export const DEPARTURE_NOT_ALLOWED = refusal(
   "Anda tidak berhak melapor keluar asrama.",
 );
+
+/** What the return says, and the server answers, before a report of leaving. */
+export const DEPARTURE_FIRST_WORDS = "Lapor keluar dulu sebelum lapor kembali.";
+
+export const RETURN_NEEDS_DEPARTURE = refusal(DEPARTURE_FIRST_WORDS);

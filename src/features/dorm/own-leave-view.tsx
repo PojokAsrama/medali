@@ -5,6 +5,7 @@ import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { ListPager } from "@/ui/list-pager";
 import { CancelLeaveButton } from "./cancel-leave-button";
+import { DEPARTURE_FIRST_WORDS } from "./departure-messages";
 import type { OwnDeparture } from "./departure-rules";
 import styles from "./leave.module.css";
 import { type LeaveListParams, ownLeaveAddress } from "./leave-address";
@@ -31,7 +32,7 @@ function ReturnTime({ state }: { state: OwnReturn }) {
 /**
  * Under the status: where the report of a return stands and how late,
  * when the report opens, or "Lapor kembali ke asrama", after the note of
- * a rejected report.
+ * a rejected report, once the resident has reported out.
  */
 function ReturnState({
   state,
@@ -47,6 +48,8 @@ function ReturnState({
       return (
         <p className={styles.quietLine}>Lapor kembali dibuka {state.at}</p>
       );
+    case "needsDeparture":
+      return <p className={styles.quietLine}>{DEPARTURE_FIRST_WORDS}</p>;
     case "sent":
       return (
         <div className={styles.badges}>

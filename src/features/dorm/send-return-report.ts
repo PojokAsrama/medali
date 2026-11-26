@@ -8,6 +8,8 @@ import { dormReturnReports } from "@/db/schema";
 import { fileFault, type SentFile } from "@/files/file-check";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
+import { RETURN_NEEDS_DEPARTURE } from "./departure-messages";
+import { readDeparture } from "./departure-store";
 import { LEAVE_NOT_FOUND } from "./leave-messages";
 import { dropReportPhoto, keepReportPhoto } from "./report-photo-store";
 import {
@@ -109,7 +111,8 @@ async function answerAfterLoss(
  * BAM - BPHK. Whose leave it is comes from the account: the leave of
  * another answers as one that does not exist. The time of the report is
  * `at`, the moment on the server's clock: what the phone says is not
- * asked. It opens some minutes before the return time; a report after
+ * asked. It needs the resident's report of leaving on that leave first.
+ * It opens some minutes before the return time; a report after
  * the return time is late, and says by how many minutes. A report that
  * waits is not replaced, while a new photo may follow a rejected one.
  * `reportId` is the key the form made: a report sent twice is kept once,
@@ -141,6 +144,7 @@ export async function sendReturnReport(
   if (before !== null) return before;
   const wrong = reportFault(leave, at);
   if (wrong !== null) return wrong;
+  if (!(await readDeparture(db, leave.id))) return RETURN_NEEDS_DEPARTURE;
   if (await hasOpenReport(db, leave.id)) return REPORT_WAITS;
   if (store === null) return NO_RETURN_PHOTO_STORAGE;
 

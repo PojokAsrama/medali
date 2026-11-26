@@ -69,6 +69,6 @@ leave card, each with the time the server received it.
   with its checks.
 - [x] 2. The resident reports out with the camera in "Riwayat izin
   saya".
-- [ ] 3. The return report waits for the departure report, on screen and
+- [x] 3. The return report waits for the departure report, on screen and
   on the server, with its checks.
 - [ ] 4. Staff see "Keluar" and "Masuk" side by side on the leave card.

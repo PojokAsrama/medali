@@ -222,6 +222,23 @@ describe("the return from leave in Riwayat izin saya", () => {
     expect(rejected).toContain(">Lapor kembali ke asrama</button>");
   });
 
+  it("says Lapor keluar dulu sebelum lapor kembali instead of offering Lapor kembali ke asrama before the resident reported out", () => {
+    const shown = table(
+      [
+        {
+          ...APPROVED,
+          departure: { kind: "open" },
+          return: { kind: "needsDeparture" },
+        },
+      ],
+      null,
+    );
+
+    expect(shown).toContain("Lapor keluar dulu sebelum lapor kembali.");
+    expect(shown).not.toContain(">Lapor kembali ke asrama</button>");
+    expect(shown).toContain(">Lapor keluar asrama</button>");
+  });
+
   it("shows a report that waits as Menunggu verifikasi BAM, with how late and when it was sent", () => {
     const shown = table(
       [

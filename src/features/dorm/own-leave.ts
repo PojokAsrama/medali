@@ -125,7 +125,7 @@ export async function readOwnLeave(
     return {
       ...rowOfLeave(each, covered),
       departure: ownDepartureOf(each, departure, moment),
-      return: ownReturnOf(each, report, moment),
+      return: ownReturnOf(each, report, departure !== null, moment),
     };
   });
   return {

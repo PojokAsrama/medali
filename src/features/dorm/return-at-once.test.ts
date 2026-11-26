@@ -4,20 +4,27 @@ import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { memoryStore } from "@/files/memory-store";
 import type { Parsed } from "@/parsed";
 import { validateReturn, verifyReturn } from "./decide-return";
+import { DEPARTURE_ALREADY_SENT } from "./departure-messages";
 import { recordReturn } from "./record-return";
 import {
   ALREADY_BACK,
   RETURN_RECORDED_FIRST,
   reportDecidedFirst,
 } from "./return-messages";
-import { RETURN_PHOTO_FILE_NAME } from "./return-photo";
+import {
+  DEPARTURE_PHOTO_FILE_NAME,
+  RETURN_PHOTO_FILE_NAME,
+} from "./return-photo";
+import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
 import { addTestResidents, leaveById, type TestResident } from "./test-leave";
 import { addTestActor } from "./test-records";
 import {
   addApprovedLeave,
+  addTestDeparture,
   addTestReport,
   campusAt,
+  departuresOf,
   reportById,
   reportsOf,
 } from "./test-returns";
@@ -56,7 +63,7 @@ async function resident(place: number): Promise<TestResident> {
   return found;
 }
 
-/** Approved Izin pesiar of a resident, out from 09:00 to 16:00 on 13 October 2930. */
+/** Approved Izin pesiar of a resident, out from 09:00 to 16:00 on 13 October 2930, reported out at 09:05. */
 async function outingOf(place: number) {
   const out = await resident(place);
   const manager = await addTestActor(own.db, `Pengelola Uji ${place}`, [
@@ -67,6 +74,7 @@ async function outingOf(place: number) {
     startsAt: "2930-10-13T09:00",
     endsAt: "2930-10-13T16:00",
   });
+  await addTestDeparture(own.db, leaveId, "2930-10-13T09:05");
   return { out, manager, leaveId };
 }
 
@@ -85,6 +93,54 @@ describe("a report of a return sent twice at the same moment", () => {
     expect(both.sooner.ok).toBe(true);
     expect(both.later).toEqual(both.sooner);
     expect(await reportsOf(own.db, leaveId)).toHaveLength(1);
+    expect(store.files.size).toBe(1);
+  });
+});
+
+/** Approved Izin pesiar of resident 0 on a day of October 2930, not reported out. */
+async function notOutOn(day: string) {
+  const out = await resident(0);
+  const manager = await addTestActor(own.db, `Pengelola Uji Keluar ${day}`, [
+    "dorm_manager",
+  ]);
+  const leaveId = await addApprovedLeave(own.db, out.studentId, manager.id, {
+    kind: "outing",
+    startsAt: `2930-10-${day}T09:00`,
+    endsAt: `2930-10-${day}T16:00`,
+  });
+  const store = memoryStore();
+  const photo = { ...PHOTO, name: DEPARTURE_PHOTO_FILE_NAME };
+  const leaving = campusAt(`2930-10-${day}T09:05`);
+  const send =
+    (key: string) => (db: Parameters<typeof sendDepartureReport>[0]) =>
+      sendDepartureReport(db, store, out, leaveId, key, photo, leaving);
+  return { leaveId, store, send };
+}
+
+describe("a report of leaving sent twice at the same moment", () => {
+  it("is kept once by its key: the second waits, then answers the same, and its photo is removed", async () => {
+    const { leaveId, store, send } = await notOutOn("14");
+    const reportId = crypto.randomUUID();
+
+    const both = await own.atOnce(send(reportId), send(reportId));
+
+    expect(both.sooner.ok).toBe(true);
+    expect(both.later).toEqual(both.sooner);
+    expect(await departuresOf(own.db, leaveId)).toHaveLength(1);
+    expect(store.files.size).toBe(1);
+  });
+
+  it("keeps one of two with other keys: the second waits, then is refused, and its photo is removed", async () => {
+    const { leaveId, store, send } = await notOutOn("15");
+
+    const both = await own.atOnce(
+      send(crypto.randomUUID()),
+      send(crypto.randomUUID()),
+    );
+
+    expect(both.sooner.ok).toBe(true);
+    expect(both.later).toEqual(DEPARTURE_ALREADY_SENT);
+    expect(await departuresOf(own.db, leaveId)).toHaveLength(1);
     expect(store.files.size).toBe(1);
   });
 });
