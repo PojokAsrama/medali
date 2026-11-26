@@ -162,7 +162,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   judge_dorm_cleaning: "Menilai pembersihan asrama",
   validate_dorm_cleaning: "Memvalidasi penilaian pembersihan asrama",
   view_dorm_activities: "Melihat jadwal kegiatan asrama",
-  manage_dorm_activities: "Mengelola kegiatan asrama",
+  manage_dorm_activities:
+    "Menghapus kegiatan asrama dan menandai hari tanpa kegiatan",
   edit_dorm_activities: "Menambah dan mengubah kegiatan asrama",
   view_own_dorm_activities: "Melihat kegiatan asrama sebagai penghuni",
   count_dorm_attendance: "Menghitung dan mengumumkan kehadiran kegiatan asrama",
@@ -443,6 +444,7 @@ const BPHK_ACTIONS = [
   "record_dorm_return",
   ...BAM_DORM_ACTIVITY_ACTIONS,
   "edit_dorm_activities",
+  "manage_dorm_activities",
   "fill_any_floor",
   ...BAM_CLARIFICATION_ACTIONS,
   ...BAM_VIOLATION_ACTIONS,

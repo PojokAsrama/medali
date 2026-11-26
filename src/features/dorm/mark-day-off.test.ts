@@ -129,7 +129,26 @@ describe("markDayOff", () => {
     });
   });
 
-  it.each(["bam_bphk", "bam_household", "bam_health", "director"] as const)(
+  it.each(["bam_bphk", "bam_kabid_sisfo"] as const)(
+    "lets %s mark a day without the activity",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const owner = await addTestActor(db, "Pengelola", ["dorm_manager"]);
+        const id = await addTestActivity(db, owner.id);
+        const actor = await addTestActor(db, "BAM Libur", [role]);
+
+        expect((await markDayOff(db, actor, id, DAY)).ok).toBe(true);
+        expect(await daysOffOf(db, id)).toEqual([DAY]);
+      });
+    },
+  );
+
+  it.each([
+    "bam_compliance",
+    "bam_household",
+    "bam_health",
+    "director",
+  ] as const)(
     "refuses a hand-made mark by %s, and marks nothing",
     async (role) => {
       await inTestDatabase(async (db) => {

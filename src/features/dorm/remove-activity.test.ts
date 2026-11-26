@@ -109,8 +109,25 @@ describe("removeActivity", () => {
     });
   });
 
+  it.each(["bam_bphk", "bam_kabid_sisfo"] as const)(
+    "lets %s remove an activity",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const owner = await manager(db);
+        const id = await addTestActivity(db, owner.id);
+        const actor = await addTestActor(db, "BAM Hapus", [role]);
+
+        expect(await removeActivity(db, actor, id, TODAY)).toEqual({
+          ok: true,
+          value: null,
+        });
+        expect((await storedActivity(db, id))?.deletedBy).toBe(actor.id);
+      });
+    },
+  );
+
   it.each([
-    "bam_bphk",
+    "bam_compliance",
     "bam_household",
     "bam_spiritual",
     "head_of_unit",
@@ -173,8 +190,29 @@ describe("restoreActivity", () => {
     });
   });
 
-  it.each(["bam_bphk", "bam_household"] as const)(
-    "refuses %s, who may not manage the activities",
+  it.each(["bam_bphk", "bam_kabid_sisfo"] as const)(
+    "lets %s bring back an activity they removed, and not one Pengelola removed",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const owner = await manager(db);
+        const bam = await addTestActor(db, "BAM Urungkan", [role]);
+        const own = await addAndRemove(db, bam);
+        const others = await addAndRemove(db, owner);
+
+        expect(await restoreActivity(db, bam, own)).toEqual({
+          ok: true,
+          value: null,
+        });
+        expect((await storedActivity(db, own))?.deletedAt).toBeNull();
+        expect(await restoreActivity(db, bam, others)).toEqual(
+          ACTIVITY_NOT_FOUND,
+        );
+      });
+    },
+  );
+
+  it.each(["bam_compliance", "bam_household"] as const)(
+    "refuses %s, who may not remove the activities",
     async (role) => {
       await inTestDatabase(async (db) => {
         const actor = await manager(db);

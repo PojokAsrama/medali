@@ -504,25 +504,41 @@ describe("may", () => {
     }
   });
 
-  it("lets dorm_manager manage the dorm activities", () => {
-    expect(may(["dorm_manager"], "manage_dorm_activities")).toBe(true);
-    expect(may(["dorm_manager"], "view_dorm_activities")).toBe(true);
-  });
+  it.each(["dorm_manager", "bam_bphk", "bam_kabid_sisfo"] as const)(
+    "lets %s remove the dorm activities and mark days without them",
+    (role) => {
+      expect(may([role], "manage_dorm_activities")).toBe(true);
+      expect(may([role], "view_dorm_activities")).toBe(true);
+    },
+  );
 
-  it("refuses every other role to manage the dorm activities", () => {
-    const others = ROLE_IDS.filter((role) => role !== "dorm_manager");
-    expect(others.length).toBe(ROLE_IDS.length - 1);
+  it("refuses every other role to remove the dorm activities and mark days without them", () => {
+    const allowed: RoleId[] = ["dorm_manager", "bam_bphk", "bam_kabid_sisfo"];
+    const others = ROLE_IDS.filter((role) => !allowed.includes(role));
+    expect(others.length).toBe(ROLE_IDS.length - 3);
     for (const role of others) {
       expect(may([role], "manage_dorm_activities")).toBe(false);
     }
   });
 
-  it.each(["head_of_unit", "student", ...BAM_ROLES] as const)(
-    "refuses %s to manage the dorm activities",
+  it.each([
+    "head_of_unit",
+    "student",
+    ...BAM_ROLES.filter(
+      (role) => role !== "bam_bphk" && role !== "bam_kabid_sisfo",
+    ),
+  ] as const)(
+    "refuses %s to remove the dorm activities and mark days without them",
     (role) => {
       expect(may([role], "manage_dorm_activities")).toBe(false);
     },
   );
+
+  it("names the right to remove the dorm activities by what it allows", () => {
+    expect(ACTION_TITLES.manage_dorm_activities).toBe(
+      "Menghapus kegiatan asrama dan menandai hari tanpa kegiatan",
+    );
+  });
 
   it.each(["dorm_manager", "bam_bphk", "bam_kabid_sisfo"] as const)(
     "lets %s add and change the dorm activities",

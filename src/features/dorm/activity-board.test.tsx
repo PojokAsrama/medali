@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { may } from "@/auth/access";
+import type { RoleId } from "@/auth/role-ids";
 import { type ActivitiesParams, viewsFor } from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
 import { ActivityBoard, type FormParts } from "./activity-board";
@@ -32,8 +34,10 @@ const FORM: FormParts = {
   mayManage: true,
 };
 
-/** The form of an account that may add and change, but not take away. */
-const EDIT_FORM: FormParts = { ...FORM, mayManage: false };
+/** The form parts of an account with this role, as the page gives them. */
+function formOf(role: RoleId): FormParts {
+  return { ...FORM, mayManage: may([role], "manage_dorm_activities") };
+}
 
 function board(
   view: ActivitiesView,
@@ -238,12 +242,25 @@ describe("the board for an account that only reads", () => {
   );
 });
 
-describe("the board for BAM - BPHK", () => {
-  it("offers both ways to add an activity and Ubah on each one, but no Tiada kegiatan", () => {
-    const shown = board(DAILY, EDIT_FORM);
+describe.each(["bam_bphk", "bam_kabid_sisfo"] as const)(
+  "the board for %s",
+  (role) => {
+    it("offers both ways to add an activity, Ubah on each one, and Tiada kegiatan on each repeating one, as for Pengelola Asrama", () => {
+      const shown = board(DAILY, formOf(role));
 
-    expect(shown).toContain("Tambah kegiatan rutin</button>");
-    expect(shown).toContain("Tambah kegiatan non rutin</button>");
+      expect(shown).toContain("Tambah kegiatan rutin</button>");
+      expect(shown).toContain("Tambah kegiatan non rutin</button>");
+      expect(shown.match(/>Ubah<\/button>/g)).toHaveLength(2);
+      expect(shown.match(/>Tiada kegiatan<\/button>/g)).toHaveLength(1);
+      expect(shown).toBe(board(DAILY, formOf("dorm_manager")));
+    });
+  },
+);
+
+describe("the board for an account that may add and change, but not remove", () => {
+  it("offers Ubah on each activity, but no Tiada kegiatan", () => {
+    const shown = board(DAILY, { ...FORM, mayManage: false });
+
     expect(shown.match(/>Ubah<\/button>/g)).toHaveLength(2);
     expect(shown).not.toContain("Tiada kegiatan");
   });
