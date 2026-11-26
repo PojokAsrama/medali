@@ -123,6 +123,8 @@ describe("Presensi lantai", () => {
     expect(fillAll).toBeLessThan(room334);
     expect(empty).toBeGreaterThan(room334);
     expect(shown.match(/<button type="button"/g)).toHaveLength(2);
+    expect(shown).toContain('aria-label="Hadir semua Kamar 301"');
+    expect(shown).toContain('aria-label="Kosongkan Kamar 334"');
   });
 
   it("says when the floor has no participants", () => {

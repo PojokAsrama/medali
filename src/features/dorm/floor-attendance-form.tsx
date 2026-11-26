@@ -74,6 +74,7 @@ function RoomBox({
   onTick: Tick;
   onRoom: TickRoom;
 }) {
+  const buttonWords = roomButtonWords(room.residents, present);
   return (
     <li className={styles.roomBox}>
       <div className={styles.roomHead}>
@@ -85,8 +86,9 @@ function RoomBox({
           type="button"
           className={shared.quiet}
           onClick={() => onRoom(room.residents)}
+          aria-label={`${buttonWords} Kamar ${room.room}`}
         >
-          {roomButtonWords(room.residents, present)}
+          {buttonWords}
         </button>
       </div>
       <ul className={styles.countList}>
