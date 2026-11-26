@@ -415,6 +415,24 @@ describe("saveFloorAttendance by staff who may fill any floor", () => {
     },
   );
 
+  it("refuses staff a hand-made save of floor 1, which has no floor commander", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const staff = await addTestActor(db, "Staf Uji", ["bam_bphk"]);
+      const ground = { dorm: "dana_rakca", floor: 1 } as const;
+
+      expect(
+        await saveFloorAttendance(
+          db,
+          staff,
+          floorOf(records, { floor: ground, presentIds: [] }),
+          MOMENT,
+        ),
+      ).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
   it("keeps the same rules of the date and the start time for staff", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

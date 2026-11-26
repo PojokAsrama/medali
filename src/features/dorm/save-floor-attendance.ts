@@ -4,7 +4,10 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
-import type { CommandedFloor } from "@/dorms/floor-commanders";
+import {
+  type CommandedFloor,
+  commanderFloorOf,
+} from "@/dorms/floor-commanders";
 import type { Parsed } from "@/parsed";
 import { readCommandedFloor } from "./commanded-floor";
 import { NOT_A_PARTICIPANT, NOT_HELD_THAT_DAY } from "./count-messages";
@@ -33,13 +36,17 @@ function sameFloor(a: CommandedFloor | null, b: CommandedFloor): boolean {
   return a !== null && a.dorm === b.dorm && a.floor === b.floor;
 }
 
-/** Whether the actor may fill this floor on the day: any floor, or the one it commands. */
+/**
+ * Whether the actor may fill this floor on the day: a floor with floor
+ * commanders only, any of them or the one it commands.
+ */
 async function mayFill(
   tx: Database,
   actor: Commander,
   floor: CommandedFloor,
   day: string,
 ): Promise<boolean> {
+  if (commanderFloorOf(floor) === null) return false;
   if (may(actor.roles, "fill_any_floor")) return true;
   return sameFloor(await readCommandedFloor(tx, actor, day), floor);
 }
