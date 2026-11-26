@@ -18,6 +18,11 @@ import {
   type StudentInput,
 } from "./student-input";
 import { rowFields } from "./student-row";
+import {
+  type RegisteredStudent,
+  type StudentUpdate,
+  updateOf,
+} from "./student-update";
 
 /** A row that may be saved. `row` is its number in the file, from 1. */
 export interface ReadyRow {
@@ -32,18 +37,30 @@ export interface SkippedRow {
   reason: string;
 }
 
+/** A row that may be saved over the data of a registered student. */
+export interface UpdateRow {
+  row: number;
+  student: RegisteredStudent;
+  update: StudentUpdate;
+}
+
 export interface FileRows {
   ready: ReadyRow[];
   /** Rows that break a rule: the file must be corrected for these. */
   skipped: SkippedRow[];
-  /** Rows that are in order, but whose NIM a student already has. */
+  /** Rows that are in order, but whose NIM a removed student has. */
   registered: SkippedRow[];
+  /** Rows that change the data of a registered student. */
+  updated: UpdateRow[];
+  /** Rows of a registered student that has all their data already. */
+  unchanged: SkippedRow[];
   /** Rows left out because a later row has the same NIM. */
   repeated: number;
 }
 
 const SHOWN_NIM_LENGTH = 20;
 const REGISTERED = "NIM sudah terdaftar.";
+const UNCHANGED = "Datanya sudah sama.";
 
 /** How a student file is read: by its titles, or in the template's order. */
 const STUDENT_FILE: TitledFile = {
@@ -105,6 +122,8 @@ function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
     ready: unique,
     skipped,
     registered: [],
+    updated: [],
+    unchanged: [],
     repeated: ready.length - unique.length,
   };
 }
@@ -114,7 +133,7 @@ function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
  * by the rules of the form. A first row that holds a column title is
  * followed, and must then name every column; without one the columns are
  * read in the order of the template. Whether a NIM is already registered
- * is not known here: `skipRegistered` adds that.
+ * is not known here: `sortRegistered` adds that.
  */
 export function readStudentFile(
   text: string,
@@ -146,45 +165,112 @@ export function skipRegistered(
   };
 }
 
-/**
- * The ready rows whose address cannot be saved: one that an account
- * holds already (`inUse`), and one that an earlier row of the file
- * carries, so that the first row with an address keeps it.
- */
-function rowsWithUsedEmail(
-  ready: ReadyRow[],
-  inUse: ReadonlySet<string>,
-): Set<number> {
-  const taken = new Set(inUse);
-  const refusedRows = new Set<number>();
-  const inFileOrder = [...ready].sort((a, b) => a.row - b.row);
-  for (const { row, student } of inFileOrder) {
-    if (student.email === null) continue;
-    if (taken.has(student.email)) refusedRows.add(row);
-    taken.add(student.email);
-  }
-  return refusedRows;
+function byRow<T extends { row: number }>(rows: T[]): T[] {
+  return [...rows].sort((a, b) => a.row - b.row);
 }
 
 /**
- * Takes the ready rows whose address is already used out of the ready
- * ones, and puts them with the rows that break a rule: the file must be
- * corrected for them. A row with no address is never taken out.
+ * Takes the ready rows whose NIM a student has out of the ready ones. A
+ * row of a removed student is skipped as registered, and one that holds
+ * nothing the student does not have already as unchanged; the others
+ * change the data of their student. `found` holds the students by NIM.
+ */
+export function sortRegistered(
+  rows: FileRows,
+  found: ReadonlyMap<string, RegisteredStudent>,
+): FileRows {
+  const ready: ReadyRow[] = [];
+  const registered = [...rows.registered];
+  const updated = [...rows.updated];
+  const unchanged = [...rows.unchanged];
+  for (const { row, student: input } of rows.ready) {
+    const student = found.get(input.nim);
+    const skipped = { row, nim: input.nim };
+    if (!student) {
+      ready.push({ row, student: input });
+      continue;
+    }
+    if (student.removed) {
+      registered.push({ ...skipped, reason: REGISTERED });
+      continue;
+    }
+    const update = updateOf(student, input);
+    if (update) updated.push({ row, student, update });
+    else unchanged.push({ ...skipped, reason: UNCHANGED });
+  }
+  return {
+    ...rows,
+    ready,
+    registered: byRow(registered),
+    updated: byRow(updated),
+    unchanged: byRow(unchanged),
+  };
+}
+
+/** A row that puts an address on an account, new or registered. */
+interface RowEmail {
+  row: number;
+  nim: string;
+  email: string;
+}
+
+/**
+ * The addresses the rows put on accounts, in the order of the file: of a
+ * new student the one the row has, of a registered one the new one.
+ */
+export function rowEmailsOf(rows: FileRows): RowEmail[] {
+  const fromReady = rows.ready.flatMap(({ row, student }) =>
+    student.email === null
+      ? []
+      : [{ row, nim: student.nim, email: student.email }],
+  );
+  const fromUpdated = rows.updated.flatMap(({ row, student, update }) =>
+    update.email === null
+      ? []
+      : [{ row, nim: student.nim, email: update.email }],
+  );
+  return byRow([...fromReady, ...fromUpdated]);
+}
+
+/**
+ * The rows whose address cannot be saved: one that an account holds
+ * already (`inUse`), and one that an earlier row of the file carries, so
+ * that the first row with an address keeps it.
+ */
+function rowsWithUsedEmail(
+  rows: FileRows,
+  inUse: ReadonlySet<string>,
+): RowEmail[] {
+  const taken = new Set(inUse);
+  const refused: RowEmail[] = [];
+  for (const rowEmail of rowEmailsOf(rows)) {
+    if (taken.has(rowEmail.email)) refused.push(rowEmail);
+    taken.add(rowEmail.email);
+  }
+  return refused;
+}
+
+/**
+ * Takes the rows whose address is already used out of the ready and the
+ * updated ones, and puts them with the rows that break a rule: the file
+ * must be corrected for them. Nothing of such a row is saved. A row that
+ * puts no address on an account is never taken out.
  */
 export function skipUsedEmails(
   rows: FileRows,
   inUse: ReadonlySet<string>,
 ): FileRows {
-  const refusedRows = rowsWithUsedEmail(rows.ready, inUse);
-  const taken = rows.ready.filter(({ row }) => refusedRows.has(row));
-  const added = taken.map(({ row, student }) => ({
+  const refused = rowsWithUsedEmail(rows, inUse);
+  const refusedRows = new Set(refused.map(({ row }) => row));
+  const added = refused.map(({ row, nim }) => ({
     row,
-    nim: student.nim,
+    nim,
     reason: EMAIL_IN_USE,
   }));
   return {
     ...rows,
     ready: rows.ready.filter(({ row }) => !refusedRows.has(row)),
-    skipped: [...rows.skipped, ...added].sort((a, b) => a.row - b.row),
+    updated: rows.updated.filter(({ row }) => !refusedRows.has(row)),
+    skipped: byRow([...rows.skipped, ...added]),
   };
 }

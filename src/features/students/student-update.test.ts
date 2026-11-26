@@ -1,0 +1,154 @@
+// Sample NIMs of this file: 9900002900 to 9900002999.
+import { describe, expect, it } from "vitest";
+import type { StudentInput } from "./student-input";
+import { type RegisteredStudent, updateOf } from "./student-update";
+
+/** A row of a file as it is read, for a made-up student. */
+function input(changed: Partial<StudentInput> = {}): StudentInput {
+  return {
+    nim: "9900002901",
+    name: "Nama Di Berkas",
+    email: null,
+    studyProgramId: 3,
+    entryPath: "regular",
+    sex: "male",
+    religion: "islam",
+    birthDate: "2005-08-17",
+    birthPlace: "Kota Contoh",
+    cohortYear: 2026,
+    className: null,
+    province: null,
+    originAgency: null,
+    status: "active",
+    isAffirmation: false,
+    isSeedling: false,
+    isInternational: false,
+    isBlended: false,
+    ...changed,
+  };
+}
+
+/** A registered student with the same data as `input()`. */
+function stored(changed: Partial<RegisteredStudent> = {}): RegisteredStudent {
+  return {
+    id: "a5f0c8e2-0000-4000-8000-000000000001",
+    nim: "9900002901",
+    name: "Nama Tersimpan",
+    entryPath: "regular",
+    version: 3,
+    removed: false,
+    accountId: "a5f0c8e2-0000-4000-8000-000000000002",
+    email: null,
+    religion: "islam",
+    birthDate: "2005-08-17",
+    birthPlace: "Kota Contoh",
+    className: null,
+    province: null,
+    originAgency: null,
+    ...changed,
+  };
+}
+
+describe("updateOf", () => {
+  it("fills in the fields the student has empty", () => {
+    const empty = stored({
+      religion: null,
+      birthDate: null,
+      birthPlace: null,
+    });
+    const row = input({
+      className: "1-01",
+      province: "Jawa Barat",
+    });
+
+    expect(updateOf(empty, row)).toEqual({
+      fields: {
+        religion: "islam",
+        birthDate: "2005-08-17",
+        birthPlace: "Kota Contoh",
+        className: "1-01",
+        province: "Jawa Barat",
+      },
+      email: null,
+    });
+  });
+
+  it("replaces a filled field the file has otherwise", () => {
+    const filled = stored({ className: "1-01", province: "Jawa Barat" });
+    const row = input({
+      religion: "hindu",
+      className: "2-03",
+      province: "Bali",
+    });
+
+    expect(updateOf(filled, row)?.fields).toEqual({
+      religion: "hindu",
+      className: "2-03",
+      province: "Bali",
+    });
+  });
+
+  it("keeps what the student has where the file's cell is empty", () => {
+    const filled = stored({ className: "1-01", province: "Jawa Barat" });
+
+    expect(updateOf(filled, input({ birthPlace: "Kota Lain" }))).toEqual({
+      fields: { birthPlace: "Kota Lain" },
+      email: null,
+    });
+  });
+
+  it("fills in the Instansi asal of a student on the Alih program jalur only", () => {
+    const row = input({
+      entryPath: "transfer",
+      originAgency: "Direktorat Jenderal Pajak",
+    });
+
+    expect(updateOf(stored({ entryPath: "transfer" }), row)?.fields).toEqual({
+      originAgency: "Direktorat Jenderal Pajak",
+    });
+    expect(updateOf(stored({ entryPath: "regular" }), row)).toBeNull();
+  });
+
+  it("puts the file's address on an account with none or another one, and on a student with no account", () => {
+    const row = input({ email: "baru.uji@kampus.example" });
+    const update = { fields: {}, email: "baru.uji@kampus.example" };
+
+    expect(updateOf(stored(), row)).toEqual(update);
+    expect(updateOf(stored({ email: "lama.uji@kampus.example" }), row)).toEqual(
+      update,
+    );
+    expect(updateOf(stored({ accountId: null }), row)).toEqual(update);
+  });
+
+  it("keeps the address where the file has none", () => {
+    const withEmail = stored({ email: "lama.uji@kampus.example" });
+
+    expect(updateOf(withEmail, input())).toBeNull();
+  });
+
+  it("finds nothing to change when the file has what the student has", () => {
+    const filled = stored({
+      email: "sama.uji@kampus.example",
+      className: "1-01",
+    });
+    const row = input({ email: "sama.uji@kampus.example", className: "1-01" });
+
+    expect(updateOf(filled, row)).toBeNull();
+  });
+
+  it("never changes Nama, Prodi, Jalur, Jenis kelamin, Angkatan, Status or a category", () => {
+    const row = input({
+      name: "Nama Lain",
+      studyProgramId: 9,
+      entryPath: "transfer",
+      sex: "female",
+      cohortYear: 2025,
+      status: "on_leave",
+      isAffirmation: true,
+      isSeedling: true,
+      isInternational: true,
+    });
+
+    expect(updateOf(stored(), row)).toBeNull();
+  });
+});

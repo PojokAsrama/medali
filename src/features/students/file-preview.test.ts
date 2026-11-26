@@ -41,6 +41,8 @@ function rows(ready: number, skipped: number): FileRows {
       reason: "NIM harus 10 digit angka.",
     })),
     registered: [],
+    updated: [],
+    unchanged: [],
     repeated: 2,
   };
 }
@@ -68,6 +70,8 @@ describe("previewOf", () => {
       ],
       skipped: [],
       registered: [],
+      updated: [],
+      unchanged: [],
       repeated: 0,
     };
 

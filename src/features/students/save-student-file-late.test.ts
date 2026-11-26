@@ -78,6 +78,8 @@ describe("saveStudentFile, when a NIM is taken between the check and the save", 
         ],
         skipped: [{ row: 4, nim: "12", reason: "NIM harus 10 digit angka." }],
         registered: [],
+        updated: [],
+        unchanged: [],
         repeated: 0,
       };
       vi.mocked(checkStudentFile).mockResolvedValue({
@@ -132,6 +134,8 @@ describe("saveStudentFile, when an address is taken between the check and the sa
           ],
           skipped: [],
           registered: [],
+          updated: [],
+          unchanged: [],
           repeated: 0,
         },
       });
@@ -176,6 +180,8 @@ describe("saveStudentFile, when Simpan is pressed twice quickly", () => {
           ],
           skipped: [],
           registered: [],
+          updated: [],
+          unchanged: [],
           repeated: 0,
         },
       });

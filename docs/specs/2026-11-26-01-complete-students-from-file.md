@@ -53,7 +53,7 @@ None.
 
 ## Steps
 
-1. [ ] Sort the rows of registered students into "akan diperbarui" or
+1. [x] Sort the rows of registered students into "akan diperbarui" or
    "datanya sudah sama", with the email checks.
 2. [ ] Show the new counts and the updated rows in the summary before
    saving.
