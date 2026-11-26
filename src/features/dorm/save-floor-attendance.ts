@@ -51,6 +51,8 @@ async function saveIn(
   moment: Date,
 ): Promise<Parsed<number>> {
   const now = { day: campusDay(moment), time: campusTime(moment) };
+  // Before whose floor it is: the commander room of another day may differ.
+  if (sent.day !== now.day) return NOT_ITS_DAY;
   if (!(await mayFill(tx, actor, sent.floor, now.day))) {
     return NOT_FLOOR_COMMANDER;
   }
@@ -58,7 +60,6 @@ async function saveIn(
   const held = await readActivityOn(tx, sent.activityId, sent.day);
   if (held === null) return NOT_HELD_THAT_DAY;
   if (!held.byFloorCommanders) return NOT_BY_COMMANDERS;
-  if (sent.day !== now.day) return NOT_ITS_DAY;
   if (!hasStarted({ ...held, day: sent.day }, now)) return FLOOR_NOT_STARTED;
 
   const keptCount = await readStoredCount(tx, sent.activityId, sent.day);
