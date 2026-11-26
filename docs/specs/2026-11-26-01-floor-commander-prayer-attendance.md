@@ -76,6 +76,9 @@ Decided while building, because the spec did not say:
    starts with nobody ticked.
 7. Where staff see who announced the count, it names the commander who
    saved a floor last.
+8. The box cannot be ticked on an activity BAM has already started to
+   count, a draft too, and cannot be unticked once a commander saved a
+   floor of it. Otherwise BAM's marks and the floors would mix.
 
 ## Steps
 
