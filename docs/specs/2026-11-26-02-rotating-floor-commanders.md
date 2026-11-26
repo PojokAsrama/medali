@@ -82,11 +82,20 @@ the Presensi lantai of any floor.
 4. All residents of a commander room are commanders, so roommates can
    stand in for each other.
 
+Decided while building, because the spec did not say:
+
+5. The start rooms of 26 Nov 2026 stay fixed in the app, as they never
+   change. Each later choice is kept on its own and never changed; of
+   two for one floor and date, the later one counts.
+6. A room has residents on a date when a resident of that dorm has a
+   place in it then. A kakak pendamping's own room does not count by
+   itself.
+
 ## Steps
 
 - [x] 1. The role BAM - Kabid Sisfo is added, with the rights of BAM -
   BPHK and a sample account, with its checks.
-- [ ] 2. The start rooms of 26 Nov 2026 and later choices are kept, and
+- [x] 2. The start rooms of 26 Nov 2026 and later choices are kept, and
   each floor's commander room on a date is worked out by rotation, with
   its checks.
 - [ ] 3. Presensi lantai uses the commander room of the date instead of
