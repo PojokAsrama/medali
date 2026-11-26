@@ -1,7 +1,7 @@
 import type { LeaveRow } from "./leave-row";
 import { fitsKind, startPassedWords } from "./leave-rules";
 import { KIND_SHORT_WORDS } from "./leave-words";
-import type { ReportCard } from "./return-card";
+import type { DepartureCard, ReportCard } from "./return-card";
 import type { Timeliness } from "./return-rules";
 
 /*
@@ -25,6 +25,8 @@ export interface LeaveCard extends LeaveRow {
   decision: DecisionWords | null;
   /** What Pengelola Asrama should look at before deciding. */
   warnings: string[];
+  /** The report of leaving the dorm, or null while there is none. */
+  departure: DepartureCard | null;
   /** The latest report of a return, or null while there is none. */
   report: ReportCard | null;
   /** Whether the resident is out on it now, with no report that waits. */

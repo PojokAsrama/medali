@@ -41,10 +41,9 @@ function checkWords(who: string, check: CheckWords): string {
 }
 
 /**
- * The latest report of a return on a card: its photo, which opens whole
- * in a new tab, when it was sent with where it stands and how late, and
- * both checks with who made them. `children` holds what the card offers
- * to do with it.
+ * The latest report of a return on a card, under its photo: when it was
+ * sent with where it stands and how late, and both checks with who made
+ * them. `children` holds what the card offers to do with it.
  */
 export function ReturnReportView({
   report,
@@ -55,7 +54,6 @@ export function ReturnReportView({
 }) {
   return (
     <div className={styles.report}>
-      <ReturnPhoto report={report} />
       <div className={styles.reportBody}>
         <b>Lapor kembali {report.sentAt}</b>
         <div className={styles.badges}>

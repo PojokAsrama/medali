@@ -106,3 +106,29 @@ export function reportCardOf(
 export function returnPhotoAddress(reportId: string): string {
   return `${LEAVE_ADDRESS}/foto/${reportId}`;
 }
+
+/** The report of leaving the dorm as a card shows it. */
+export interface DepartureCard {
+  id: string;
+  hasPhoto: boolean;
+  /** When the server received it, such as 14 Okt 2026, 09.04. */
+  sentAt: string;
+}
+
+/** A kept report of leaving as its card shows it. */
+export function departureCardOf(report: {
+  id: string;
+  photoKey: string | null;
+  sentAt: Date;
+}): DepartureCard {
+  return {
+    id: report.id,
+    hasPhoto: report.photoKey !== null,
+    sentAt: shownMoment(report.sentAt),
+  };
+}
+
+/** The address the photo of a report of leaving is shown from. */
+export function departurePhotoAddress(reportId: string): string {
+  return `${LEAVE_ADDRESS}/foto-keluar/${reportId}`;
+}

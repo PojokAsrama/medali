@@ -63,6 +63,22 @@ leave card, each with the time the server received it.
 3. Reporting out opens 30 minutes before Berangkat and closes at
    Kembali.
 
+Decided while building, because the spec did not say:
+
+4. Reporting out uses the resident's right to report back, now named
+   "Melapor keluar dan kembali ke asrama dari izin sendiri".
+5. Once Kembali has passed with no departure report, the resident sees
+   "Lapor keluar sudah ditutup. Hubungi Pengelola Asrama untuk mencatat
+   kepulangan."
+6. "Keluar" and "Masuk" show on approved and Selesai leave; "Masuk" is
+   the photo of the latest return report. Where no photo is kept, it
+   says "Foto tidak tersimpan di sini.", as return photos do.
+7. A departure photo is kept as long as its leave; the clean-up of old
+   proof photos does not take it.
+8. In the sample data every return report has a departure report
+   before it, the return recorded directly has none, and one leave out
+   now has none, so its resident can try "Lapor keluar asrama".
+
 ## Steps
 
 - [x] 1. The departure report is kept with its photo and server time,
@@ -71,4 +87,4 @@ leave card, each with the time the server received it.
   saya".
 - [x] 3. The return report waits for the departure report, on screen and
   on the server, with its checks.
-- [ ] 4. Staff see "Keluar" and "Masuk" side by side on the leave card.
+- [x] 4. Staff see "Keluar" and "Masuk" side by side on the leave card.

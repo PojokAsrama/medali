@@ -214,6 +214,53 @@
   font-size: var(--text-md);
 }
 
+/*
+ * "Keluar" and "Masuk" side by side, each half of the card, so a narrow
+ * card on a phone needs no sideways scroll.
+ */
+.photoPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--line-width) solid var(--line2);
+}
+
+.photoSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.photoLabel {
+  color: var(--muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.photoFrame {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+}
+
+/* The name and the server's time over the foot of the photo, like a stamp. */
+.photoStamp {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--photo-stamp-back);
+  color: var(--photo-stamp-ink);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
 /* "Waktu kembali" over its field, as wide as the card lets it be. */
 .recordTime {
   display: flex;
@@ -254,4 +301,9 @@
   border: var(--line-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface2);
+}
+
+/* Room under the words for the stamp over them, where no photo is kept. */
+.photoFrame .noReportPhoto {
+  padding-bottom: calc(var(--space-2xl) + var(--space-md));
 }

@@ -48,6 +48,9 @@
   --sideboxline: rgba(255, 255, 255, 0.1);
   --sideactive: rgba(217, 180, 92, 0.14);
   --scrim: rgba(10, 18, 34, 0.42);
+  /* The name and time over a report photo, in light and dark mode alike. */
+  --photo-stamp-back: rgba(10, 18, 34, 0.68);
+  --photo-stamp-ink: var(--sidestrong);
   --shadow: 0 1px 2px rgba(19, 38, 74, 0.06), 0 4px 14px rgba(19, 38, 74, 0.05);
 
   /* --font-brand is set by the font loader on the page itself. */
