@@ -36,7 +36,7 @@ Pengelola Asrama keeps every right it has.
 
 ## Steps
 
-- [ ] 1. The right to remove activities and mark days without them is
+- [x] 1. The right to remove activities and mark days without them is
   given to BAM - BPHK and BAM - Kabid Sisfo too, with its checks.
 - [ ] 2. Jadwal harian shows "Tiada kegiatan" and "Hapus kegiatan" to
   both.
