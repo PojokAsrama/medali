@@ -31,10 +31,15 @@ export type ActivitiesView =
        */
       commanderParticipants: number;
       /**
-       * "Penghitungan kehadiran", for an account that may count, on a day
-       * with activities; null otherwise.
+       * "Penghitungan kehadiran", for an account that may count or fill
+       * any floor, on a day with such activities; null otherwise.
        */
       count: CountPanelView | null;
+      /**
+       * The activities "Penghitungan kehadiran" offers: all of the day to
+       * an account that may count, else those the floor commanders fill.
+       */
+      countable: ActivityRow[];
       /**
        * The announced counts of the day, for an account that may see the
        * attendance; null otherwise.
@@ -56,6 +61,8 @@ export interface Reader {
   visible: SQL;
   /** Whether the account may count the attendance. */
   mayCount: boolean;
+  /** Whether the account may fill the attendance of any floor. */
+  mayFillFloors: boolean;
   /**
    * The students whose attendance the account may see, or null for an
    * account that may not see the attendance.
@@ -63,6 +70,15 @@ export interface Reader {
   attendanceVisible: SQL | null;
   /** The moment on campus the screen is read at. */
   now: CampusMoment;
+}
+
+function countableOf(
+  activities: ActivityRow[],
+  reader: Pick<Reader, "mayCount" | "mayFillFloors">,
+): ActivityRow[] {
+  if (reader.mayCount) return activities;
+  if (!reader.mayFillFloors) return [];
+  return activities.filter((activity) => activity.byFloorCommanders);
 }
 
 /**
@@ -97,15 +113,18 @@ export async function loadActivitiesView(
         ? null
         : readDayAttendance(db, params.day, attendanceVisible),
     ]);
-  const count = reader.mayCount
-    ? await loadCountPanel(
-        db,
-        activities,
-        params.day,
-        params.counted,
-        reader.now,
-      )
-    : null;
+  const countable = countableOf(activities, reader);
+  const count =
+    reader.mayCount || reader.mayFillFloors
+      ? await loadCountPanel(
+          db,
+          countable,
+          params.day,
+          params.counted,
+          reader.now,
+          reader.mayFillFloors ? { floor: params.floor } : null,
+        )
+      : null;
   const { day } = params;
   return {
     view: "harian",
@@ -114,6 +133,7 @@ export async function loadActivitiesView(
     residents,
     commanderParticipants,
     count,
+    countable,
     attendance,
   };
 }

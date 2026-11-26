@@ -28,7 +28,7 @@ export function DaySwitch({
 
   function addressOf(shown: string): string {
     return activitiesAddress(
-      { view, day: shown, page: 1, counted: null },
+      { view, day: shown, page: 1, counted: null, floor: null },
       today,
     );
   }

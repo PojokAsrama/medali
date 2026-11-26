@@ -24,6 +24,13 @@ async function commander(): Promise<Account> {
   return account;
 }
 
+/** The signed-in account when its role may fill any floor; any other is refused. */
+async function anyFloorFiller(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_any_floor")) forbidden();
+  return account;
+}
+
 /**
  * "Simpan" of "Presensi lantai". Who saved is the signed-in account,
  * never a field. A save refused because someone else saved first reads
@@ -34,6 +41,23 @@ export async function saveFloorAttendanceAction(
   form: FormData,
 ): Promise<FloorFormState> {
   const actor = await commander();
+  return saveAs(actor, before, form);
+}
+
+/** "Simpan" of a floor in "Penghitungan kehadiran", for staff who may fill any floor. */
+export async function saveAnyFloorAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await anyFloorFiller();
+  return saveAs(actor, before, form);
+}
+
+async function saveAs(
+  actor: Account,
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
   const parsed = parseFloorAttendance({
     activityId: text(form, "activityId"),
     day: text(form, "day"),

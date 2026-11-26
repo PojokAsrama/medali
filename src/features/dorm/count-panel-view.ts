@@ -1,9 +1,11 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { Database } from "@/db/connect";
+import type { CommandedFloor } from "@/dorms/floor-commanders";
 import type { ActivityRow } from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { type CountPanelView, chosenActivity, hasStarted } from "./count-view";
+import { readFloorPanel } from "./floor-attendance-panel";
 import { leaveMarksAt } from "./leave-marks";
 import { readApprovedLeaves, spanOfHeld } from "./leave-store";
 
@@ -11,8 +13,10 @@ import { readApprovedLeaves, spanOfHeld } from "./leave-store";
  * "Penghitungan kehadiran" of a day, for an account that may count: the
  * activity it opens on and, once that has started, its participants with
  * the count kept for it and those approved leave covers. One whose
- * attendance the floor commanders fill opens on nothing to count. Only that
- * activity is read. Null for a day without activities.
+ * attendance the floor commanders fill opens on nothing to count, but for
+ * staff who may fill any floor, given as `floors` with the floor picked:
+ * they fill that floor as its commander would. Only that activity is
+ * read. Null for a day without activities.
  */
 export async function loadCountPanel(
   db: Database,
@@ -20,9 +24,16 @@ export async function loadCountPanel(
   day: string,
   wantedId: string | null,
   now: CampusMoment,
+  floors: { floor: CommandedFloor | null } | null = null,
 ): Promise<CountPanelView | null> {
   const activity = chosenActivity(activities, wantedId, day, now);
   if (activity === null) return null;
+  if (activity.byFloorCommanders && floors !== null) {
+    const { floor } = floors;
+    if (floor === null) return { kind: "floors", activity, floor: null };
+    const panel = await readFloorPanel(db, activity, floor, day, now);
+    return { kind: "floors", activity, floor: panel };
+  }
   if (activity.byFloorCommanders) return { kind: "by_commanders", activity };
   const held = { ...activity, day };
   if (!hasStarted(held, now)) {

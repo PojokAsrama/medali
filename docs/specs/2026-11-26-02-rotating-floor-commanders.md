@@ -93,6 +93,10 @@ Decided while building, because the spec did not say:
 7. "Komandan lantai" is a fourth choice beside Jadwal harian, Kegiatan
    rutin and Kegiatan non rutin. Every BAM role and Pengelola Asrama
    see it; the spec names no other role.
+8. In "Penghitungan kehadiran" staff pick the floor from one row of
+   floors per dorm. Pengelola Asrama, who does not count BAM's
+   activities, is offered there only the activities the floor
+   commanders fill.
 
 ## Steps
 
@@ -107,5 +111,5 @@ Decided while building, because the spec did not say:
   date.
 - [x] 5. Kabid Sisfo and Pengelola Asrama change a floor's commander room
   with "Ganti".
-- [ ] 6. Kabid Sisfo, Pengelola Asrama and BAM - BPHK fill the Presensi
+- [x] 6. Kabid Sisfo, Pengelola Asrama and BAM - BPHK fill the Presensi
   lantai of any floor from Penghitungan kehadiran, with its checks.

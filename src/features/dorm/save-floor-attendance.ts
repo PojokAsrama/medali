@@ -33,6 +33,17 @@ function sameFloor(a: CommandedFloor | null, b: CommandedFloor): boolean {
   return a !== null && a.dorm === b.dorm && a.floor === b.floor;
 }
 
+/** Whether the actor may fill this floor on the day: any floor, or the one it commands. */
+async function mayFill(
+  tx: Database,
+  actor: Commander,
+  floor: CommandedFloor,
+  day: string,
+): Promise<boolean> {
+  if (may(actor.roles, "fill_any_floor")) return true;
+  return sameFloor(await readCommandedFloor(tx, actor, day), floor);
+}
+
 async function saveIn(
   tx: Database,
   actor: Commander,
@@ -40,8 +51,9 @@ async function saveIn(
   moment: Date,
 ): Promise<Parsed<number>> {
   const now = { day: campusDay(moment), time: campusTime(moment) };
-  const commanded = await readCommandedFloor(tx, actor, now.day);
-  if (!sameFloor(commanded, sent.floor)) return NOT_FLOOR_COMMANDER;
+  if (!(await mayFill(tx, actor, sent.floor, now.day))) {
+    return NOT_FLOOR_COMMANDER;
+  }
   if (!(await lockActivity(tx, sent.activityId))) return NOT_HELD_THAT_DAY;
   const held = await readActivityOn(tx, sent.activityId, sent.day);
   if (held === null) return NOT_HELD_THAT_DAY;
@@ -65,14 +77,23 @@ async function saveIn(
   return { ok: true, value: version };
 }
 
+/** Whether the actor's roles let it fill a floor at all. */
+function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
+  return (
+    may(actor.roles, "fill_floor_attendance") ||
+    may(actor.roles, "fill_any_floor")
+  );
+}
+
 /**
  * "Simpan" of "Presensi lantai": keeps the attendance of a floor at an
  * activity whose attendance the floor commanders count, as the work of
  * the actor, announced at once. Those ticked are Hadir and every other
- * Muslim resident of the floor Tidak hadir. Refused for an account that
- * does not live in the commander room of that floor of that dorm, BAM
- * among them; for an activity that does not take place that day or whose
- * attendance BAM counts; on any day but the activity's, or before it
+ * Muslim resident of the floor Tidak hadir. Staff who may fill any floor
+ * fill any one by the same rules. Refused for any other account that
+ * does not live in the commander room of that floor of that dorm on the
+ * day, the other BAM roles among them; for an activity that does not
+ * take place that day or whose attendance BAM counts; on any day but the activity's, or before it
  * starts; for a form opened on another save of the floor than the one
  * kept now; and for a tick of someone who does not live on the floor.
  * Two saves of one activity at once are taken one after the other.
@@ -84,7 +105,7 @@ export async function saveFloorAttendance(
   input: FloorAttendanceInput,
   moment: Date = new Date(),
 ): Promise<Parsed<number>> {
-  if (!may(actor.roles, "fill_floor_attendance")) return NOT_FLOOR_COMMANDER;
+  if (!mayFillAnyWay(actor)) return NOT_FLOOR_COMMANDER;
   try {
     return await db.transaction((tx) => saveIn(tx, actor, input, moment));
   } catch (error) {

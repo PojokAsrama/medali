@@ -13,7 +13,10 @@ export function commanderWords({ floor, room }: FloorCommander): string {
 }
 
 /** The dorms in the order "Komandan lantai" shows them. */
-const SHOWN_DORMS: readonly CommanderDorm[] = ["cipta_bakti", "dana_rakca"];
+export const SHOWN_DORMS: readonly CommanderDorm[] = [
+  "cipta_bakti",
+  "dana_rakca",
+];
 
 /** The floors of each dorm, Cipta Bakti first, in the order given. */
 export function dormsOfCommanders(

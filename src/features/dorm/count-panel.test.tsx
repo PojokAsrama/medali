@@ -7,9 +7,19 @@ import { OWN_RECORD_NOTE } from "./own-record";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
+vi.mock("./floor-attendance-actions", () => ({
+  saveFloorAttendanceAction: vi.fn(),
+  saveAnyFloorAttendanceAction: vi.fn(),
+}));
 
 const DAY = "2026-10-14";
-const PARAMS = { view: "harian", day: DAY, page: 1, counted: null } as const;
+const PARAMS = {
+  view: "harian",
+  day: DAY,
+  page: 1,
+  counted: null,
+  floor: null,
+} as const;
 const ACTIVITIES = [TEST_ROW, TEST_ONE_OFF];
 
 const PARTICIPANTS: Participant[] = [
@@ -104,6 +114,65 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).not.toContain('type="checkbox"');
     expect(shown).not.toContain("Simpan");
     expect(shown).not.toContain("Umumkan");
+  });
+
+  it("lets staff who may fill any floor pick a dorm and a floor of an activity the floor commanders fill", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = panel({ kind: "floors", activity, floor: null });
+
+    expect(shown).toContain("Presensi diisi oleh komandan lantai");
+    expect(shown.indexOf("Cipta Bakti")).toBeLessThan(
+      shown.indexOf("Dana Rakca"),
+    );
+    expect(shown).toContain(`lantai=cipta_bakti-2`);
+    expect(shown).toContain(`lantai=dana_rakca-8`);
+    expect(shown).not.toContain('type="checkbox"');
+  });
+
+  it("shows staff the picked floor's residents with Hadir and Simpan, and who saved it last", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const floor = { dorm: "dana_rakca", floor: 1 } as const;
+    const shown = panel({
+      kind: "floors",
+      activity,
+      floor: {
+        kind: "open",
+        activity,
+        floor,
+        residents: [PARTICIPANTS[0]].flatMap((one) => (one ? [one] : [])),
+        presentIds: [],
+        kept: {
+          version: 2,
+          savedAt: new Date("2026-10-14T12:00:00Z"),
+          savedBy: "Staf Uji",
+        },
+      },
+    });
+
+    expect(shown).toContain("Dana Rakca · Lantai 1");
+    expect(shown).toContain("Hadir Ani Wiratama");
+    expect(shown).toContain("Simpan");
+    expect(shown).toContain("oleh Staf Uji");
+  });
+
+  it("tells staff a picked floor opens once the activity starts, or only on its date", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const floor = { dorm: "cipta_bakti", floor: 2 } as const;
+
+    expect(
+      panel({
+        kind: "floors",
+        activity,
+        floor: { kind: "not_started", activity, floor },
+      }),
+    ).toContain("Presensi lantai dibuka setelah kegiatan dimulai.");
+    expect(
+      panel({
+        kind: "floors",
+        activity,
+        floor: { kind: "not_its_day", activity, floor },
+      }),
+    ).toContain("Presensi lantai hanya dapat diisi pada tanggal kegiatan.");
   });
 
   it("shows each participant with name, NIM and room, a box Tidak hadir and a Catatan, with the search and the filter", () => {

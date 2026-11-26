@@ -24,7 +24,7 @@ const RESIDENTS = {
 };
 
 function params(view: ActivitiesParams["view"]): ActivitiesParams {
-  return { view, day: NOW.day, page: 1, counted: null };
+  return { view, day: NOW.day, page: 1, counted: null, floor: null };
 }
 
 const FORM: FormParts = {
@@ -61,6 +61,7 @@ const DAILY = {
   residents: RESIDENTS,
   commanderParticipants: 7,
   count: null,
+  countable: [],
   attendance: null,
 } satisfies ActivitiesView;
 

@@ -1,3 +1,4 @@
+import { DORM_SHORT_NAMES } from "@/dorms/dorms";
 import { type CommandedFloor, isOnFloor } from "@/dorms/floor-commanders";
 import { shownMoment } from "@/ui/day";
 import type { ActivityRow } from "./activity-row";
@@ -17,9 +18,13 @@ export interface KeptFloor {
   savedBy: string;
 }
 
-/** "Presensi lantai" of one activity of today, for its floor commander. */
+/**
+ * "Presensi lantai" of one activity, for its floor commander, or for
+ * staff who may fill any floor: closed on any day but the activity's.
+ */
 export type FloorPanelView =
   | { kind: "not_started"; activity: ActivityRow; floor: CommandedFloor }
+  | { kind: "not_its_day"; activity: ActivityRow; floor: CommandedFloor }
   | {
       kind: "open";
       activity: ActivityRow;
@@ -63,6 +68,11 @@ export function presentIn(
 /** "Presensi lantai (n)", n being the floor. */
 export function floorTitle(floor: CommandedFloor): string {
   return `Presensi lantai (${floor.floor})`;
+}
+
+/** "Cipta Bakti · Lantai 2", where staff pick among the floors of both dorms. */
+export function floorPlaceWords(floor: CommandedFloor): string {
+  return `${DORM_SHORT_NAMES[floor.dorm]} · Lantai ${floor.floor}`;
 }
 
 /** Whether the floor is filled yet, and when and by whom it was saved last. */

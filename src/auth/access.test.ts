@@ -637,6 +637,34 @@ describe("may", () => {
     }
   });
 
+  const anyFloorFillers: RoleId[] = [
+    "bam_bphk",
+    "bam_kabid_sisfo",
+    "dorm_manager",
+  ];
+
+  it.each(anyFloorFillers)(
+    "lets %s fill the attendance of any floor",
+    (role) => {
+      expect(may([role], "fill_any_floor")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to fill the attendance of any floor, the other BAM roles, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !anyFloorFillers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_compliance",
+        "bam_health",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "fill_any_floor")).toBe(false);
+    }
+  });
+
   it("refuses every other role the floor commander rooms, Kepala Unit and Mahasiswa among them", () => {
     const others = ROLE_IDS.filter((role) => !commanderViewers.includes(role));
     expect(others).toEqual(expect.arrayContaining(["head_of_unit", "student"]));

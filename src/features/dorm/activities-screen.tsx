@@ -31,6 +31,7 @@ export async function ActivitiesScreen({
   mayCount,
   mayViewCommanders,
   mayChangeCommanders,
+  mayFillFloors,
   attendanceVisible,
   ownPart,
   ownStudentId,
@@ -48,6 +49,8 @@ export async function ActivitiesScreen({
   mayViewCommanders: boolean;
   /** Whether it may also change them. */
   mayChangeCommanders: boolean;
+  /** Whether it may fill the attendance of any floor. */
+  mayFillFloors: boolean;
   /** The students whose attendance it may see; null for none. */
   attendanceVisible: SQL | null;
   /** The account's own resident part; null when it has none. */
@@ -66,6 +69,7 @@ export async function ActivitiesScreen({
   const view = await loadActivitiesView(database(), params, {
     visible,
     mayCount,
+    mayFillFloors,
     attendanceVisible,
     now,
   });

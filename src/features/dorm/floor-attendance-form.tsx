@@ -7,9 +7,15 @@ import { useSaveState } from "@/ui/use-save-state";
 import styles from "./activities.module.css";
 import { hoursWords } from "./activity-words";
 import { NOT_COUNTED_YET, type Participant } from "./count-view";
-import { saveFloorAttendanceAction } from "./floor-attendance-actions";
+import {
+  saveAnyFloorAttendanceAction,
+  saveFloorAttendanceAction,
+} from "./floor-attendance-actions";
 import type { FloorFormState } from "./floor-attendance-form-state";
-import { FLOOR_NOT_STARTED_WORDS } from "./floor-attendance-messages";
+import {
+  FLOOR_NOT_STARTED_WORDS,
+  NOT_ITS_DAY,
+} from "./floor-attendance-messages";
 import {
   type FloorPanelView,
   floorStatusWords,
@@ -58,13 +64,15 @@ function ResidentRow({
  */
 function FloorForm({
   view,
+  byStaff,
 }: {
   view: Extract<FloorPanelView, { kind: "open" }>;
+  byStaff: boolean;
 }) {
   const { activity, floor, residents, kept } = view;
   const present = new Set(view.presentIds);
   const [state, save, pending] = useSaveState<FloorFormState, FormData>(
-    saveFloorAttendanceAction,
+    byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction,
     { error: null, done: null, version: kept?.version ?? NOT_COUNTED_YET },
   );
   return (
@@ -104,6 +112,28 @@ function FloorForm({
 }
 
 /**
+ * What a floor shows: the form once the activity has started on its own
+ * day, and before that, or on another day, the line that says when it
+ * opens. `byStaff` is for staff who may fill any floor, who save as
+ * such.
+ */
+export function FloorPart({
+  view,
+  byStaff,
+}: {
+  view: FloorPanelView;
+  byStaff: boolean;
+}) {
+  if (view.kind === "not_started") {
+    return <p className={styles.warnNote}>{FLOOR_NOT_STARTED_WORDS}</p>;
+  }
+  if (view.kind === "not_its_day") {
+    return <p className={styles.warnNote}>{NOT_ITS_DAY.error}</p>;
+  }
+  return <FloorForm view={view} byStaff={byStaff} />;
+}
+
+/**
  * "Presensi lantai (n)" of one of today's activities, for the commander
  * of floor n: the form once the activity has started, and before that
  * the line that says it opens then.
@@ -117,11 +147,7 @@ export function FloorAttendancePanel({ view }: { view: FloorPanelView }) {
         <b>{activity.name}</b> ·{" "}
         {hoursWords(activity.startTime, activity.endTime)}
       </p>
-      {view.kind === "not_started" ? (
-        <p className={styles.warnNote}>{FLOOR_NOT_STARTED_WORDS}</p>
-      ) : (
-        <FloorForm view={view} />
-      )}
+      <FloorPart view={view} byStaff={false} />
     </section>
   );
 }

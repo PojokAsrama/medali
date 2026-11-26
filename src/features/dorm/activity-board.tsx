@@ -258,7 +258,7 @@ export function ActivityBoard({
       />
       {view.view === "harian" && view.count && (
         <CountPanel
-          activities={view.activities}
+          activities={view.countable}
           view={view.count}
           params={params}
           today={now.day}

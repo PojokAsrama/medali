@@ -1,5 +1,10 @@
 import { isDay } from "@/db/is-day";
 import { isUuid } from "@/db/is-uuid";
+import {
+  COMMANDER_FLOORS,
+  type CommandedFloor,
+  commanderDormOf,
+} from "@/dorms/floor-commanders";
 import { firstParam, type SearchParams } from "@/ui/search-params";
 
 export const ACTIVITIES_ADDRESS = "/asrama/kegiatan";
@@ -36,12 +41,28 @@ export interface ActivitiesParams {
    * null for the one it opens on by itself.
    */
   counted: string | null;
+  /**
+   * The floor staff who may fill any floor fill in "Penghitungan
+   * kehadiran", or null before one is picked.
+   */
+  floor: CommandedFloor | null;
 }
 
 const PAGE = /^[1-9]\d{0,5}$/;
 /** The days Jadwal harian opens: a day far outside them is a typing slip. */
 const FIRST_DAY = "2000-01-01";
 const LAST_DAY = "2199-12-31";
+
+const FLOOR_PARAM = /^([a-z_]+)-([0-9])$/;
+
+/** The floor an address names as "cipta_bakti-2", or null for none. */
+function floorParam(text: string): CommandedFloor | null {
+  const [, dormText = "", floorText = ""] = FLOOR_PARAM.exec(text) ?? [];
+  const dorm = commanderDormOf(dormText);
+  const floor = COMMANDER_FLOORS.find((each) => String(each) === floorText);
+  if (dorm === null || floor === undefined) return null;
+  return { dorm, floor };
+}
 
 function isOpenable(day: string): boolean {
   return isDay(day) && day >= FIRST_DAY && day <= LAST_DAY;
@@ -60,11 +81,13 @@ export function readActivitiesParams(
   const day = firstParam(params.tgl);
   const page = firstParam(params.hal);
   const counted = firstParam(params.hitung);
+  const floor = floorParam(firstParam(params.lantai));
   return {
     view: ACTIVITY_VIEWS.find((known) => known === view) ?? "harian",
     day: isOpenable(day) ? day : today,
     page: PAGE.test(page) ? Number(page) : 1,
     counted: isUuid(counted) ? counted : null,
+    floor,
   };
 }
 
@@ -93,13 +116,16 @@ function hasDay(view: ActivityView): boolean {
  * list that has none.
  */
 export function activitiesAddress(
-  { view, day, page, counted }: ActivitiesParams,
+  { view, day, page, counted, floor }: ActivitiesParams,
   today: string,
 ): string {
   const params = new URLSearchParams();
   if (view !== "harian") params.set("lihat", view);
   if (hasDay(view) && day !== today) params.set("tgl", day);
   if (view === "harian" && counted !== null) params.set("hitung", counted);
+  if (view === "harian" && floor !== null) {
+    params.set("lantai", `${floor.dorm}-${floor.floor}`);
+  }
   if (view === "nonrutin" && page > 1) params.set("hal", String(page));
   const text = params.toString();
   return text === "" ? ACTIVITIES_ADDRESS : `${ACTIVITIES_ADDRESS}?${text}`;

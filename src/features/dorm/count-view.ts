@@ -3,6 +3,7 @@ import type { DormId } from "@/dorms/dorms";
 import type { ActivityRow } from "./activity-row";
 import { activityState, type Held } from "./activity-state";
 import type { CountMark, CountMarks } from "./count-ids";
+import type { FloorPanelView } from "./floor-attendance-view";
 import type { LeaveMarks } from "./leave-marks";
 import { isOwnRecord } from "./own-record";
 
@@ -42,6 +43,11 @@ export type CountPanelView =
   | { kind: "not_started"; activity: ActivityRow }
   /** One whose attendance the floor commanders fill, not BAM. */
   | { kind: "by_commanders"; activity: ActivityRow }
+  /**
+   * One whose attendance the floor commanders fill, for staff who may
+   * fill any floor: the floor picked, or null before one is.
+   */
+  | { kind: "floors"; activity: ActivityRow; floor: FloorPanelView | null }
   | {
       kind: "open";
       activity: ActivityRow;
