@@ -57,18 +57,34 @@ describe("sampleDormActivities", () => {
     const days = oneOffs.map((version) => version.startsOn);
 
     expect(days.filter((day) => day < DAY).length).toBeGreaterThan(1);
-    expect(days.filter((day) => day === DAY)).toHaveLength(1);
+    expect(days.filter((day) => day === DAY)).toHaveLength(2);
     expect(days.filter((day) => day > DAY).length).toBeGreaterThan(1);
     expect(oneOffs.length).toBeGreaterThan(PAGE_SIZE);
   });
 
   it("has activities today that are over early, that last all day and that start late", () => {
     const daily = current.filter((version) => version.pattern === "daily");
-    const allDay = oneOffs.find((version) => version.startsOn === DAY);
+    const allDay = oneOffs.find(
+      (version) => version.startsOn === DAY && version.startTime === "00:00",
+    );
 
     expect(daily.some((version) => version.endTime < "07:00")).toBe(true);
     expect(daily.some((version) => version.startTime >= "22:00")).toBe(true);
     expect(allDay).toMatchObject({ startTime: "00:00", endTime: "23:59" });
+  });
+
+  it("has Sholat Dhuhur today from 12:00 to 12:30, its attendance filled by the floor commanders, and no other activity so", () => {
+    const byCommanders = current.filter((version) => version.byFloorCommanders);
+
+    expect(byCommanders).toHaveLength(1);
+    expect(byCommanders[0]).toMatchObject({
+      name: "Sholat Dhuhur berjamaah",
+      category: "worship",
+      pattern: "once",
+      startsOn: DAY,
+      startTime: "12:00",
+      endTime: "12:30",
+    });
   });
 
   it("ends each after its first hour, and a one-off on its own day", () => {

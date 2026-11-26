@@ -29,6 +29,7 @@ export interface SampleActivityVersion {
   organiserName: string;
   audience: Audience;
   isRequired: boolean;
+  byFloorCommanders: boolean;
   rundown: RundownLine[];
 }
 
@@ -77,6 +78,7 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     endsOn: null,
     audience: "all",
     isRequired: true,
+    byFloorCommanders: false,
     ...parts,
   };
 }
@@ -94,6 +96,7 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     endsOn: on,
     audience: "all",
     isRequired: true,
+    byFloorCommanders: false,
     ...parts,
   };
   return { versions: [version], daysOff: [] };
@@ -277,6 +280,16 @@ function oneOffs(day: string): SampleDormActivity[] {
         },
       ],
     }),
+    oneOff(day, 0, {
+      name: "Sholat Dhuhur berjamaah",
+      category: "worship",
+      location: "Masjid kampus",
+      startTime: "12:00",
+      endTime: "12:30",
+      ...BAM,
+      byFloorCommanders: true,
+      rundown: [],
+    }),
     oneOff(day, -10, {
       name: "Malam keakraban penghuni asrama",
       category: "arts_and_culture",
@@ -329,7 +342,8 @@ function oneOffs(day: string): SampleDormActivity[] {
  * The made-up dorm activities around a day: repeating ones of every
  * pattern and for every kind of Peserta, one of them changed two weeks
  * ago and with a day off, and one-off ones that are over, today and to
- * come. `day` is today on campus.
+ * come, Sholat Dhuhur of today among them, whose attendance the floor
+ * commanders fill. `day` is today on campus.
  */
 export function sampleDormActivities(day: string): SampleDormActivity[] {
   return [...routines(day), ...oneOffs(day)];

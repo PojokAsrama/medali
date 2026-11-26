@@ -86,6 +86,6 @@ Decided while building, because the spec did not say:
 - [x] 3. Commanders see "Presensi lantai", tick Hadir and save.
 - [x] 4. BAM's count is closed for this activity. Staff and residents
   see the result.
-- [ ] 5. Sample data: the commander rooms in Dana Rakca and Cipta Bakti
+- [x] 5. Sample data: the commander rooms in Dana Rakca and Cipta Bakti
   have residents, and today there is a Sholat Dhuhur activity with the
   box ticked.

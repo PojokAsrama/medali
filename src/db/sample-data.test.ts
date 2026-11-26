@@ -4,6 +4,11 @@ import { studentSemester } from "@/academic-periods/student-semester";
 import { pagesFor } from "@/auth/access";
 import { isDay } from "@/db/is-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
+import {
+  COMMANDER_ROOMS,
+  commandedFloor,
+  floorOfRoom,
+} from "@/dorms/floor-commanders";
 import { dormOf } from "@/dorms/resident-rule";
 import { companionDormOf } from "@/features/dorm/companion-dorms";
 import { ORIGIN_AGENCIES, PROVINCES } from "@/features/students/fixed-lists";
@@ -19,6 +24,8 @@ import {
 import {
   SAMPLE_COMPANIONS,
   SAMPLE_ROOMS,
+  sampleCommanderPlaces,
+  sampleCommanderRooms,
   sampleFirstYears,
   samplePlaces,
 } from "./sample-dorms";
@@ -302,6 +309,21 @@ describe("the sample students of a first year", () => {
   it("leave more than 60 residents of one dorm without a room", () => {
     expect(residentsOf("cipta_bakti").length - placed).toBeGreaterThan(60);
   });
+
+  it.each(["dana_rakca", "cipta_bakti"] as const)(
+    "leave enough residents of %s without a room to fill its floor commander rooms",
+    (dorm) => {
+      const residents = residentsOf(dorm);
+      const taken = new Set(
+        samplePlaces(residents.map((one) => one.nim)).map((one) => one.nim),
+      );
+      const unplaced = residents
+        .filter((one) => !taken.has(one.nim))
+        .map((one) => ({ nim: one.nim, isMuslim: one.religion === "islam" }));
+
+      expect(() => sampleCommanderPlaces(dorm, unplaced)).not.toThrow();
+    },
+  );
 });
 
 describe("samplePlaces", () => {
@@ -370,5 +392,56 @@ describe("the sample kakak pendamping", () => {
         companionDormOf(studentOf(companion.nim).sex),
       );
     }
+  });
+});
+
+describe("the sample floor commander rooms", () => {
+  it.each(["dana_rakca", "cipta_bakti"] as const)(
+    "give %s each commander room, and a room beside it on the same floor",
+    (dorm) => {
+      const rooms = sampleCommanderRooms(dorm);
+      const commanders = rooms.filter(
+        (room) => commandedFloor({ dorm, number: room.number }) !== null,
+      );
+
+      expect(commanders.map((room) => room.number)).toEqual([
+        ...COMMANDER_ROOMS[dorm],
+      ]);
+      for (const room of rooms) {
+        expect(room.floor).toBe(floorOfRoom(room.number));
+        expect(room.placed).toBeLessThanOrEqual(room.capacity);
+      }
+      const taken = [...SAMPLE_ROOMS, ...rooms].map((room) => room.number);
+      expect(new Set(taken).size).toBe(taken.length);
+    },
+  );
+
+  it("put a Muslim resident in each commander room, and a Muslim one and one of another Agama beside it", () => {
+    const residents = Array.from({ length: 40 }, (_, place) => ({
+      nim: `99002610${String(place).padStart(2, "0")}`,
+      isMuslim: place % 2 === 0,
+    }));
+    const muslims = new Set(
+      residents.filter((one) => one.isMuslim).map((one) => one.nim),
+    );
+
+    const places = sampleCommanderPlaces("dana_rakca", residents);
+
+    for (const number of COMMANDER_ROOMS.dana_rakca) {
+      const inRoom = places.filter((place) => place.roomNumber === number);
+      expect(inRoom).toHaveLength(1);
+      expect(muslims.has(inRoom[0]?.nim ?? "")).toBe(true);
+      const beside = places.filter(
+        (place) => place.roomNumber === `${number.charAt(0)}10`,
+      );
+      expect(beside.map((place) => muslims.has(place.nim))).toEqual([
+        true,
+        false,
+      ]);
+    }
+  });
+
+  it("refuse to fill them from too few residents", () => {
+    expect(() => sampleCommanderPlaces("cipta_bakti", [])).toThrow();
   });
 });
