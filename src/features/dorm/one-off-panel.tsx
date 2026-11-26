@@ -9,9 +9,9 @@ import type { OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
 import { activityState } from "./activity-state";
 import {
-  audienceWords,
   CATEGORY_WORDS,
   hoursWords,
+  pesertaWords,
   placeWords,
 } from "./activity-words";
 
@@ -40,7 +40,7 @@ function OneOffRow({
       <td data-title="Penanggung jawab">
         <OrganiserBadge organiser={activity.organiser} />
       </td>
-      <td data-title="Peserta">{audienceWords(activity.audience)}</td>
+      <td data-title="Peserta">{pesertaWords(activity)}</td>
       <td data-title="Status">
         <StateBadge state={activityState({ day, startTime, endTime }, now)} />
       </td>

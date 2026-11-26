@@ -77,6 +77,7 @@ function OpenList({
       day={view.day}
       activities={view.activities}
       residents={view.residents}
+      commanderParticipants={view.commanderParticipants}
       attendance={view.attendance}
       now={now}
       actionsOf={actionsOf}

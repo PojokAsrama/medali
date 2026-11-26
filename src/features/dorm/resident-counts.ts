@@ -1,8 +1,9 @@
-import { and, count, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
+import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
 import { dormInSql } from "@/dorms/resident-condition";
 import type { ResidentsByDorm } from "./activity-audience";
 
@@ -41,4 +42,29 @@ export async function countResidentsByDorm(
     if (isDorm(row.dorm)) residents[row.dorm] = row.residents;
   }
   return residents;
+}
+
+/**
+ * How many Muslim residents Dana Rakca and Cipta Bakti have today, among
+ * the students an account may see: those who take part in an activity
+ * whose attendance the floor commanders fill.
+ */
+export async function countCommanderParticipants(
+  db: Database,
+  visible: SQL,
+  day?: string,
+): Promise<number> {
+  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
+  const dorm = dormInSql(dormCohorts);
+  const [counted] = await db
+    .select({ residents: count() })
+    .from(students)
+    .where(
+      and(
+        visible,
+        eq(students.religion, "islam"),
+        inArray(dorm, [...COMMANDER_DORMS]),
+      ),
+    );
+  return counted?.residents ?? 0;
 }

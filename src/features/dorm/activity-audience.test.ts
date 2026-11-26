@@ -4,6 +4,7 @@ import { dormOf, type ResidentFacts } from "@/dorms/resident-rule";
 import {
   audiencesCovering,
   countAudience,
+  countParticipants,
   covers,
   dormsOf,
 } from "./activity-audience";
@@ -97,5 +98,17 @@ describe("countAudience", () => {
     ["dana_rakca", 40],
   ] as const)("counts the residents of %s as %i", (audience, total) => {
     expect(countAudience(RESIDENTS, audience)).toBe(total);
+  });
+});
+
+describe("countParticipants", () => {
+  it("counts the Muslim residents of Dana Rakca and Cipta Bakti for an activity the floor commanders fill, else those its Peserta covers", () => {
+    const byCommanders = { audience: "all", byFloorCommanders: true } as const;
+    const usual = { audience: "all", byFloorCommanders: false } as const;
+
+    expect(countParticipants(RESIDENTS, 7, byCommanders)).toBe(7);
+    expect(countParticipants(RESIDENTS, 7, usual)).toBe(
+      countAudience(RESIDENTS, "all"),
+    );
   });
 });

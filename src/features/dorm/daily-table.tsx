@@ -2,7 +2,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
-import { countAudience, type ResidentsByDorm } from "./activity-audience";
+import { countParticipants, type ResidentsByDorm } from "./activity-audience";
 import {
   FloorCommandersBadge,
   KindBadge,
@@ -13,9 +13,9 @@ import { ActivityDetail } from "./activity-detail";
 import { type ActivityRow, isRoutine } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
 import {
-  audienceWords,
   CATEGORY_WORDS,
   hoursWords,
+  pesertaWords,
   placeWords,
   repeatWords,
 } from "./activity-words";
@@ -107,8 +107,7 @@ function ActivityCells({
         <span className={shared.detail}>{activity.organiserName}</span>
       </td>
       <td data-title="Peserta">
-        {audienceWords(activity.audience)} (
-        {participants.toLocaleString("id-ID")})
+        {pesertaWords(activity)} ({participants.toLocaleString("id-ID")})
       </td>
       <td data-title="Status">
         <StateBadge state={state} />
@@ -129,6 +128,7 @@ export function DailyTable({
   day,
   now,
   residents,
+  commanderParticipants,
   attendance,
   actionsOf,
 }: {
@@ -138,6 +138,8 @@ export function DailyTable({
   now: CampusMoment;
   /** The residents of each dorm the account may see, to count Peserta. */
   residents: ResidentsByDorm;
+  /** The Muslim residents of Dana Rakca and Cipta Bakti the account may see. */
+  commanderParticipants: number;
   /** The announced counts of the day, or null for an account without the right. */
   attendance: DayAttendance | null;
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
@@ -168,7 +170,11 @@ export function DailyTable({
         <tbody>
           {activities.map((activity) => {
             const isOpen = openId === activity.id;
-            const participants = countAudience(residents, activity.audience);
+            const participants = countParticipants(
+              residents,
+              commanderParticipants,
+              activity,
+            );
             const { startTime, endTime } = activity;
             const state = activityState({ day, startTime, endTime }, now);
             const announced = attendance?.[activity.id];

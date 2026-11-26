@@ -6,6 +6,7 @@ import {
   dayWords,
   hoursWords,
   organiserLine,
+  pesertaWords,
   placeWords,
   repeatWords,
   savedWords,
@@ -28,6 +29,15 @@ describe("the words of a dorm activity", () => {
       "Kesenian dan budaya",
       "Lainnya",
     ]);
+  });
+
+  it("name the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti, whatever it says", () => {
+    expect(pesertaWords({ audience: "all", byFloorCommanders: true })).toBe(
+      "Penghuni muslim Dana Rakca dan Cipta Bakti",
+    );
+    expect(pesertaWords({ audience: "men", byFloorCommanders: false })).toBe(
+      "Penghuni putra",
+    );
   });
 
   it("name every Peserta: all, the men, the women and each dorm", () => {
