@@ -140,6 +140,7 @@ async function readOwnMarks(
       name: dormActivityVersions.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
     })
@@ -191,6 +192,7 @@ async function readHeld(
     day,
     name: activity.name,
     startTime: activity.startTime,
+    byFloorCommanders: activity.byFloorCommanders,
   }));
 }
 
@@ -300,24 +302,6 @@ export async function readOwnAttendance(
   };
 }
 
-/** The activities among these whose attendance the floor commanders fill. */
-async function readByCommanders(
-  db: Database,
-  activityIds: string[],
-): Promise<Set<string>> {
-  if (activityIds.length === 0) return new Set();
-  const rows = await db
-    .selectDistinct({ id: dormActivityVersions.activityId })
-    .from(dormActivityVersions)
-    .where(
-      and(
-        inArray(dormActivityVersions.activityId, activityIds),
-        eq(dormActivityVersions.byFloorCommanders, true),
-      ),
-    );
-  return new Set(rows.map((row) => row.id));
-}
-
 /** Riwayat with what the Klarifikasi cell of each row shows `today`. */
 async function clarifiedHistory(
   db: Database,
@@ -327,11 +311,7 @@ async function clarifiedHistory(
 ): Promise<ClarifiedEntry[]> {
   const oldest = history.at(-1);
   if (oldest === undefined) return [];
-  const ids = [...new Set(history.map((entry) => entry.activityId))];
-  const [shown, byCommanders] = await Promise.all([
-    readOwnClarifications(db, studentId, oldest.day),
-    readByCommanders(db, ids),
-  ]);
+  const shown = await readOwnClarifications(db, studentId, oldest.day);
   return history.map((entry) => ({
     ...entry,
     clarification: clarificationCell({
@@ -339,7 +319,7 @@ async function clarifiedHistory(
       day: entry.day,
       today,
       newest: shown.get(heldKey(entry)) ?? null,
-      byFloorCommanders: byCommanders.has(entry.activityId),
+      byFloorCommanders: entry.byFloorCommanders,
     }),
   }));
 }

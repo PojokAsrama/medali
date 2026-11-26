@@ -79,6 +79,7 @@ describe("historyWithClarifications", () => {
     day: "2026-10-13",
     name: "Apel pagi uji",
     startTime: "05:30",
+    byFloorCommanders: false,
     status: "absent",
     note: "",
   };

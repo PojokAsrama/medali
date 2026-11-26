@@ -20,6 +20,7 @@ function mark(day: string, isAbsent: boolean, note = ""): TimedMark {
     day,
     name: "Belajar malam bersama",
     startTime: "19:30",
+    byFloorCommanders: false,
     endTime: "21:00",
     isAbsent,
     note,
@@ -86,6 +87,7 @@ describe("historyWithLeave", () => {
       day,
       name: "Belajar malam bersama",
       startTime: "19:30",
+      byFloorCommanders: false,
       status,
       note,
     });

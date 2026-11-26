@@ -17,6 +17,7 @@ function entry(clarification: ClarificationCell): ClarifiedEntry {
     day: "2026-10-14",
     name: "Apel pagi uji",
     startTime: "05:30",
+    byFloorCommanders: false,
     status: "absent",
     note: "",
     clarification,
