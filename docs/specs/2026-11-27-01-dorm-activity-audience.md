@@ -11,11 +11,14 @@ peserta", each one or several. The participants of an activity are the
 residents who match all three. An activity with "Presensi oleh komandan
 lantai" is no longer Muslim by itself; it follows "Agama peserta". The
 box "Presensi oleh komandan lantai" is offered for repeating activities
-too, so a daily prayer is made once.
+too, so a daily prayer is made once. BAM - Kabid Sisfo can also
+remove an activity together with its whole history, to clear trial
+activities.
 
 ## Who it is for
 
 - Set the audience: Pengelola Asrama, BAM - BPHK and BAM - Kabid Sisfo.
+- Remove an activity with its history: BAM - Kabid Sisfo only.
 - Everyone who sees, fills or is counted in dorm attendance.
 
 ## What should happen
@@ -56,6 +59,20 @@ too, so a daily prayer is made once.
 - When the box is ticked on a repeating activity that BAM has already
   counted today, or unticked when a floor was already filled today, then
   it is refused with the same messages as for a one-off activity.
+- When Kabid Sisfo opens "Ubah" on an activity, then the form offers
+  "Hapus beserta riwayat". After a question that names the activity and
+  how many counted dates go with it ("Hapus (nama) beserta (n) hari
+  presensinya? Tidak dapat dikembalikan."), the activity leaves every
+  date, past ones too, with all its counts, floor saves and their log.
+  Residents' Riwayat, the attendance percentage and Dashboard asrama no
+  longer count it.
+- When an activity still has a clarification waiting for a decision,
+  then "Hapus beserta riwayat" is refused with a message.
+- When an activity is removed with its history, then who removed it,
+  when, its name and how many counted dates went with it are kept in a
+  log that cannot be changed. The counts themselves are not kept.
+- When any other role sends "Hapus beserta riwayat" by hand, then the
+  server refuses it. Confirmed by a check.
 - When the form is used on a phone, then the religion and study program
   ticks fit the screen with no sideways scroll.
 
@@ -76,3 +93,5 @@ too, so a daily prayer is made once.
   peserta" instead of Muslim by itself.
 - [ ] 6. Repeating activities can have "Presensi oleh komandan lantai",
   from today on, with its checks.
+- [ ] 7. Kabid Sisfo removes an activity with its history, with its
+  checks.
