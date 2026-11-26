@@ -38,6 +38,17 @@ export const NOT_A_PARTICIPANT = {
   error: "Daftar peserta sudah berubah. Muat ulang halaman, lalu isi lagi.",
 } as const;
 
+export const BY_FLOOR_COMMANDERS_WORDS = "Presensi diisi oleh komandan lantai";
+
+/**
+ * What a count answers for an activity with "Presensi oleh komandan
+ * lantai": the floor commanders fill it, not BAM.
+ */
+export const BY_FLOOR_COMMANDERS = {
+  ok: false,
+  error: `${BY_FLOOR_COMMANDERS_WORDS}, bukan oleh BAM.`,
+} as const;
+
 /** What a save answers when it marks absent someone on approved leave. */
 export const ON_LEAVE = {
   ok: false,

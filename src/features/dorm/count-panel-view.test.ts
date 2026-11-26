@@ -156,3 +156,37 @@ describe("loadCountPanel", () => {
     });
   });
 });
+
+describe("loadCountPanel for an activity with Presensi oleh komandan lantai", () => {
+  it("opens on nothing to count, also once it has started", async () => {
+    await inTestDatabase(async (db) => {
+      const counter = await addTestActor(db, "BAM Uji Panel Lantai", [
+        "bam_bphk",
+      ]);
+      const activityId = await addTestActivity(db, counter.id, {
+        versions: [
+          {
+            pattern: "once",
+            startsOn: DAY,
+            endsOn: DAY,
+            byFloorCommanders: true,
+          },
+        ],
+      });
+      const activities = await readDailyActivities(db, DAY);
+
+      const view = await loadCountPanel(
+        db,
+        activities,
+        DAY,
+        activityId,
+        AT_TEN,
+      );
+
+      expect(view).toMatchObject({
+        kind: "by_commanders",
+        activity: { id: activityId, byFloorCommanders: true },
+      });
+    });
+  });
+});

@@ -4,7 +4,7 @@ import styles from "./activities.module.css";
 import { type ActivitiesParams, activitiesAddress } from "./activities-address";
 import type { ActivityRow } from "./activity-row";
 import { CountForm } from "./count-form";
-import { NOT_STARTED_WORDS } from "./count-messages";
+import { BY_FLOOR_COMMANDERS_WORDS, NOT_STARTED_WORDS } from "./count-messages";
 import type { CountPanelView } from "./count-view";
 
 /** One chip for each activity of the day, the one counted marked. */
@@ -77,9 +77,13 @@ export function CountPanel({
         params={params}
         today={today}
       />
-      {view.kind === "not_started" ? (
+      {view.kind === "by_commanders" && (
+        <p className={styles.note}>{BY_FLOOR_COMMANDERS_WORDS}.</p>
+      )}
+      {view.kind === "not_started" && (
         <p className={styles.warnNote}>{NOT_STARTED_WORDS}</p>
-      ) : (
+      )}
+      {view.kind === "open" && (
         <CountForm
           // Made anew for each activity and day, so its rows hold their count.
           key={`${activity.id} ${params.day}`}

@@ -10,7 +10,8 @@ import { readApprovedLeaves, spanOfHeld } from "./leave-store";
 /**
  * "Penghitungan kehadiran" of a day, for an account that may count: the
  * activity it opens on and, once that has started, its participants with
- * the count kept for it and those approved leave covers. Only that
+ * the count kept for it and those approved leave covers. One whose
+ * attendance the floor commanders fill opens on nothing to count. Only that
  * activity is read. Null for a day without activities.
  */
 export async function loadCountPanel(
@@ -22,6 +23,7 @@ export async function loadCountPanel(
 ): Promise<CountPanelView | null> {
   const activity = chosenActivity(activities, wantedId, day, now);
   if (activity === null) return null;
+  if (activity.byFloorCommanders) return { kind: "by_commanders", activity };
   const held = { ...activity, day };
   if (!hasStarted(held, now)) {
     return { kind: "not_started", activity };

@@ -84,7 +84,7 @@ Decided while building, because the spec did not say:
 - [x] 2. The fixed list of commander rooms and the right to fill floor
   attendance are added, with their checks.
 - [x] 3. Commanders see "Presensi lantai", tick Hadir and save.
-- [ ] 4. BAM's count is closed for this activity. Staff and residents
+- [x] 4. BAM's count is closed for this activity. Staff and residents
   see the result.
 - [ ] 5. Sample data: the commander rooms in Dana Rakca and Cipta Bakti
   have residents, and today there is a Sholat Dhuhur activity with the

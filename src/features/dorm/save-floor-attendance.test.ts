@@ -19,6 +19,7 @@ import {
 } from "@/dorms/test-records";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { readStoredCount } from "./count-store";
+import { readDayAttendance } from "./day-attendance";
 import type { FloorAttendanceInput } from "./floor-attendance-input";
 import {
   FLOOR_CHANGED,
@@ -28,9 +29,10 @@ import {
   NOT_ITS_DAY,
 } from "./floor-attendance-messages";
 import { readFloorPanels } from "./floor-attendance-panel";
+import { readOwnAttendance } from "./resident-attendance";
 import { saveFloorAttendance } from "./save-floor-attendance";
 import { addTestActivity } from "./test-activities";
-import { addTestActor, type TestActor } from "./test-records";
+import { addTestActor, EVERYONE, type TestActor } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
@@ -377,6 +379,76 @@ describe("readFloorPanels", () => {
       const resident = { roles: ["student" as const], studentId: records.ani };
 
       expect(await readFloorPanels(db, resident, MOMENT)).toEqual([]);
+    });
+  });
+});
+
+describe("what staff and residents see of a floor's attendance", () => {
+  // 13:00 on campus on 12 October 7492: Sholat Dhuhur is over.
+  const AFTER = new Date("7492-10-12T06:00:00Z");
+
+  it("counts the floors filled in Hadir and Kehadiran, and a floor not filled yet for no one", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records),
+        MOMENT,
+      );
+
+      const day = await readDayAttendance(db, DAY, EVERYONE);
+
+      const attendance = day[records.activityId];
+      expect(attendance).toMatchObject({
+        announcedBy: "Komandan Uji",
+        present: 1,
+        absent: 2,
+      });
+      const absentIds = attendance?.marked.map((row) => row.studentId);
+      expect(absentIds?.sort()).toEqual(
+        [records.budi, records.commander.studentId].sort(),
+      );
+    });
+  });
+
+  it("shows a resident Hadir or Tidak hadir in Riwayat once their floor is filled and the activity is over, and nothing while it is not filled", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records),
+        MOMENT,
+      );
+      const resident = (studentId: string) => ({
+        roles: ["student" as const],
+        studentId,
+      });
+
+      const filled = await readOwnAttendance(db, resident(records.ani), AFTER);
+      const notFilled = await readOwnAttendance(
+        db,
+        resident(records.upstairs),
+        AFTER,
+      );
+
+      expect(filled).toMatchObject({
+        kind: "shown",
+        attendance: { present: 1, absent: 0 },
+      });
+      const entry = (answer: typeof filled) =>
+        answer.kind === "shown"
+          ? answer.attendance.history.find(
+              (row) => row.activityId === records.activityId,
+            )
+          : undefined;
+      expect(entry(filled)).toMatchObject({ status: "present" });
+      expect(notFilled).toMatchObject({
+        kind: "shown",
+        attendance: { present: 0, absent: 0 },
+      });
+      expect(entry(notFilled)).toBeUndefined();
     });
   });
 });

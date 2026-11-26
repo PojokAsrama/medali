@@ -15,6 +15,7 @@ import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import type { CountInput } from "./count-input";
 import {
   ANNOUNCED_ALREADY,
+  BY_FLOOR_COMMANDERS,
   COUNT_CHANGED,
   COUNT_NOT_ALLOWED,
   NOT_A_PARTICIPANT,
@@ -317,6 +318,33 @@ describe("saveCount", () => {
 
       expect(notThatDay).toEqual(NOT_HELD_THAT_DAY);
       expect(missing).toEqual(NOT_HELD_THAT_DAY);
+    });
+  });
+
+  it("refuses a hand-made count of an activity whose attendance the floor commanders fill, and keeps none", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const byCommanders = await addTestActivity(db, records.counter.id, {
+        versions: [
+          {
+            pattern: "once",
+            startsOn: DAY,
+            endsOn: DAY,
+            byFloorCommanders: true,
+          },
+        ],
+      });
+
+      for (const isAnnouncement of [false, true]) {
+        const saved = await saveCount(
+          db,
+          records.counter,
+          countOf(records, { activityId: byCommanders, isAnnouncement }),
+          MOMENT,
+        );
+        expect(saved).toEqual(BY_FLOOR_COMMANDERS);
+      }
+      expect(await readStoredCount(db, byCommanders, DAY)).toBeNull();
     });
   });
 
