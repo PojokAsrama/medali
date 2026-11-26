@@ -73,6 +73,15 @@ describe("the sample accounts with two roles", () => {
   });
 });
 
+describe("the sample account of BAM - Kabid Sisfo", () => {
+  it("is one, holding that role alone", () => {
+    const sisfo = SAMPLE_ACCOUNTS.filter((a) =>
+      a.roles.includes("bam_kabid_sisfo"),
+    );
+    expect(sisfo.map((a) => a.roles)).toEqual([["bam_kabid_sisfo"]]);
+  });
+});
+
 describe("the sample PPKS activities", () => {
   it("spread over more than one semester, from 1 to 8", () => {
     const semesters = SAMPLE_PPKS_ACTIVITIES.map((a) => a.semester);

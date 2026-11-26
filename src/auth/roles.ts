@@ -424,6 +424,27 @@ const BAM_CLARIFICATION_ACTIONS = [
   "open_dorm_clarification_files",
 ] as const satisfies readonly Action[];
 
+/** What BAM - BPHK may do; BAM - Kabid Sisfo may do all of it too. */
+const BPHK_ACTIONS = [
+  "view_dorm_rooms",
+  "view_dorm_companions",
+  "view_dorm_cleaning",
+  "manage_dorm_cleaning",
+  "judge_dorm_cleaning",
+  "view_dorm_leave",
+  "verify_dorm_return",
+  "record_dorm_return",
+  ...BAM_DORM_ACTIVITY_ACTIONS,
+  "edit_dorm_activities",
+  ...BAM_CLARIFICATION_ACTIONS,
+  ...BAM_VIOLATION_ACTIONS,
+  "decide_dorm_violation_appeals",
+  "view_dorm_dashboard_names",
+  "view_dorm_dashboard_physical",
+  "view_dorm_dashboard_physical_names",
+  "view_dorm_health_notes",
+] as const satisfies readonly Action[];
+
 /**
  * The one list of what each role may open and do. Nothing else decides
  * access. Taken from the prototype's roles.
@@ -717,25 +738,15 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BA",
     pages: ["dorm"],
     tabs: { dorm: ALL_DORM },
-    actions: [
-      "view_dorm_rooms",
-      "view_dorm_companions",
-      "view_dorm_cleaning",
-      "manage_dorm_cleaning",
-      "judge_dorm_cleaning",
-      "view_dorm_leave",
-      "verify_dorm_return",
-      "record_dorm_return",
-      ...BAM_DORM_ACTIVITY_ACTIONS,
-      "edit_dorm_activities",
-      ...BAM_CLARIFICATION_ACTIONS,
-      ...BAM_VIOLATION_ACTIONS,
-      "decide_dorm_violation_appeals",
-      "view_dorm_dashboard_names",
-      "view_dorm_dashboard_physical",
-      "view_dorm_dashboard_physical_names",
-      "view_dorm_health_notes",
-    ],
+    actions: BPHK_ACTIONS,
+    rows: "all",
+  },
+  bam_kabid_sisfo: {
+    title: "BAM - Kabid Sisfo",
+    initials: "BI",
+    pages: ["dorm"],
+    tabs: { dorm: ALL_DORM },
+    actions: BPHK_ACTIONS,
     rows: "all",
   },
   bam_compliance: {

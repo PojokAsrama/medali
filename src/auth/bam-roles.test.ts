@@ -3,11 +3,11 @@ import { BAM_ROLES, isBamRole } from "./bam-roles";
 import { ROLE_IDS } from "./role-ids";
 
 describe("BAM_ROLES", () => {
-  it("holds the seven roles of Badan Asrama Mahasiswa, in role order", () => {
+  it("holds the eight roles of Badan Asrama Mahasiswa, in role order", () => {
     expect(BAM_ROLES).toEqual(
       ROLE_IDS.filter((role) => role.startsWith("bam_")),
     );
-    expect(BAM_ROLES).toHaveLength(7);
+    expect(BAM_ROLES).toHaveLength(8);
   });
 });
 

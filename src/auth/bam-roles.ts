@@ -3,6 +3,7 @@ import type { RoleId } from "./role-ids";
 /** The roles of Badan Asrama Mahasiswa, held by students, in role order. */
 export const BAM_ROLES = [
   "bam_bphk",
+  "bam_kabid_sisfo",
   "bam_compliance",
   "bam_household",
   "bam_spiritual",

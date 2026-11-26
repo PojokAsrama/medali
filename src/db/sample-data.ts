@@ -157,6 +157,12 @@ export const SAMPLE_ACCOUNTS: SampleAccount[] = [
     roles: ["mentor"],
     unit: "Jurusan Pajak",
   },
+  {
+    name: "Rangga Wibisono",
+    title: "",
+    roles: ["bam_kabid_sisfo"],
+    unit: `${BAM} - Kabid Sisfo`,
+  },
 ];
 
 /**

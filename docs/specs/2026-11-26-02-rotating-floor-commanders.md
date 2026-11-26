@@ -84,7 +84,7 @@ the Presensi lantai of any floor.
 
 ## Steps
 
-- [ ] 1. The role BAM - Kabid Sisfo is added, with the rights of BAM -
+- [x] 1. The role BAM - Kabid Sisfo is added, with the rights of BAM -
   BPHK and a sample account, with its checks.
 - [ ] 2. The start rooms of 26 Nov 2026 and later choices are kept, and
   each floor's commander room on a date is worked out by rotation, with

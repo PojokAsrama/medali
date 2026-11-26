@@ -180,6 +180,7 @@ describe("may", () => {
     "head_of_program",
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "bam_household",
   ];
 
@@ -256,6 +257,7 @@ describe("may", () => {
     "head_of_program",
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
   ];
 
   it.each(companionViewers)("lets %s see the kakak pendamping", (role) => {
@@ -311,6 +313,7 @@ describe("may", () => {
     "head_of_program",
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "bam_household",
   ];
 
@@ -339,6 +342,7 @@ describe("may", () => {
   const cleaningManagers: RoleId[] = [
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "bam_household",
   ];
 
@@ -374,7 +378,11 @@ describe("may", () => {
     }
   });
 
-  const cleaningJudges: RoleId[] = ["bam_bphk", "bam_household"];
+  const cleaningJudges: RoleId[] = [
+    "bam_bphk",
+    "bam_kabid_sisfo",
+    "bam_household",
+  ];
 
   it.each(cleaningJudges)("lets %s judge a cleaning duty", (role) => {
     expect(may([role], "judge_dorm_cleaning")).toBe(true);
@@ -516,7 +524,7 @@ describe("may", () => {
     },
   );
 
-  it.each(["dorm_manager", "bam_bphk"] as const)(
+  it.each(["dorm_manager", "bam_bphk", "bam_kabid_sisfo"] as const)(
     "lets %s add and change the dorm activities",
     (role) => {
       expect(may([role], "edit_dorm_activities")).toBe(true);
@@ -524,9 +532,9 @@ describe("may", () => {
   );
 
   it("refuses every other role to add and change the dorm activities", () => {
-    const allowed: RoleId[] = ["dorm_manager", "bam_bphk"];
+    const allowed: RoleId[] = ["dorm_manager", "bam_bphk", "bam_kabid_sisfo"];
     const others = ROLE_IDS.filter((role) => !allowed.includes(role));
-    expect(others.length).toBe(ROLE_IDS.length - 2);
+    expect(others.length).toBe(ROLE_IDS.length - 3);
     for (const role of others) {
       expect(may([role], "edit_dorm_activities")).toBe(false);
     }
@@ -609,6 +617,7 @@ describe("may", () => {
     "head_of_program",
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
   ];
 
   it.each(leaveViewers)(
@@ -1082,6 +1091,7 @@ describe("may", () => {
     ...dormHealthWriters,
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "mentor",
   ];
   const dormHealthCounters: RoleId[] = ["director", "head_of_program"];
@@ -2223,7 +2233,8 @@ describe("may", () => {
   });
 
   it("refuses every other role to verify a report of a return, Pengelola Asrama and Kepala Unit among them", () => {
-    const others = ROLE_IDS.filter((role) => role !== "bam_bphk");
+    const verifiers: RoleId[] = ["bam_bphk", "bam_kabid_sisfo"];
+    const others = ROLE_IDS.filter((role) => !verifiers.includes(role));
     expect(others).toEqual(
       expect.arrayContaining(["dorm_manager", "head_of_unit", "bam_health"]),
     );
@@ -2246,7 +2257,11 @@ describe("may", () => {
     }
   });
 
-  const returnRecorders: RoleId[] = ["dorm_manager", "bam_bphk"];
+  const returnRecorders: RoleId[] = [
+    "dorm_manager",
+    "bam_bphk",
+    "bam_kabid_sisfo",
+  ];
 
   it.each(returnRecorders)(
     "lets %s record that a resident is back, on Perizinan asrama",
@@ -2300,6 +2315,7 @@ describe("may", () => {
     "head_of_program",
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "bam_compliance",
   ];
 
@@ -2366,7 +2382,11 @@ describe("may", () => {
     }
   });
 
-  const clarificationCheckers: RoleId[] = ["bam_bphk", "bam_compliance"];
+  const clarificationCheckers: RoleId[] = [
+    "bam_bphk",
+    "bam_kabid_sisfo",
+    "bam_compliance",
+  ];
 
   it.each(clarificationCheckers)(
     "lets %s pass on and reject a dorm clarification",
@@ -2414,6 +2434,7 @@ describe("may", () => {
   const clarificationFileOpeners: RoleId[] = [
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "bam_compliance",
   ];
 
@@ -2457,6 +2478,7 @@ describe("may", () => {
 
   const violationRecorders: RoleId[] = [
     "bam_bphk",
+    "bam_kabid_sisfo",
     "bam_compliance",
     "bam_spiritual",
     "bam_catering",
@@ -2541,7 +2563,11 @@ describe("may", () => {
     }
   });
 
-  const appealDeciders: RoleId[] = ["bam_bphk", "bam_compliance"];
+  const appealDeciders: RoleId[] = [
+    "bam_bphk",
+    "bam_kabid_sisfo",
+    "bam_compliance",
+  ];
 
   it.each(appealDeciders)(
     "lets %s accept and reject appeals of dorm violations",
@@ -2748,6 +2774,7 @@ describe("may", () => {
   const dashboardNameReaders: RoleId[] = [
     "dorm_manager",
     "bam_bphk",
+    "bam_kabid_sisfo",
     "head_of_unit",
     "director",
     "head_of_program",
@@ -2796,6 +2823,7 @@ describe("may", () => {
     "head_of_program",
     "bam_health",
     "bam_bphk",
+    "bam_kabid_sisfo",
   ];
 
   it.each(physicalReaders)(
@@ -2831,6 +2859,7 @@ describe("may", () => {
     "head_of_unit",
     "bam_health",
     "bam_bphk",
+    "bam_kabid_sisfo",
   ];
 
   it.each(physicalNameReaders)(
@@ -4933,5 +4962,26 @@ describe("the permission list", () => {
       if (opened.includes(page.id)) continue;
       expect(tabsFor([role], page.id)).toEqual([]);
     }
+  });
+});
+
+describe("BAM - Kabid Sisfo", () => {
+  const sisfo = ROLES.bam_kabid_sisfo;
+
+  it("is a BAM role of its own, given like any other", () => {
+    expect(isBamRole("bam_kabid_sisfo")).toBe(true);
+    expect(sisfo.title).toBe("BAM - Kabid Sisfo");
+  });
+
+  it("may do everything BAM - BPHK may do", () => {
+    for (const action of ROLES.bam_bphk.actions) {
+      expect(may(["bam_kabid_sisfo"], action)).toBe(true);
+    }
+  });
+
+  it("opens the same pages and tabs as BAM - BPHK, and sees every row", () => {
+    expect(sisfo.pages).toEqual(ROLES.bam_bphk.pages);
+    expect(sisfo.tabs).toEqual(ROLES.bam_bphk.tabs);
+    expect(sisfo.rows).toBe("all");
   });
 });
