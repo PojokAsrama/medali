@@ -73,6 +73,23 @@ describe("clarificationCell", () => {
     });
   });
 
+  it("offers nothing for Tidak hadir at an activity whose attendance the floor commanders fill", () => {
+    const cell = clarificationCell({
+      status: "absent",
+      day: DAY,
+      today: "2026-10-21",
+      newest: null,
+      byFloorCommanders: true,
+    });
+    expect(cell).toEqual({
+      badge: null,
+      note: "",
+      file: null,
+      removed: null,
+      action: null,
+    });
+  });
+
   it("says Batas klarifikasi lewat for Tidak hadir after them", () => {
     expect(cellOf("absent", "2026-10-22", null).action).toBe("closed");
   });

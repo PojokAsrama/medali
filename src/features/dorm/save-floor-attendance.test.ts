@@ -452,3 +452,35 @@ describe("what staff and residents see of a floor's attendance", () => {
     });
   });
 });
+
+describe("Riwayat of a resident Tidak hadir at an activity the floor commanders fill", () => {
+  it("offers no Kirim klarifikasi", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records),
+        MOMENT,
+      );
+      const after = new Date("7492-10-12T06:00:00Z");
+
+      const answer = await readOwnAttendance(
+        db,
+        { roles: ["student"], studentId: records.budi },
+        after,
+      );
+
+      const entry =
+        answer.kind === "shown"
+          ? answer.attendance.history.find(
+              (row) => row.activityId === records.activityId,
+            )
+          : undefined;
+      expect(entry).toMatchObject({
+        status: "absent",
+        clarification: { action: null },
+      });
+    });
+  });
+});
