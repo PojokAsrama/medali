@@ -1260,6 +1260,36 @@ export const dormAttendanceChanges = pgTable(
 );
 
 /**
+ * One floor of a dorm filled in a count by its floor commanders, for an
+ * activity with "Presensi oleh komandan lantai": who saved it last, and
+ * when. The marks of the floor's residents are those of the count. A
+ * floor is filled once at most in a count.
+ */
+export const dormFloorAttendances = pgTable(
+  "dorm_floor_attendances",
+  {
+    countId: uuid()
+      .notNull()
+      .references(() => dormAttendanceCounts.id),
+    dorm: dorm().notNull(),
+    floor: smallint().notNull(),
+    /** Goes up with every save, so a save made from an older one is caught. */
+    version: integer().notNull().default(1),
+    savedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    savedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.countId, table.dorm, table.floor] }),
+    check(
+      "dorm_floor_attendances_floor_in_range",
+      sql`${table.floor} between 1 and 8`,
+    ),
+  ],
+);
+
+/**
  * A resident's request for dorm leave, from its start up to its end. The
  * key is made by the form that sent it, so a form sent twice is kept once.
  * Tujuan and Kontak are empty for ITMK, and may be empty for the others.

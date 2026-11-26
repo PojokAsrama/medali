@@ -117,3 +117,16 @@ describe("the activity form on a phone", () => {
     );
   });
 });
+
+describe("Presensi lantai on a phone", () => {
+  it("shows each resident as one row that folds instead of widening the page", () => {
+    const FORM = read("floor-attendance-form.tsx");
+
+    expect(FORM).toContain("<li className={styles.countRow}>");
+    expect(FORM).toContain("<span className={styles.countWho}>");
+    expect(FORM).not.toContain("<table");
+    expect(ruleOf(".countRow")).toContain("flex-wrap: wrap;");
+    expect(ruleOf(".countWho")).toContain("overflow-wrap: anywhere;");
+    expect(ruleOf(".countWho")).toContain("min-width: 0;");
+  });
+});

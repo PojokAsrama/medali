@@ -1,0 +1,63 @@
+import { campusTime } from "@/academic-periods/campus-clock";
+import { campusDay } from "@/academic-periods/campus-day";
+import type { Account } from "@/auth/accounts";
+import type { Database } from "@/db/connect";
+import type { CommandedFloor } from "@/dorms/floor-commanders";
+import type { ActivityRow } from "./activity-row";
+import { readCommandedFloor } from "./commanded-floor";
+import { readCommanderParticipants } from "./count-participants";
+import { readStoredCount } from "./count-store";
+import { hasStarted, type Participant } from "./count-view";
+import { readDailyActivities } from "./daily-activities";
+import { readKeptFloor } from "./floor-attendance-store";
+import {
+  type FloorPanelView,
+  floorResidents,
+  presentIn,
+} from "./floor-attendance-view";
+
+async function panelOf(
+  db: Database,
+  activity: ActivityRow,
+  floor: CommandedFloor,
+  residents: Participant[],
+  day: string,
+): Promise<FloorPanelView> {
+  const stored = await readStoredCount(db, activity.id, day);
+  const kept = await readKeptFloor(db, stored?.id ?? null, floor);
+  // A floor not filled yet starts with nobody ticked.
+  const presentIds =
+    kept === null ? [] : presentIn(stored?.marks ?? {}, residents);
+  return { kind: "open", activity, floor, residents, presentIds, kept };
+}
+
+/**
+ * "Presensi lantai" for a floor commander: one for each of today's
+ * activities whose attendance the floor commanders count, with the
+ * Muslim residents of their own floor once it has started. None for an
+ * account that commands no floor today.
+ */
+export async function readFloorPanels(
+  db: Database,
+  account: Pick<Account, "roles" | "studentId">,
+  moment: Date,
+): Promise<FloorPanelView[]> {
+  const now = { day: campusDay(moment), time: campusTime(moment) };
+  const floor = await readCommandedFloor(db, account, now.day);
+  if (floor === null) return [];
+  const today = await readDailyActivities(db, now.day);
+  const activities = today.filter((activity) => activity.byFloorCommanders);
+  if (activities.length === 0) return [];
+  const participants = await readCommanderParticipants(db, now.day);
+  const residents = floorResidents(participants, floor);
+
+  const panels: FloorPanelView[] = [];
+  for (const activity of activities) {
+    if (!hasStarted({ ...activity, day: now.day }, now)) {
+      panels.push({ kind: "not_started", activity, floor });
+      continue;
+    }
+    panels.push(await panelOf(db, activity, floor, residents, now.day));
+  }
+  return panels;
+}

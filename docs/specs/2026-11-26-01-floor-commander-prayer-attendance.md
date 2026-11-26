@@ -67,13 +67,23 @@ tick who is Hadir on their own floor, and the result counts at once.
 4. Each floor's save is kept with who saved it and when. Every change
    after the first save is logged, like an announcement.
 
+Decided while building, because the spec did not say:
+
+5. A commander is on their own floor's list and ticks themselves like
+   any other resident there.
+6. "Presensi lantai" shows above Hari ini on Kegiatan asrama, one for
+   each of today's activities with the box. A floor not filled yet
+   starts with nobody ticked.
+7. Where staff see who announced the count, it names the commander who
+   saved a floor last.
+
 ## Steps
 
 - [x] 1. Dorm activities get the "Presensi oleh komandan lantai" box on
   the non rutin form, and the label in Jadwal harian.
 - [x] 2. The fixed list of commander rooms and the right to fill floor
   attendance are added, with their checks.
-- [ ] 3. Commanders see "Presensi lantai", tick Hadir and save.
+- [x] 3. Commanders see "Presensi lantai", tick Hadir and save.
 - [ ] 4. BAM's count is closed for this activity. Staff and residents
   see the result.
 - [ ] 5. Sample data: the commander rooms in Dana Rakca and Cipta Bakti

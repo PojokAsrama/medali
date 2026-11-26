@@ -6,6 +6,8 @@ import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { ActivitiesScreen } from "@/features/dorm/activities-screen";
 import { activitiesScreensOf } from "@/features/dorm/activities-screens";
+import { FloorAttendancePanel } from "@/features/dorm/floor-attendance-form";
+import { readFloorPanels } from "@/features/dorm/floor-attendance-panel";
 import { OwnRoomLine } from "@/features/dorm/own-room-line";
 import { readOwnWarning } from "@/features/dorm/own-warning";
 import { ActivitiesWarning } from "@/features/dorm/own-warning-view";
@@ -18,22 +20,28 @@ import { TabbedHead } from "@/ui/tabbed-head";
 /**
  * The resident part: today's and the next activities of the student's
  * group, and their own attendance, with a warning when a clarification
- * of theirs was rejected or they have an SP. Null for an account whose
- * roles give no resident part, or whose student lives in no dorm today.
+ * of theirs was rejected or they have an SP. A floor commander fills
+ * "Presensi lantai" of today's activities that ask for it above. Null for
+ * an account whose roles give no resident part, or whose student lives in
+ * no dorm today.
  */
 async function residentPartOf(account: Account, moment: Date) {
   if (!activitiesScreensOf(account.roles).own) return null;
   const answer = await readResidentActivities(database(), account, moment);
   if (answer.kind === "refused") return null;
-  const [own, warning] = await Promise.all([
+  const [own, warning, floors] = await Promise.all([
     may(account.roles, "view_own_dorm_attendance")
       ? readOwnAttendance(database(), account, moment)
       : null,
     readOwnWarning(database(), account, moment),
+    readFloorPanels(database(), account, moment),
   ]);
   return (
     <>
       {warning !== null && <ActivitiesWarning warning={warning} />}
+      {floors.map((floor) => (
+        <FloorAttendancePanel key={floor.activity.id} view={floor} />
+      ))}
       <ResidentActivitiesView
         activities={answer.activities}
         attendance={own?.kind === "shown" ? own.attendance : null}

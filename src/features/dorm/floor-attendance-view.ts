@@ -1,0 +1,74 @@
+import { type CommandedFloor, isOnFloor } from "@/dorms/floor-commanders";
+import { shownMoment } from "@/ui/day";
+import type { ActivityRow } from "./activity-row";
+import type { CountMarks } from "./count-ids";
+import type { Participant } from "./count-view";
+
+/*
+ * What "Presensi lantai" shows, and the rules it saves by. Read by the
+ * screen parts in the browser, so nothing here may take from the database
+ * code.
+ */
+
+/** A floor as it is kept in a count: which save it is, by whom and when. */
+export interface KeptFloor {
+  version: number;
+  savedAt: Date;
+  savedBy: string;
+}
+
+/** "Presensi lantai" of one activity of today, for its floor commander. */
+export type FloorPanelView =
+  | { kind: "not_started"; activity: ActivityRow; floor: CommandedFloor }
+  | {
+      kind: "open";
+      activity: ActivityRow;
+      floor: CommandedFloor;
+      residents: Participant[];
+      /** Those the count keeps as Hadir. */
+      presentIds: string[];
+      kept: KeptFloor | null;
+    };
+
+/** The participants who live on the floor, in the order given. */
+export function floorResidents(
+  participants: Participant[],
+  floor: CommandedFloor,
+): Participant[] {
+  return participants.filter((participant) => isOnFloor(participant, floor));
+}
+
+/** Those ticked Hadir as Hadir, every other resident Tidak hadir. */
+export function floorMarks(
+  residents: Participant[],
+  presentIds: readonly string[],
+): CountMarks {
+  const present = new Set(presentIds);
+  const marks: CountMarks = {};
+  for (const { id } of residents) {
+    marks[id] = { isAbsent: !present.has(id), note: "" };
+  }
+  return marks;
+}
+
+/** The residents a count keeps as Hadir. */
+export function presentIn(
+  marks: CountMarks,
+  residents: Participant[],
+): string[] {
+  const present = residents.filter(({ id }) => marks[id]?.isAbsent === false);
+  return present.map(({ id }) => id);
+}
+
+/** "Presensi lantai (n)", n being the floor. */
+export function floorTitle(floor: CommandedFloor): string {
+  return `Presensi lantai (${floor.floor})`;
+}
+
+/** Whether the floor is filled yet, and when and by whom it was saved last. */
+export function floorStatusWords(kept: KeptFloor | null): string {
+  if (kept === null) {
+    return "Belum diisi. Centang yang hadir, lalu simpan.";
+  }
+  return `Sudah diisi, terakhir disimpan ${shownMoment(kept.savedAt)} oleh ${kept.savedBy}. Dapat diubah lagi hari ini.`;
+}
