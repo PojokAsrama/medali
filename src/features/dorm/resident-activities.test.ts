@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { academicPeriods } from "@/db/schema";
+import { academicPeriods, dormActivityVersions } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { removeActivity } from "./remove-activity";
@@ -239,6 +239,10 @@ describe("readResidentActivities of an activity the floor commanders fill", () =
 
       expect(await namesFor(muslim)).toEqual(["Sholat Dhuhur uji"]);
       expect(await namesFor(other)).toEqual([]);
+
+      await db.update(dormActivityVersions).set({ religions: ["catholic"] });
+      expect(await namesFor(muslim)).toEqual([]);
+      expect(await namesFor(other)).toEqual(["Sholat Dhuhur uji"]);
     });
   });
 });

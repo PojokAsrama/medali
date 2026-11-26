@@ -110,6 +110,16 @@ describe("readParticipants", () => {
           byFloorCommanders: true,
         }),
       ).toEqual(["9990080001", "9990080002", "9990080003"]);
+      expect(
+        await nimsOf(db, { ...EVERY, byFloorCommanders: true }),
+      ).toHaveLength(6);
+      expect(
+        await nimsOf(db, {
+          ...EVERY,
+          religions: ["hindu", "catholic"],
+          byFloorCommanders: true,
+        }),
+      ).toEqual(["9990080004", "9990080005"]);
     });
   });
 });

@@ -94,16 +94,14 @@ export function studyProgramsWords(names: readonly string[]): string {
 
 /**
  * The residents of which dorms take part in an activity, as the screens
- * say it: the Muslim residents of Dana Rakca and Cipta Bakti when the
- * floor commanders fill its attendance, whatever its Peserta says.
+ * say it: those of Dana Rakca and Cipta Bakti when the floor commanders
+ * fill its attendance, whatever its Peserta says.
  */
 export function dormsWords(activity: {
   audience: Audience;
   byFloorCommanders: boolean;
 }): string {
-  if (activity.byFloorCommanders) {
-    return "Penghuni muslim Dana Rakca dan Cipta Bakti";
-  }
+  if (activity.byFloorCommanders) return audienceWords(TWO_DORMS);
   return audienceWords(activity.audience);
 }
 
@@ -118,8 +116,6 @@ export function pesertaWords(activity: {
   studyProgramNames: readonly string[];
   byFloorCommanders: boolean;
 }): string {
-  // The floor commanders' activity is for Muslim residents by itself.
-  if (activity.byFloorCommanders) return dormsWords(activity);
   const parts = [dormsWords(activity)];
   if (activity.religions.length > 0) {
     parts.push(religionsWords(activity.religions));

@@ -115,7 +115,7 @@ describe("Jadwal harian", () => {
     expect(board(DAILY)).not.toContain("Presensi komandan lantai");
   });
 
-  it("counts the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti", () => {
+  it("counts the Peserta of an activity the floor commanders fill as the residents of Dana Rakca and Cipta Bakti of its religions", () => {
     const commanders = {
       ...TEST_ONE_OFF,
       religions: ["islam" as const],
@@ -123,7 +123,7 @@ describe("Jadwal harian", () => {
     };
     const shown = board({ ...DAILY, activities: [commanders] });
 
-    expect(shown).toContain("Penghuni muslim Dana Rakca dan Cipta Bakti (7)");
+    expect(shown).toContain("Asrama Dana Rakca dan Cipta Bakti · Islam (7)");
     expect(shown).not.toContain("Semua penghuni");
   });
 

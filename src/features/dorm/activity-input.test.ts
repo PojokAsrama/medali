@@ -291,4 +291,17 @@ describe("parseActivity for Presensi oleh komandan lantai", () => {
     expect(ticked.ok && ticked.value.byFloorCommanders).toBe(true);
     expect(plain.ok && plain.value.byFloorCommanders).toBe(false);
   });
+
+  it("keeps the Agama peserta of an activity with the box as ticked, Semua agama among them, not Islam by itself", () => {
+    const box = { ...SENT_ONE_OFF, byFloorCommanders: true };
+    const every = parseActivity(box);
+    const some = parseActivity({
+      ...box,
+      allReligions: false,
+      religions: ["hindu", "buddhist"],
+    });
+
+    expect(every.ok && every.value.religions).toEqual([]);
+    expect(some.ok && some.value.religions).toEqual(["hindu", "buddhist"]);
+  });
 });

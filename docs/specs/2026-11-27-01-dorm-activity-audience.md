@@ -89,7 +89,7 @@ activities.
 - [x] 3. The form shows "Agama peserta" and "Prodi peserta".
 - [x] 4. Every place that counts participants uses all three, with its
   checks.
-- [ ] 5. Activities with "Presensi oleh komandan lantai" follow "Agama
+- [x] 5. Activities with "Presensi oleh komandan lantai" follow "Agama
   peserta" instead of Muslim by itself.
 - [ ] 6. Repeating activities can have "Presensi oleh komandan lantai",
   from today on, with its checks.

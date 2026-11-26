@@ -41,10 +41,13 @@ describe("the words of a dorm activity", () => {
     ]);
   });
 
-  it("name the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti, whatever it says", () => {
+  it("name the Peserta of an activity the floor commanders fill as Dana Rakca and Cipta Bakti, whatever it says, with its religions", () => {
     expect(pesertaWords({ ...ALL, byFloorCommanders: true })).toBe(
-      "Penghuni muslim Dana Rakca dan Cipta Bakti",
+      "Asrama Dana Rakca dan Cipta Bakti",
     );
+    expect(
+      pesertaWords({ ...ALL, religions: ["islam"], byFloorCommanders: true }),
+    ).toBe("Asrama Dana Rakca dan Cipta Bakti · Islam");
     expect(pesertaWords({ ...ALL, audience: "men" })).toBe("Penghuni putra");
   });
 

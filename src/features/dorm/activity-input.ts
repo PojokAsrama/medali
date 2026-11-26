@@ -414,8 +414,6 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       ...people.value,
       isRequired: sent.isRequired,
       byFloorCommanders,
-      // The floor commanders' activity is for Muslim residents by itself.
-      religions: byFloorCommanders ? ["islam"] : people.value.religions,
       rundown: rundown.value,
     },
   };
