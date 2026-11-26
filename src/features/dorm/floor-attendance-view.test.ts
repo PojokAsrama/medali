@@ -3,8 +3,10 @@ import type { Participant } from "./count-view";
 import {
   floorMarks,
   floorResidents,
+  floorRooms,
   floorStatusWords,
   presentIn,
+  presentWords,
 } from "./floor-attendance-view";
 
 function resident(id: string, dorm: Participant["dorm"], room: string | null) {
@@ -24,6 +26,32 @@ describe("floorResidents", () => {
       ON_3,
       ALSO_ON_3,
     ]);
+  });
+});
+
+describe("floorRooms", () => {
+  it("puts the residents in one group per room, in room-number order", () => {
+    const in310 = resident("f", "dana_rakca", "310");
+    const alsoIn301 = resident("g", "dana_rakca", "301");
+    const in302 = resident("h", "dana_rakca", "302");
+    expect(floorRooms([in310, ON_3, in302, alsoIn301])).toEqual([
+      { room: "301", residents: [ON_3, alsoIn301] },
+      { room: "302", residents: [in302] },
+      { room: "310", residents: [in310] },
+    ]);
+  });
+
+  it("gives no rooms for a floor without residents", () => {
+    expect(floorRooms([])).toEqual([]);
+  });
+});
+
+describe("presentWords", () => {
+  it("says how many of the residents are ticked Hadir", () => {
+    expect(presentWords([ON_3, ALSO_ON_3], new Set(["b", "c"]))).toBe(
+      "1 dari 2 hadir",
+    );
+    expect(presentWords([], new Set())).toBe("0 dari 0 hadir");
   });
 });
 

@@ -42,6 +42,6 @@ member can go room by room and tick the whole room at once.
 
 ## Steps
 
-- [ ] 1. Presensi lantai shows one box per room, with the counts per room
+- [x] 1. Presensi lantai shows one box per room, with the counts per room
   and for the floor.
 - [ ] 2. "Hadir semua" and "Kosongkan" per room.

@@ -43,6 +43,39 @@ export function floorResidents(
   return participants.filter((participant) => isOnFloor(participant, floor));
 }
 
+/** One room of a floor with its residents, in the order given. */
+export interface FloorRoom {
+  room: string;
+  residents: Participant[];
+}
+
+/** The residents of a floor, one group per room, in room-number order. */
+export function floorRooms(residents: Participant[]): FloorRoom[] {
+  const byRoom = new Map<string, Participant[]>();
+  for (const resident of residents) {
+    const room = resident.room ?? "-";
+    const inRoom = byRoom.get(room) ?? [];
+    inRoom.push(resident);
+    byRoom.set(room, inRoom);
+  }
+  const rooms = [...byRoom].map(([room, inRoom]) => ({
+    room,
+    residents: inRoom,
+  }));
+  return rooms.sort((a, b) =>
+    a.room.localeCompare(b.room, undefined, { numeric: true }),
+  );
+}
+
+/** "(n) dari (m) hadir": how many of the residents are ticked Hadir. */
+export function presentWords(
+  residents: Participant[],
+  present: ReadonlySet<string>,
+): string {
+  const ticked = residents.filter(({ id }) => present.has(id));
+  return `${ticked.length} dari ${residents.length} hadir`;
+}
+
 /** Those ticked Hadir as Hadir, every other resident Tidak hadir. */
 export function floorMarks(
   residents: Participant[],

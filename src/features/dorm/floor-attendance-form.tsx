@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { sendForm } from "@/ui/send-form";
@@ -18,41 +19,107 @@ import {
 } from "./floor-attendance-messages";
 import {
   type FloorPanelView,
+  type FloorRoom,
+  floorRooms,
   floorStatusWords,
   floorTitle,
+  presentWords,
 } from "./floor-attendance-view";
 
-function roomWords(resident: Participant): string {
-  return `Kamar ${resident.room ?? "-"}`;
-}
+type Tick = (id: string, isPresent: boolean) => void;
 
-/** One resident: name, NIM, room and "Hadir". */
+/** One resident: name, NIM and "Hadir". */
 function ResidentRow({
   resident,
   isPresent,
+  onTick,
 }: {
   resident: Participant;
   isPresent: boolean;
+  onTick: Tick;
 }) {
   return (
-    <li className={styles.countRow}>
+    <li className={styles.roomRow}>
       <span className={styles.countWho}>
         <b>{resident.name}</b>
-        <span className={shared.detail}>
-          {resident.nim} · {roomWords(resident)}
-        </span>
+        <span className={shared.detail}>{resident.nim}</span>
       </span>
       <label className={styles.countAbsent}>
         <input
           type="checkbox"
           name="present"
           value={resident.id}
-          defaultChecked={isPresent}
+          checked={isPresent}
+          onChange={(event) => onTick(resident.id, event.target.checked)}
           aria-label={`Hadir ${resident.name}`}
         />
         Hadir
       </label>
     </li>
+  );
+}
+
+/** One room: "Kamar (nomor)" with its count, and its residents. */
+function RoomBox({
+  room,
+  present,
+  onTick,
+}: {
+  room: FloorRoom;
+  present: ReadonlySet<string>;
+  onTick: Tick;
+}) {
+  return (
+    <li className={styles.roomBox}>
+      <div className={styles.roomHead}>
+        <h3 className={styles.roomName}>Kamar {room.room}</h3>
+        <span className={shared.detail}>
+          {presentWords(room.residents, present)}
+        </span>
+      </div>
+      <ul className={styles.countList}>
+        {room.residents.map((resident) => (
+          <ResidentRow
+            key={resident.id}
+            resident={resident}
+            isPresent={present.has(resident.id)}
+            onTick={onTick}
+          />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+/** The floor's total and a box for each room. */
+function FloorRooms({
+  residents,
+  present,
+  onTick,
+}: {
+  residents: Participant[];
+  present: ReadonlySet<string>;
+  onTick: Tick;
+}) {
+  if (residents.length === 0) {
+    return <p className={shared.empty}>Belum ada peserta di lantai ini.</p>;
+  }
+  return (
+    <>
+      <p className={styles.quietLine}>
+        <b>Total lantai: {presentWords(residents, present)}</b>
+      </p>
+      <ul className={styles.roomBoxes}>
+        {floorRooms(residents).map((room) => (
+          <RoomBox
+            key={room.room}
+            room={room}
+            present={present}
+            onTick={onTick}
+          />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -70,7 +137,13 @@ function FloorForm({
   byStaff: boolean;
 }) {
   const { activity, floor, residents, kept } = view;
-  const present = new Set(view.presentIds);
+  const [present, setPresent] = useState(() => new Set(view.presentIds));
+  const onTick: Tick = (id, isPresent) => {
+    const next = new Set(present);
+    if (isPresent) next.add(id);
+    else next.delete(id);
+    setPresent(next);
+  };
   const [state, save, pending] = useSaveState<FloorFormState, FormData>(
     byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction,
     { error: null, done: null, version: kept?.version ?? NOT_COUNTED_YET },
@@ -88,19 +161,7 @@ function FloorForm({
       <p className={kept ? styles.note : styles.warnNote}>
         {floorStatusWords(kept)}
       </p>
-      {residents.length === 0 ? (
-        <p className={shared.empty}>Belum ada penghuni di lantai ini.</p>
-      ) : (
-        <ul className={styles.countList}>
-          {residents.map((resident) => (
-            <ResidentRow
-              key={resident.id}
-              resident={resident}
-              isPresent={present.has(resident.id)}
-            />
-          ))}
-        </ul>
-      )}
+      <FloorRooms residents={residents} present={present} onTick={onTick} />
       <div className={shared.actions}>
         <button type="submit" className={shared.button} disabled={pending}>
           Simpan

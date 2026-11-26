@@ -290,6 +290,34 @@
   max-width: 100%;
 }
 
+/* Presensi lantai: one box per room, side by side where there is room. */
+.roomBoxes {
+  composes: cards;
+}
+
+.roomBox {
+  composes: card;
+}
+
+.roomHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.roomName {
+  composes: sectionHeading from "../../ui/data-screen.module.css";
+  margin: 0;
+}
+
+/* A resident of a room box stays one row, also on a phone. */
+.roomRow {
+  composes: countRow;
+  flex-wrap: nowrap;
+}
+
 /* The buttons of a count stay at the bottom of the screen on a phone. */
 .countBar {
   position: var(--save-bar-position);
