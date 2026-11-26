@@ -13,7 +13,7 @@ import {
 } from "./actions";
 import { BIRTH_DATE_HINT } from "./birth-date";
 import type { FilePreview } from "./file-preview";
-import { FilePreviewView, SkippedRows } from "./file-preview-view";
+import { FilePreviewView, SkippedRows, savedIn } from "./file-preview-view";
 import { BIRTH_PLACE_MAX_LENGTH } from "./input-limits";
 import {
   FILE_COLUMNS,
@@ -153,7 +153,7 @@ export function StudentUpload({
           >
             {saving
               ? "Menyimpan…"
-              : `Simpan ${checked.preview.ready.toLocaleString("id-ID")} baris`}
+              : `Simpan ${savedIn(checked.preview).toLocaleString("id-ID")} baris`}
           </button>
           <button
             type="button"

@@ -10,11 +10,16 @@ function shown(amount: number): string {
 }
 
 function skippedIn(preview: FilePreview): number {
-  return preview.broken + preview.registered;
+  return preview.broken + preview.registered + preview.unchanged;
+}
+
+/** How many rows a save would add or update. */
+export function savedIn(preview: FilePreview): number {
+  return preview.ready + preview.updated;
 }
 
 function Summary({ name, preview }: { name: string; preview: FilePreview }) {
-  const { ready, broken, registered, repeated } = preview;
+  const { ready, updated, broken, registered, unchanged, repeated } = preview;
   return (
     <p
       className={
@@ -25,10 +30,13 @@ function Summary({ name, preview }: { name: string; preview: FilePreview }) {
       role="status"
     >
       <b>{name}</b>: {shown(ready)} baris siap disimpan
+      {updated > 0 && `, ${shown(updated)} baris akan diperbarui`}
       {broken > 0 &&
         `, ${shown(broken)} baris dilewati karena isinya perlu diperbaiki`}
       {registered > 0 &&
         `, ${shown(registered)} baris dilewati karena NIM sudah terdaftar`}
+      {unchanged > 0 &&
+        `, ${shown(unchanged)} baris dilewati karena datanya sudah sama`}
       {repeated > 0 &&
         `, ${shown(repeated)} NIM ganda (dipakai baris terakhir)`}
       .
@@ -67,9 +75,45 @@ function ReadyRows({ preview }: { preview: FilePreview }) {
   );
 }
 
+/** The rows that would change a registered student, with what changes. */
+function UpdatedRows({ preview }: { preview: FilePreview }) {
+  const more = preview.updated - preview.firstUpdated.length;
+  return (
+    <>
+      <p className={shared.detail}>Akan diperbarui:</p>
+      <div className={shared.tableWrap}>
+        <table className={shared.table}>
+          <thead>
+            <tr>
+              <th>Baris</th>
+              <th>NIM</th>
+              <th>Nama</th>
+              <th>Diperbarui</th>
+            </tr>
+          </thead>
+          <tbody>
+            {preview.firstUpdated.map(({ row, nim, name, changes }) => (
+              <tr key={row}>
+                <td>{shown(row)}</td>
+                <td>{nim}</td>
+                <td>{name}</td>
+                <td>{changes}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {more > 0 && (
+        <p className={shared.detail}>dan {shown(more)} baris lainnya.</p>
+      )}
+    </>
+  );
+}
+
 /**
  * The skipped rows with why: first those to correct in the file, then
- * those whose NIM is already registered. Nothing when no row is skipped.
+ * those whose NIM is already registered, then those with nothing new.
+ * Nothing when no row is skipped.
  */
 export function SkippedRows({
   preview,
@@ -103,7 +147,7 @@ export function SkippedRows({
 
 /**
  * What a picked file would do, before anything is saved. `children` are
- * the buttons, shown only when there is a row to save.
+ * the buttons, shown only when there is a row to add or update.
  */
 export function FilePreviewView({
   name,
@@ -118,8 +162,9 @@ export function FilePreviewView({
     <>
       <Summary name={name} preview={preview} />
       {preview.ready > 0 && <ReadyRows preview={preview} />}
+      {preview.updated > 0 && <UpdatedRows preview={preview} />}
       <SkippedRows preview={preview} />
-      {preview.ready > 0 && <div className={shared.actions}>{children}</div>}
+      {savedIn(preview) > 0 && <div className={shared.actions}>{children}</div>}
     </>
   );
 }

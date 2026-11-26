@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { previewOf } from "./file-preview";
 import type { FileRows } from "./student-file";
 import type { StudentInput } from "./student-input";
+import type { RegisteredStudent, StudentUpdate } from "./student-update";
 
 const programs = [{ id: 3, name: "Prodi Uji Satu" }];
 
@@ -153,4 +154,84 @@ describe("previewOf", () => {
     expect(preview.firstSkipped.slice(0, 29)).toEqual(file.skipped);
     expect(preview.firstSkipped[29]).toEqual(registered[0]);
   });
+
+  it("counts the rows to update and those already the same, and shows what each update changes", () => {
+    const updated = [2, 3].map((row) => ({
+      row,
+      student: registered(String(9900000640 + row), `Terdaftar Uji ${row}`),
+      update: {
+        fields: {
+          religion: "hindu",
+          birthDate: "2004-01-31",
+          className: "1-01",
+        },
+        email: row === 2 ? "terdaftar.uji@kampus.example" : null,
+      } satisfies StudentUpdate,
+    }));
+    const unchanged = [
+      { row: 4, nim: "9900000644", reason: "Datanya sudah sama." },
+    ];
+
+    const preview = previewOf({ ...rows(1, 0), updated, unchanged }, programs);
+
+    expect(preview).toMatchObject({
+      ready: 1,
+      updated: 2,
+      unchanged: 1,
+      firstSkipped: unchanged,
+    });
+    expect(preview.firstUpdated).toEqual([
+      {
+        row: 2,
+        nim: "9900000642",
+        name: "Terdaftar Uji 2",
+        changes:
+          "Agama: Hindu; Tanggal lahir: 01/31/2004; Kelas: 1-01; Email: terdaftar.uji@kampus.example",
+      },
+      {
+        row: 3,
+        nim: "9900000643",
+        name: "Terdaftar Uji 3",
+        changes: "Agama: Hindu; Tanggal lahir: 01/31/2004; Kelas: 1-01",
+      },
+    ]);
+  });
+
+  it("names every field an update may change", () => {
+    const update: StudentUpdate = {
+      fields: {
+        birthPlace: "Kota Contoh",
+        province: "Riau",
+        originAgency: "Direktorat Jenderal Pajak",
+      },
+      email: null,
+    };
+    const file = {
+      ...rows(0, 0),
+      updated: [{ row: 2, student: registered("9900000650", "Uji"), update }],
+    };
+
+    expect(previewOf(file, programs).firstUpdated[0]?.changes).toBe(
+      "Tempat lahir: Kota Contoh; Provinsi: Riau; Instansi asal: Direktorat Jenderal Pajak",
+    );
+  });
 });
+
+function registered(nim: string, name: string): RegisteredStudent {
+  return {
+    id: `a5f0c8e2-0000-4000-8000-00${nim}`,
+    nim,
+    name,
+    entryPath: "transfer",
+    version: 1,
+    removed: false,
+    accountId: null,
+    email: null,
+    religion: null,
+    birthDate: null,
+    birthPlace: null,
+    className: null,
+    province: null,
+    originAgency: null,
+  };
+}

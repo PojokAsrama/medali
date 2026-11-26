@@ -67,6 +67,9 @@ function skippedPreview(broken: number, registered: number): FilePreview {
   return {
     ready: 0,
     firstRows: [],
+    updated: 0,
+    firstUpdated: [],
+    unchanged: 0,
     broken,
     registered,
     firstSkipped: [],

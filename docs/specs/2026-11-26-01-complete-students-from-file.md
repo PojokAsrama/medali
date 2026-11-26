@@ -55,7 +55,7 @@ None.
 
 1. [x] Sort the rows of registered students into "akan diperbarui" or
    "datanya sudah sama", with the email checks.
-2. [ ] Show the new counts and the updated rows in the summary before
+2. [x] Show the new counts and the updated rows in the summary before
    saving.
 3. [ ] Save the updates with the file, set the account email or make the
    account, and show the final message.
