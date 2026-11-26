@@ -374,8 +374,8 @@ describe("noteRowsFor", () => {
     expect(noteRowsFor(account([]))).toBeNull();
   });
 
-  it("keeps the count of other roles at 13, Pegawai UPK and Mahasiswa among them", () => {
-    expect(OTHER_ROLES).toHaveLength(13);
+  it("keeps the count of other roles at 14, Pegawai UPK and Mahasiswa among them", () => {
+    expect(OTHER_ROLES).toHaveLength(14);
     expect(OTHER_ROLES).toContain("upk_staff");
     expect(OTHER_ROLES).toContain("student");
   });

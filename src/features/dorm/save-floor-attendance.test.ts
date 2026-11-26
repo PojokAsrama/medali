@@ -258,8 +258,12 @@ describe("saveFloorAttendance", () => {
         ["student"],
         records.ani,
       );
-      // The commander's own account, had it a BAM role in place of Mahasiswa.
-      const bam: TestActor = { ...records.commander, roles: ["bam_bphk"] };
+      // The commander's own account, had it a BAM role in place of Mahasiswa
+      // that may not fill any floor.
+      const bam: TestActor = {
+        ...records.commander,
+        roles: ["bam_compliance"],
+      };
 
       for (const actor of [resident, bam]) {
         expect(
