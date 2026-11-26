@@ -1,4 +1,4 @@
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accounts, students } from "@/db/schema";
@@ -9,10 +9,12 @@ import { type Actor, NOT_ALLOWED } from "./input-student";
 import {
   type FileRows,
   readStudentFile,
-  skipRegistered,
+  rowEmailsOf,
   skipUsedEmails,
+  sortRegistered,
 } from "./student-file";
 import type { InputContext } from "./student-input";
+import type { RegisteredStudent } from "./student-update";
 
 /** A file as the browser sends it: nothing in it is trusted. */
 export interface UploadedFile {
@@ -21,19 +23,41 @@ export interface UploadedFile {
 }
 
 /**
- * Which of these NIMs a student already has. A removed student counts:
- * the record is kept, so the NIM stays taken.
+ * The students who have one of these NIMs, by NIM, with their account
+ * and its address. A removed student counts: the record is kept, so the
+ * NIM stays taken.
  */
 async function registeredAmong(
   db: Database,
   nims: string[],
-): Promise<Set<string>> {
-  if (nims.length === 0) return new Set();
+): Promise<Map<string, RegisteredStudent>> {
+  if (nims.length === 0) return new Map();
   const found = await db
-    .select({ nim: students.nim })
+    .select({
+      id: students.id,
+      nim: students.nim,
+      name: students.name,
+      entryPath: students.entryPath,
+      version: students.version,
+      deletedAt: students.deletedAt,
+      accountId: accounts.id,
+      email: accounts.email,
+      religion: students.religion,
+      birthDate: students.birthDate,
+      birthPlace: students.birthPlace,
+      className: students.className,
+      province: students.province,
+      originAgency: students.originAgency,
+    })
     .from(students)
+    .leftJoin(accounts, eq(accounts.studentId, students.id))
     .where(inArray(students.nim, nims));
-  return new Set(found.map((student) => student.nim));
+  return new Map(
+    found.map(({ deletedAt, ...student }) => [
+      student.nim,
+      { ...student, removed: deletedAt !== null },
+    ]),
+  );
 }
 
 /**
@@ -52,17 +76,12 @@ async function emailsInUseAmong(
   return new Set(found.flatMap(({ email }) => (email === null ? [] : [email])));
 }
 
-function emailsOf(rows: FileRows): string[] {
-  return rows.ready.flatMap(({ student }) =>
-    student.email === null ? [] : [student.email],
-  );
-}
-
 /**
- * Reads a sent file from the start and decides, row by row, ready or
- * skipped. Saves nothing, and keeps nothing of the file. A row whose NIM
- * is registered is set apart first, so its address takes none away from
- * a row that can be saved.
+ * Reads a sent file from the start and decides, row by row, ready,
+ * updating a registered student, or skipped. Saves nothing, and keeps
+ * nothing of the file. A row of a removed student, or with nothing new,
+ * is set apart first, so its address takes none away from a row that
+ * can be saved.
  */
 export async function checkStudentFile(
   db: Database,
@@ -76,11 +95,15 @@ export async function checkStudentFile(
   const rows = readStudentFile(text.value, context);
   if (!rows.ok) return rows;
 
-  const nims = rows.value.ready.map((row) => row.student.nim);
+  const nims = [
+    ...rows.value.ready.map((row) => row.student.nim),
+    ...rows.value.incomplete.map((row) => row.nim),
+  ];
   const registered = await registeredAmong(db, nims);
-  const unregistered = skipRegistered(rows.value, registered);
-  const inUse = await emailsInUseAmong(db, emailsOf(unregistered));
-  return { ok: true, value: skipUsedEmails(unregistered, inUse) };
+  const sorted = sortRegistered(rows.value, registered);
+  const emails = rowEmailsOf(sorted).map(({ email }) => email);
+  const inUse = await emailsInUseAmong(db, emails);
+  return { ok: true, value: skipUsedEmails(sorted, inUse) };
 }
 
 /** What a file would do if it were saved now. Saves nothing. */

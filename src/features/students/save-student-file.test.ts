@@ -67,6 +67,9 @@ function skippedPreview(broken: number, registered: number): FilePreview {
   return {
     ready: 0,
     firstRows: [],
+    updated: 0,
+    firstUpdated: [],
+    unchanged: 0,
     broken,
     registered,
     firstSkipped: [],
@@ -76,18 +79,19 @@ function skippedPreview(broken: number, registered: number): FilePreview {
 
 describe("savedMessage", () => {
   it("says how many rows of which file were saved", () => {
-    const result = { saved: 1200, preview: skippedPreview(0, 0) };
+    const result = { saved: 1200, updated: 34, preview: skippedPreview(0, 0) };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
-      "1.200 baris dari mahasiswa.csv tersimpan.",
+      "1.234 baris dari mahasiswa.csv tersimpan: 1.200 mahasiswa ditambahkan, 34 diperbarui.",
     );
   });
 
   it("says how many rows were skipped, whatever the reason", () => {
-    const result = { saved: 3, preview: skippedPreview(2, 5) };
+    const preview = { ...skippedPreview(2, 5), unchanged: 1 };
+    const result = { saved: 3, updated: 0, preview };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
-      "3 baris dari mahasiswa.csv tersimpan. 7 baris dilewati.",
+      "3 baris dari mahasiswa.csv tersimpan: 3 mahasiswa ditambahkan, 0 diperbarui. 8 baris dilewati.",
     );
   });
 });
@@ -191,12 +195,17 @@ describe("saveStudentFile", () => {
     });
   });
 
-  it("skips a NIM that is registered and never changes that student", async () => {
+  it("skips the NIM of a removed student and never changes that student", async () => {
     await inTestDatabase(async (db) => {
       const context = await contextWithProgram(db);
       const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
       const program = context.programs[0]?.id ?? 0;
-      await addTestStudent(db, program, { nim: "9900000805", name: "Induk" });
+      await addTestStudent(db, program, {
+        nim: "9900000805",
+        name: "Induk",
+        deletedAt: new Date(),
+        deletedBy: actor.id,
+      });
       const before = await studentWithNim(db, "9900000805");
       const file = csvFile(
         "uji.csv",
@@ -318,37 +327,6 @@ describe("saveStudentFile", () => {
       expect(await studentWithNim(db, "9900000813")).toBeUndefined();
       expect(await emailsByNim(db, ["9900000816", "9900000817"])).toEqual([
         ["9900000816", "kembar.berkas@kampus.example"],
-      ]);
-    });
-  });
-
-  it("never gives an address to a student who is already there", async () => {
-    await inTestDatabase(async (db) => {
-      const context = await contextWithProgram(db);
-      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
-      const first = csvFile("uji.csv", ["9900000818", "Alamat Berkas Lama"]);
-      await saveStudentFile(db, memoryStore(), actor, first, context);
-      const again = csvFile(
-        "uji.csv",
-        ["9900000818", "Alamat Berkas Lama", "berkas.lama@kampus.example"],
-        ["9900000819", "Alamat Berkas Baru", "berkas.lama@kampus.example"],
-      );
-
-      const saved = await saveStudentFile(
-        db,
-        memoryStore(),
-        actor,
-        again,
-        context,
-      );
-
-      expect(saved.ok && saved.value).toMatchObject({
-        saved: 1,
-        preview: { broken: 0, registered: 1 },
-      });
-      expect(await emailsByNim(db, ["9900000818", "9900000819"])).toEqual([
-        ["9900000818", null],
-        ["9900000819", "berkas.lama@kampus.example"],
       ]);
     });
   });

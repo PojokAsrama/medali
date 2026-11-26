@@ -5,9 +5,11 @@ import {
   readStudentFile,
   skipRegistered,
   skipUsedEmails,
+  sortRegistered,
 } from "./student-file";
 import { templateCsv } from "./student-file-columns";
 import { cohortChoices } from "./student-input";
+import type { RegisteredStudent } from "./student-update";
 
 const context = {
   programs: [
@@ -68,8 +70,10 @@ function read(...lines: string[]) {
   return result.value;
 }
 
+/** Why the row of a new student is skipped, once no NIM is found registered. */
 function reasonFor(changed: Record<number, string>): string | undefined {
-  return read(TITLES, row("9900001601", changed)).skipped[0]?.reason;
+  const rows = read(TITLES, row("9900001601", changed));
+  return sortRegistered(rows, new Map()).skipped[0]?.reason;
 }
 
 describe("readStudentFile", () => {
@@ -106,6 +110,9 @@ describe("readStudentFile", () => {
         ],
         skipped: [],
         registered: [],
+        updated: [],
+        unchanged: [],
+        incomplete: [],
         repeated: 0,
       },
     });
@@ -548,6 +555,208 @@ describe("skipRegistered", () => {
   });
 });
 
+/** A registered student with the data of a valid row of this file. */
+function registered(
+  nim: string,
+  changed: Partial<RegisteredStudent> = {},
+): RegisteredStudent {
+  return {
+    id: `a5f0c8e2-0000-4000-8000-00${nim}`,
+    nim,
+    name: "Terdaftar Uji",
+    entryPath: "regular",
+    version: 1,
+    removed: false,
+    accountId: null,
+    email: null,
+    religion: "islam",
+    birthDate: "2005-08-17",
+    birthPlace: "Kota Contoh",
+    className: null,
+    province: null,
+    originAgency: null,
+    ...changed,
+  };
+}
+
+describe("sortRegistered", () => {
+  it("sorts the rows of registered students into updated, unchanged and removed", () => {
+    const rows = read(
+      TITLES,
+      row("9900001651"),
+      row("9900001652", { 6: "1-01" }),
+      row("9900001653"),
+      row("9900001654"),
+    );
+    const found = new Map([
+      ["9900001652", registered("9900001652", { religion: null })],
+      ["9900001653", registered("9900001653")],
+      ["9900001654", registered("9900001654", { removed: true })],
+    ]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.ready.map(({ student }) => student.nim)).toEqual([
+      "9900001651",
+    ]);
+    expect(sorted.updated).toEqual([
+      {
+        row: 3,
+        student: found.get("9900001652"),
+        update: {
+          fields: { religion: "islam", className: "1-01" },
+          email: null,
+        },
+      },
+    ]);
+    expect(sorted.unchanged).toEqual([
+      { row: 4, nim: "9900001653", reason: "Datanya sudah sama." },
+    ]);
+    expect(sorted.registered).toEqual([
+      { row: 5, nim: "9900001654", reason: "NIM sudah terdaftar." },
+    ]);
+  });
+
+  it("skips the row of a registered student that breaks a rule, as for a new one", () => {
+    const rows = read(TITLES, row("9900001655", { 13: "Bukan Agama" }));
+    const found = new Map([["9900001655", registered("9900001655")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([]);
+    expect(sorted.skipped).toEqual([
+      {
+        row: 2,
+        nim: "9900001655",
+        reason: "Agama tidak dikenal: Bukan Agama.",
+      },
+    ]);
+  });
+
+  it("keeps the Agama, Tanggal lahir and Tempat lahir of a registered student where the row has none", () => {
+    const empty = { 6: "1-01", 13: "", 14: "", 15: "" };
+    const rows = read(
+      TITLES,
+      row("9900001656", empty),
+      row("9900001657", empty),
+    );
+    const found = new Map([
+      ["9900001656", registered("9900001656", { religion: "hindu" })],
+    ]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([
+      {
+        row: 2,
+        student: found.get("9900001656"),
+        update: { fields: { className: "1-01" }, email: null },
+      },
+    ]);
+    expect(sorted.skipped).toEqual([
+      { row: 3, nim: "9900001657", reason: "Agama wajib diisi." },
+    ]);
+  });
+
+  it("still checks a filled cell of a registered student's row whose Agama is empty", () => {
+    const rows = read(
+      TITLES,
+      row("9900001658", { 13: "", 14: "13/45/2005" }),
+      row("9900001659", { 14: "", 13: "Bukan Agama" }),
+    );
+    const found = new Map([
+      ["9900001658", registered("9900001658")],
+      ["9900001659", registered("9900001659")],
+    ]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([]);
+    expect(sorted.skipped.map(({ reason }) => reason)).toEqual([
+      reasonFor({ 14: "13/45/2005" }),
+      "Agama tidak dikenal: Bukan Agama.",
+    ]);
+  });
+
+  it("keeps the last of a complete and a later incomplete row of one registered student", () => {
+    const rows = read(
+      TITLES,
+      row("9900001661", { 6: "1-01" }),
+      row("9900001661", { 6: "2-02", 13: "" }),
+    );
+    const found = new Map([["9900001661", registered("9900001661")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([
+      {
+        row: 3,
+        student: found.get("9900001661"),
+        update: { fields: { className: "2-02" }, email: null },
+      },
+    ]);
+    expect(sorted.repeated).toBe(1);
+    expect(sorted.skipped).toEqual([]);
+  });
+
+  it("keeps the last of an incomplete and a later complete row of one registered student", () => {
+    const rows = read(
+      TITLES,
+      row("9900001662", { 6: "1-01", 13: "" }),
+      row("9900001662", { 6: "2-02" }),
+    );
+    const found = new Map([["9900001662", registered("9900001662")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated.map(({ row, update }) => [row, update])).toEqual([
+      [3, { fields: { className: "2-02" }, email: null }],
+    ]);
+    expect(sorted.repeated).toBe(1);
+  });
+
+  it("keeps the last of two incomplete rows of one registered student", () => {
+    const rows = read(
+      TITLES,
+      row("9900001663", { 6: "1-01", 14: "" }),
+      row("9900001663", { 6: "2-02", 15: "" }),
+    );
+    const found = new Map([["9900001663", registered("9900001663")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated.map(({ row, update }) => [row, update])).toEqual([
+      [3, { fields: { className: "2-02" }, email: null }],
+    ]);
+    expect(sorted.repeated).toBe(1);
+  });
+
+  it("keeps an earlier complete row of a new NIM when a later row of it is incomplete", () => {
+    const rows = read(TITLES, row("9900001664"), row("9900001664", { 13: "" }));
+
+    const sorted = sortRegistered(rows, new Map());
+
+    expect(sorted.ready.map(({ row }) => row)).toEqual([2]);
+    expect(sorted.skipped).toEqual([
+      { row: 3, nim: "9900001664", reason: "Agama wajib diisi." },
+    ]);
+  });
+
+  it("skips the row of a removed student with an empty Agama as one to correct, as today", () => {
+    const rows = read(TITLES, row("9900001660", { 13: "" }));
+    const found = new Map([
+      ["9900001660", registered("9900001660", { removed: true })],
+    ]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.registered).toEqual([]);
+    expect(sorted.skipped).toEqual([
+      { row: 2, nim: "9900001660", reason: "Agama wajib diisi." },
+    ]);
+  });
+});
+
 describe("skipUsedEmails", () => {
   const IN_USE = "Email sudah dipakai akun lain.";
 
@@ -594,6 +803,56 @@ describe("skipUsedEmails", () => {
     expect(checked.skipped).toEqual([
       { row: 3, nim: "9900001634", reason: IN_USE },
       { row: 4, nim: "9900001635", reason: IN_USE },
+    ]);
+  });
+
+  it("skips the row of a registered student whose new address another account holds", () => {
+    const rows = read(
+      `${TITLES},email`,
+      withEmail("9900001641", "dipakai.uji@kampus.example"),
+      withEmail("9900001642", "bebas.uji@kampus.example"),
+    );
+    const sorted = sortRegistered(
+      rows,
+      new Map([
+        ["9900001641", registered("9900001641")],
+        ["9900001642", registered("9900001642")],
+      ]),
+    );
+
+    const checked = skipUsedEmails(
+      sorted,
+      new Set(["dipakai.uji@kampus.example"]),
+    );
+
+    expect(checked.updated.map(({ student }) => student.nim)).toEqual([
+      "9900001642",
+    ]);
+    expect(checked.skipped).toEqual([
+      { row: 2, nim: "9900001641", reason: IN_USE },
+    ]);
+  });
+
+  it("keeps an address for the first row that has it, new student or registered", () => {
+    const email = "kembar.uji@kampus.example";
+    const rows = read(
+      `${TITLES},email`,
+      withEmail("9900001643", email),
+      withEmail("9900001644", email),
+    );
+    const sorted = sortRegistered(
+      rows,
+      new Map([["9900001643", registered("9900001643")]]),
+    );
+
+    const checked = skipUsedEmails(sorted, new Set());
+
+    expect(checked.updated.map(({ student }) => student.nim)).toEqual([
+      "9900001643",
+    ]);
+    expect(checked.ready).toEqual([]);
+    expect(checked.skipped).toEqual([
+      { row: 3, nim: "9900001644", reason: IN_USE },
     ]);
   });
 

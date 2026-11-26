@@ -2,15 +2,14 @@ import { and, eq, isNull } from "drizzle-orm";
 import { may } from "@/auth/access";
 import { refusedWhenEmailInUse } from "@/auth/account-email";
 import { rolesByAccount } from "@/auth/accounts";
-import { endSessionsOf } from "@/auth/sessions";
 import { endCompanionDuty, settleCompanionDuty } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
-import { accounts, emailChanges, roleChanges, students } from "@/db/schema";
+import { accounts, roleChanges, students } from "@/db/schema";
 import { settleChosenDorm } from "@/dorms/chosen-dorm";
 import type { Parsed } from "@/parsed";
+import { recordEmailChange } from "./account-email-change";
 import { ADDED_HERE } from "./added-students";
 import type { ChangeSent } from "./change-sent";
-import { emailChangeOf } from "./email-change";
 import { holdFittingGroup } from "./fitting-group";
 import { type Actor, NOT_ALLOWED } from "./input-student";
 import { heldGroupOf, moveFromGroup, moveToGroup } from "./move-to-group";
@@ -47,10 +46,8 @@ async function holdStudent(tx: Database, nim: string) {
 
 /**
  * Puts the name and the address on the account of a student. A change
- * of the address is logged as the work of the account `by`. When the
- * address they sign in with is changed or taken away, their open
- * sign-ins end at once, so whoever signed in with the old address is
- * asked to sign in again.
+ * of the address is logged as the work of the account `by`, and ends
+ * the sign-ins made with the old one.
  */
 async function changeAccountOf(
   db: Database,
@@ -68,13 +65,7 @@ async function changeAccountOf(
     .update(accounts)
     .set({ name, email })
     .where(eq(accounts.id, before.id));
-  const change = emailChangeOf(before.email, email);
-  if (!change) return;
-  await db
-    .insert(emailChanges)
-    .values({ accountId: before.id, changedBy: by, ...change });
-  if (change.action === "added") return;
-  await endSessionsOf(db, before.id);
+  await recordEmailChange(db, before.id, before.email, email, by);
 }
 
 /**

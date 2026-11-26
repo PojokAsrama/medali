@@ -46,6 +46,64 @@ async function logAddedEmails(
   await db.insert(emailChanges).values(lines);
 }
 
+/** A student who is to get their own account. */
+export interface StudentOwner {
+  id: string;
+  name: string;
+  email: string | null;
+}
+
+export interface AddedAccount {
+  accountId: string;
+  studentId: string | null;
+  email: string | null;
+}
+
+/**
+ * Gives each of these students their own account with the student role,
+ * and with the address they come with. The role and each address are
+ * logged as the work of the account `by`. The database keeps one address
+ * to one active account: when another account holds one of them the
+ * write fails.
+ */
+export async function addStudentAccounts(
+  db: Database,
+  owners: StudentOwner[],
+  by: string,
+): Promise<AddedAccount[]> {
+  if (owners.length === 0) return [];
+  const added = await db
+    .insert(accounts)
+    .values(
+      owners.map(({ id, name, email }) => ({ name, studentId: id, email })),
+    )
+    .returning({
+      accountId: accounts.id,
+      studentId: accounts.studentId,
+      email: accounts.email,
+    });
+  if (added.length !== owners.length) {
+    throw new Error("Not every student account was added.");
+  }
+  await logAddedEmails(db, added, by);
+
+  await db
+    .insert(accountRoles)
+    .values(
+      added.map(({ accountId }) => ({ accountId, role: "student" as const })),
+    );
+  await db.insert(roleChanges).values(
+    added.map(({ accountId }) => ({
+      accountId,
+      changedBy: by,
+      action: "added" as const,
+      rolesBefore: [],
+      rolesAfter: ["student" as const],
+    })),
+  );
+  return added;
+}
+
 /**
  * Keeps student records, and gives each student their own account. The
  * student role given is logged as the work of the account `by`. A student
@@ -76,38 +134,14 @@ export async function addStudents(
     if (records.length === 0) return [];
 
     const emails = emailsByNim(newStudents);
-    const added = await tx
-      .insert(accounts)
-      .values(
-        records.map(({ id, name, nim }) => ({
-          name,
-          studentId: id,
-          email: emails.get(nim) ?? null,
-        })),
-      )
-      .returning({
-        accountId: accounts.id,
-        studentId: accounts.studentId,
-        email: accounts.email,
-      });
-    if (added.length !== records.length) {
-      throw new Error("Not every student account was added.");
-    }
-    await logAddedEmails(tx, added, by);
-
-    await tx
-      .insert(accountRoles)
-      .values(
-        added.map(({ accountId }) => ({ accountId, role: "student" as const })),
-      );
-    await tx.insert(roleChanges).values(
-      added.map(({ accountId }) => ({
-        accountId,
-        changedBy: by,
-        action: "added" as const,
-        rolesBefore: [],
-        rolesAfter: ["student" as const],
+    const added = await addStudentAccounts(
+      tx,
+      records.map(({ id, name, nim }) => ({
+        id,
+        name,
+        email: emails.get(nim) ?? null,
       })),
+      by,
     );
     const nims = new Map(records.map(({ id, nim }) => [id, nim]));
     return added.map(({ accountId, studentId }) => {
