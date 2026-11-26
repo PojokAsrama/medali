@@ -105,7 +105,7 @@ Decided while building, because the spec did not say:
   the fixed list.
 - [x] 4. The tab "Komandan lantai" shows each floor's commander room per
   date.
-- [ ] 5. Kabid Sisfo and Pengelola Asrama change a floor's commander room
+- [x] 5. Kabid Sisfo and Pengelola Asrama change a floor's commander room
   with "Ganti".
 - [ ] 6. Kabid Sisfo, Pengelola Asrama and BAM - BPHK fill the Presensi
   lantai of any floor from Penghitungan kehadiran, with its checks.

@@ -56,6 +56,7 @@ function OpenList({
   now,
   actionsOf,
   leaveQuestion,
+  mayChangeCommanders,
 }: {
   view: ActivitiesView;
   params: ActivitiesParams;
@@ -63,12 +64,21 @@ function OpenList({
   actionsOf: ActionsOf;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
+  /** Whether the account may change the commander rooms. */
+  mayChangeCommanders: boolean;
 }) {
   if (view.view === "rutin") {
     return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
   }
   if (view.view === "komandan") {
-    return <CommanderPanel day={view.day} floors={view.floors} now={now} />;
+    return (
+      <CommanderPanel
+        day={view.day}
+        floors={view.floors}
+        now={now}
+        mayChange={mayChangeCommanders}
+      />
+    );
   }
   if (view.view === "nonrutin") {
     return (
@@ -129,6 +139,7 @@ export function ActivityBoard({
   now,
   form,
   ownStudentId,
+  mayChangeCommanders = false,
 }: {
   params: ActivitiesParams;
   /** The lists the account may open. */
@@ -140,6 +151,8 @@ export function ActivityBoard({
   form: FormParts | null;
   /** The student the account belongs to, whose own attendance it does not mark. */
   ownStudentId: string | null;
+  /** Whether the account may change the commander rooms on Komandan lantai. */
+  mayChangeCommanders?: boolean;
 }) {
   const [target, setTarget] = useState<FormTarget | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
@@ -241,6 +254,7 @@ export function ActivityBoard({
         now={now}
         actionsOf={form ? rowActions : null}
         leaveQuestion={isCountUnsaved ? LEAVE_QUESTION : null}
+        mayChangeCommanders={mayChangeCommanders}
       />
       {view.view === "harian" && view.count && (
         <CountPanel

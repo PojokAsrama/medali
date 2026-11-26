@@ -612,6 +612,31 @@ describe("may", () => {
     },
   );
 
+  const commanderChangers: RoleId[] = ["bam_kabid_sisfo", "dorm_manager"];
+
+  it.each(commanderChangers)(
+    "lets %s change the commander room of a floor",
+    (role) => {
+      expect(may([role], "change_floor_commanders")).toBe(true);
+      expect(may([role], "view_floor_commanders")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to change a commander room, BAM - BPHK and Kepala Unit among them", () => {
+    const others = ROLE_IDS.filter((role) => !commanderChangers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_health",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "change_floor_commanders")).toBe(false);
+    }
+  });
+
   it("refuses every other role the floor commander rooms, Kepala Unit and Mahasiswa among them", () => {
     const others = ROLE_IDS.filter((role) => !commanderViewers.includes(role));
     expect(others).toEqual(expect.arrayContaining(["head_of_unit", "student"]));

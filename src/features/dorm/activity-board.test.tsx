@@ -13,6 +13,7 @@ vi.mock("./activity-actions", () => ({
   restoreActivityAction: vi.fn(),
 }));
 vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
+vi.mock("./commander-actions", () => ({ chooseCommanderRoomAction: vi.fn() }));
 
 const NOW = { day: "2026-10-14", time: "18:00" };
 const RESIDENTS = {
@@ -38,6 +39,7 @@ function board(
   view: ActivitiesView,
   form: FormParts | null = null,
   mayViewCommanders = false,
+  mayChangeCommanders = false,
 ): string {
   return renderToStaticMarkup(
     <ActivityBoard
@@ -47,6 +49,7 @@ function board(
       now={NOW}
       form={form}
       ownStudentId={null}
+      mayChangeCommanders={mayChangeCommanders}
     />,
   );
 }
@@ -311,6 +314,16 @@ describe("Komandan lantai", () => {
     expect(html).toContain("Lantai 2 · Kamar 213");
     expect(html).toContain("Lantai 5 · –");
     expect(html.match(/Lantai [2-8] ·/g)).toHaveLength(14);
+  });
+
+  it("offers Ganti on each floor with residents to an account that may change them, from today on", () => {
+    const html = board(COMMANDERS, null, true, true);
+
+    expect(html.match(/>Ganti</g)).toHaveLength(12);
+    expect(html).toContain('aria-label="Ganti kamar komandan lantai 2"');
+    expect(board(COMMANDERS, null, true)).not.toContain(">Ganti<");
+    const past = { ...COMMANDERS, day: "2026-10-13" };
+    expect(board(past, null, true, true)).not.toContain(">Ganti<");
   });
 
   it("is offered in the switch only to an account that may see the commander rooms", () => {

@@ -30,6 +30,7 @@ export async function ActivitiesScreen({
   mayManage,
   mayCount,
   mayViewCommanders,
+  mayChangeCommanders,
   attendanceVisible,
   ownPart,
   ownStudentId,
@@ -45,6 +46,8 @@ export async function ActivitiesScreen({
   mayCount: boolean;
   /** Whether the account may see the floor commander rooms. */
   mayViewCommanders: boolean;
+  /** Whether it may also change them. */
+  mayChangeCommanders: boolean;
   /** The students whose attendance it may see; null for none. */
   attendanceVisible: SQL | null;
   /** The account's own resident part; null when it has none. */
@@ -83,6 +86,7 @@ export async function ActivitiesScreen({
         now={now}
         form={mayEdit ? { newActivityId: randomUUID(), mayManage } : null}
         ownStudentId={ownStudentId}
+        mayChangeCommanders={mayChangeCommanders}
       />
     </>
   );

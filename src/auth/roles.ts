@@ -29,6 +29,7 @@ export const ACTIONS = [
   "view_own_dorm_attendance",
   "fill_floor_attendance",
   "view_floor_commanders",
+  "change_floor_commanders",
   "view_dorm_leave",
   "decide_dorm_leave",
   "ask_dorm_leave",
@@ -169,6 +170,7 @@ export const ACTION_TITLES: Record<Action, string> = {
   fill_floor_attendance:
     "Mengisi presensi lantai sendiri sebagai komandan lantai",
   view_floor_commanders: "Melihat kamar komandan lantai",
+  change_floor_commanders: "Mengganti kamar komandan lantai",
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
@@ -714,6 +716,7 @@ export const ROLES: Record<RoleId, Role> = {
       "edit_dorm_activities",
       "view_dorm_attendance",
       "view_floor_commanders",
+      "change_floor_commanders",
       "view_dorm_leave",
       "decide_dorm_leave",
       "validate_dorm_return",
@@ -750,7 +753,7 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BI",
     pages: ["dorm"],
     tabs: { dorm: ALL_DORM },
-    actions: BPHK_ACTIONS,
+    actions: [...BPHK_ACTIONS, "change_floor_commanders"],
     rows: "all",
   },
   bam_compliance: {
