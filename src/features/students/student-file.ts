@@ -48,7 +48,10 @@ export interface FileRows {
   ready: ReadyRow[];
   /** Rows that break a rule: the file must be corrected for these. */
   skipped: SkippedRow[];
-  /** Rows that are in order, but whose NIM a removed student has. */
+  /**
+   * Rows that are in order, but cannot be saved for their student: a
+   * removed one has the NIM, or the student changed at the same moment.
+   */
   registered: SkippedRow[];
   /** Rows that change the data of a registered student. */
   updated: UpdateRow[];
@@ -61,6 +64,8 @@ export interface FileRows {
 const SHOWN_NIM_LENGTH = 20;
 const REGISTERED = "NIM sudah terdaftar.";
 const UNCHANGED = "Datanya sudah sama.";
+const CHANGED_SINCE =
+  "Data mahasiswa ini baru saja diubah orang lain. Unggah berkas lagi untuk baris ini.";
 
 /** How a student file is read: by its titles, or in the template's order. */
 const STUDENT_FILE: TitledFile = {
@@ -204,6 +209,30 @@ export function sortRegistered(
     registered: byRow(registered),
     updated: byRow(updated),
     unchanged: byRow(unchanged),
+  };
+}
+
+/**
+ * Takes the updated rows whose student was not saved, because they were
+ * changed or removed at the same moment, out of the updated ones, and
+ * keeps them apart with why. `completed` holds the NIMs that were saved.
+ */
+export function skipChangedSince(
+  rows: FileRows,
+  completed: ReadonlySet<string>,
+): FileRows {
+  const missed = rows.updated.filter(
+    ({ student }) => !completed.has(student.nim),
+  );
+  const added = missed.map(({ row, student }) => ({
+    row,
+    nim: student.nim,
+    reason: CHANGED_SINCE,
+  }));
+  return {
+    ...rows,
+    updated: rows.updated.filter(({ student }) => completed.has(student.nim)),
+    registered: byRow([...rows.registered, ...added]),
   };
 }
 

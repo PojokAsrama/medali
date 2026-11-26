@@ -3,12 +3,9 @@ import { CSV_FILE_RULE, FAULT_MESSAGES, shortLine } from "@/files/csv-file";
 import type { FileStore } from "@/files/file-store";
 import { keepFile } from "@/files/keep-file";
 import type { Parsed } from "@/parsed";
-import type { AddedStudent } from "./add-student";
-import {
-  addStudentBatch,
-  type BatchFile,
-  type NewBatch,
-} from "./add-student-batch";
+import type { BatchFile, NewBatch } from "./add-student-batch";
+import { type SavedRows, saveFileRows } from "./save-file-rows";
+import type { UpdateRow } from "./student-file";
 import type { UploadedFile } from "./student-file-check";
 
 const FOLDER = "student-files";
@@ -64,27 +61,29 @@ async function dropStudentFile(
 }
 
 /**
- * Keeps a student file and saves its students, together or not at all.
- * The file goes to the file storage first, so a storage that cannot be
- * reached saves no student. Then a kept file always has its batch: when
- * the save fails, or finds no student to add, the file is removed again.
+ * Keeps a student file and saves its rows, together or not at all: the
+ * students it adds, and the updates of registered students. The file
+ * goes to the file storage first, so a storage that cannot be reached
+ * saves no row. Then a kept file always has its batch: when the save
+ * fails, or finds no student to add, the file is removed again.
  */
-export async function addStudentsWithFile(
+export async function saveRowsWithFile(
   db: Database,
   store: FileStore,
   file: UploadedFile,
   batch: Omit<NewBatch, "file">,
-): Promise<Parsed<AddedStudent[]>> {
+  updates: UpdateRow[],
+): Promise<Parsed<SavedRows>> {
   const kept = await keepStudentFile(store, file);
   if (!kept.ok) return kept;
 
-  let added: AddedStudent[] = [];
+  let saved: SavedRows = { added: [], completed: [] };
   try {
-    added = await addStudentBatch(db, { ...batch, file: kept.value });
+    saved = await saveFileRows(db, { ...batch, file: kept.value }, updates);
   } finally {
-    if (added.length === 0) {
+    if (saved.added.length === 0) {
       await dropStudentFile(store, kept.value.objectKey);
     }
   }
-  return { ok: true, value: added };
+  return { ok: true, value: saved };
 }

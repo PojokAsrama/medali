@@ -4,12 +4,12 @@ import type { Database } from "@/db/connect";
 import { sourceName } from "@/files/csv-file";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
-import { addStudents } from "./add-student";
 import { type FilePreview, previewOf } from "./file-preview";
 import { type Actor, NOT_ALLOWED } from "./input-student";
-import { addStudentsWithFile } from "./keep-student-file";
+import { saveRowsWithFile } from "./keep-student-file";
 import { uploadSource } from "./labels";
-import { skipRegistered } from "./student-file";
+import { saveFileRows } from "./save-file-rows";
+import { skipChangedSince, skipRegistered } from "./student-file";
 import { checkStudentFile, type UploadedFile } from "./student-file-check";
 import type { InputContext } from "./student-input";
 
@@ -27,7 +27,10 @@ const EMAIL_TAKEN_SINCE =
   "Sebuah email di berkas baru saja dipakai akun lain, sehingga tidak ada baris yang disimpan. Unggah berkas lagi.";
 
 export interface SavedFile {
+  /** How many students were added. */
   saved: number;
+  /** How many registered students had their data saved. */
+  updated: number;
   /** The file as it was at the save, for the rows that were skipped. */
   preview: FilePreview;
 }
@@ -38,20 +41,23 @@ function shown(amount: number): string {
 
 /** What the screen says after a file is saved. */
 export function savedMessage(fileName: string, result: SavedFile): string {
-  const saved = `${shown(result.saved)} baris dari ${sourceName(fileName)} tersimpan.`;
-  const skipped = result.preview.broken + result.preview.registered;
+  const rows = shown(result.saved + result.updated);
+  const saved = `${rows} baris dari ${sourceName(fileName)} tersimpan: ${shown(result.saved)} mahasiswa ditambahkan, ${shown(result.updated)} diperbarui.`;
+  const { broken, registered, unchanged } = result.preview;
+  const skipped = broken + registered + unchanged;
   if (skipped === 0) return saved;
   return `${saved} ${shown(skipped)} baris dilewati.`;
 }
 
 /**
  * Saves the ready rows of a sent file as students, each with an account,
- * as the form does, and keeps the file with them. The file is read and
- * checked here from the start: what the screen showed before is not
- * trusted. A student who is already there is never changed.
+ * as the form does, and keeps the file with them. The rows of registered
+ * students are saved over their data, all in the same go. The file is
+ * read and checked here from the start: what the screen showed before is
+ * not trusted.
  *
- * A file with no row to save is not kept. `store` is null where file
- * keeping is off: the students are saved all the same, without a file.
+ * A file that adds no student is not kept. `store` is null where file
+ * keeping is off: the rows are saved all the same, without a file.
  */
 export async function saveStudentFile(
   db: Database,
@@ -63,8 +69,8 @@ export async function saveStudentFile(
   if (!may(actor.roles, "input_new_students")) return NOT_ALLOWED;
   const rows = await checkStudentFile(db, file, context);
   if (!rows.ok) return rows;
-  const { ready } = rows.value;
-  if (ready.length === 0) return NOTHING_TO_SAVE;
+  const { ready, updated } = rows.value;
+  if (ready.length === 0 && updated.length === 0) return NOTHING_TO_SAVE;
 
   const input = {
     inputAt: new Date(),
@@ -73,26 +79,34 @@ export async function saveStudentFile(
   };
   const students = ready.map(({ student }) => ({ ...student, ...input }));
   const batch = { inputAt: input.inputAt, inputBy: actor.id, students };
-  const adding = await refusedWhenEmailInUse(
+  const saving = await refusedWhenEmailInUse(
     async () =>
-      store
-        ? addStudentsWithFile(db, store, file, batch)
-        : { ok: true, value: await addStudents(db, students, actor.id) },
+      store && ready.length > 0
+        ? saveRowsWithFile(db, store, file, batch, updated)
+        : {
+            ok: true,
+            value: await saveFileRows(db, { ...batch, file: null }, updated),
+          },
     EMAIL_TAKEN_SINCE,
   );
-  if (!adding.ok) return adding;
-  const added = adding.value;
-  if (added.length === 0) return NOTHING_TO_SAVE;
+  if (!saving.ok) return saving;
+  const { added, completed } = saving.value;
+  if (added.length === 0 && completed.length === 0) return NOTHING_TO_SAVE;
 
-  // A NIM taken between the check and the save was left out by the database.
+  // A NIM taken between the check and the save was left out by the
+  // database, and a student changed meanwhile was left as they are.
   const saved = new Set(added.map((student) => student.nim));
   const nims = ready.map((row) => row.student.nim);
   const takenSince = new Set(nims.filter((nim) => !saved.has(nim)));
-  const result = skipRegistered(rows.value, takenSince);
+  const result = skipChangedSince(
+    skipRegistered(rows.value, takenSince),
+    new Set(completed),
+  );
   return {
     ok: true,
     value: {
       saved: added.length,
+      updated: completed.length,
       preview: previewOf(result, context.programs),
     },
   };

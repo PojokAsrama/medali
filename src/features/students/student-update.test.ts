@@ -1,4 +1,4 @@
-// Sample NIMs of this file: 9900002900 to 9900002999.
+// Sample NIMs of this file: 9900004000 to 9900004099.
 import { describe, expect, it } from "vitest";
 import type { StudentInput } from "./student-input";
 import { type RegisteredStudent, updateOf } from "./student-update";
@@ -6,7 +6,7 @@ import { type RegisteredStudent, updateOf } from "./student-update";
 /** A row of a file as it is read, for a made-up student. */
 function input(changed: Partial<StudentInput> = {}): StudentInput {
   return {
-    nim: "9900002901",
+    nim: "9900004001",
     name: "Nama Di Berkas",
     email: null,
     studyProgramId: 3,
@@ -32,7 +32,7 @@ function input(changed: Partial<StudentInput> = {}): StudentInput {
 function stored(changed: Partial<RegisteredStudent> = {}): RegisteredStudent {
   return {
     id: "a5f0c8e2-0000-4000-8000-000000000001",
-    nim: "9900002901",
+    nim: "9900004001",
     name: "Nama Tersimpan",
     entryPath: "regular",
     version: 3,

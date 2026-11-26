@@ -57,5 +57,5 @@ None.
    "datanya sudah sama", with the email checks.
 2. [x] Show the new counts and the updated rows in the summary before
    saving.
-3. [ ] Save the updates with the file, set the account email or make the
+3. [x] Save the updates with the file, set the account email or make the
    account, and show the final message.

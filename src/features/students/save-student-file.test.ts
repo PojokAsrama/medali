@@ -79,18 +79,19 @@ function skippedPreview(broken: number, registered: number): FilePreview {
 
 describe("savedMessage", () => {
   it("says how many rows of which file were saved", () => {
-    const result = { saved: 1200, preview: skippedPreview(0, 0) };
+    const result = { saved: 1200, updated: 34, preview: skippedPreview(0, 0) };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
-      "1.200 baris dari mahasiswa.csv tersimpan.",
+      "1.234 baris dari mahasiswa.csv tersimpan: 1.200 mahasiswa ditambahkan, 34 diperbarui.",
     );
   });
 
   it("says how many rows were skipped, whatever the reason", () => {
-    const result = { saved: 3, preview: skippedPreview(2, 5) };
+    const preview = { ...skippedPreview(2, 5), unchanged: 1 };
+    const result = { saved: 3, updated: 0, preview };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
-      "3 baris dari mahasiswa.csv tersimpan. 7 baris dilewati.",
+      "3 baris dari mahasiswa.csv tersimpan: 3 mahasiswa ditambahkan, 0 diperbarui. 8 baris dilewati.",
     );
   });
 });
