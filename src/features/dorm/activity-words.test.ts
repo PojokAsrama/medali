@@ -40,7 +40,7 @@ describe("the words of a dorm activity", () => {
     );
   });
 
-  it("name every Peserta: all, the men, the women and each dorm", () => {
+  it("name every Peserta: all, the men, the women, each dorm and the two dorms", () => {
     expect(AUDIENCES.map(audienceWords)).toEqual([
       "Semua penghuni",
       "Penghuni putra",
@@ -49,6 +49,7 @@ describe("the words of a dorm activity", () => {
       "Asrama Wismantara Putri",
       "Asrama Dana Rakca",
       "Asrama Cipta Bakti",
+      "Asrama Dana Rakca dan Cipta Bakti",
     ]);
   });
 });

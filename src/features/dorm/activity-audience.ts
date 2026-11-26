@@ -1,5 +1,5 @@
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
-import { AUDIENCES, type Audience } from "./activity-ids";
+import { AUDIENCES, type Audience, TWO_DORMS } from "./activity-ids";
 
 /*
  * Who an activity is for. A resident belongs to the dorm they live in, so
@@ -8,12 +8,14 @@ import { AUDIENCES, type Audience } from "./activity-ids";
 
 const MEN_DORMS: readonly DormId[] = ["wismantara_putra", "dana_rakca"];
 const WOMEN_DORMS: readonly DormId[] = ["wismantara_putri", "cipta_bakti"];
+const BOTH_DORMS: readonly DormId[] = ["dana_rakca", "cipta_bakti"];
 
 /** The dorms whose residents take part. */
 export function dormsOf(audience: Audience): readonly DormId[] {
   if (audience === "all") return DORM_IDS;
   if (audience === "men") return MEN_DORMS;
   if (audience === "women") return WOMEN_DORMS;
+  if (audience === TWO_DORMS) return BOTH_DORMS;
   return [audience];
 }
 

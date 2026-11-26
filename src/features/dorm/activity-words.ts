@@ -1,11 +1,12 @@
 import { DORM_IDS, DORM_NAMES } from "@/dorms/dorms";
 import { shownDay } from "@/ui/day";
-import type {
-  ActivityCategory,
-  ActivityPattern,
-  Audience,
-  Organiser,
-  RoutinePattern,
+import {
+  type ActivityCategory,
+  type ActivityPattern,
+  type Audience,
+  type Organiser,
+  type RoutinePattern,
+  TWO_DORMS,
 } from "./activity-ids";
 
 /*
@@ -64,6 +65,7 @@ export function audienceWords(audience: Audience): string {
   if (isDorm(audience)) return DORM_NAMES[audience];
   if (audience === "men") return "Penghuni putra";
   if (audience === "women") return "Penghuni putri";
+  if (audience === TWO_DORMS) return "Asrama Dana Rakca dan Cipta Bakti";
   return "Semua penghuni";
 }
 

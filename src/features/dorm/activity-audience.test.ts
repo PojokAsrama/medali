@@ -42,6 +42,13 @@ describe("dormsOf", () => {
     expect(dormsOf("dana_rakca")).toEqual(["dana_rakca"]);
   });
 
+  it("covers Dana Rakca and Cipta Bakti for the two of them", () => {
+    expect(dormsOf("dana_rakca_and_cipta_bakti")).toEqual([
+      "dana_rakca",
+      "cipta_bakti",
+    ]);
+  });
+
   it("puts each dorm with the men or with the women, never both", () => {
     for (const dorm of DORM_IDS) {
       expect(covers("men", dorm)).not.toBe(covers("women", dorm));
@@ -73,11 +80,12 @@ describe("covers", () => {
 });
 
 describe("audiencesCovering", () => {
-  it("gives a resident of Dana Rakca the activities of all, of the men and of their dorm", () => {
+  it("gives a resident of Dana Rakca the activities of all, of the men, of their dorm and of the two dorms", () => {
     expect(audiencesCovering("dana_rakca")).toEqual([
       "all",
       "men",
       "dana_rakca",
+      "dana_rakca_and_cipta_bakti",
     ]);
   });
 
@@ -96,6 +104,7 @@ describe("countAudience", () => {
     ["men", 43],
     ["women", 25],
     ["dana_rakca", 40],
+    ["dana_rakca_and_cipta_bakti", 60],
   ] as const)("counts the residents of %s as %i", (audience, total) => {
     expect(countAudience(RESIDENTS, audience)).toBe(total);
   });

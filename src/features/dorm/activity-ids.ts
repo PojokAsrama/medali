@@ -31,11 +31,20 @@ export const ORGANISERS = ["upk", "coach", "bam"] as const;
 
 export type Organiser = (typeof ORGANISERS)[number];
 
+/** The Peserta of the residents of both Dana Rakca and Cipta Bakti. */
+export const TWO_DORMS = "dana_rakca_and_cipta_bakti";
+
 /**
- * The Peserta of an activity: every resident, the men, the women, or the
- * residents of one dorm.
+ * The Peserta of an activity: every resident, the men, the women, the
+ * residents of one dorm, or those of Dana Rakca and Cipta Bakti.
  */
-export const AUDIENCES = ["all", "men", "women", ...DORM_IDS] as const;
+export const AUDIENCES = [
+  "all",
+  "men",
+  "women",
+  ...DORM_IDS,
+  TWO_DORMS,
+] as const;
 
 export type Audience = (typeof AUDIENCES)[number];
 

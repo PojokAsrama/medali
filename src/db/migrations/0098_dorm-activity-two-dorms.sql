@@ -1,0 +1,1 @@
+ALTER TYPE "public"."dorm_activity_audience" ADD VALUE 'dana_rakca_and_cipta_bakti';
