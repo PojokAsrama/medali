@@ -1,0 +1,67 @@
+# Dorm activity audience: two dorms, religion and study program
+
+Depends on: Dorm activities, Floor commander prayer attendance (trial)
+Group: Asrama
+
+## What we want
+
+The Peserta of a dorm activity can be set more finely: a new choice
+"Asrama Dana Rakca dan Cipta Bakti", and "Agama peserta" and "Prodi
+peserta", each one or several. The participants of an activity are the
+residents who match all three. An activity with "Presensi oleh komandan
+lantai" is no longer Muslim by itself; it follows "Agama peserta".
+
+## Who it is for
+
+- Set the audience: Pengelola Asrama, BAM - BPHK and BAM - Kabid Sisfo.
+- Everyone who sees, fills or is counted in dorm attendance.
+
+## What should happen
+
+- When the form opens, then Peserta offers "Asrama Dana Rakca dan Cipta
+  Bakti" after the single dorms.
+- When the form opens, for repeating and one-off activities alike, then
+  it has "Agama peserta": "Semua agama" (the start), or one or several
+  ticked of Islam, Kristen Protestan, Katolik, Hindu, Buddha and
+  Konghucu; at least one is ticked when not "Semua agama".
+- When the form opens, then it has "Prodi peserta": "Semua prodi" (the
+  start), or one or several study programs ticked from those that exist.
+- When an activity is saved, then it applies only to residents who match
+  its Peserta, its religions and its study programs: in the resident's
+  Hari ini and Akan datang, the Peserta count, BAM's Penghitungan
+  kehadiran, Presensi lantai, Riwayat, the attendance percentage and
+  Dashboard asrama.
+- When Jadwal harian shows it, then Peserta reads briefly, for example
+  "Asrama Dana Rakca dan Cipta Bakti · Islam (69)" or "Semua penghuni ·
+  D3 Pajak (40)". Rincian names every choice.
+- When an activity has "Presensi oleh komandan lantai", then it stays
+  for Dana Rakca and Cipta Bakti only, and its religions and study
+  programs follow the form.
+- When this change arrives, then existing activities are "Semua agama"
+  and "Semua prodi", except those with "Presensi oleh komandan lantai",
+  which are "Islam", so nothing already counted changes.
+- When a resident has no religion recorded, then they take part only in
+  "Semua agama" activities.
+- When Ketua Program Studi looks, then they still see only their own
+  study program's students.
+- When a form is sent by hand with a religion or study program that does
+  not exist, then the server refuses it. Confirmed by a check.
+- When the form is used on a phone, then the religion and study program
+  ticks fit the screen with no sideways scroll.
+
+## Not included
+
+- Any other free combination of dorms.
+- "Presensi oleh komandan lantai" for repeating activities.
+
+## Steps
+
+- [ ] 1. Peserta gets "Asrama Dana Rakca dan Cipta Bakti".
+- [ ] 2. Activities keep their religions and study programs, with their
+  checks; existing ones are all religions and programs, and those with
+  "Presensi oleh komandan lantai" are Islam.
+- [ ] 3. The form shows "Agama peserta" and "Prodi peserta".
+- [ ] 4. Every place that counts participants uses all three, with its
+  checks.
+- [ ] 5. Activities with "Presensi oleh komandan lantai" follow "Agama
+  peserta" instead of Muslim by itself.
