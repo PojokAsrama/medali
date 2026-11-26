@@ -92,6 +92,7 @@ export function DashboardActivities({
         day: line.day,
         page: 1,
         counted: mayCount ? line.activity.id : null,
+        floor: null,
       },
       today,
     );

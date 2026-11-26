@@ -1,11 +1,19 @@
 import Link from "next/link";
+import { DORM_SHORT_NAMES } from "@/dorms/dorms";
+import {
+  COMMANDER_FLOORS,
+  type CommandedFloor,
+} from "@/dorms/floor-commanders";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import { type ActivitiesParams, activitiesAddress } from "./activities-address";
 import type { ActivityRow } from "./activity-row";
+import { SHOWN_DORMS } from "./commander-words";
 import { CountForm } from "./count-form";
 import { BY_FLOOR_COMMANDERS_WORDS, NOT_STARTED_WORDS } from "./count-messages";
 import type { CountPanelView } from "./count-view";
+import { FloorPart } from "./floor-attendance-form";
+import { floorPlaceWords } from "./floor-attendance-view";
 
 /** One chip for each activity of the day, the one counted marked. */
 function ActivityChips({
@@ -39,6 +47,98 @@ function ActivityChips({
         ))}
       </ul>
     </nav>
+  );
+}
+
+/**
+ * A chip for each floor with floor commanders, by dorm, the one picked
+ * marked, for staff who may fill any floor.
+ */
+function FloorChips({
+  activityId,
+  picked,
+  params,
+  today,
+}: {
+  activityId: string;
+  picked: CommandedFloor | null;
+  params: ActivitiesParams;
+  today: string;
+}) {
+  return (
+    <>
+      {SHOWN_DORMS.map((dorm) => (
+        <nav key={dorm} aria-label={`Lantai ${DORM_SHORT_NAMES[dorm]}`}>
+          <p className={styles.quietLine}>{DORM_SHORT_NAMES[dorm]}</p>
+          <ul className={styles.chips}>
+            {COMMANDER_FLOORS.map((floor) => (
+              <li key={floor}>
+                <Link
+                  href={activitiesAddress(
+                    {
+                      ...params,
+                      view: "harian",
+                      counted: activityId,
+                      floor: { dorm, floor },
+                    },
+                    today,
+                  )}
+                  className={styles.choice}
+                  aria-current={
+                    picked?.dorm === dorm && picked.floor === floor
+                      ? "true"
+                      : undefined
+                  }
+                  scroll={false}
+                >
+                  Lantai {floor}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </>
+  );
+}
+
+/** For staff who may fill any floor: the floors to pick from, and the one picked. */
+function FloorsPart({
+  view,
+  params,
+  today,
+}: {
+  view: Extract<CountPanelView, { kind: "floors" }>;
+  params: ActivitiesParams;
+  today: string;
+}) {
+  const { activity, floor } = view;
+  return (
+    <>
+      <p className={styles.note}>
+        {BY_FLOOR_COMMANDERS_WORDS}. Anda juga dapat mengisinya: pilih asrama
+        dan lantai.
+      </p>
+      <FloorChips
+        activityId={activity.id}
+        picked={floor?.floor ?? null}
+        params={params}
+        today={today}
+      />
+      {floor !== null && (
+        <>
+          <h3 className={shared.sectionHeading}>
+            {floorPlaceWords(floor.floor)}
+          </h3>
+          <FloorPart
+            // Made anew for each floor, so its boxes hold that floor's save.
+            key={`${activity.id} ${floor.floor.dorm} ${floor.floor.floor}`}
+            view={floor}
+            byStaff
+          />
+        </>
+      )}
+    </>
   );
 }
 
@@ -77,6 +177,9 @@ export function CountPanel({
         params={params}
         today={today}
       />
+      {view.kind === "floors" && (
+        <FloorsPart view={view} params={params} today={today} />
+      )}
       {view.kind === "by_commanders" && (
         <p className={styles.note}>{BY_FLOOR_COMMANDERS_WORDS}.</p>
       )}

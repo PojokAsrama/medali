@@ -1,6 +1,10 @@
 import { isDay } from "@/db/is-day";
 import { isUuid } from "@/db/is-uuid";
-import { COMMANDER_DORMS, type CommandedFloor } from "@/dorms/floor-commanders";
+import {
+  COMMANDER_FLOORS,
+  type CommandedFloor,
+  commanderDormOf,
+} from "@/dorms/floor-commanders";
 import type { Parsed } from "@/parsed";
 import { COUNT_INCOMPLETE, distinctIds, VERSION } from "./count-input";
 
@@ -34,12 +38,12 @@ export interface FloorAttendanceInput {
   presentIds: string[];
 }
 
-const FLOOR = /^[1-8]$/;
-
+/** A floor with floor commanders, from 2 to 8, of a dorm that has them. */
 function floorOf(sent: SentFloorAttendance): CommandedFloor | null {
-  const dorm = COMMANDER_DORMS.find((each) => each === sent.dorm);
-  if (!dorm || !FLOOR.test(sent.floor)) return null;
-  return { dorm, floor: Number(sent.floor) };
+  const dorm = commanderDormOf(sent.dorm);
+  const floor = COMMANDER_FLOORS.find((each) => String(each) === sent.floor);
+  if (dorm === null || floor === undefined) return null;
+  return { dorm, floor };
 }
 
 /**

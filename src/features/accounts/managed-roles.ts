@@ -13,6 +13,7 @@ export const MANAGED_ROLES = [
   "upk_staff",
   "dorm_manager",
   "bam_bphk",
+  "bam_kabid_sisfo",
   "bam_compliance",
   "bam_household",
   "bam_spiritual",

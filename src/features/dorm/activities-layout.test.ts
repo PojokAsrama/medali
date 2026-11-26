@@ -130,3 +130,14 @@ describe("Presensi lantai on a phone", () => {
     expect(ruleOf(".countWho")).toContain("min-width: 0;");
   });
 });
+
+describe("Komandan lantai on a phone", () => {
+  it("shows each floor as one row that folds instead of widening the page", () => {
+    const panel = read("commander-panel.tsx");
+
+    expect(panel).toContain("className={styles.countRow}");
+    expect(panel).toContain("className={styles.countWho}");
+    expect(ruleOf(".countRow")).toContain("flex-wrap: wrap;");
+    expect(ruleOf(".countWho")).toContain("overflow-wrap: anywhere;");
+  });
+});

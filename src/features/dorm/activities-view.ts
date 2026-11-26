@@ -1,11 +1,13 @@
 import type { SQL } from "drizzle-orm";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { Database } from "@/db/connect";
+import type { FloorCommander } from "@/dorms/floor-commanders";
 import type { ActivitiesParams } from "./activities-address";
 import type { ResidentsByDorm } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
 import type { DayAttendance } from "./announced-attendance";
+import { readFloorCommanders } from "./commander-rooms";
 import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
@@ -29,10 +31,15 @@ export type ActivitiesView =
        */
       commanderParticipants: number;
       /**
-       * "Penghitungan kehadiran", for an account that may count, on a day
-       * with activities; null otherwise.
+       * "Penghitungan kehadiran", for an account that may count or fill
+       * any floor, on a day with such activities; null otherwise.
        */
       count: CountPanelView | null;
+      /**
+       * The activities "Penghitungan kehadiran" offers: all of the day to
+       * an account that may count, else those the floor commanders fill.
+       */
+      countable: ActivityRow[];
       /**
        * The announced counts of the day, for an account that may see the
        * attendance; null otherwise.
@@ -40,7 +47,13 @@ export type ActivitiesView =
       attendance: DayAttendance | null;
     }
   | { view: "rutin"; routines: ActivityRow[] }
-  | { view: "nonrutin"; list: OneOffPage };
+  | { view: "nonrutin"; list: OneOffPage }
+  | {
+      view: "komandan";
+      day: string;
+      /** The commander room of each floor on the day. */
+      floors: FloorCommander[];
+    };
 
 /** Who reads the screen, and when. */
 export interface Reader {
@@ -48,6 +61,8 @@ export interface Reader {
   visible: SQL;
   /** Whether the account may count the attendance. */
   mayCount: boolean;
+  /** Whether the account may fill the attendance of any floor. */
+  mayFillFloors: boolean;
   /**
    * The students whose attendance the account may see, or null for an
    * account that may not see the attendance.
@@ -57,9 +72,20 @@ export interface Reader {
   now: CampusMoment;
 }
 
+function countableOf(
+  activities: ActivityRow[],
+  reader: Pick<Reader, "mayCount" | "mayFillFloors">,
+): ActivityRow[] {
+  if (reader.mayCount) return activities;
+  if (!reader.mayFillFloors) return [];
+  return activities.filter((activity) => activity.byFloorCommanders);
+}
+
 /**
  * Reads the list the address asks for: one day of Jadwal harian, every
- * repeating activity, or one page of the one-off ones. Jadwal harian of
+ * repeating activity, one page of the one-off ones, or the commander
+ * rooms of one day. Whether the account may open the list is decided
+ * before. Jadwal harian of
  * an account that may count holds "Penghitungan kehadiran" too.
  */
 export async function loadActivitiesView(
@@ -73,6 +99,10 @@ export async function loadActivitiesView(
   if (params.view === "nonrutin") {
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
   }
+  if (params.view === "komandan") {
+    const floors = await readFloorCommanders(db, params.day);
+    return { view: "komandan", day: params.day, floors };
+  }
   const { attendanceVisible } = reader;
   const [activities, residents, commanderParticipants, attendance] =
     await Promise.all([
@@ -83,15 +113,18 @@ export async function loadActivitiesView(
         ? null
         : readDayAttendance(db, params.day, attendanceVisible),
     ]);
-  const count = reader.mayCount
-    ? await loadCountPanel(
-        db,
-        activities,
-        params.day,
-        params.counted,
-        reader.now,
-      )
-    : null;
+  const countable = countableOf(activities, reader);
+  const count =
+    reader.mayCount || reader.mayFillFloors
+      ? await loadCountPanel(
+          db,
+          countable,
+          params.day,
+          params.counted,
+          reader.now,
+          reader.mayFillFloors ? { floor: params.floor } : null,
+        )
+      : null;
   const { day } = params;
   return {
     view: "harian",
@@ -100,6 +133,7 @@ export async function loadActivitiesView(
     residents,
     commanderParticipants,
     count,
+    countable,
     attendance,
   };
 }

@@ -4,19 +4,21 @@ import { daysAfter } from "@/academic-periods/days-after";
 import { isDay } from "@/db/is-day";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
-import { activitiesAddress } from "./activities-address";
+import { type ActivityView, activitiesAddress } from "./activities-address";
 
 /**
- * The day of Jadwal harian: ‹ steps to the day before, › to the day
+ * The day of Jadwal harian or of Komandan lantai, the list `view`: ‹ steps to the day before, › to the day
  * after, and any day can be picked in between. A day picked while
  * `leaveQuestion` is given is opened only when the person agrees; the
  * links ask by themselves, as every link of a form that is not saved does.
  */
 export function DaySwitch({
+  view,
   day,
   today,
   leaveQuestion,
 }: {
+  view: ActivityView;
   day: string;
   today: string;
   /** What is asked before another day opens, or null to ask nothing. */
@@ -26,7 +28,7 @@ export function DaySwitch({
 
   function addressOf(shown: string): string {
     return activitiesAddress(
-      { view: "harian", day: shown, page: 1, counted: null },
+      { view, day: shown, page: 1, counted: null, floor: null },
       today,
     );
   }

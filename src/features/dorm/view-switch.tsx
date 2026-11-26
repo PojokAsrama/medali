@@ -1,23 +1,28 @@
 import Link from "next/link";
 import styles from "./activities.module.css";
 import {
-  ACTIVITY_VIEWS,
   type ActivitiesParams,
+  type ActivityView,
   activitiesAddress,
   VIEW_WORDS,
 } from "./activities-address";
 
-/** The switch between Jadwal harian, Kegiatan rutin and Kegiatan non rutin. */
+/**
+ * The switch between Jadwal harian, Kegiatan rutin, Kegiatan non rutin
+ * and, for those who may see it, Komandan lantai.
+ */
 export function ViewSwitch({
   params,
+  views,
   today,
 }: {
   params: ActivitiesParams;
+  views: readonly ActivityView[];
   today: string;
 }) {
   return (
     <nav className={styles.switch} aria-label="Daftar kegiatan">
-      {ACTIVITY_VIEWS.map((view) => (
+      {views.map((view) => (
         <Link
           key={view}
           href={activitiesAddress({ ...params, view, page: 1 }, today)}

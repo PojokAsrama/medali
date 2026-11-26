@@ -1,4 +1,4 @@
-import { campusTime } from "@/academic-periods/campus-clock";
+import { type CampusMoment, campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
@@ -29,6 +29,27 @@ async function panelOf(
   const presentIds =
     kept === null ? [] : presentIn(stored?.marks ?? {}, residents);
   return { kind: "open", activity, floor, residents, presentIds, kept };
+}
+
+/**
+ * "Presensi lantai" of one floor at one activity on `day`, as staff who
+ * may fill any floor see it in "Penghitungan kehadiran": by the same
+ * rules of the date and the start time as a commander's.
+ */
+export async function readFloorPanel(
+  db: Database,
+  activity: ActivityRow,
+  floor: CommandedFloor,
+  day: string,
+  now: CampusMoment,
+): Promise<FloorPanelView> {
+  if (day !== now.day) return { kind: "not_its_day", activity, floor };
+  if (!hasStarted({ ...activity, day }, now)) {
+    return { kind: "not_started", activity, floor };
+  }
+  const participants = await readCommanderParticipants(db, day);
+  const residents = floorResidents(participants, floor);
+  return panelOf(db, activity, floor, residents, day);
 }
 
 /**

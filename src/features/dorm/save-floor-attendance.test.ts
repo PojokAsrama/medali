@@ -2,23 +2,30 @@
 // Sample NIMs of this file: 9990020000 to 9990020099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { campusTime } from "@/academic-periods/campus-clock";
+import { campusDay } from "@/academic-periods/campus-day";
+import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
   dormAttendanceChanges,
   dormFloorAttendances,
+  dormFloorCommanderChoices,
   dormRoomPlaces,
   type students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import type { DormId } from "@/dorms/dorms";
+import type { CommandedFloor } from "@/dorms/floor-commanders";
 import {
   addTestProgram,
   addTestRoom,
   addTestStudent,
 } from "@/dorms/test-records";
 import { NOT_A_PARTICIPANT } from "./count-messages";
+import { loadCountPanel } from "./count-panel-view";
 import { readStoredCount } from "./count-store";
+import { readDailyActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
 import type { FloorAttendanceInput } from "./floor-attendance-input";
 import {
@@ -110,6 +117,15 @@ async function addRecords(db: Database): Promise<Records> {
     ["student"],
     commanderId,
   );
+  // Room 334 is the commander room of floor 3 that day.
+  await db.insert(dormFloorCommanderChoices).values({
+    dorm: "dana_rakca",
+    floor: 3,
+    day: DAY,
+    room: "334",
+    chosenBy: commander.id,
+    chosenAt: new Date(),
+  });
   return {
     commander,
     ani: await resident("9990020002", "301"),
@@ -242,8 +258,12 @@ describe("saveFloorAttendance", () => {
         ["student"],
         records.ani,
       );
-      // The commander's own account, had it a BAM role in place of Mahasiswa.
-      const bam: TestActor = { ...records.commander, roles: ["bam_bphk"] };
+      // The commander's own account, had it a BAM role in place of Mahasiswa
+      // that may not fill any floor.
+      const bam: TestActor = {
+        ...records.commander,
+        roles: ["bam_compliance"],
+      };
 
       for (const actor of [resident, bam]) {
         expect(
@@ -329,6 +349,114 @@ describe("saveFloorAttendance", () => {
           MOMENT,
         ),
       ).toEqual(NOT_BY_COMMANDERS);
+    });
+  });
+});
+
+/** "Penghitungan kehadiran" of DAY for staff who may fill any floor, on `floor`. */
+async function staffPanel(db: Database, floor: CommandedFloor, moment: Date) {
+  const now = { day: campusDay(moment), time: campusTime(moment) };
+  const activities = await readDailyActivities(db, DAY);
+  return loadCountPanel(db, activities, DAY, null, now, { floor });
+}
+
+describe("saveFloorAttendance by staff who may fill any floor", () => {
+  it.each(["bam_kabid_sisfo", "dorm_manager", "bam_bphk"] satisfies RoleId[])(
+    "lets %s fill a floor they live on nowhere, announced at once, with who saved it, and logs a later change",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const staff = await addTestActor(db, "Staf Uji", [role]);
+        const upstairs = { dorm: "dana_rakca", floor: 4 } as const;
+
+        const saved = await saveFloorAttendance(
+          db,
+          staff,
+          floorOf(records, { floor: upstairs, presentIds: [records.upstairs] }),
+          MOMENT,
+        );
+        const changed = await saveFloorAttendance(
+          db,
+          staff,
+          floorOf(records, { floor: upstairs, version: 1, presentIds: [] }),
+          MOMENT,
+        );
+
+        expect(saved).toEqual({ ok: true, value: 1 });
+        expect(changed).toEqual({ ok: true, value: 2 });
+        const kept = await readStoredCount(db, records.activityId, DAY);
+        expect(kept?.announcedBy).toBe("Staf Uji");
+        expect(kept?.marks[records.upstairs]).toEqual({
+          isAbsent: true,
+          note: "",
+        });
+        expect(await logOf(db, kept?.id ?? "")).toHaveLength(1);
+        expect(await staffPanel(db, upstairs, MOMENT)).toMatchObject({
+          kind: "floors",
+          floor: {
+            kind: "open",
+            floor: upstairs,
+            presentIds: [],
+            kept: { version: 2, savedBy: "Staf Uji" },
+          },
+        });
+      });
+    },
+  );
+
+  it.each(["bam_compliance", "bam_health", "head_of_unit"] satisfies RoleId[])(
+    "refuses a hand-made save by %s",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const other = await addTestActor(db, "Bukan Pengisi", [role]);
+
+        expect(
+          await saveFloorAttendance(db, other, floorOf(records), MOMENT),
+        ).toEqual(NOT_FLOOR_COMMANDER);
+        expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+      });
+    },
+  );
+
+  it("refuses staff a hand-made save of floor 1, which has no floor commander", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const staff = await addTestActor(db, "Staf Uji", ["bam_bphk"]);
+      const ground = { dorm: "dana_rakca", floor: 1 } as const;
+
+      expect(
+        await saveFloorAttendance(
+          db,
+          staff,
+          floorOf(records, { floor: ground, presentIds: [] }),
+          MOMENT,
+        ),
+      ).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
+  it("keeps the same rules of the date and the start time for staff", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const staff = await addTestActor(db, "Staf Uji", ["dorm_manager"]);
+      const before = new Date("7492-10-12T04:59:00Z");
+      const nextDay = new Date("7492-10-13T05:10:00Z");
+
+      expect(
+        await saveFloorAttendance(db, staff, floorOf(records), before),
+      ).toEqual(FLOOR_NOT_STARTED);
+      expect(
+        await saveFloorAttendance(db, staff, floorOf(records), nextDay),
+      ).toEqual(NOT_ITS_DAY);
+      const floor = floorOf(records).floor;
+      expect(await staffPanel(db, floor, before)).toMatchObject({
+        floor: { kind: "not_started" },
+      });
+      expect(await staffPanel(db, floor, nextDay)).toMatchObject({
+        floor: { kind: "not_its_day" },
+      });
     });
   });
 });

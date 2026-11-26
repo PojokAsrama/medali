@@ -666,6 +666,20 @@
       "when": 1795664169871,
       "tag": "0094_floor-attendances",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795676631533,
+      "tag": "0095_kabid-sisfo-role",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795677018887,
+      "tag": "0096_floor-commander-choices",
+      "breakpoints": true
     }
   ]
 }

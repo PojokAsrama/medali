@@ -28,6 +28,9 @@ export const ACTIONS = [
   "view_dorm_attendance",
   "view_own_dorm_attendance",
   "fill_floor_attendance",
+  "fill_any_floor",
+  "view_floor_commanders",
+  "change_floor_commanders",
   "view_dorm_leave",
   "decide_dorm_leave",
   "ask_dorm_leave",
@@ -167,6 +170,9 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_own_dorm_attendance: "Melihat kehadiran kegiatan asrama sendiri",
   fill_floor_attendance:
     "Mengisi presensi lantai sendiri sebagai komandan lantai",
+  fill_any_floor: "Mengisi presensi lantai mana pun",
+  view_floor_commanders: "Melihat kamar komandan lantai",
+  change_floor_commanders: "Mengganti kamar komandan lantai",
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
@@ -409,6 +415,7 @@ const BAM_DORM_ACTIVITY_ACTIONS = [
   "view_dorm_activities",
   "view_dorm_attendance",
   "count_dorm_attendance",
+  "view_floor_commanders",
 ] as const satisfies readonly Action[];
 
 /** What the BAM roles that record dorm violations may do with them. */
@@ -422,6 +429,28 @@ const BAM_CLARIFICATION_ACTIONS = [
   "view_dorm_clarifications",
   "verify_dorm_clarification",
   "open_dorm_clarification_files",
+] as const satisfies readonly Action[];
+
+/** What BAM - BPHK may do; BAM - Kabid Sisfo may do all of it too. */
+const BPHK_ACTIONS = [
+  "view_dorm_rooms",
+  "view_dorm_companions",
+  "view_dorm_cleaning",
+  "manage_dorm_cleaning",
+  "judge_dorm_cleaning",
+  "view_dorm_leave",
+  "verify_dorm_return",
+  "record_dorm_return",
+  ...BAM_DORM_ACTIVITY_ACTIONS,
+  "edit_dorm_activities",
+  "fill_any_floor",
+  ...BAM_CLARIFICATION_ACTIONS,
+  ...BAM_VIOLATION_ACTIONS,
+  "decide_dorm_violation_appeals",
+  "view_dorm_dashboard_names",
+  "view_dorm_dashboard_physical",
+  "view_dorm_dashboard_physical_names",
+  "view_dorm_health_notes",
 ] as const satisfies readonly Action[];
 
 /**
@@ -689,6 +718,9 @@ export const ROLES: Record<RoleId, Role> = {
       "manage_dorm_activities",
       "edit_dorm_activities",
       "view_dorm_attendance",
+      "view_floor_commanders",
+      "change_floor_commanders",
+      "fill_any_floor",
       "view_dorm_leave",
       "decide_dorm_leave",
       "validate_dorm_return",
@@ -717,25 +749,15 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BA",
     pages: ["dorm"],
     tabs: { dorm: ALL_DORM },
-    actions: [
-      "view_dorm_rooms",
-      "view_dorm_companions",
-      "view_dorm_cleaning",
-      "manage_dorm_cleaning",
-      "judge_dorm_cleaning",
-      "view_dorm_leave",
-      "verify_dorm_return",
-      "record_dorm_return",
-      ...BAM_DORM_ACTIVITY_ACTIONS,
-      "edit_dorm_activities",
-      ...BAM_CLARIFICATION_ACTIONS,
-      ...BAM_VIOLATION_ACTIONS,
-      "decide_dorm_violation_appeals",
-      "view_dorm_dashboard_names",
-      "view_dorm_dashboard_physical",
-      "view_dorm_dashboard_physical_names",
-      "view_dorm_health_notes",
-    ],
+    actions: BPHK_ACTIONS,
+    rows: "all",
+  },
+  bam_kabid_sisfo: {
+    title: "BAM - Kabid Sisfo",
+    initials: "BI",
+    pages: ["dorm"],
+    tabs: { dorm: ALL_DORM },
+    actions: [...BPHK_ACTIONS, "change_floor_commanders"],
     rows: "all",
   },
   bam_compliance: {

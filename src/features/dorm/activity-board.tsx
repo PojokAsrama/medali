@@ -5,7 +5,11 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import styles from "./activities.module.css";
-import { type ActivitiesParams, activitiesAddress } from "./activities-address";
+import {
+  type ActivitiesParams,
+  type ActivityView,
+  activitiesAddress,
+} from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
 import {
   DayOffButton,
@@ -20,6 +24,7 @@ import {
   mayMarkDayOff,
 } from "./activity-row";
 import { dayWords } from "./activity-words";
+import { CommanderPanel } from "./commander-panel";
 import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
@@ -51,6 +56,7 @@ function OpenList({
   now,
   actionsOf,
   leaveQuestion,
+  mayChangeCommanders,
 }: {
   view: ActivitiesView;
   params: ActivitiesParams;
@@ -58,9 +64,21 @@ function OpenList({
   actionsOf: ActionsOf;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
+  /** Whether the account may change the commander rooms. */
+  mayChangeCommanders: boolean;
 }) {
   if (view.view === "rutin") {
     return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
+  }
+  if (view.view === "komandan") {
+    return (
+      <CommanderPanel
+        day={view.day}
+        floors={view.floors}
+        now={now}
+        mayChange={mayChangeCommanders}
+      />
+    );
   }
   if (view.view === "nonrutin") {
     return (
@@ -116,12 +134,16 @@ function AddButtons({ onAdd }: { onAdd: (isRoutine: boolean) => void }) {
  */
 export function ActivityBoard({
   params,
+  views,
   view,
   now,
   form,
   ownStudentId,
+  mayChangeCommanders = false,
 }: {
   params: ActivitiesParams;
+  /** The lists the account may open. */
+  views: readonly ActivityView[];
   view: ActivitiesView;
   /** The moment on campus the states are told at. */
   now: CampusMoment;
@@ -129,6 +151,8 @@ export function ActivityBoard({
   form: FormParts | null;
   /** The student the account belongs to, whose own attendance it does not mark. */
   ownStudentId: string | null;
+  /** Whether the account may change the commander rooms on Komandan lantai. */
+  mayChangeCommanders?: boolean;
 }) {
   const [target, setTarget] = useState<FormTarget | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
@@ -177,7 +201,7 @@ export function ActivityBoard({
   return (
     <>
       <div className={styles.toolbar}>
-        <ViewSwitch params={params} today={now.day} />
+        <ViewSwitch params={params} views={views} today={now.day} />
         {form && !target && (
           <AddButtons
             onAdd={(isRoutine) => openFor({ isRoutine, activity: null })}
@@ -230,10 +254,11 @@ export function ActivityBoard({
         now={now}
         actionsOf={form ? rowActions : null}
         leaveQuestion={isCountUnsaved ? LEAVE_QUESTION : null}
+        mayChangeCommanders={mayChangeCommanders}
       />
       {view.view === "harian" && view.count && (
         <CountPanel
-          activities={view.activities}
+          activities={view.countable}
           view={view.count}
           params={params}
           today={now.day}

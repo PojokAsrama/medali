@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { ActivitiesParams } from "./activities-address";
+import { type ActivitiesParams, viewsFor } from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
 import { ActivityBoard, type FormParts } from "./activity-board";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
@@ -13,6 +13,7 @@ vi.mock("./activity-actions", () => ({
   restoreActivityAction: vi.fn(),
 }));
 vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
+vi.mock("./commander-actions", () => ({ chooseCommanderRoomAction: vi.fn() }));
 
 const NOW = { day: "2026-10-14", time: "18:00" };
 const RESIDENTS = {
@@ -23,7 +24,7 @@ const RESIDENTS = {
 };
 
 function params(view: ActivitiesParams["view"]): ActivitiesParams {
-  return { view, day: NOW.day, page: 1, counted: null };
+  return { view, day: NOW.day, page: 1, counted: null, floor: null };
 }
 
 const FORM: FormParts = {
@@ -34,14 +35,21 @@ const FORM: FormParts = {
 /** The form of an account that may add and change, but not take away. */
 const EDIT_FORM: FormParts = { ...FORM, mayManage: false };
 
-function board(view: ActivitiesView, form: FormParts | null = null): string {
+function board(
+  view: ActivitiesView,
+  form: FormParts | null = null,
+  mayViewCommanders = false,
+  mayChangeCommanders = false,
+): string {
   return renderToStaticMarkup(
     <ActivityBoard
       params={params(view.view)}
+      views={viewsFor(mayViewCommanders)}
       view={view}
       now={NOW}
       form={form}
       ownStudentId={null}
+      mayChangeCommanders={mayChangeCommanders}
     />,
   );
 }
@@ -53,6 +61,7 @@ const DAILY = {
   residents: RESIDENTS,
   commanderParticipants: 7,
   count: null,
+  countable: [],
   attendance: null,
 } satisfies ActivitiesView;
 
@@ -277,5 +286,49 @@ describe("the board for Pengelola Asrama", () => {
     expect(board({ ...DAILY, activities: [earlier] }, FORM)).not.toContain(
       "Ubah",
     );
+  });
+});
+
+describe("Komandan lantai", () => {
+  const floors = [2, 3, 4, 5, 6, 7, 8].flatMap((floor) =>
+    (["dana_rakca", "cipta_bakti"] as const).map((dorm) => ({
+      floor: { dorm, floor },
+      room: floor === 5 ? null : `${floor}13`,
+      rooms: floor === 5 ? [] : [`${floor}13`],
+    })),
+  );
+  const COMMANDERS = {
+    view: "komandan",
+    day: NOW.day,
+    floors,
+  } satisfies ActivitiesView;
+
+  it("shows the day with its steps, and per dorm each floor's commander room, a dash for a floor with no residents", () => {
+    const html = board(COMMANDERS, null, true);
+
+    expect(html).toContain("Komandan lantai");
+    expect(html).toContain('aria-label="Hari sebelumnya"');
+    expect(html).toContain('aria-label="Hari berikutnya"');
+    expect(html.indexOf("Cipta Bakti")).toBeLessThan(
+      html.indexOf("Dana Rakca"),
+    );
+    expect(html).toContain("Lantai 2 · Kamar 213");
+    expect(html).toContain("Lantai 5 · –");
+    expect(html.match(/Lantai [2-8] ·/g)).toHaveLength(14);
+  });
+
+  it("offers Ganti on each floor with residents to an account that may change them, from today on", () => {
+    const html = board(COMMANDERS, null, true, true);
+
+    expect(html.match(/>Ganti</g)).toHaveLength(12);
+    expect(html).toContain('aria-label="Ganti kamar komandan lantai 2"');
+    expect(board(COMMANDERS, null, true)).not.toContain(">Ganti<");
+    const past = { ...COMMANDERS, day: "2026-10-13" };
+    expect(board(past, null, true, true)).not.toContain(">Ganti<");
+  });
+
+  it("is offered in the switch only to an account that may see the commander rooms", () => {
+    expect(board(DAILY, null, true)).toContain("lihat=komandan");
+    expect(board(DAILY)).not.toContain("lihat=komandan");
   });
 });
