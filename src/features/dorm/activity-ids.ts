@@ -63,6 +63,17 @@ export const RELIGIONS = [
 
 export type Religion = (typeof RELIGIONS)[number];
 
+/** Who an activity is for, as its version keeps it. */
+export interface Reach {
+  audience: Audience;
+  /** Empty for Semua agama. */
+  religions: readonly Religion[];
+  /** Empty for Semua prodi. */
+  studyProgramIds: readonly number[];
+  /** "Presensi oleh komandan lantai". */
+  byFloorCommanders: boolean;
+}
+
 /** One line of Rincian kegiatan: a time as it was typed, and what happens. */
 export interface RundownLine {
   time: string;

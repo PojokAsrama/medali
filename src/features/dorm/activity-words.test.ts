@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_CATEGORIES, AUDIENCES } from "./activity-ids";
+import { ACTIVITY_CATEGORIES, AUDIENCES, RELIGIONS } from "./activity-ids";
 import {
   audienceWords,
   CATEGORY_WORDS,
@@ -8,10 +8,20 @@ import {
   organiserLine,
   pesertaWords,
   placeWords,
+  religionsWords,
   repeatWords,
   savedWords,
+  studyProgramsWords,
   validityWords,
 } from "./activity-words";
+
+/** The Peserta of an activity for every resident, of every religion and program. */
+const ALL = {
+  audience: "all",
+  religions: [],
+  studyProgramNames: [],
+  byFloorCommanders: false,
+} as const;
 
 describe("the words of a dorm activity", () => {
   it("name the eight Kategori in the order the form offers them", () => {
@@ -32,11 +42,42 @@ describe("the words of a dorm activity", () => {
   });
 
   it("name the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti, whatever it says", () => {
-    expect(pesertaWords({ audience: "all", byFloorCommanders: true })).toBe(
+    expect(pesertaWords({ ...ALL, byFloorCommanders: true })).toBe(
       "Penghuni muslim Dana Rakca dan Cipta Bakti",
     );
-    expect(pesertaWords({ audience: "men", byFloorCommanders: false })).toBe(
-      "Penghuni putra",
+    expect(pesertaWords({ ...ALL, audience: "men" })).toBe("Penghuni putra");
+  });
+
+  it("name the religions and study programs of the Peserta briefly, when they are not all", () => {
+    expect(
+      pesertaWords({
+        ...ALL,
+        audience: "dana_rakca_and_cipta_bakti",
+        religions: ["islam"],
+      }),
+    ).toBe("Asrama Dana Rakca dan Cipta Bakti · Islam");
+    expect(pesertaWords({ ...ALL, studyProgramNames: ["D3 Pajak"] })).toBe(
+      "Semua penghuni · D3 Pajak",
+    );
+    expect(
+      pesertaWords({
+        ...ALL,
+        religions: ["protestant", "catholic"],
+        studyProgramNames: ["D3 Pajak", "D4 Akuntansi"],
+      }),
+    ).toBe(
+      "Semua penghuni · Kristen Protestan, Katolik · D3 Pajak, D4 Akuntansi",
+    );
+  });
+
+  it("name every choice of Agama peserta and Prodi peserta, or all of them", () => {
+    expect(religionsWords([])).toBe("Semua agama");
+    expect(religionsWords([...RELIGIONS])).toBe(
+      "Islam, Kristen Protestan, Katolik, Hindu, Buddha, Konghucu",
+    );
+    expect(studyProgramsWords([])).toBe("Semua prodi");
+    expect(studyProgramsWords(["D3 Pajak", "D4 Akuntansi"])).toBe(
+      "D3 Pajak, D4 Akuntansi",
     );
   });
 

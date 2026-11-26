@@ -80,12 +80,24 @@ export function audienceWords(audience: Audience): string {
   return "Semua penghuni";
 }
 
+/** "Agama peserta" in words: Semua agama, or the religions one by one. */
+export function religionsWords(religions: readonly Religion[]): string {
+  if (religions.length === 0) return "Semua agama";
+  return religions.map((religion) => RELIGION_WORDS[religion]).join(", ");
+}
+
+/** "Prodi peserta" in words: Semua prodi, or the study programs by name. */
+export function studyProgramsWords(names: readonly string[]): string {
+  if (names.length === 0) return "Semua prodi";
+  return names.join(", ");
+}
+
 /**
- * Who takes part in an activity, as the screens say it: the Muslim
- * residents of Dana Rakca and Cipta Bakti when the floor commanders fill
- * its attendance, whatever its Peserta says.
+ * The residents of which dorms take part in an activity, as the screens
+ * say it: the Muslim residents of Dana Rakca and Cipta Bakti when the
+ * floor commanders fill its attendance, whatever its Peserta says.
  */
-export function pesertaWords(activity: {
+export function dormsWords(activity: {
   audience: Audience;
   byFloorCommanders: boolean;
 }): string {
@@ -93,6 +105,29 @@ export function pesertaWords(activity: {
     return "Penghuni muslim Dana Rakca dan Cipta Bakti";
   }
   return audienceWords(activity.audience);
+}
+
+/**
+ * Who takes part in an activity, briefly, as a list says it: the dorms,
+ * then its religions and study programs when they are not all, such as
+ * "Semua penghuni · D3 Pajak".
+ */
+export function pesertaWords(activity: {
+  audience: Audience;
+  religions: readonly Religion[];
+  studyProgramNames: readonly string[];
+  byFloorCommanders: boolean;
+}): string {
+  // The floor commanders' activity is for Muslim residents by itself.
+  if (activity.byFloorCommanders) return dormsWords(activity);
+  const parts = [dormsWords(activity)];
+  if (activity.religions.length > 0) {
+    parts.push(religionsWords(activity.religions));
+  }
+  if (activity.studyProgramNames.length > 0) {
+    parts.push(studyProgramsWords(activity.studyProgramNames));
+  }
+  return parts.join(" · ");
 }
 
 /** What a pattern repeats on. */

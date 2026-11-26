@@ -20,7 +20,11 @@ const activities: KeptSampleActivity[] = sampleDormActivities(DAY).map(
 );
 /** Twelve residents in each dorm, in the order of their names. */
 const residents: SampleResident[] = DORM_IDS.flatMap((dorm) =>
-  Array.from({ length: 12 }, (_, place) => ({ id: `${dorm}-${place}`, dorm })),
+  Array.from({ length: 12 }, (_, place) => ({
+    id: `${dorm}-${place}`,
+    dorm,
+    religion: place % 3 === 0 ? ("protestant" as const) : ("islam" as const),
+  })),
 );
 const counts: KeptSampleCount[] = sampleDormCounts(
   DAY,

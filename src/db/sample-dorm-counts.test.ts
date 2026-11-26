@@ -11,9 +11,13 @@ const DAY = "2026-10-14";
 const activities: KeptSampleActivity[] = sampleDormActivities(DAY).map(
   (sample, place) => ({ id: `kegiatan-${place}`, sample }),
 );
-/** Twelve residents in each dorm. */
+/** Twelve residents in each dorm, one in three of them Protestant. */
 const residents: SampleResident[] = DORM_IDS.flatMap((dorm) =>
-  Array.from({ length: 12 }, (_, place) => ({ id: `${dorm}-${place}`, dorm })),
+  Array.from({ length: 12 }, (_, place) => ({
+    id: `${dorm}-${place}`,
+    dorm,
+    religion: place % 3 === 0 ? ("protestant" as const) : ("islam" as const),
+  })),
 );
 const counts = sampleDormCounts(DAY, activities, residents);
 
@@ -56,6 +60,29 @@ describe("sampleDormCounts", () => {
       ),
     );
     expect(women).toBeDefined();
+  });
+
+  it("names only the residents of the religions of an activity for some of them", () => {
+    const prayer = activities.find(
+      ({ sample }) => sample.versions[0]?.name === "Persekutuan doa penghuni",
+    );
+    const ofPrayer = counts.filter((count) => count.activityId === prayer?.id);
+
+    expect(ofPrayer.length).toBeGreaterThan(0);
+    for (const count of ofPrayer) {
+      expect(Object.keys(count.marks)).toHaveLength(16);
+    }
+  });
+
+  it("counts no activity the floor commanders fill, nor one for some study programs", () => {
+    const counted = new Set(counts.map((count) => count.activityId));
+
+    for (const { id, sample } of activities) {
+      const version = sample.versions[0];
+      if (version?.byFloorCommanders || version?.studyPrograms.length) {
+        expect(counted.has(id)).toBe(false);
+      }
+    }
   });
 
   it("has announced counts with some absent, one draft and one corrected", () => {

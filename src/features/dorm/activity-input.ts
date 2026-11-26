@@ -400,6 +400,8 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
   if (!people.ok) return people;
   const rundown = parseRundown(sent.rundownTimes, sent.rundownActivities);
   if (!rundown.ok) return rundown;
+  const byFloorCommanders =
+    days.value.pattern === ONE_OFF && sent.byFloorCommanders;
 
   return {
     ok: true,
@@ -411,8 +413,9 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       ...hours.value,
       ...people.value,
       isRequired: sent.isRequired,
-      byFloorCommanders:
-        days.value.pattern === ONE_OFF && sent.byFloorCommanders,
+      byFloorCommanders,
+      // The floor commanders' activity is for Muslim residents by itself.
+      religions: byFloorCommanders ? ["islam"] : people.value.religions,
       rundown: rundown.value,
     },
   };

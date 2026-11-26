@@ -4,6 +4,7 @@ import { may } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import { type ActivitiesParams, viewsFor } from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
+import type { ResidentGroup } from "./activity-audience";
 import { ActivityBoard, type FormParts } from "./activity-board";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
@@ -18,12 +19,30 @@ vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
 vi.mock("./commander-actions", () => ({ chooseCommanderRoomAction: vi.fn() }));
 
 const NOW = { day: "2026-10-14", time: "18:00" };
-const RESIDENTS = {
-  wismantara_putra: 3,
-  wismantara_putri: 5,
-  cipta_bakti: 40,
-  dana_rakca: 20,
-};
+/** 68 residents: 45 women, and 7 Muslim residents of Dana Rakca and Cipta Bakti. */
+const GROUPS: ResidentGroup[] = [
+  {
+    dorm: "wismantara_putra",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 3,
+  },
+  {
+    dorm: "wismantara_putri",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 5,
+  },
+  { dorm: "cipta_bakti", religion: "islam", studyProgramId: 1, residents: 4 },
+  {
+    dorm: "cipta_bakti",
+    religion: "protestant",
+    studyProgramId: 2,
+    residents: 36,
+  },
+  { dorm: "dana_rakca", religion: "islam", studyProgramId: 2, residents: 3 },
+  { dorm: "dana_rakca", religion: null, studyProgramId: 2, residents: 17 },
+];
 
 function params(view: ActivitiesParams["view"]): ActivitiesParams {
   return { view, day: NOW.day, page: 1, counted: null, floor: null };
@@ -63,8 +82,7 @@ const DAILY = {
   view: "harian",
   day: NOW.day,
   activities: [TEST_ROW, { ...TEST_ONE_OFF, audience: "women" }],
-  residents: RESIDENTS,
-  commanderParticipants: 7,
+  groups: GROUPS,
   count: null,
   countable: [],
   attendance: null,
@@ -98,11 +116,28 @@ describe("Jadwal harian", () => {
   });
 
   it("counts the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti", () => {
-    const commanders = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const commanders = {
+      ...TEST_ONE_OFF,
+      religions: ["islam" as const],
+      byFloorCommanders: true,
+    };
     const shown = board({ ...DAILY, activities: [commanders] });
 
     expect(shown).toContain("Penghuni muslim Dana Rakca dan Cipta Bakti (7)");
     expect(shown).not.toContain("Semua penghuni");
+  });
+
+  it("counts the Peserta of an activity for some religions or study programs as those residents, and names them briefly", () => {
+    const protestant = { ...TEST_ROW, religions: ["protestant" as const] };
+    const ofProgram = {
+      ...TEST_ONE_OFF,
+      studyProgramIds: [2],
+      studyProgramNames: ["D3 Pajak"],
+    };
+    const shown = board({ ...DAILY, activities: [protestant, ofProgram] });
+
+    expect(shown).toContain("Semua penghuni · Kristen Protestan (36)");
+    expect(shown).toContain("Semua penghuni · D3 Pajak (56)");
   });
 
   it("offers Rincian on each activity, its details still closed", () => {

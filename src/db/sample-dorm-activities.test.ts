@@ -37,6 +37,21 @@ describe("sampleDormActivities", () => {
     expect(audiences.some((audience) => dorms.includes(audience))).toBe(true);
   });
 
+  it("has an activity for some religions, and one for one study program of the two dorms", () => {
+    expect(
+      current.find((version) => version.religions.length > 1),
+    ).toMatchObject({
+      name: "Persekutuan doa penghuni",
+      religions: ["protestant", "catholic"],
+    });
+    expect(
+      current.find((version) => version.studyPrograms.length > 0),
+    ).toMatchObject({
+      audience: "dana_rakca_and_cipta_bakti",
+      studyPrograms: ["D3 Pajak"],
+    });
+  });
+
   it("has an activity that was changed, whose earlier version ends the day before the newer one starts", () => {
     const changed = samples.filter(({ versions }) => versions.length > 1);
 

@@ -198,7 +198,7 @@ describe("readResidentActivities", () => {
 });
 
 describe("readResidentActivities of an activity the floor commanders fill", () => {
-  it("shows it only to the Muslim residents of Dana Rakca and Cipta Bakti, whatever its Peserta says", async () => {
+  it("shows it only to the residents of Dana Rakca and Cipta Bakti of its Agama peserta, whatever its Peserta says", async () => {
     await inTestDatabase(async (db) => {
       await db.insert(academicPeriods).values(ODD_2700);
       const program = await addTestProgram(db, "Prodi Uji Kegiatan Komandan");
@@ -220,6 +220,7 @@ describe("readResidentActivities of an activity the floor commanders fill", () =
             startsOn: TODAY,
             endsOn: TODAY,
             audience: "men",
+            religions: ["islam"],
             byFloorCommanders: true,
           },
         ],

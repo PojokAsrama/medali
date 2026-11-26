@@ -3,7 +3,7 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { Database } from "@/db/connect";
 import type { FloorCommander } from "@/dorms/floor-commanders";
 import type { ActivitiesParams } from "./activities-address";
-import type { ResidentsByDorm } from "./activity-audience";
+import type { ResidentGroup } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
 import type { DayAttendance } from "./announced-attendance";
@@ -12,10 +12,7 @@ import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
-import {
-  countCommanderParticipants,
-  countResidentsByDorm,
-} from "./resident-counts";
+import { countResidentGroups } from "./resident-counts";
 
 /** What the list that is open shows. Only that list is read. */
 export type ActivitiesView =
@@ -23,13 +20,8 @@ export type ActivitiesView =
       view: "harian";
       day: string;
       activities: ActivityRow[];
-      /** The residents of each dorm the account may see, for Peserta. */
-      residents: ResidentsByDorm;
-      /**
-       * The Muslim residents of Dana Rakca and Cipta Bakti the account
-       * may see, for the Peserta of an activity the floor commanders fill.
-       */
-      commanderParticipants: number;
+      /** The residents the account may see, in groups, for Peserta. */
+      groups: ResidentGroup[];
       /**
        * "Penghitungan kehadiran", for an account that may count or fill
        * any floor, on a day with such activities; null otherwise.
@@ -104,15 +96,13 @@ export async function loadActivitiesView(
     return { view: "komandan", day: params.day, floors };
   }
   const { attendanceVisible } = reader;
-  const [activities, residents, commanderParticipants, attendance] =
-    await Promise.all([
-      readDailyActivities(db, params.day),
-      countResidentsByDorm(db, reader.visible),
-      countCommanderParticipants(db, reader.visible),
-      attendanceVisible === null
-        ? null
-        : readDayAttendance(db, params.day, attendanceVisible),
-    ]);
+  const [activities, groups, attendance] = await Promise.all([
+    readDailyActivities(db, params.day),
+    countResidentGroups(db, reader.visible),
+    attendanceVisible === null
+      ? null
+      : readDayAttendance(db, params.day, attendanceVisible),
+  ]);
   const countable = countableOf(activities, reader);
   const count =
     reader.mayCount || reader.mayFillFloors
@@ -130,8 +120,7 @@ export async function loadActivitiesView(
     view: "harian",
     day,
     activities,
-    residents,
-    commanderParticipants,
+    groups,
     count,
     countable,
     attendance,

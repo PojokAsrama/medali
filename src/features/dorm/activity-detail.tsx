@@ -2,7 +2,12 @@ import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import type { RundownLine } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
-import { organiserLine, pesertaWords } from "./activity-words";
+import {
+  dormsWords,
+  organiserLine,
+  religionsWords,
+  studyProgramsWords,
+} from "./activity-words";
 import type { AnnouncedAttendance } from "./announced-attendance";
 import { AttendanceDetail } from "./attendance-detail";
 
@@ -55,8 +60,16 @@ export function ActivityDetail({
         <div>
           <dt>Peserta</dt>
           <dd>
-            {pesertaWords(activity)}, {count} mahasiswa
+            {dormsWords(activity)}, {count} mahasiswa
           </dd>
+        </div>
+        <div>
+          <dt>Agama peserta</dt>
+          <dd>{religionsWords(activity.religions)}</dd>
+        </div>
+        <div>
+          <dt>Prodi peserta</dt>
+          <dd>{studyProgramsWords(activity.studyProgramNames)}</dd>
         </div>
       </dl>
       <Rundown lines={activity.rundown} />

@@ -97,8 +97,7 @@ function OpenList({
     <DailyPanel
       day={view.day}
       activities={view.activities}
-      residents={view.residents}
-      commanderParticipants={view.commanderParticipants}
+      groups={view.groups}
       attendance={view.attendance}
       now={now}
       actionsOf={actionsOf}

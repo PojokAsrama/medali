@@ -234,6 +234,19 @@ function routines(day: string): SampleDormActivity[] {
         { time: "20:00", activity: "Rencana bulan berjalan" },
       ],
     }),
+    routine(day, {
+      name: "Persekutuan doa penghuni",
+      category: "worship",
+      location: "Ruang serbaguna asrama",
+      pattern: "weekly",
+      weekdays: [0],
+      startTime: "18:30",
+      endTime: "19:30",
+      ...BAM,
+      religions: ["protestant", "catholic"],
+      isRequired: false,
+      rundown: [],
+    }),
   ];
   const kept = samples.map((version) => ({ versions: [version], daysOff: [] }));
   return [morningRollCall(day), ...kept];
@@ -319,6 +332,8 @@ function oneOffs(day: string): SampleDormActivity[] {
       startTime: "19:00",
       endTime: "20:30",
       ...UPK,
+      audience: "dana_rakca_and_cipta_bakti",
+      studyPrograms: ["D3 Pajak"],
       rundown: [],
     }),
     oneOff(day, 9, {

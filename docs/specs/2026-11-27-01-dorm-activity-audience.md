@@ -87,7 +87,7 @@ activities.
   checks; existing ones are all religions and programs, and those with
   "Presensi oleh komandan lantai" are Islam.
 - [x] 3. The form shows "Agama peserta" and "Prodi peserta".
-- [ ] 4. Every place that counts participants uses all three, with its
+- [x] 4. Every place that counts participants uses all three, with its
   checks.
 - [ ] 5. Activities with "Presensi oleh komandan lantai" follow "Agama
   peserta" instead of Muslim by itself.

@@ -2,24 +2,38 @@ import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
-import type { DormId } from "@/dorms/dorms";
-import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
-import { dormsOf } from "./activity-audience";
-import type { Audience } from "./activity-ids";
+import { dormsReached } from "./activity-audience";
+import type { Reach } from "./activity-ids";
 import type { Participant } from "./count-view";
 
 /**
- * The residents of these dorms on a day whom `which` picks, by name, by
- * the rule of who lives in which dorm. Each comes with the number of
- * their room in that dorm; a place left behind in another dorm does not
- * count.
+ * The students of an activity's Agama peserta and Prodi peserta: all of
+ * them for Semua agama and Semua prodi. One whose religion is not
+ * recorded is of Semua agama only.
  */
-async function readResidents(
+function ofReligionsAndPrograms(reach: Reach): SQL | undefined {
+  return and(
+    reach.religions.length === 0
+      ? undefined
+      : inArray(students.religion, [...reach.religions]),
+    reach.studyProgramIds.length === 0
+      ? undefined
+      : inArray(students.studyProgramId, [...reach.studyProgramIds]),
+  );
+}
+
+/**
+ * The residents who take part in an activity on a day, by name: the
+ * students who live on that day in a dorm it is for, of its Agama
+ * peserta and Prodi peserta, by the rule of `takesPart`. Each comes with
+ * the number of their room in that dorm; a place left behind in another
+ * dorm does not count.
+ */
+export async function readParticipants(
   db: Database,
-  dorms: readonly DormId[],
+  reach: Reach,
   day: string,
-  which?: SQL,
 ): Promise<Participant[]> {
   const dormCohorts = (await readDormCohorts(db, day)) ?? [];
   const dorm = dormInSql(dormCohorts);
@@ -37,7 +51,12 @@ async function readResidents(
       dormRooms,
       and(eq(dormRooms.id, dormRoomPlaces.roomId), isPlaceRoomOf(dorm)),
     )
-    .where(and(inArray(dorm, [...dorms]), which))
+    .where(
+      and(
+        inArray(dorm, [...dormsReached(reach)]),
+        ofReligionsAndPrograms(reach),
+      ),
+    )
     .orderBy(asc(students.name), asc(students.nim));
 
   const participants: Participant[] = [];
@@ -45,34 +64,4 @@ async function readResidents(
     if (livesIn !== null) participants.push({ ...row, dorm: livesIn });
   }
   return participants;
-}
-
-/**
- * The residents who take part in an activity for these Peserta on a day,
- * by name: the students who live on that day in a dorm the Peserta
- * covers.
- */
-export function readParticipants(
-  db: Database,
-  audience: Audience,
-  day: string,
-): Promise<Participant[]> {
-  return readResidents(db, dormsOf(audience), day);
-}
-
-/**
- * The residents who take part in an activity whose attendance the floor
- * commanders count, whatever its Peserta says: the Muslim residents of
- * Dana Rakca and Cipta Bakti on that day, by name.
- */
-export function readCommanderParticipants(
-  db: Database,
-  day: string,
-): Promise<Participant[]> {
-  return readResidents(
-    db,
-    COMMANDER_DORMS,
-    day,
-    eq(students.religion, "islam"),
-  );
 }

@@ -120,7 +120,7 @@ async function saveIn(
   }
   const wasAnnounced = kept !== null && kept.announcedAt !== null;
   if (wasAnnounced && !sent.isAnnouncement) return ANNOUNCED_ALREADY;
-  const participants = await readParticipants(tx, held.audience, sent.day);
+  const participants = await readParticipants(tx, held, sent.day);
   const times = { ...held, day: sent.day };
   const leaves = await readApprovedLeaves(tx, spanOfHeld(times));
   const start = formStart(participants, kept, leaves, times);
