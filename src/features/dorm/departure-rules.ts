@@ -40,3 +40,36 @@ export function departureFault(leave: ReturningLeave, at: Date) {
   if (at > leave.endsAt) return DEPARTURE_CLOSED;
   return null;
 }
+
+/** What "Riwayat izin saya" offers and says about leaving the dorm on a leave. */
+export type OwnDeparture =
+  | { kind: "none" }
+  /** Lapor keluar dibuka (time). */
+  | { kind: "opens"; at: string }
+  /** "Lapor keluar asrama". */
+  | { kind: "open" }
+  /** Sudah lapor keluar (time), by the server's clock. */
+  | { kind: "sent"; sentAt: string }
+  /** The return time passed with no report of leaving. */
+  | { kind: "closed" };
+
+/**
+ * What the resident's history shows about leaving the dorm on a leave at
+ * a moment, from its report of leaving. Nothing for ITMK, and nothing
+ * for leave that is not approved unless it was reported out before.
+ */
+export function ownDepartureOf(
+  leave: ReturningLeave,
+  departure: { sentAt: Date } | null,
+  now: Date,
+): OwnDeparture {
+  if (!needsReturn(leave.kind)) return { kind: "none" };
+  if (departure !== null) {
+    return { kind: "sent", sentAt: shownMoment(departure.sentAt) };
+  }
+  if (leave.status !== "approved") return { kind: "none" };
+  const opens = departureOpensAt(leave);
+  if (now < opens) return { kind: "opens", at: shownMoment(opens) };
+  if (now > leave.endsAt) return { kind: "closed" };
+  return { kind: "open" };
+}

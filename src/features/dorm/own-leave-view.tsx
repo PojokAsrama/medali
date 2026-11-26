@@ -5,6 +5,7 @@ import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { ListPager } from "@/ui/list-pager";
 import { CancelLeaveButton } from "./cancel-leave-button";
+import type { OwnDeparture } from "./departure-rules";
 import styles from "./leave.module.css";
 import { type LeaveListParams, ownLeaveAddress } from "./leave-address";
 import { LeaveAttachmentLink } from "./leave-attachment-link";
@@ -12,7 +13,8 @@ import { ReportBadge, StatusBadge, TimelinessBadge } from "./leave-badges";
 import { coveredCountWords } from "./leave-row";
 import { KIND_WORDS } from "./leave-words";
 import type { OwnLeave, OwnLeaveRow as Row } from "./own-leave";
-import { ReturnCamera } from "./return-camera";
+import { ReportCamera } from "./report-camera";
+import type { ReportKind } from "./return-photo";
 import type { OwnReturn } from "./return-rules";
 
 /** Under Kembali: the actual return, or when the report that waits was sent. */
@@ -74,14 +76,77 @@ function ReturnState({
   }
 }
 
-/** What a row needs to open and send the report of a return. */
+/**
+ * Under the status, above the return: when the report of leaving opens,
+ * "Lapor keluar asrama", or when it was sent by the server's clock.
+ */
+function DepartureState({
+  state,
+  onReport,
+}: {
+  state: OwnDeparture;
+  onReport: () => void;
+}) {
+  switch (state.kind) {
+    case "none":
+      return null;
+    case "opens":
+      return <p className={styles.quietLine}>Lapor keluar dibuka {state.at}</p>;
+    case "sent":
+      return (
+        <p className={styles.quietLine}>Sudah lapor keluar {state.sentAt}</p>
+      );
+    case "closed":
+      return (
+        <p className={styles.quietLine}>
+          Lapor keluar sudah ditutup. Hubungi Pengelola Asrama untuk mencatat
+          kepulangan.
+        </p>
+      );
+    case "open":
+      return (
+        <div className={styles.returnState}>
+          <button type="button" className={shared.button} onClick={onReport}>
+            Lapor keluar asrama
+          </button>
+        </div>
+      );
+  }
+}
+
+/** The report whose camera is open under its request. */
+export interface OpenReport {
+  id: string;
+  kind: ReportKind;
+}
+
+/** What a row needs to open and send its report of leaving or of a return. */
 interface Reporting {
-  /** The request whose report is open, or null for none. */
-  openId: string | null;
+  /** The report open now, or null for none. */
+  opened: OpenReport | null;
   /** The key the next report is kept under. */
   newReportId: string;
-  onOpen: (id: string | null) => void;
+  onOpen: (opened: OpenReport | null) => void;
   onSent: (words: string) => void;
+}
+
+/** What the camera of each report says above itself. */
+function cameraNote(kind: ReportKind, row: Row) {
+  if (kind === "departure") {
+    return (
+      <>
+        Ambil foto diri saat keluar asrama dengan kamera. Waktu lapor keluar
+        dicatat server saat foto diterima. Batas kembali <b>{row.end}</b>.
+      </>
+    );
+  }
+  return (
+    <>
+      Ambil foto diri di asrama dengan kamera. Batas kembali <b>{row.end}</b>
+      {"; laporan setelah waktu itu tercatat terlambat. "}
+      Laporan diverifikasi BAM lalu divalidasi Pengelola Asrama.
+    </>
+  );
 }
 
 function OwnLeaveRow({
@@ -93,7 +158,7 @@ function OwnLeaveRow({
   reporting: Reporting;
   onCancelled: (answer: FormState) => void;
 }) {
-  const isReporting = reporting.openId === row.id;
+  const opened = reporting.opened?.id === row.id ? reporting.opened : null;
   return (
     <>
       <tr>
@@ -125,11 +190,21 @@ function OwnLeaveRow({
           {row.decisionNote !== "" && (
             <p className={styles.quietLine}>{row.decisionNote}</p>
           )}
-          {!isReporting && (
-            <ReturnState
-              state={row.return}
-              onReport={() => reporting.onOpen(row.id)}
-            />
+          {opened === null && (
+            <>
+              <DepartureState
+                state={row.departure}
+                onReport={() =>
+                  reporting.onOpen({ id: row.id, kind: "departure" })
+                }
+              />
+              <ReturnState
+                state={row.return}
+                onReport={() =>
+                  reporting.onOpen({ id: row.id, kind: "return" })
+                }
+              />
+            </>
           )}
         </td>
         <td>
@@ -142,13 +217,14 @@ function OwnLeaveRow({
           )}
         </td>
       </tr>
-      {isReporting && (
+      {opened !== null && (
         <tr>
           <td colSpan={6}>
-            <ReturnCamera
+            <ReportCamera
+              kind={opened.kind}
               leaveId={row.id}
               reportId={reporting.newReportId}
-              returnBy={row.end}
+              note={cameraNote(opened.kind, row)}
               onSent={reporting.onSent}
               onCancel={() => reporting.onOpen(null)}
             />
@@ -164,7 +240,7 @@ function OwnLeaveRow({
  * start first, paged, under what was said of the last cancel or report.
  * The message stands above the list, as the row of a cancelled request
  * offers its button no more once the page is read again. The report of
- * a return opens under its request.
+ * leaving and of a return open under their request.
  */
 export function OwnLeaveTable({
   leave,
@@ -253,16 +329,16 @@ function OwnLeaveHistory({
   staffList: LeaveListParams | null;
 }) {
   const [said, setSaid] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [opened, setOpened] = useState<OpenReport | null>(null);
   const reporting: Reporting = {
-    openId,
+    opened,
     newReportId,
-    onOpen: (id) => {
+    onOpen: (report) => {
       setSaid(null);
-      setOpenId(id);
+      setOpened(report);
     },
     onSent: (words) => {
-      setOpenId(null);
+      setOpened(null);
       setSaid(words);
     },
   };
@@ -284,7 +360,7 @@ export function OwnLeaveView({
   staffList,
 }: {
   leave: OwnLeave;
-  /** The key the next report of a return is kept under. */
+  /** The key the next report of leaving or of a return is kept under. */
   newReportId: string;
   /** The staff list shown below, whose place a page step keeps; or null. */
   staffList: LeaveListParams | null;

@@ -11,7 +11,7 @@ describe("the screen parts of the Asrama menu that run in the browser", () => {
     `${FOLDER}/clarification-form.tsx`,
     `${FOLDER}/name-companion-form.tsx`,
     `${FOLDER}/own-leave-view.tsx`,
-    `${FOLDER}/return-camera.tsx`,
+    `${FOLDER}/report-camera.tsx`,
   ])("are found, such as %s", (path) => {
     expect(browserFiles).toContain(path);
   });

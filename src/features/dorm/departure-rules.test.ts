@@ -5,7 +5,11 @@ import {
   departureNotOpen,
   NEEDS_NO_DEPARTURE,
 } from "./departure-messages";
-import { departureFault, departureOpensAt } from "./departure-rules";
+import {
+  departureFault,
+  departureOpensAt,
+  ownDepartureOf,
+} from "./departure-rules";
 import { ALREADY_BACK } from "./return-messages";
 import type { ReturningLeave } from "./return-rules";
 
@@ -63,5 +67,53 @@ describe("departureFault", () => {
     expect(departureFault({ ...OUTING, status: "completed" }, at)).toEqual(
       ALREADY_BACK,
     );
+  });
+});
+
+describe("ownDepartureOf", () => {
+  it("says when Lapor keluar asrama opens, offers it up to Kembali, and closes it after", () => {
+    expect(ownDepartureOf(OUTING, null, on("2026-10-14T08:29"))).toEqual({
+      kind: "opens",
+      at: "14 Okt 2026, 08.30",
+    });
+    for (const now of ["2026-10-14T08:30", "2026-10-14T16:00"]) {
+      expect(ownDepartureOf(OUTING, null, on(now))).toEqual({ kind: "open" });
+    }
+    expect(ownDepartureOf(OUTING, null, on("2026-10-14T16:01"))).toEqual({
+      kind: "closed",
+    });
+  });
+
+  it("shows Sudah lapor keluar with the server's time, also once the leave is Selesai", () => {
+    const departure = { sentAt: on("2026-10-14T09:04") };
+    const sent = { kind: "sent", sentAt: "14 Okt 2026, 09.04" };
+
+    expect(ownDepartureOf(OUTING, departure, on("2026-10-14T10:00"))).toEqual(
+      sent,
+    );
+    expect(
+      ownDepartureOf(
+        { ...OUTING, status: "completed" },
+        departure,
+        on("2026-10-15T10:00"),
+      ),
+    ).toEqual(sent);
+  });
+
+  it("shows nothing for ITMK and for leave that is not approved", () => {
+    const now = on("2026-10-14T09:00");
+    expect(
+      ownDepartureOf({ ...OUTING, kind: "skip_activities" }, null, now),
+    ).toEqual({ kind: "none" });
+    for (const status of [
+      "submitted",
+      "rejected",
+      "cancelled",
+      "completed",
+    ] as const) {
+      expect(ownDepartureOf({ ...OUTING, status }, null, now)).toEqual({
+        kind: "none",
+      });
+    }
   });
 });
