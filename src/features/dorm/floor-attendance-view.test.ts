@@ -7,6 +7,8 @@ import {
   floorStatusWords,
   presentIn,
   presentWords,
+  roomButtonWords,
+  withRoomTicked,
 } from "./floor-attendance-view";
 
 function resident(id: string, dorm: Participant["dorm"], room: string | null) {
@@ -52,6 +54,33 @@ describe("presentWords", () => {
       "1 dari 2 hadir",
     );
     expect(presentWords([], new Set())).toBe("0 dari 0 hadir");
+  });
+});
+
+describe("withRoomTicked", () => {
+  const room = [ON_3, ALSO_ON_3];
+
+  it("ticks every resident of the room when not all are ticked, keeping the others", () => {
+    expect(withRoomTicked(new Set(["a", "c"]), room)).toEqual(
+      new Set(["a", "b", "c"]),
+    );
+  });
+
+  it("unticks every resident of the room when all are ticked, keeping the others", () => {
+    expect(withRoomTicked(new Set(["a", "b", "c"]), room)).toEqual(
+      new Set(["c"]),
+    );
+  });
+});
+
+describe("roomButtonWords", () => {
+  it("says Hadir semua until the whole room is ticked, then Kosongkan", () => {
+    expect(roomButtonWords([ON_3, ALSO_ON_3], new Set(["a"]))).toBe(
+      "Hadir semua",
+    );
+    expect(roomButtonWords([ON_3, ALSO_ON_3], new Set(["a", "b"]))).toBe(
+      "Kosongkan",
+    );
   });
 });
 

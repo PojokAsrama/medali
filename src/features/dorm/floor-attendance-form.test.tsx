@@ -106,6 +106,25 @@ describe("Presensi lantai", () => {
     expect(shown.indexOf("1 dari 1 hadir")).toBeGreaterThan(room334);
   });
 
+  it("gives each room Hadir semua, or Kosongkan once the whole room is ticked, that does not send the form", () => {
+    const shown = panel({
+      kind: "open",
+      activity: ACTIVITY,
+      floor: FLOOR,
+      residents: [ANI, CICI, BUDI],
+      presentIds: [BUDI.id],
+      kept: null,
+    });
+
+    const room334 = shown.indexOf(">Kamar 334<");
+    const fillAll = shown.indexOf(">Hadir semua</button>");
+    const empty = shown.indexOf(">Kosongkan</button>");
+    expect(fillAll).toBeGreaterThan(-1);
+    expect(fillAll).toBeLessThan(room334);
+    expect(empty).toBeGreaterThan(room334);
+    expect(shown.match(/<button type="button"/g)).toHaveLength(2);
+  });
+
   it("says when the floor has no participants", () => {
     const shown = panel({
       kind: "open",

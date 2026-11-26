@@ -24,9 +24,12 @@ import {
   floorStatusWords,
   floorTitle,
   presentWords,
+  roomButtonWords,
+  withRoomTicked,
 } from "./floor-attendance-view";
 
 type Tick = (id: string, isPresent: boolean) => void;
+type TickRoom = (residents: Participant[]) => void;
 
 /** One resident: name, NIM and "Hadir". */
 function ResidentRow({
@@ -64,10 +67,12 @@ function RoomBox({
   room,
   present,
   onTick,
+  onRoom,
 }: {
   room: FloorRoom;
   present: ReadonlySet<string>;
   onTick: Tick;
+  onRoom: TickRoom;
 }) {
   return (
     <li className={styles.roomBox}>
@@ -76,6 +81,13 @@ function RoomBox({
         <span className={shared.detail}>
           {presentWords(room.residents, present)}
         </span>
+        <button
+          type="button"
+          className={shared.quiet}
+          onClick={() => onRoom(room.residents)}
+        >
+          {roomButtonWords(room.residents, present)}
+        </button>
       </div>
       <ul className={styles.countList}>
         {room.residents.map((resident) => (
@@ -96,10 +108,12 @@ function FloorRooms({
   residents,
   present,
   onTick,
+  onRoom,
 }: {
   residents: Participant[];
   present: ReadonlySet<string>;
   onTick: Tick;
+  onRoom: TickRoom;
 }) {
   if (residents.length === 0) {
     return <p className={shared.empty}>Belum ada peserta di lantai ini.</p>;
@@ -116,6 +130,7 @@ function FloorRooms({
             room={room}
             present={present}
             onTick={onTick}
+            onRoom={onRoom}
           />
         ))}
       </ul>
@@ -124,8 +139,8 @@ function FloorRooms({
 }
 
 /**
- * The form of a floor once the activity has started: a row for each
- * resident, those kept Hadir ticked, and "Simpan". The form sends which
+ * The form of a floor once the activity has started: a box for each
+ * room, those kept Hadir ticked, and "Simpan". The form sends which
  * save of the floor it was opened on, so a save made in between is not
  * written over.
  */
@@ -144,6 +159,9 @@ function FloorForm({
     else next.delete(id);
     setPresent(next);
   };
+  const onRoom: TickRoom = (inRoom) => {
+    setPresent(withRoomTicked(present, inRoom));
+  };
   const [state, save, pending] = useSaveState<FloorFormState, FormData>(
     byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction,
     { error: null, done: null, version: kept?.version ?? NOT_COUNTED_YET },
@@ -161,7 +179,12 @@ function FloorForm({
       <p className={kept ? styles.note : styles.warnNote}>
         {floorStatusWords(kept)}
       </p>
-      <FloorRooms residents={residents} present={present} onTick={onTick} />
+      <FloorRooms
+        residents={residents}
+        present={present}
+        onTick={onTick}
+        onRoom={onRoom}
+      />
       <div className={shared.actions}>
         <button type="submit" className={shared.button} disabled={pending}>
           Simpan

@@ -40,8 +40,15 @@ member can go room by room and tick the whole room at once.
 - Any change to who may fill, the rotation, or how the result counts.
 - Searching residents by name.
 
+## Decided while building, because the spec did not say:
+
+- The floor's total reads "Total lantai: (n) dari (m) hadir", on one
+  line above the boxes.
+- In each box the room's count and its "Hadir semua" or "Kosongkan"
+  button sit beside the heading "Kamar (nomor)".
+
 ## Steps
 
 - [x] 1. Presensi lantai shows one box per room, with the counts per room
   and for the floor.
-- [ ] 2. "Hadir semua" and "Kosongkan" per room.
+- [x] 2. "Hadir semua" and "Kosongkan" per room.
