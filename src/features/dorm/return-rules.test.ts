@@ -246,6 +246,12 @@ describe("ownReturnOf", () => {
     );
   });
 
+  it("shows nothing past the return time with no report of leaving, as the closed report of leaving says what to do", () => {
+    expect(ownReturnOf(OUTING, null, false, on("2026-10-14T16:01"))).toEqual({
+      kind: "none",
+    });
+  });
+
   it("shows a report that waits with how late it was sent", () => {
     const sent = report({ sentAt: on("2026-10-14T16:12") });
 

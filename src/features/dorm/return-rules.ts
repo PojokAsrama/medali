@@ -206,7 +206,11 @@ export function ownReturnOf(
   }
   const opens = reportOpensAt(leave);
   if (now < opens) return { kind: "opens", at: shownMoment(opens) };
-  if (!hasDeparture) return { kind: "needsDeparture" };
+  if (!hasDeparture) {
+    // Past the return time the report of leaving is closed, and says so itself.
+    if (now > leave.endsAt) return { kind: "none" };
+    return { kind: "needsDeparture" };
+  }
   const rejectionNote = report === null ? null : report.rejectionNote;
   return { kind: "open", rejectionNote };
 }
