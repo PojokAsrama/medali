@@ -250,16 +250,14 @@ export function ActivityForm({
           />
           Wajib hadir
         </label>
-        {!isRoutine && (
-          <label className={shared.role}>
-            <input
-              type="checkbox"
-              name="byFloorCommanders"
-              defaultChecked={start.byFloorCommanders}
-            />
-            Presensi oleh komandan lantai
-          </label>
-        )}
+        <label className={shared.role}>
+          <input
+            type="checkbox"
+            name="byFloorCommanders"
+            defaultChecked={start.byFloorCommanders}
+          />
+          Presensi oleh komandan lantai
+        </label>
         <RundownField start={start.rundown} />
         {state.error && <FormMessage state={state} />}
         <div className={shared.actions}>

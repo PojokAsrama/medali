@@ -1,0 +1,1 @@
+ALTER TABLE "dorm_activity_versions" DROP CONSTRAINT "dorm_activity_versions_floor_commanders_once";

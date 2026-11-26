@@ -235,6 +235,17 @@ function routines(day: string): SampleDormActivity[] {
       ],
     }),
     routine(day, {
+      name: "Sholat Maghrib berjamaah",
+      category: "worship",
+      location: "Masjid kampus",
+      startTime: "18:00",
+      endTime: "18:30",
+      ...BAM,
+      religions: ["islam"],
+      byFloorCommanders: true,
+      rundown: [],
+    }),
+    routine(day, {
       name: "Persekutuan doa penghuni",
       category: "worship",
       location: "Ruang serbaguna asrama",

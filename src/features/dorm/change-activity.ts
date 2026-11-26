@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { daysAfter } from "@/academic-periods/days-after";
 import { may } from "@/auth/access";
@@ -87,20 +87,36 @@ async function writeVersion(
     .values({ ...parts, activityId: current.activityId, shownFrom: today });
 }
 
-/** Whether the activity has a count of any day, a draft too. */
-async function isCounted(tx: Database, activityId: string): Promise<boolean> {
+/**
+ * The counts of the activity of today and later: those of the days the
+ * change is for. The days gone by keep how they were counted.
+ */
+function countsFrom(activityId: string, today: string) {
+  return and(
+    eq(dormAttendanceCounts.activityId, activityId),
+    gte(dormAttendanceCounts.day, today),
+  );
+}
+
+/** Whether the activity has a count of today or later, a draft too. */
+async function isCounted(
+  tx: Database,
+  activityId: string,
+  today: string,
+): Promise<boolean> {
   const [count] = await tx
     .select({ id: dormAttendanceCounts.id })
     .from(dormAttendanceCounts)
-    .where(eq(dormAttendanceCounts.activityId, activityId))
+    .where(countsFrom(activityId, today))
     .limit(1);
   return count !== undefined;
 }
 
-/** Whether a floor commander filled a floor of the activity on any day. */
+/** Whether a floor commander filled a floor of the activity today or later. */
 async function isFilledByCommanders(
   tx: Database,
   activityId: string,
+  today: string,
 ): Promise<boolean> {
   const [floor] = await tx
     .select({ countId: dormFloorAttendances.countId })
@@ -109,27 +125,31 @@ async function isFilledByCommanders(
       dormAttendanceCounts,
       eq(dormAttendanceCounts.id, dormFloorAttendances.countId),
     )
-    .where(eq(dormAttendanceCounts.activityId, activityId))
+    .where(countsFrom(activityId, today))
     .limit(1);
   return floor !== undefined;
 }
 
 /**
  * Why "Presensi oleh komandan lantai" may not change, or null when it
- * may: it is not ticked once BAM counted the activity, so BAM's marks are
- * never announced by a floor, and not unticked once a floor was filled.
+ * may: it is not ticked once BAM counted the activity on a day the
+ * change is for, so BAM's marks are never announced by a floor, and not
+ * unticked once a floor was filled on such a day. The change is for
+ * today and later, a one-off activity's own day among them.
  */
 async function wrongBoxChange(
   tx: Database,
   current: StoredVersion,
   input: ActivityInput,
+  today: string,
 ): Promise<Parsed<never> | null> {
   if (current.byFloorCommanders === input.byFloorCommanders) return null;
   const id = current.activityId;
   if (input.byFloorCommanders) {
-    return (await isCounted(tx, id)) ? COUNTED_BY_BAM : null;
+    return (await isCounted(tx, id, today)) ? COUNTED_BY_BAM : null;
   }
-  return (await isFilledByCommanders(tx, id)) ? FILLED_BY_COMMANDERS : null;
+  const isFilled = await isFilledByCommanders(tx, id, today);
+  return isFilled ? FILLED_BY_COMMANDERS : null;
 }
 
 interface Change {
@@ -156,7 +176,12 @@ async function save(
   if (!parsed.ok) return parsed;
   const wrong = wrongForNow(current, parsed.value, change.today);
   if (wrong) return wrong;
-  const wrongBox = await wrongBoxChange(tx, current, parsed.value);
+  const wrongBox = await wrongBoxChange(
+    tx,
+    current,
+    parsed.value,
+    change.today,
+  );
   if (wrongBox) return wrongBox;
   if (!(await studyProgramsExist(tx, parsed.value.studyProgramIds))) {
     return UNKNOWN_STUDY_PROGRAM;
@@ -180,8 +205,8 @@ async function save(
  * newest version. A repeating activity stays repeating, and a one-off
  * activity can be changed only while its day is today or later, and not
  * moved to a day gone by. "Presensi oleh komandan lantai" is not ticked
- * on an activity BAM has a count of, and not unticked once a floor
- * commander filled a floor of it. `today` is the day on campus.
+ * on an activity BAM has a count of today or later, and not unticked
+ * once a floor commander filled a floor of it today or later. `today` is the day on campus.
  */
 export async function changeActivity(
   db: Database,

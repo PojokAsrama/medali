@@ -38,9 +38,9 @@ describe("parseActivity for a repeating activity", () => {
     });
   });
 
-  it("never keeps Presensi oleh komandan lantai, which only a one-off activity has", () => {
+  it("keeps Presensi oleh komandan lantai as sent", () => {
     const parsed = parseActivity({ ...SENT_ROUTINE, byFloorCommanders: true });
-    expect(parsed.ok && parsed.value.byFloorCommanders).toBe(false);
+    expect(parsed.ok && parsed.value.byFloorCommanders).toBe(true);
   });
 
   it("keeps a weekly one on its days, each once and in order", () => {

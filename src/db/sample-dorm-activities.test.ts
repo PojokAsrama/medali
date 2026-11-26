@@ -88,18 +88,28 @@ describe("sampleDormActivities", () => {
     expect(allDay).toMatchObject({ startTime: "00:00", endTime: "23:59" });
   });
 
-  it("has Sholat Dhuhur today from 12:00 to 12:30, its attendance filled by the floor commanders, and no other activity so", () => {
+  it("has Sholat Dhuhur today from 12:00 to 12:30 and Sholat Maghrib every day, for the Muslim residents, their attendance filled by the floor commanders, and no other activity so", () => {
     const byCommanders = current.filter((version) => version.byFloorCommanders);
 
-    expect(byCommanders).toHaveLength(1);
-    expect(byCommanders[0]).toMatchObject({
-      name: "Sholat Dhuhur berjamaah",
-      category: "worship",
-      pattern: "once",
-      startsOn: DAY,
-      startTime: "12:00",
-      endTime: "12:30",
-    });
+    expect(byCommanders).toHaveLength(2);
+    expect(byCommanders).toContainEqual(
+      expect.objectContaining({
+        name: "Sholat Dhuhur berjamaah",
+        category: "worship",
+        pattern: "once",
+        startsOn: DAY,
+        startTime: "12:00",
+        endTime: "12:30",
+        religions: ["islam"],
+      }),
+    );
+    expect(byCommanders).toContainEqual(
+      expect.objectContaining({
+        name: "Sholat Maghrib berjamaah",
+        pattern: "daily",
+        religions: ["islam"],
+      }),
+    );
   });
 
   it("ends each after its first hour, and a one-off on its own day", () => {

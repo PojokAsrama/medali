@@ -91,7 +91,7 @@ activities.
   checks.
 - [x] 5. Activities with "Presensi oleh komandan lantai" follow "Agama
   peserta" instead of Muslim by itself.
-- [ ] 6. Repeating activities can have "Presensi oleh komandan lantai",
+- [x] 6. Repeating activities can have "Presensi oleh komandan lantai",
   from today on, with its checks.
 - [ ] 7. Kabid Sisfo removes an activity with its history, with its
   checks.

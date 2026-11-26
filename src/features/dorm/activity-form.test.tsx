@@ -110,9 +110,10 @@ describe("the form of a new one-off activity", () => {
 });
 
 describe("the box Presensi oleh komandan lantai", () => {
-  it("is not on the form of a repeating activity", () => {
+  it("is on the form of a repeating activity too, not ticked", () => {
     const shown = form({ isRoutine: true, activity: null });
-    expect(shown).not.toContain("Presensi oleh komandan lantai");
+    expect(shown).toContain("Presensi oleh komandan lantai");
+    expect(shown).toContain('name="byFloorCommanders"/>');
   });
 
   it("is ticked on the form of a change of an activity that has it", () => {

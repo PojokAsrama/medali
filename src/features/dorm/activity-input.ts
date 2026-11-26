@@ -52,7 +52,7 @@ export interface SentActivity {
   allStudyPrograms: boolean;
   studyProgramIds: string[];
   isRequired: boolean;
-  /** "Presensi oleh komandan lantai", which only a one-off form has. */
+  /** "Presensi oleh komandan lantai". */
   byFloorCommanders: boolean;
   daysOff: string[];
   rundownTimes: string[];
@@ -379,8 +379,8 @@ function parsePeople(sent: SentActivity): Parsed<People> {
  * least one day), an end hour after the start hour, a penanggung jawab,
  * Peserta, Agama peserta and Prodi peserta from the lists (at least one
  * of each but for Semua agama and Semua prodi), and nothing longer than
- * its limit. A one-off activity keeps its Tanggal as both its first and last day, and only a
- * one-off activity keeps "Presensi oleh komandan lantai".
+ * its limit. A one-off activity keeps its Tanggal as both its first and
+ * last day.
  */
 export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
   const name = parseName(sent.name);
@@ -400,8 +400,6 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
   if (!people.ok) return people;
   const rundown = parseRundown(sent.rundownTimes, sent.rundownActivities);
   if (!rundown.ok) return rundown;
-  const byFloorCommanders =
-    days.value.pattern === ONE_OFF && sent.byFloorCommanders;
 
   return {
     ok: true,
@@ -413,7 +411,7 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       ...hours.value,
       ...people.value,
       isRequired: sent.isRequired,
-      byFloorCommanders,
+      byFloorCommanders: sent.byFloorCommanders,
       rundown: rundown.value,
     },
   };
