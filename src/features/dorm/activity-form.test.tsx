@@ -7,6 +7,11 @@ vi.mock("./activity-actions", () => ({ saveActivityAction: vi.fn() }));
 
 const NEW_ID = "00000000-0000-4000-8000-00000000f001";
 
+const PROGRAMS = [
+  { id: 7, name: "D3 Pajak" },
+  { id: 9, name: "D4 Akuntansi Sektor Publik" },
+];
+
 function form(target: FormTarget): string {
   return renderToStaticMarkup(
     <ActivityForm
@@ -17,6 +22,7 @@ function form(target: FormTarget): string {
       onSaved={vi.fn()}
       onCancel={vi.fn()}
       removal={null}
+      programs={PROGRAMS}
     />,
   );
 }
@@ -30,6 +36,8 @@ const LABELS = [
   "Penanggung jawab",
   "Nama penanggung jawab",
   "Peserta",
+  "Agama peserta",
+  "Prodi peserta",
   "Wajib hadir",
   "Rincian kegiatan",
 ];
@@ -66,6 +74,7 @@ describe("the form of a new repeating activity", () => {
       ">Penghuni putra<",
       ">Penghuni putri<",
       ">Asrama Dana Rakca<",
+      ">Asrama Dana Rakca dan Cipta Bakti<",
     ]) {
       expect(shown).toContain(choice);
     }
@@ -110,6 +119,48 @@ describe("the box Presensi oleh komandan lantai", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const shown = form({ isRoutine: false, activity });
     expect(shown).toMatch(/name="byFloorCommanders" checked=""/);
+  });
+});
+
+describe("Agama peserta and Prodi peserta", () => {
+  it("start at Semua agama and Semua prodi, with no religion or study program to tick", () => {
+    const shown = form({ isRoutine: false, activity: null });
+
+    expect(shown).toMatch(/name="allReligions" checked=""/);
+    expect(shown).toMatch(/name="allStudyPrograms" checked=""/);
+    expect(shown).toContain("Semua agama");
+    expect(shown).toContain("Semua prodi");
+    expect(shown).not.toContain('name="religions"');
+    expect(shown).not.toContain('name="studyProgramIds"');
+  });
+
+  it("offer every religion and every study program, those of the activity ticked", () => {
+    const activity = {
+      ...TEST_ROW,
+      religions: ["islam" as const],
+      studyProgramIds: [9],
+      studyProgramNames: ["D4 Akuntansi Sektor Publik"],
+    };
+    const shown = form({ isRoutine: true, activity });
+
+    expect(shown).toContain('name="allReligions"/>');
+    expect(shown).toContain('name="allStudyPrograms"/>');
+    for (const words of [
+      ">Islam<",
+      ">Kristen Protestan<",
+      ">Katolik<",
+      ">Hindu<",
+      ">Buddha<",
+      ">Konghucu<",
+      ">D3 Pajak<",
+      ">D4 Akuntansi Sektor Publik<",
+    ]) {
+      expect(shown).toContain(words);
+    }
+    expect(shown).toContain('name="religions" checked="" value="islam"');
+    expect(shown).toContain('name="religions" value="hindu"/>');
+    expect(shown).toContain('name="studyProgramIds" checked="" value="9"');
+    expect(shown).toContain('name="studyProgramIds" value="7"/>');
   });
 });
 

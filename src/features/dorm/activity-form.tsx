@@ -24,6 +24,7 @@ import {
   CATEGORY_WORDS,
   ORGANISER_NAMES,
 } from "./activity-words";
+import { AudienceFields, type ProgramChoice } from "./audience-fields";
 import { changeStart, type FormStart, newStart } from "./form-start";
 import { PatternFields } from "./pattern-fields";
 import { RundownField } from "./rundown-field";
@@ -157,6 +158,7 @@ export function ActivityForm({
   onSaved,
   onCancel,
   removal,
+  programs,
 }: {
   target: FormTarget;
   /** The key a new activity is added under. */
@@ -168,6 +170,8 @@ export function ActivityForm({
   onSaved: (message: string) => void;
   onCancel: () => void;
   removal: ReactNode;
+  /** The study programs "Prodi peserta" offers. */
+  programs: ProgramChoice[];
 }) {
   const { activity, isRoutine } = target;
   const start = activity ? changeStart(activity) : newStart(day);
@@ -237,24 +241,7 @@ export function ActivityForm({
           choices={AUDIENCES}
           wordsOf={audienceWords}
         />
-        {/* Kept as they are until the form shows them. */}
-        {start.religions.length === 0 && (
-          <input type="hidden" name="allReligions" value="on" />
-        )}
-        {start.religions.map((religion) => (
-          <input
-            key={religion}
-            type="hidden"
-            name="religions"
-            value={religion}
-          />
-        ))}
-        {start.studyProgramIds.length === 0 && (
-          <input type="hidden" name="allStudyPrograms" value="on" />
-        )}
-        {start.studyProgramIds.map((id) => (
-          <input key={id} type="hidden" name="studyProgramIds" value={id} />
-        ))}
+        <AudienceFields start={start} programs={programs} />
         <label className={shared.role}>
           <input
             type="checkbox"

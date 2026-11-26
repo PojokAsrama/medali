@@ -24,6 +24,7 @@ import {
   mayMarkDayOff,
 } from "./activity-row";
 import { dayWords } from "./activity-words";
+import type { ProgramChoice } from "./audience-fields";
 import { CommanderPanel } from "./commander-panel";
 import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
@@ -38,6 +39,8 @@ export interface FormParts {
   newActivityId: string;
   /** Whether it may also mark a day off and remove an activity. */
   mayManage: boolean;
+  /** The study programs "Prodi peserta" offers. */
+  programs: ProgramChoice[];
 }
 
 type ActionsOf = ((activity: ActivityRow) => ReactNode) | null;
@@ -233,6 +236,7 @@ export function ActivityBoard({
             newActivityId={form.newActivityId}
             day={params.day}
             today={now.day}
+            programs={form.programs}
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={

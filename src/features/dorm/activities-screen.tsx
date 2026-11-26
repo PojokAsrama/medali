@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import { database } from "@/db/database";
+import { listStudyPrograms } from "@/db/study-programs";
 import type { SearchParams } from "@/ui/search-params";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
@@ -66,13 +67,16 @@ export async function ActivitiesScreen({
     readActivitiesParams(searchParams, now.day),
     views,
   );
-  const view = await loadActivitiesView(database(), params, {
-    visible,
-    mayCount,
-    mayFillFloors,
-    attendanceVisible,
-    now,
-  });
+  const [view, programs] = await Promise.all([
+    loadActivitiesView(database(), params, {
+      visible,
+      mayCount,
+      mayFillFloors,
+      attendanceVisible,
+      now,
+    }),
+    mayEdit ? listStudyPrograms(database()) : [],
+  ]);
   return (
     <>
       <TabbedHead
@@ -88,7 +92,9 @@ export async function ActivitiesScreen({
         views={views}
         view={view}
         now={now}
-        form={mayEdit ? { newActivityId: randomUUID(), mayManage } : null}
+        form={
+          mayEdit ? { newActivityId: randomUUID(), mayManage, programs } : null
+        }
         ownStudentId={ownStudentId}
         mayChangeCommanders={mayChangeCommanders}
       />

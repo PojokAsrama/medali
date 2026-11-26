@@ -32,6 +32,7 @@ function params(view: ActivitiesParams["view"]): ActivitiesParams {
 const FORM: FormParts = {
   newActivityId: "00000000-0000-4000-8000-00000000f001",
   mayManage: true,
+  programs: [],
 };
 
 /** The form parts of an account with this role, as the page gives them. */

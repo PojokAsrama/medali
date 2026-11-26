@@ -5,6 +5,7 @@ import {
   type ActivityPattern,
   type Audience,
   type Organiser,
+  type Religion,
   type RoutinePattern,
   TWO_DORMS,
 } from "./activity-ids";
@@ -29,6 +30,16 @@ export const PATTERN_WORDS: Record<RoutinePattern, string> = {
   daily: "Harian",
   weekly: "Mingguan",
   monthly: "Bulanan",
+};
+
+/** Each religion of "Agama peserta", as the form names it. */
+export const RELIGION_WORDS: Record<Religion, string> = {
+  islam: "Islam",
+  protestant: "Kristen Protestan",
+  catholic: "Katolik",
+  hindu: "Hindu",
+  buddhist: "Buddha",
+  confucian: "Konghucu",
 };
 
 /** The days of the week, by their number: 0 is Minggu. */
