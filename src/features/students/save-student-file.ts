@@ -91,7 +91,8 @@ export async function saveStudentFile(
   );
   if (!saving.ok) return saving;
   const { added, completed } = saving.value;
-  if (added.length === 0 && completed.length === 0) return NOTHING_TO_SAVE;
+  // With rows to update, the skipped ones are shown with why instead.
+  if (added.length === 0 && updated.length === 0) return NOTHING_TO_SAVE;
 
   // A NIM taken between the check and the save was left out by the
   // database, and a student changed meanwhile was left as they are.

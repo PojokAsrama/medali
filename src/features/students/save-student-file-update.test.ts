@@ -7,6 +7,7 @@ import {
   accounts,
   emailChanges,
   roleChanges,
+  sessions,
   studentBatches,
   students,
 } from "@/db/schema";
@@ -394,6 +395,41 @@ describe("saveStudentFile, for the rows of registered students", () => {
       expect(saved.ok && saved.value).toMatchObject({ saved: 0, updated: 1 });
       expect(store.files.size).toBe(0);
       expect(await db.$count(studentBatches)).toBe(0);
+    });
+  });
+
+  it("ends the open sign-ins of a student whose address the file changes", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const program = context.programs[0]?.id ?? 0;
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const changed = await addWithAccount(
+        db,
+        program,
+        "9900004171",
+        "lama.uji@kampus.example",
+      );
+      const account = await accountOf(db, changed);
+      await db.insert(sessions).values({
+        tokenHash: "uji-sesi-lama",
+        accountId: account?.id ?? "",
+        lastSeenAt: new Date(),
+      });
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({ nim: "9900004171", email: "baru.uji@kampus.example" }),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({ updated: 1 });
+      const open = await db
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(eq(sessions.accountId, account?.id ?? ""));
+      expect(open).toEqual([]);
     });
   });
 });

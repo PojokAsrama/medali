@@ -308,4 +308,56 @@ describe("saveStudentFile, when a registered student is changed between the chec
       ]);
     });
   });
+
+  it("says which rows were skipped and why when every row to save was changed meanwhile", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "Prodi Uji Telat");
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const changed = await addTestStudent(db, program, {
+        nim: "9900000941",
+        name: "Diubah Uji",
+        version: 2,
+      });
+      vi.mocked(checkStudentFile).mockResolvedValue({
+        ok: true,
+        value: {
+          ready: [],
+          skipped: [],
+          registered: [],
+          updated: [
+            {
+              row: 2,
+              student: registered(changed, "9900000941", 1),
+              update: { fields: { className: "1-01" }, email: null },
+            },
+          ],
+          unchanged: [],
+          repeated: 0,
+        },
+      });
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        FILE,
+        contextWith(program),
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        saved: 0,
+        updated: 0,
+        preview: {
+          firstSkipped: [
+            {
+              row: 2,
+              nim: "9900000941",
+              reason:
+                "Data mahasiswa ini baru saja diubah orang lain. Unggah berkas lagi untuk baris ini.",
+            },
+          ],
+        },
+      });
+    });
+  });
 });
