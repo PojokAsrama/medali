@@ -6,6 +6,7 @@ import { rebuildTables } from "./rebuild";
 import { fillWithSampleData } from "./seed";
 import { samplePhotosAdded } from "./seed-attendance-photos";
 import { samplePapersAdded } from "./seed-clarification-papers";
+import { sampleDeparturePhotosAdded } from "./seed-departure-photos";
 import { sampleLeaveAttachmentsAdded } from "./seed-leave-attachments";
 import { checkSeedStage, checkSeedTarget } from "./seed-plan";
 import { sampleReturnPhotosAdded } from "./seed-return-photos";
@@ -30,7 +31,7 @@ export async function loadSampleData(
 /**
  * What the sample photos command does on a local computer, after the
  * sample data is in: it gives the sample attendance, the sample leave
- * requests, the sample reports of a return from leave and the sample
+ * requests, the sample reports of leaving the dorm and of a return from leave and the sample
  * requests for a SIKU gain their drawn pictures, and the sample
  * clarifications their drawn papers. The previews get theirs from the
  * deploy step, and the campus server never does, whatever the computer
@@ -52,7 +53,8 @@ export async function loadSamplePhotos(
   const photos = await samplePhotosAdded(db, store);
   const papers = await samplePapersAdded(db, store);
   const returns = await sampleReturnPhotosAdded(db, store);
+  const departures = await sampleDeparturePhotosAdded(db, store);
   const requests = await sampleRequestPhotosAdded(db, store);
   const leaves = await sampleLeaveAttachmentsAdded(db, store);
-  return `${photos}\n${papers}\n${returns}\n${requests}\n${leaves}`;
+  return `${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}`;
 }

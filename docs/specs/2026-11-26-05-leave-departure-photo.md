@@ -65,7 +65,7 @@ leave card, each with the time the server received it.
 
 ## Steps
 
-- [ ] 1. The departure report is kept with its photo and server time,
+- [x] 1. The departure report is kept with its photo and server time,
   with its checks.
 - [ ] 2. The resident reports out with the camera in "Riwayat izin
   saya".

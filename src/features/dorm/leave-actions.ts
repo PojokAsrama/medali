@@ -29,10 +29,12 @@ import { KIND_WORDS } from "./leave-words";
 import { recordReturn } from "./record-return";
 import { type DecidedStatus, REPORT_DECIDED_WORDS } from "./return-messages";
 import {
+  DEPARTURE_PHOTO_FILE_NAME,
   RETURN_PHOTO_FAULTS,
   RETURN_PHOTO_FILE_NAME,
   RETURN_PHOTO_RULE,
 } from "./return-photo";
+import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
 
 /**
@@ -185,7 +187,7 @@ export async function recordReturnAction(
   return { error: null, done: recorded.value };
 }
 
-/** The signed-in account when it may report back from its own leave. */
+/** The signed-in account when it may report out of and back to the dorm on its own leave. */
 async function reporter(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "report_dorm_return")) forbidden();
@@ -237,6 +239,27 @@ export async function validateReturnAction(
 }
 
 /**
+ * The photo of a report from the camera, named by the server, as the
+ * name the browser gives is not asked. Refused by its size before it is
+ * read.
+ */
+async function sentPhoto(
+  form: FormData,
+  name: string,
+): Promise<Parsed<SentFile>> {
+  const photo = form.get("photo");
+  if (!(photo instanceof File)) {
+    return { ok: false, error: RETURN_PHOTO_FAULTS["wrong-kind"] };
+  }
+  const wrongShape = shapeFault(name, photo.size, RETURN_PHOTO_RULE);
+  if (wrongShape) return { ok: false, error: RETURN_PHOTO_FAULTS[wrongShape] };
+  return {
+    ok: true,
+    value: { name, bytes: new Uint8Array(await photo.arrayBuffer()) },
+  };
+}
+
+/**
  * "Kirim laporan kembali". Whose leave it is comes from the account, and
  * the time of the report from the server's clock, never a field.
  */
@@ -244,26 +267,38 @@ export async function sendReturnReportAction(
   form: FormData,
 ): Promise<Parsed<string>> {
   const actor = await reporter();
-  const photo = form.get("photo");
-  if (!(photo instanceof File)) {
-    return { ok: false, error: RETURN_PHOTO_FAULTS["wrong-kind"] };
-  }
-  // Refused by its size before it is read. The name the browser gives is
-  // not asked: the server names the photo itself.
-  const wrongShape = shapeFault(
-    RETURN_PHOTO_FILE_NAME,
-    photo.size,
-    RETURN_PHOTO_RULE,
-  );
-  if (wrongShape) return { ok: false, error: RETURN_PHOTO_FAULTS[wrongShape] };
-  const bytes = new Uint8Array(await photo.arrayBuffer());
+  const photo = await sentPhoto(form, RETURN_PHOTO_FILE_NAME);
+  if (!photo.ok) return photo;
   const sent = await sendReturnReport(
     database(),
     fileStorage(),
     actor,
     text(form, "leaveId"),
     text(form, "reportId"),
-    { name: RETURN_PHOTO_FILE_NAME, bytes },
+    photo.value,
+    new Date(),
+  );
+  if (sent.ok) revalidatePath(LEAVE_ADDRESS);
+  return sent;
+}
+
+/**
+ * "Kirim laporan keluar". Whose leave it is comes from the account, and
+ * the time of the report from the server's clock, never a field.
+ */
+export async function sendDepartureReportAction(
+  form: FormData,
+): Promise<Parsed<string>> {
+  const actor = await reporter();
+  const photo = await sentPhoto(form, DEPARTURE_PHOTO_FILE_NAME);
+  if (!photo.ok) return photo;
+  const sent = await sendDepartureReport(
+    database(),
+    fileStorage(),
+    actor,
+    text(form, "leaveId"),
+    text(form, "reportId"),
+    photo.value,
     new Date(),
   );
   if (sent.ok) revalidatePath(LEAVE_ADDRESS);

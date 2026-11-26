@@ -1515,6 +1515,24 @@ export const dormReturnReports = pgTable(
   ],
 );
 
+/**
+ * A resident's report that they leave the dorm on approved Izin pesiar
+ * or Izin khusus, with a photo taken with the camera. The key is made by
+ * the form that sent it, so a report sent twice is kept once. It needs
+ * no check, and a leave has at most one.
+ */
+export const dormDepartureReports = pgTable("dorm_departure_reports", {
+  id: uuid().primaryKey(),
+  leaveId: uuid()
+    .notNull()
+    .unique()
+    .references(() => dormLeaves.id),
+  /** Where the photo is in the file storage. Empty when none is kept. */
+  photoKey: text().unique(),
+  /** When the report arrived, by the server's clock: the time it reports. */
+  sentAt: timestamp({ withTimezone: true }).notNull(),
+});
+
 const CLARIFICATION_NOTE_MAX = sql.raw(String(CLARIFICATION_NOTE_MAX_LENGTH));
 
 /**

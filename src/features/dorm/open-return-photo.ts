@@ -57,27 +57,36 @@ async function keptBytes(
   try {
     return await store.get(photoKey);
   } catch (error) {
-    console.error("A kept return photo was not opened.", error);
+    console.error("A kept report photo was not opened.", error);
     return "unreachable";
   }
 }
 
+/** Where the photo of a report is kept, when its student is among `which`; null when not. */
+export type PhotoKeyReader = (
+  which: SQL,
+  reportId: string,
+) => Promise<string | null>;
+
 /**
- * The photo of a report of a return, for the accounts that may open it:
- * the resident who sent it, and staff who may see that leave, among the
- * students `visible` holds, which the caller reads from the right to see
- * dorm leave: for Ketua Program Studi those of their own program only.
- * `visible` is null for an account without that right. The photo of a
- * report out of reach answers as one that does not exist, so nobody
- * learns which reports there are. `account` is null for a visitor who is
- * not signed in, and `id` comes from the address and is not trusted.
+ * The photo of a report of leaving or of a return, for the accounts that
+ * may open it: the resident who sent it, and staff who may see that
+ * leave, among the students `visible` holds, which the caller reads from
+ * the right to see dorm leave: for Ketua Program Studi those of their
+ * own program only. `visible` is null for an account without that
+ * right. The photo of a report out of reach answers as one that does not
+ * exist, so nobody learns which reports there are. `account` is null for
+ * a visitor who is not signed in, and `id` comes from the address and is
+ * not trusted. `readKey` finds the photo of the report, and `name` is
+ * the name it is given.
  */
-export async function openReturnPhoto(
-  db: Database,
+export async function openReportPhoto(
   store: FileStore | null,
   account: AccountForAccess | null,
   visible: SQL | null,
   id: string,
+  readKey: PhotoKeyReader,
+  name: string,
 ): Promise<OpenedReturnPhoto> {
   if (account === null) return refused("not-signed-in");
   const which = whichOf(account, visible);
@@ -85,17 +94,31 @@ export async function openReturnPhoto(
   // Where file keeping is off, no photo was kept.
   if (store === null || !isUuid(id)) return refused("not-found");
 
-  const photoKey = await photoKeyWithin(db, which, id);
+  const photoKey = await readKey(which, id);
   if (photoKey === null) return refused("not-found");
   const bytes = await keptBytes(store, photoKey);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");
   return {
     ok: true,
-    file: {
-      name: RETURN_PHOTO_FILE_NAME,
-      contentType: JPEG.contentType,
-      bytes,
-    },
+    file: { name, contentType: JPEG.contentType, bytes },
   };
+}
+
+/** The photo of a report of a return, for the accounts that may open it, as `openReportPhoto` says. */
+export function openReturnPhoto(
+  db: Database,
+  store: FileStore | null,
+  account: AccountForAccess | null,
+  visible: SQL | null,
+  id: string,
+): Promise<OpenedReturnPhoto> {
+  return openReportPhoto(
+    store,
+    account,
+    visible,
+    id,
+    (which, reportId) => photoKeyWithin(db, which, reportId),
+    RETURN_PHOTO_FILE_NAME,
+  );
 }

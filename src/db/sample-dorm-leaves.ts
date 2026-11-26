@@ -40,6 +40,8 @@ export interface SampleLeave {
   /** Whether staff recorded the return directly, with no report. */
   recordedDirectly: boolean;
   report: SampleReport | null;
+  /** When the resident reported out of the dorm; null while they did not. */
+  departedAt: string | null;
 }
 
 /** How many sample residents the requests are spread over. */
@@ -61,6 +63,7 @@ const NOT_BACK = {
   returnedAt: null,
   recordedDirectly: false,
   report: null,
+  departedAt: null,
 } as const;
 
 function outing(
@@ -112,7 +115,8 @@ function skipping(
  * The made-up requests around a day, in every status: three approved
  * before the day, whose time covers sample dorm activities of the week
  * the sample counts are of (an Izin pesiar, back on time with a validated
- * report, and an Izin khusus over two days, back late as recorded by
+ * report after a report of leaving, and an Izin khusus over two days,
+ * with no report of leaving, back late as recorded by
  * BAM - BPHK, which show as Izin, and an ITMK, which shows as Hadir with
  * ITMK), one rejected and one cancelled, three waiting after the day, one
  * waiting whose start has passed, and one approved after the day. `day`
@@ -124,6 +128,7 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
     {
       ...pastOuting,
       returnedAt: pastOuting.endsAt,
+      departedAt: at(day, -3, "13:05"),
       report: {
         sentAt: pastOuting.endsAt,
         status: "validated",
@@ -146,6 +151,7 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       returnedAt: at(day, -4, "18:20"),
       recordedDirectly: true,
       report: null,
+      departedAt: null,
     },
     outing(
       3,
@@ -176,7 +182,7 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
   ];
 }
 
-/** Approved Izin khusus from and to some hours from a moment. */
+/** Approved Izin khusus from and to some hours from a moment, reported out five minutes after its start. */
 function outFor(
   resident: number,
   now: Date,
@@ -184,6 +190,8 @@ function outFor(
   purpose: string,
 ): SampleLeave {
   return {
+    ...NOT_BACK,
+    departedAt: hoursFrom(now, hours[0] + 1 / 12),
     resident,
     kind: "special",
     startsAt: hoursFrom(now, hours[0]),
@@ -194,7 +202,6 @@ function outFor(
     contact: CONTACT,
     status: "approved",
     decisionNote: "",
-    ...NOT_BACK,
   };
 }
 
@@ -215,11 +222,13 @@ function reportAt(
 
 /**
  * The made-up leave of residents who are out at a moment or reported
- * back: a report that waits for BAM - BPHK, on time; one BAM verified,
- * late, that waits for Pengelola Asrama; one BAM rejected, whose resident
- * may send a new photo; leave out past its return time with no report;
- * and leave out whose return time has not come. Izin khusus, so none
- * goes overnight against the rule of Izin pesiar, whatever the hour.
+ * back, each reported out of the dorm soon after its start: a report
+ * that waits for BAM - BPHK, on time; one BAM verified, late, that waits
+ * for Pengelola Asrama; one BAM rejected, whose resident may send a new
+ * photo; and leave out past its return time with no report. Last, leave
+ * out whose return time has not come, not reported out yet, so its
+ * resident may report out now. Izin khusus, so none goes overnight
+ * against the rule of Izin pesiar, whatever the hour.
  */
 export function sampleReturns(now: Date): SampleLeave[] {
   return [
@@ -241,6 +250,9 @@ export function sampleReturns(now: Date): SampleLeave[] {
       ),
     },
     outFor(12, now, [-9, -1], "Menghadiri acara keluarga"),
-    outFor(13, now, [-2, 20], "Urusan keluarga di Tangerang Selatan"),
+    {
+      ...outFor(13, now, [-2, 20], "Urusan keluarga di Tangerang Selatan"),
+      departedAt: null,
+    },
   ];
 }

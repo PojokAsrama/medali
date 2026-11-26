@@ -33,6 +33,21 @@ export async function lockLeave(
   return leave;
 }
 
+/** A leave of a student, or undefined when it is not theirs or does not exist. */
+export async function readOwnLeave(
+  db: Database,
+  studentId: string,
+  leaveId: string,
+): Promise<StoredLeave | undefined> {
+  const [leave] = await db
+    .select()
+    .from(dormLeaves)
+    .where(
+      and(eq(dormLeaves.id, leaveId), eq(dormLeaves.studentId, studentId)),
+    );
+  return leave;
+}
+
 /** Whether a leave has a report that waits. */
 export async function hasOpenReport(
   db: Database,

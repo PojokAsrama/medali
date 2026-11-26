@@ -9,7 +9,12 @@ import {
   sampleDormLeaves,
   sampleReturns,
 } from "./sample-dorm-leaves";
-import { accountRoles, dormLeaves, dormReturnReports } from "./schema";
+import {
+  accountRoles,
+  dormDepartureReports,
+  dormLeaves,
+  dormReturnReports,
+} from "./schema";
 import { sampleResidents } from "./seed-dorm-counts";
 import { sampleAttachmentParts } from "./seed-leave-attachments";
 
@@ -72,6 +77,7 @@ function rowOf(
     returnedAt,
     recordedDirectly,
     report: _report,
+    departedAt: _departedAt,
     ...parts
   } = leave;
   const sentAt = sentAtOf(leave, now);
@@ -142,8 +148,8 @@ function sampleRequests(day: string, now: Date): SampleRequest[] {
 /**
  * Adds the sample leave requests around today, of the first residents
  * by name of the running sample period, decided by the sample Pengelola
- * Asrama, with the sample reports of a return, which the sample BAM -
- * BPHK verifies. Their photos and pictures are added by the sample
+ * Asrama, with the sample reports of leaving the dorm and of a return,
+ * which the sample BAM - BPHK verifies. Their photos and pictures are added by the sample
  * photos command, as those of the sample attendance are. `day` is today
  * on campus.
  */
@@ -162,6 +168,7 @@ export async function addSampleDormLeaves(
     bamId: await sampleAccount(db, "bam_bphk"),
   };
   const reports: (typeof dormReturnReports.$inferInsert)[] = [];
+  const departures: (typeof dormDepartureReports.$inferInsert)[] = [];
   const rows = sampleRequests(day, now).map(({ leave, hasPicture }) => {
     const resident = residents[leave.resident];
     if (!resident) throw new Error("A sample resident is missing.");
@@ -172,8 +179,16 @@ export async function addSampleDormLeaves(
     if (leave.report) {
       reports.push(reportRowOf(leave.report, row.id, staff, now));
     }
+    if (leave.departedAt !== null) {
+      departures.push({
+        id: crypto.randomUUID(),
+        leaveId: row.id,
+        sentAt: campusMoment(leave.departedAt),
+      });
+    }
     return row;
   });
   await db.insert(dormLeaves).values(rows);
   await db.insert(dormReturnReports).values(reports);
+  await db.insert(dormDepartureReports).values(departures);
 }

@@ -50,3 +50,9 @@ export function returnSendFault(error: unknown, form: FormData): string {
   if (isRefusedForSize(error, form)) return RETURN_PHOTO_FAULTS["too-large"];
   return SEND_FAILED;
 }
+
+/** The part of the file storage that keeps the photos of leaving the dorm. */
+export const DEPARTURE_PHOTO_FOLDER = "departure-photos";
+
+/** The name every photo of leaving the dorm gets. */
+export const DEPARTURE_PHOTO_FILE_NAME = `foto-lapor-keluar${JPEG.extension}`;
