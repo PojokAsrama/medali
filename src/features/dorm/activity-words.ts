@@ -67,6 +67,21 @@ export function audienceWords(audience: Audience): string {
   return "Semua penghuni";
 }
 
+/**
+ * Who takes part in an activity, as the screens say it: the Muslim
+ * residents of Dana Rakca and Cipta Bakti when the floor commanders fill
+ * its attendance, whatever its Peserta says.
+ */
+export function pesertaWords(activity: {
+  audience: Audience;
+  byFloorCommanders: boolean;
+}): string {
+  if (activity.byFloorCommanders) {
+    return "Penghuni muslim Dana Rakca dan Cipta Bakti";
+  }
+  return audienceWords(activity.audience);
+}
+
 /** What a pattern repeats on. */
 export interface Repeat {
   pattern: ActivityPattern;

@@ -25,8 +25,6 @@ import {
   students,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
-import type { DormId } from "@/dorms/dorms";
-import { audiencesCovering } from "./activity-audience";
 import { readVersions } from "./activity-reads";
 import {
   historyWithClarifications,
@@ -63,6 +61,7 @@ import {
   readOwnClarifications,
   readOwnStatuses,
 } from "./own-clarifications";
+import { readIsMuslim, takenPartIn } from "./resident-reach";
 import { readStudentDorm } from "./student-dorm";
 
 /** How many activities Riwayat shows at least. */
@@ -141,6 +140,7 @@ async function readOwnMarks(
       name: dormActivityVersions.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
     })
@@ -179,22 +179,20 @@ async function readOwnMarks(
 /** The activities of the dorm's residents that are over, the latest first. */
 async function readHeld(
   db: Database,
-  dorm: DormId,
+  taking: SQL | undefined,
   now: CampusMoment,
   reach: HistoryReach,
 ): Promise<HeldActivity[]> {
   const rows = await readVersions(
     db,
-    and(
-      inArray(dormActivityVersions.audience, audiencesCovering(dorm)),
-      lte(dormActivityVersions.startsOn, now.day),
-    ),
+    and(taking, lte(dormActivityVersions.startsOn, now.day)),
   );
   return pastOccurrences(rows, now, reach).map(({ day, activity }) => ({
     activityId: activity.id,
     day,
     name: activity.name,
     startTime: activity.startTime,
+    byFloorCommanders: activity.byFloorCommanders,
   }));
 }
 
@@ -259,7 +257,12 @@ export async function readOwnAttendance(
       and(lt(day, now.day), gte(day, reach.keepFrom)),
     ),
     readOwnMarks(db, studentId, lt(day, reach.keepFrom), reach.limit),
-    readHeld(db, dorm, now, reach),
+    readHeld(
+      db,
+      takenPartIn(dorm, await readIsMuslim(db, studentId)),
+      now,
+      reach,
+    ),
   ]);
   const past = [...inWindow, ...older];
   // An activity announced while it still runs counts only once it is over.
@@ -316,6 +319,7 @@ async function clarifiedHistory(
       day: entry.day,
       today,
       newest: shown.get(heldKey(entry)) ?? null,
+      byFloorCommanders: entry.byFloorCommanders,
     }),
   }));
 }

@@ -6,7 +6,11 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { momentOf } from "@/db/row-version";
-import { dormActivityVersions } from "@/db/schema";
+import {
+  dormActivityVersions,
+  dormAttendanceCounts,
+  dormFloorAttendances,
+} from "@/db/schema";
 import type { Parsed } from "@/parsed";
 import {
   type ActivityInput,
@@ -17,6 +21,8 @@ import {
   ACTIVITIES_NOT_ALLOWED,
   ACTIVITY_CHANGED_BY_OTHER,
   ACTIVITY_NOT_FOUND,
+  COUNTED_BY_BAM,
+  FILLED_BY_COMMANDERS,
   KIND_KEPT,
   ONE_OFF_BEFORE_TODAY,
   ONE_OFF_IS_PAST,
@@ -79,6 +85,51 @@ async function writeVersion(
     .values({ ...parts, activityId: current.activityId, shownFrom: today });
 }
 
+/** Whether the activity has a count of any day, a draft too. */
+async function isCounted(tx: Database, activityId: string): Promise<boolean> {
+  const [count] = await tx
+    .select({ id: dormAttendanceCounts.id })
+    .from(dormAttendanceCounts)
+    .where(eq(dormAttendanceCounts.activityId, activityId))
+    .limit(1);
+  return count !== undefined;
+}
+
+/** Whether a floor commander filled a floor of the activity on any day. */
+async function isFilledByCommanders(
+  tx: Database,
+  activityId: string,
+): Promise<boolean> {
+  const [floor] = await tx
+    .select({ countId: dormFloorAttendances.countId })
+    .from(dormFloorAttendances)
+    .innerJoin(
+      dormAttendanceCounts,
+      eq(dormAttendanceCounts.id, dormFloorAttendances.countId),
+    )
+    .where(eq(dormAttendanceCounts.activityId, activityId))
+    .limit(1);
+  return floor !== undefined;
+}
+
+/**
+ * Why "Presensi oleh komandan lantai" may not change, or null when it
+ * may: it is not ticked once BAM counted the activity, so BAM's marks are
+ * never announced by a floor, and not unticked once a floor was filled.
+ */
+async function wrongBoxChange(
+  tx: Database,
+  current: StoredVersion,
+  input: ActivityInput,
+): Promise<Parsed<never> | null> {
+  if (current.byFloorCommanders === input.byFloorCommanders) return null;
+  const id = current.activityId;
+  if (input.byFloorCommanders) {
+    return (await isCounted(tx, id)) ? COUNTED_BY_BAM : null;
+  }
+  return (await isFilledByCommanders(tx, id)) ? FILLED_BY_COMMANDERS : null;
+}
+
 interface Change {
   actorId: string;
   id: string;
@@ -103,6 +154,8 @@ async function save(
   if (!parsed.ok) return parsed;
   const wrong = wrongForNow(current, parsed.value, change.today);
   if (wrong) return wrong;
+  const wrongBox = await wrongBoxChange(tx, current, parsed.value);
+  if (wrongBox) return wrongBox;
   const stored = await readDaysOff(tx, change.id);
   const daysOff = daysOffToKeep(stored, parsed.value.daysOff, change.today);
   if (!daysOff.ok) return daysOff;
@@ -121,7 +174,9 @@ async function save(
  * before any fault in the form itself: the person must first see the
  * newest version. A repeating activity stays repeating, and a one-off
  * activity can be changed only while its day is today or later, and not
- * moved to a day gone by. `today` is the day on campus.
+ * moved to a day gone by. "Presensi oleh komandan lantai" is not ticked
+ * on an activity BAM has a count of, and not unticked once a floor
+ * commander filled a floor of it. `today` is the day on campus.
  */
 export async function changeActivity(
   db: Database,

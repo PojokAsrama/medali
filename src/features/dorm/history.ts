@@ -33,6 +33,11 @@ export interface HeldActivity {
   name: string;
   /** The hour and minute it started, such as 05:30. */
   startTime: string;
+  /**
+   * Whether the floor commanders fill its attendance, as the version of
+   * that day holds it: an absence there cannot be clarified.
+   */
+  byFloorCommanders: boolean;
 }
 
 /** The resident's own mark in an announced count. */

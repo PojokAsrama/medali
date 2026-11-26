@@ -583,6 +583,18 @@ describe("may", () => {
     expect(may(["student"], "count_dorm_attendance")).toBe(false);
   });
 
+  it("lets Mahasiswa fill the attendance of a floor, which only a floor commander room then allows", () => {
+    expect(may(["student"], "fill_floor_attendance")).toBe(true);
+  });
+
+  it("refuses every other role to fill the attendance of a floor, the BAM roles among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "student");
+    expect(others.length).toBe(ROLE_IDS.length - 1);
+    for (const role of others) {
+      expect(may([role], "fill_floor_attendance")).toBe(false);
+    }
+  });
+
   it("refuses every other role to see attendance at the dorm activities as a resident", () => {
     const others = ROLE_IDS.filter((role) => role !== "student");
     expect(others.length).toBe(ROLE_IDS.length - 1);
@@ -3785,6 +3797,7 @@ describe("may", () => {
       "send_attendance_photo",
       "view_own_dorm_activities",
       "view_own_dorm_attendance",
+      "fill_floor_attendance",
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",

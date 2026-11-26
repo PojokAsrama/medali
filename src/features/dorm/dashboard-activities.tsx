@@ -6,7 +6,7 @@ import pressable from "@/ui/pressable-row.module.css";
 import { toneBadge } from "@/ui/tone-badge";
 import { activitiesAddress } from "./activities-address";
 import { OrganiserBadge, StateBadge } from "./activity-badges";
-import { audienceWords, dayWords, hoursWords } from "./activity-words";
+import { dayWords, hoursWords, pesertaWords } from "./activity-words";
 import { rateWords } from "./attendance-rate";
 import board from "./dashboard.module.css";
 import { dashboardAddress } from "./dashboard-address";
@@ -42,9 +42,7 @@ function ActivityLineRow({
         <Link href={address} className={pressable.open}>
           <b>{activity.name}</b>
         </Link>
-        <span className={shared.detail}>
-          {audienceWords(activity.audience)}
-        </span>
+        <span className={shared.detail}>{pesertaWords(activity)}</span>
       </td>
       <td data-title="Waktu">
         {dayWords(line.day)}

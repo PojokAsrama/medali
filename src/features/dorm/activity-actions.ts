@@ -48,6 +48,7 @@ function sentActivity(form: FormData): SentActivity {
     organiserName: text(form, "organiserName"),
     audience: text(form, "audience"),
     isRequired: text(form, "required") === "on",
+    byFloorCommanders: text(form, "byFloorCommanders") === "on",
     daysOff: texts(form, "daysOff"),
     rundownTimes: texts(form, "rundownTime"),
     rundownActivities: texts(form, "rundownActivity"),

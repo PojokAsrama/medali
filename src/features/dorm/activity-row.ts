@@ -41,6 +41,8 @@ export interface ActivityRow {
   organiserName: string;
   audience: Audience;
   isRequired: boolean;
+  /** "Presensi oleh komandan lantai": the floor commanders count, not BAM. */
+  byFloorCommanders: boolean;
   rundown: RundownLine[];
   daysOff: string[];
 }

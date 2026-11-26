@@ -1,0 +1,95 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { FloorAttendancePanel } from "./floor-attendance-form";
+import type { FloorPanelView } from "./floor-attendance-view";
+import { TEST_ONE_OFF } from "./test-activities";
+
+vi.mock("./floor-attendance-actions", () => ({
+  saveFloorAttendanceAction: vi.fn(),
+}));
+
+const ACTIVITY = {
+  ...TEST_ONE_OFF,
+  name: "Sholat Dhuhur uji",
+  startTime: "12:00",
+  endTime: "12:30",
+  byFloorCommanders: true,
+};
+const FLOOR = { dorm: "dana_rakca", floor: 3 } as const;
+const ANI = {
+  id: "00000000-0000-4000-8000-0000000fb001",
+  name: "Ani Uji",
+  nim: "9990040001",
+  dorm: "dana_rakca",
+  room: "301",
+} as const;
+const BUDI = {
+  ...ANI,
+  id: "00000000-0000-4000-8000-0000000fb002",
+  name: "Budi Uji",
+  nim: "9990040002",
+  room: "334",
+};
+
+function panel(view: FloorPanelView): string {
+  return renderToStaticMarkup(<FloorAttendancePanel view={view} />);
+}
+
+describe("Presensi lantai", () => {
+  it("says before the activity starts that it opens then, with nothing to tick", () => {
+    const shown = panel({
+      kind: "not_started",
+      activity: ACTIVITY,
+      floor: FLOOR,
+    });
+
+    expect(shown).toContain("Presensi lantai (3)</h2>");
+    expect(shown).toContain("Sholat Dhuhur uji");
+    expect(shown).toContain("Presensi lantai dibuka setelah kegiatan dimulai.");
+    expect(shown).not.toContain('type="checkbox"');
+    expect(shown).not.toContain("Simpan");
+  });
+
+  it("lists each resident of the floor with name, NIM, room and Hadir, those kept Hadir ticked, and Simpan", () => {
+    const shown = panel({
+      kind: "open",
+      activity: ACTIVITY,
+      floor: FLOOR,
+      residents: [ANI, BUDI],
+      presentIds: [BUDI.id],
+      kept: {
+        version: 2,
+        savedAt: new Date("2026-11-26T05:10:00Z"),
+        savedBy: "Komandan Uji",
+      },
+    });
+
+    expect(shown).toContain("Ani Uji");
+    expect(shown).toContain("9990040001 · Kamar 301");
+    expect(shown).toContain("9990040002 · Kamar 334");
+    expect(shown.match(/>Hadir<\/label>/g)).toHaveLength(2);
+    expect(shown).toContain(
+      `aria-label="Hadir Ani Uji" name="present" value="${ANI.id}"/>`,
+    );
+    expect(shown).toContain(`name="present" checked="" value="${BUDI.id}"`);
+    expect(shown).toContain('name="version" value="2"');
+    expect(shown).toContain("oleh Komandan Uji");
+    expect(shown).toContain(">Simpan</button>");
+    expect(shown).not.toContain("Umumkan");
+  });
+
+  it("starts a floor not filled yet with nobody ticked, from the first save", () => {
+    const shown = panel({
+      kind: "open",
+      activity: ACTIVITY,
+      floor: FLOOR,
+      residents: [ANI],
+      presentIds: [],
+      kept: null,
+    });
+
+    expect(shown).not.toContain('checked=""');
+    expect(shown).toContain('name="version" value="0"');
+    expect(shown).toContain("Belum diisi.");
+  });
+});

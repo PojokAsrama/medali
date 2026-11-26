@@ -14,6 +14,7 @@ export function DailyPanel({
   day,
   activities,
   residents,
+  commanderParticipants,
   attendance,
   now,
   actionsOf,
@@ -22,6 +23,8 @@ export function DailyPanel({
   day: string;
   activities: ActivityRow[];
   residents: ResidentsByDorm;
+  /** The Muslim residents of Dana Rakca and Cipta Bakti the account may see. */
+  commanderParticipants: number;
   /** The announced counts of the day, or null for an account without the right. */
   attendance: DayAttendance | null;
   now: CampusMoment;
@@ -48,6 +51,7 @@ export function DailyPanel({
           day={day}
           now={now}
           residents={residents}
+          commanderParticipants={commanderParticipants}
           attendance={attendance}
           actionsOf={actionsOf}
         />

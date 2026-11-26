@@ -51,6 +51,20 @@ export const NO_DAY_PICKED = {
   error: "Pilih tanggal yang benar.",
 } as const;
 
+/** The box may not be ticked once BAM counted the activity, as a draft too. */
+export const COUNTED_BY_BAM = {
+  ok: false,
+  error:
+    "Kehadiran kegiatan ini sudah mulai dihitung BAM, jadi Presensi oleh komandan lantai tidak dapat dicentang.",
+} as const;
+
+/** The box may not be unticked once a floor commander filled a floor. */
+export const FILLED_BY_COMMANDERS = {
+  ok: false,
+  error:
+    "Presensi lantai kegiatan ini sudah diisi komandan lantai, jadi Presensi oleh komandan lantai tidak dapat dilepas.",
+} as const;
+
 export const KIND_KEPT = {
   ok: false,
   error:

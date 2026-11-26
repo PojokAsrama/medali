@@ -47,6 +47,7 @@ const ATTENDANCE: OwnAttendance = {
       day: "2026-10-14",
       name: "Apel pagi uji",
       startTime: "05:30",
+      byFloorCommanders: false,
       status: "absent",
       note: "Sakit",
       clarification: { ...NOTHING, action: "ask" },
@@ -56,6 +57,7 @@ const ATTENDANCE: OwnAttendance = {
       day: "2026-10-13",
       name: "Belajar malam uji",
       startTime: "19:30",
+      byFloorCommanders: false,
       status: "not_announced",
       note: "",
       clarification: NOTHING,
@@ -65,6 +67,7 @@ const ATTENDANCE: OwnAttendance = {
       day: "2026-10-13",
       name: "Apel pagi uji",
       startTime: "05:30",
+      byFloorCommanders: false,
       status: "present",
       note: "",
       clarification: NOTHING,
@@ -85,6 +88,9 @@ describe("the attendance of a resident", () => {
     expect(shown).toContain(">92%</dd>");
     expect(shown).toContain("11 hadir dari 12 kegiatan yang diumumkan");
     expect(shown).toContain("Tercatat tidak hadir</dt>");
+    expect(shown).toContain(
+      "dapat diklarifikasi, kecuali presensi komandan lantai",
+    );
     expect(shown).toContain("Kegiatan hari ini</dt>");
     expect(shown).toContain("Asrama Dana Rakca");
     expect(shown).toContain("Klarifikasi aktif</dt><dd");

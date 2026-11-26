@@ -196,3 +196,48 @@ describe("readResidentActivities", () => {
     });
   });
 });
+
+describe("readResidentActivities of an activity the floor commanders fill", () => {
+  it("shows it only to the Muslim residents of Dana Rakca and Cipta Bakti, whatever its Peserta says", async () => {
+    await inTestDatabase(async (db) => {
+      await db.insert(academicPeriods).values(ODD_2700);
+      const program = await addTestProgram(db, "Prodi Uji Kegiatan Komandan");
+      const student = (nim: string, more = {}) =>
+        addTestStudent(db, program, {
+          nim,
+          name: `Penghuni Uji ${nim}`,
+          cohortYear: 2700,
+          ...more,
+        });
+      const muslim = await student("9936670011", { religion: "islam" });
+      const other = await student("9936670012", { religion: "catholic" });
+      const by = (await addTestActor(db, "Pengelola", ["dorm_manager"])).id;
+      await addTestActivity(db, by, {
+        versions: [
+          {
+            name: "Sholat Dhuhur uji",
+            pattern: "once",
+            startsOn: TODAY,
+            endsOn: TODAY,
+            audience: "men",
+            byFloorCommanders: true,
+          },
+        ],
+      });
+
+      const namesFor = async (studentId: string) => {
+        const answer = await readResidentActivities(
+          db,
+          studentAccount(studentId),
+          MOMENT,
+        );
+        if (answer.kind !== "shown")
+          throw new Error("The resident was refused.");
+        return answer.activities.today.map((row) => row.name);
+      };
+
+      expect(await namesFor(muslim)).toEqual(["Sholat Dhuhur uji"]);
+      expect(await namesFor(other)).toEqual([]);
+    });
+  });
+});

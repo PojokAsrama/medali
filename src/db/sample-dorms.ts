@@ -1,4 +1,5 @@
 import type { DormId } from "@/dorms/dorms";
+import { COMMANDER_ROOMS, type CommanderDorm } from "@/dorms/floor-commanders";
 import type { CompanionDormId } from "@/features/dorm/companion-dorms";
 import {
   type SampleStudent,
@@ -174,4 +175,61 @@ export function sampleCompanionDorm(nim: string): CompanionDormId | null {
   const companion = SAMPLE_COMPANIONS.find((one) => one.nim === nim);
   if (!companion?.isActive) return null;
   return companion.dorm;
+}
+
+/** A resident of a dorm as the floor commander rooms are filled with them. */
+export interface SampleResident {
+  nim: string;
+  isMuslim: boolean;
+}
+
+/**
+ * The rooms Dana Rakca and Cipta Bakti add for the floor commanders: on
+ * each floor from 2 to 8, the commander room and a room beside it.
+ */
+export function sampleCommanderRooms(dorm: CommanderDorm): SampleRoom[] {
+  return COMMANDER_ROOMS[dorm].flatMap((number) => {
+    const floor = Number(number.charAt(0));
+    return [
+      { floor, number, capacity: 4, placed: 1 },
+      { floor, number: `${floor}10`, capacity: 4, placed: 2 },
+    ];
+  });
+}
+
+function takeFirst(
+  waiting: SampleResident[],
+  isMuslim: boolean,
+): SampleResident {
+  const place = waiting.findIndex((resident) => resident.isMuslim === isMuslim);
+  const [taken] = place === -1 ? [] : waiting.splice(place, 1);
+  if (!taken) {
+    throw new Error(
+      "A dorm has too few sample residents for the floor commanders.",
+    );
+  }
+  return taken;
+}
+
+/**
+ * Puts residents who have no room yet, in NIM order, into the floor
+ * commander rooms: on each floor a Muslim one into the commander room,
+ * and a Muslim one and one of another Agama into the room beside it, so
+ * "Presensi lantai" lists more than its commander and leaves someone out.
+ */
+export function sampleCommanderPlaces(
+  dorm: CommanderDorm,
+  unplaced: SampleResident[],
+): SamplePlace[] {
+  const waiting = [...unplaced].sort((a, b) => a.nim.localeCompare(b.nim));
+  const places: SamplePlace[] = [];
+  for (const [place, room] of sampleCommanderRooms(dorm).entries()) {
+    const isCommanderRoom = place % 2 === 0;
+    const kinds = isCommanderRoom ? [true] : [true, false];
+    for (const isMuslim of kinds) {
+      const { nim } = takeFirst(waiting, isMuslim);
+      places.push({ roomNumber: room.number, nim });
+    }
+  }
+  return places;
 }

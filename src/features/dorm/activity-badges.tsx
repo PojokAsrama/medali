@@ -35,6 +35,11 @@ export function OrganiserBadge({ organiser }: { organiser: Organiser }) {
   );
 }
 
+/** An activity whose attendance the floor commanders count. */
+export function FloorCommandersBadge() {
+  return <span className={toneBadge("plain")}>Presensi komandan lantai</span>;
+}
+
 /** Rutin or Non rutin. */
 export function KindBadge({ isRoutine }: { isRoutine: boolean }) {
   if (!isRoutine) return <span className={shared.badge}>Non rutin</span>;

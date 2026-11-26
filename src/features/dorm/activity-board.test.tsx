@@ -51,6 +51,7 @@ const DAILY = {
   day: NOW.day,
   activities: [TEST_ROW, { ...TEST_ONE_OFF, audience: "women" }],
   residents: RESIDENTS,
+  commanderParticipants: 7,
   count: null,
   attendance: null,
 } satisfies ActivitiesView;
@@ -72,6 +73,22 @@ describe("Jadwal harian", () => {
     expect(shown).toContain("Penghuni putri (45)");
     expect(shown).toContain("Selesai</span>");
     expect(shown).toContain("Hari ini, belum dimulai</span>");
+  });
+
+  it("labels an activity with Presensi oleh komandan lantai, and no other", () => {
+    const commanders = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = board({ ...DAILY, activities: [TEST_ROW, commanders] });
+
+    expect(shown.match(/Presensi komandan lantai<\/span>/g)).toHaveLength(1);
+    expect(board(DAILY)).not.toContain("Presensi komandan lantai");
+  });
+
+  it("counts the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti", () => {
+    const commanders = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = board({ ...DAILY, activities: [commanders] });
+
+    expect(shown).toContain("Penghuni muslim Dana Rakca dan Cipta Bakti (7)");
+    expect(shown).not.toContain("Semua penghuni");
   });
 
   it("offers Rincian on each activity, its details still closed", () => {

@@ -29,7 +29,10 @@ import {
 } from "./dashboard-lines";
 import type { Attendance, Changed, MarkGroup } from "./dashboard-tally";
 import { readActivityRows } from "./leave-store";
-import { countResidentsByDorm } from "./resident-counts";
+import {
+  countCommanderParticipants,
+  countResidentsByDorm,
+} from "./resident-counts";
 
 /** One page of Kehadiran kegiatan, and how many lines it has in all. */
 export interface LinePage {
@@ -76,6 +79,7 @@ function pageOfLines(
   page: number,
   counted: { groups: MarkGroup[]; changed: Changed[] },
   residents: ResidentsByDorm,
+  commanderParticipants: number,
 ): LinePage {
   const shownPage = pageWithin(page, lines.length);
   const start = (shownPage - 1) * PAGE_SIZE;
@@ -83,7 +87,9 @@ function pageOfLines(
   return {
     lines: lines
       .slice(start, start + PAGE_SIZE)
-      .map((line) => shownLineOf(line, groups, changed, residents)),
+      .map((line) =>
+        shownLineOf(line, groups, changed, residents, commanderParticipants),
+      ),
     matching: lines.length,
     page: shownPage,
   };
@@ -104,15 +110,23 @@ export async function loadDashboard(
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const days = daysShown(now.day);
   const { visible, namesVisible } = reader;
-  const [residents, dormCohorts, leave, monthLeave, rows, counts] =
-    await Promise.all([
-      countResidentsByDorm(db, visible, now.day),
-      readDormCohorts(db, now.day),
-      readLeaveNumbers(db, visible, moment),
-      readMonthLeave(db, visible, moment),
-      readActivityRows(db, [...DORM_IDS], days.first, days.last),
-      readAnnouncedCounts(db, days),
-    ]);
+  const [
+    residents,
+    commanderParticipants,
+    dormCohorts,
+    leave,
+    monthLeave,
+    rows,
+    counts,
+  ] = await Promise.all([
+    countResidentsByDorm(db, visible, now.day),
+    countCommanderParticipants(db, visible, now.day),
+    readDormCohorts(db, now.day),
+    readLeaveNumbers(db, visible, moment),
+    readMonthLeave(db, visible, moment),
+    readActivityRows(db, [...DORM_IDS], days.first, days.last),
+    readAnnouncedCounts(db, days),
+  ]);
   const lines = linesOf(rows, counts, now);
   const [counted, out] = await Promise.all([
     readCountMarks(db, lines, days, visible, dormCohorts ?? []),
@@ -126,7 +140,13 @@ export async function loadDashboard(
     residents,
     leave,
     overall: overallAttendance(lines, groups, changed),
-    activities: pageOfLines(lines, page, counted, residents),
+    activities: pageOfLines(
+      lines,
+      page,
+      counted,
+      residents,
+      commanderParticipants,
+    ),
     byOrganiser: attendanceByOrganiser(lines, groups, changed),
     byDorm: attendanceByDorm(lines, groups, changed),
     monthLeave,

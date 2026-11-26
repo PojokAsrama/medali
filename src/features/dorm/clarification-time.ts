@@ -98,7 +98,8 @@ function isOver(status: DormClarificationStatus): boolean {
 
 /**
  * What the Klarifikasi cell of an activity on `day` shows a resident on
- * `today` on campus. Only Tidak hadir may be clarified. With none sent,
+ * `today` on campus. Only Tidak hadir may be clarified, and not at an
+ * activity whose attendance the floor commanders fill. With none sent,
  * the first try while the time is open, or that the time is over. With
  * one sent, its status and its file, and after a rejection or a closing
  * its note and a second try while the absence stands and the time is
@@ -109,9 +110,11 @@ export function clarificationCell(parts: {
   day: string;
   today: string;
   newest: ShownClarification | null;
+  /** Whether the floor commanders fill the attendance: nothing to clarify. */
+  byFloorCommanders?: boolean;
 }): ClarificationCell {
   const { status, day, today, newest } = parts;
-  const isAbsent = status === "absent";
+  const isAbsent = status === "absent" && parts.byFloorCommanders !== true;
   const isOpen = clarificationOpen(day, today);
   if (newest === null) {
     const nothingSent = { badge: null, note: "", file: null, removed: null };

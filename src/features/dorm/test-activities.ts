@@ -31,6 +31,7 @@ export const TEST_ROW: ActivityRow = {
   organiserName: "Tim Pelatih Uji",
   audience: "all",
   isRequired: true,
+  byFloorCommanders: false,
   rundown: [{ time: "05:30", activity: "Apel uji" }],
   daysOff: [],
 };
@@ -68,6 +69,7 @@ export const SENT_ROUTINE: SentActivity = {
   organiserName: "Tim Pelatih Uji",
   audience: "all",
   isRequired: true,
+  byFloorCommanders: false,
   daysOff: [],
   rundownTimes: ["05:30"],
   rundownActivities: ["Apel uji"],

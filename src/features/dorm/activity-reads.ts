@@ -37,6 +37,7 @@ const ROW = {
   organiserName: dormActivityVersions.organiserName,
   audience: dormActivityVersions.audience,
   isRequired: dormActivityVersions.isRequired,
+  byFloorCommanders: dormActivityVersions.byFloorCommanders,
   rundown: dormActivityVersions.rundown,
   daysOff: DAYS_OFF,
 };

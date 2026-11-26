@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
 import type { Database } from "@/db/connect";
+import { dormAttendanceCounts, dormFloorAttendances } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { listOneOffs, listRoutines } from "./activity-lists";
 import {
   ACTIVITIES_NOT_ALLOWED,
   ACTIVITY_CHANGED_BY_OTHER,
   ACTIVITY_NOT_FOUND,
+  COUNTED_BY_BAM,
+  FILLED_BY_COMMANDERS,
   KIND_KEPT,
   ONE_OFF_BEFORE_TODAY,
   ONE_OFF_IS_PAST,
@@ -27,6 +30,11 @@ const inTestDatabase = withTestDatabase();
 
 const TODAY = "2026-10-14";
 const YESTERDAY = "2026-10-13";
+const ONCE_TODAY = {
+  pattern: "once",
+  startsOn: TODAY,
+  endsOn: TODAY,
+} as const;
 const ONCE_TOMORROW = {
   pattern: "once",
   startsOn: "2026-10-15",
@@ -329,6 +337,103 @@ describe("changeActivity of a one-off activity", () => {
       expect(versions.map((v) => [v.startsOn, v.shownFrom])).toEqual([
         ["2026-10-16", null],
       ]);
+    });
+  });
+
+  it("refuses to tick Presensi oleh komandan lantai once BAM has a count of it, a draft too, and keeps the box off", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const id = await addTestActivity(db, actor.id, {
+        versions: [{ ...ONCE_TODAY }],
+      });
+      await db.insert(dormAttendanceCounts).values({
+        activityId: id,
+        day: TODAY,
+        savedBy: actor.id,
+        savedAt: new Date(),
+      });
+
+      const changed = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ONE_OFF, day: TODAY, byFloorCommanders: true },
+        TODAY,
+      );
+
+      expect(changed).toEqual(COUNTED_BY_BAM);
+      const [version] = await versionsOf(db, id);
+      expect(version?.byFloorCommanders).toBe(false);
+    });
+  });
+
+  it("refuses to untick Presensi oleh komandan lantai once a floor was filled, and keeps the box on", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const id = await addTestActivity(db, actor.id, {
+        versions: [{ ...ONCE_TODAY, byFloorCommanders: true }],
+      });
+      const [count] = await db
+        .insert(dormAttendanceCounts)
+        .values({
+          activityId: id,
+          day: TODAY,
+          savedBy: actor.id,
+          savedAt: new Date(),
+          announcedBy: actor.id,
+          announcedAt: new Date(),
+        })
+        .returning({ id: dormAttendanceCounts.id });
+      await db.insert(dormFloorAttendances).values({
+        countId: count?.id ?? "",
+        dorm: "dana_rakca",
+        floor: 3,
+        savedBy: actor.id,
+        savedAt: new Date(),
+      });
+
+      const changed = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ONE_OFF, day: TODAY, byFloorCommanders: false },
+        TODAY,
+      );
+
+      expect(changed).toEqual(FILLED_BY_COMMANDERS);
+      const [version] = await versionsOf(db, id);
+      expect(version?.byFloorCommanders).toBe(true);
+    });
+  });
+
+  it("lets the box be ticked and unticked while nobody has counted", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const id = await addTestActivity(db, actor.id, {
+        versions: [{ ...ONCE_TODAY }],
+      });
+
+      const ticked = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ONE_OFF, day: TODAY, byFloorCommanders: true },
+        TODAY,
+      );
+      const unticked = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ONE_OFF, day: TODAY, byFloorCommanders: false },
+        TODAY,
+      );
+
+      expect(ticked.ok).toBe(true);
+      expect(unticked.ok).toBe(true);
     });
   });
 

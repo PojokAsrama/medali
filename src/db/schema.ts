@@ -1105,9 +1105,18 @@ export const dormActivityVersions = pgTable(
     organiserName: text().notNull(),
     audience: dormActivityAudience().notNull(),
     isRequired: boolean().notNull(),
+    /**
+     * "Presensi oleh komandan lantai": the floor commanders count who is
+     * present, in place of BAM. Only a one-off activity has it.
+     */
+    byFloorCommanders: boolean().notNull().default(false),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
+    check(
+      "dorm_activity_versions_floor_commanders_once",
+      sql`${table.pattern} = 'once' or not ${table.byFloorCommanders}`,
+    ),
     uniqueIndex("dorm_activity_versions_one_without_last_day")
       .on(table.activityId)
       .where(sql`${table.shownUntil} is null`),
@@ -1248,6 +1257,36 @@ export const dormAttendanceChanges = pgTable(
     marksAfter: jsonb().$type<CountMarks>().notNull(),
   },
   (table) => [index("dorm_attendance_changes_count").on(table.countId)],
+);
+
+/**
+ * One floor of a dorm filled in a count by its floor commanders, for an
+ * activity with "Presensi oleh komandan lantai": who saved it last, and
+ * when. The marks of the floor's residents are those of the count. A
+ * floor is filled once at most in a count.
+ */
+export const dormFloorAttendances = pgTable(
+  "dorm_floor_attendances",
+  {
+    countId: uuid()
+      .notNull()
+      .references(() => dormAttendanceCounts.id),
+    dorm: dorm().notNull(),
+    floor: smallint().notNull(),
+    /** Goes up with every save, so a save made from an older one is caught. */
+    version: integer().notNull().default(1),
+    savedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    savedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.countId, table.dorm, table.floor] }),
+    check(
+      "dorm_floor_attendances_floor_in_range",
+      sql`${table.floor} between 1 and 8`,
+    ),
+  ],
 );
 
 /**

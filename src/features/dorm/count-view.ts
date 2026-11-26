@@ -40,6 +40,8 @@ export const NOT_COUNTED_YET = 0;
 /** "Penghitungan kehadiran" for the activity chosen among the day's. */
 export type CountPanelView =
   | { kind: "not_started"; activity: ActivityRow }
+  /** One whose attendance the floor commanders fill, not BAM. */
+  | { kind: "by_commanders"; activity: ActivityRow }
   | {
       kind: "open";
       activity: ActivityRow;

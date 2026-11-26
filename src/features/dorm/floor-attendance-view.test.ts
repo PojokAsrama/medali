@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import type { Participant } from "./count-view";
+import {
+  floorMarks,
+  floorResidents,
+  floorStatusWords,
+  presentIn,
+} from "./floor-attendance-view";
+
+function resident(id: string, dorm: Participant["dorm"], room: string | null) {
+  return { id, name: `Penghuni ${id}`, nim: `99${id}`, dorm, room };
+}
+
+const ON_3 = resident("a", "dana_rakca", "301");
+const ALSO_ON_3 = resident("b", "dana_rakca", "334");
+const ON_4 = resident("c", "dana_rakca", "401");
+const OTHER_DORM = resident("d", "cipta_bakti", "312");
+const NO_ROOM = resident("e", "dana_rakca", null);
+
+describe("floorResidents", () => {
+  it("keeps the residents of rooms on that floor of that dorm only", () => {
+    const all = [ON_3, ALSO_ON_3, ON_4, OTHER_DORM, NO_ROOM];
+    expect(floorResidents(all, { dorm: "dana_rakca", floor: 3 })).toEqual([
+      ON_3,
+      ALSO_ON_3,
+    ]);
+  });
+});
+
+describe("floorMarks", () => {
+  it("marks those ticked Hadir and every other resident of the floor Tidak hadir, without notes", () => {
+    expect(floorMarks([ON_3, ALSO_ON_3], ["b"])).toEqual({
+      a: { isAbsent: true, note: "" },
+      b: { isAbsent: false, note: "" },
+    });
+  });
+});
+
+describe("presentIn", () => {
+  it("gives the residents of the floor a count keeps as Hadir", () => {
+    const marks = {
+      a: { isAbsent: false, note: "" },
+      b: { isAbsent: true, note: "" },
+      c: { isAbsent: false, note: "" },
+    };
+    expect(presentIn(marks, [ON_3, ALSO_ON_3])).toEqual(["a"]);
+  });
+});
+
+describe("floorStatusWords", () => {
+  it("says a floor is not filled yet, or by whom it was saved last", () => {
+    expect(floorStatusWords(null)).toContain("Belum diisi.");
+    const kept = {
+      version: 1,
+      savedAt: new Date("2026-11-26T05:10:00Z"),
+      savedBy: "Komandan Uji",
+    };
+    expect(floorStatusWords(kept)).toContain("oleh Komandan Uji");
+  });
+});

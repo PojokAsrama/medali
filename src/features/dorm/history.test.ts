@@ -18,6 +18,7 @@ const EVENING = {
   id: "malam",
   name: "Apel malam uji",
   startTime: "22:00",
+  byFloorCommanders: false,
   endTime: "22:30",
 };
 
@@ -86,6 +87,7 @@ const MORNING: HeldActivity = {
   day: "2026-10-14",
   name: "Apel pagi",
   startTime: "05:30",
+  byFloorCommanders: false,
 };
 const HELD: HeldActivity[] = [
   MORNING,
@@ -94,12 +96,14 @@ const HELD: HeldActivity[] = [
     day: "2026-10-13",
     name: "Belajar malam",
     startTime: "19:30",
+    byFloorCommanders: false,
   },
   {
     activityId: "c",
     day: "2026-10-13",
     name: "Kerja bakti",
     startTime: "07:00",
+    byFloorCommanders: false,
   },
 ];
 
@@ -109,6 +113,7 @@ describe("marksOver", () => {
     day: TODAY,
     name: "Apel pagi",
     startTime: "05:30",
+    byFloorCommanders: false,
     endTime: "06:30",
     isAbsent: true,
     note: "",
@@ -151,12 +156,24 @@ describe("historyOf", () => {
     ]);
   });
 
+  it("keeps on each entry whether the floor commanders filled its attendance, as its own mark says for that day", () => {
+    const marks: OwnMark[] = [
+      { ...MORNING, byFloorCommanders: true, isAbsent: true, note: "" },
+    ];
+    const announced = new Set(["2026-10-14 a"]);
+
+    const [entry] = historyOf([MORNING], marks, announced, lastOnly(25));
+
+    expect(entry).toMatchObject({ status: "absent", byFloorCommanders: true });
+  });
+
   it("keeps an announced mark whose activity no longer shows that day, such as one removed later", () => {
     const removed: HeldActivity = {
       activityId: "z",
       day: "2026-10-14",
       name: "Malam keakraban",
       startTime: "19:00",
+      byFloorCommanders: false,
     };
     const mark: OwnMark = { ...removed, isAbsent: false, note: "" };
 

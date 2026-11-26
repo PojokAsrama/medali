@@ -30,6 +30,20 @@ export function audiencesCovering(dorm: DormId): Audience[] {
 /** How many residents each dorm has. */
 export type ResidentsByDorm = Record<DormId, number>;
 
+/**
+ * How many residents take part in an activity: the Muslim residents of
+ * Dana Rakca and Cipta Bakti when the floor commanders fill its
+ * attendance, else those of the dorms its Peserta covers.
+ */
+export function countParticipants(
+  residents: ResidentsByDorm,
+  commanderParticipants: number,
+  activity: { audience: Audience; byFloorCommanders: boolean },
+): number {
+  if (activity.byFloorCommanders) return commanderParticipants;
+  return countAudience(residents, activity.audience);
+}
+
 /** How many residents take part. */
 export function countAudience(
   residents: ResidentsByDorm,

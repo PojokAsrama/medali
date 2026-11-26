@@ -93,6 +93,24 @@ describe("the form of a new one-off activity", () => {
     expect(shown).not.toContain("Hari tanpa kegiatan");
     expect(shown).toContain("Kegiatan non rutin baru</h2>");
   });
+
+  it("has the box Presensi oleh komandan lantai, not ticked", () => {
+    expect(shown).toContain("Presensi oleh komandan lantai");
+    expect(shown).toMatch(/name="byFloorCommanders"\/>/);
+  });
+});
+
+describe("the box Presensi oleh komandan lantai", () => {
+  it("is not on the form of a repeating activity", () => {
+    const shown = form({ isRoutine: true, activity: null });
+    expect(shown).not.toContain("Presensi oleh komandan lantai");
+  });
+
+  it("is ticked on the form of a change of an activity that has it", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = form({ isRoutine: false, activity });
+    expect(shown).toMatch(/name="byFloorCommanders" checked=""/);
+  });
 });
 
 describe("the form of a change", () => {

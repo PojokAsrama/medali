@@ -120,7 +120,8 @@ async function isOnLeave(
  * Whether the resident may clarify their mark at an activity on a day,
  * at a moment. Riwayat shows Tidak hadir only for an announced absence
  * of an activity that is over and that no approved leave covers, so only
- * that may be clarified, up to the end of the seventh day after. One
+ * that may be clarified, and not at an activity whose attendance the
+ * floor commanders fill, up to the end of the seventh day after. One
  * that waits is not replaced: the send is told it was sent, as a second
  * press of "Kirim klarifikasi" is the same send. An accepted one counts
  * already.
@@ -134,6 +135,8 @@ async function standingOf(
   const { day } = sent;
   const mark = await readOwnMark(db, studentId, sent.activityId, day);
   if (mark === null) return answered(NOT_TO_CLARIFY);
+  // Clarification is not part of the trial of floor commanders.
+  if (mark.byFloorCommanders) return answered(NOT_TO_CLARIFY);
   const newest = await readNewestStatus(db, studentId, mark.countId);
   if (newest !== null && WAITING.includes(newest)) return answered(SENT);
   if (newest === "accepted" || !mark.isAbsent) return answered(NOT_TO_CLARIFY);

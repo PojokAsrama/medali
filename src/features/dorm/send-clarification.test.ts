@@ -184,6 +184,35 @@ describe("sendDormClarification", () => {
     });
   });
 
+  it("refuses an absence at an activity whose attendance the floor commanders fill, and saves nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const byCommanders = await addTestActivity(db, records.bamId, {
+        versions: [
+          {
+            pattern: "once",
+            startsOn: DAY,
+            endsOn: DAY,
+            byFloorCommanders: true,
+          },
+        ],
+      });
+      await addTestCount(db, {
+        activityId: byCommanders,
+        day: DAY,
+        byId: records.bamId,
+        marks: { [records.ani.studentId]: { isAbsent: true, note: "" } },
+      });
+
+      const sent = sentFor(records, { activityId: byCommanders });
+
+      expect(await send(db, memoryStore(), records.ani, sent)).toEqual(
+        NOT_TO_CLARIFY,
+      );
+      expect(await clarificationsOf(db, records.ani.studentId)).toEqual([]);
+    });
+  });
+
   it("refuses an account without the right, and one without a student", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

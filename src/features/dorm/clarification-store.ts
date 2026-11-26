@@ -47,6 +47,8 @@ export interface OwnAbsence {
   isAbsent: boolean;
   startTime: string;
   endTime: string;
+  /** Whether the floor commanders fill the attendance of its activity. */
+  byFloorCommanders: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ export async function readOwnMark(
       isAbsent: dormAttendanceMarks.isAbsent,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      byFloorCommanders: dormActivityVersions.byFloorCommanders,
     })
     .from(dormAttendanceCounts)
     .innerJoin(

@@ -1,7 +1,7 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
-import { countAudience, type ResidentsByDorm } from "./activity-audience";
+import { countParticipants, type ResidentsByDorm } from "./activity-audience";
 import { takingPlaceOn } from "./activity-days";
 import type { Organiser } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
@@ -123,19 +123,21 @@ export interface ShownLine {
 /**
  * A line as Kehadiran kegiatan shows it: an announced activity with the
  * Peserta of its count, and one not announced with the residents of the
- * dorms it is for.
+ * dorms it is for, or the Muslim residents of Dana Rakca and Cipta Bakti
+ * for one the floor commanders fill.
  */
 export function shownLineOf(
   line: ActivityLine,
   groups: MarkGroup[],
   changed: Changed[],
   residents: ResidentsByDorm,
+  commanderParticipants: number,
 ): ShownLine {
   const { day, activity, state } = line;
   const attendance = attendanceOfLine(line, groups, changed);
   const participants =
     attendance === null
-      ? countAudience(residents, activity.audience)
+      ? countParticipants(residents, commanderParticipants, activity)
       : participantsOf(attendance);
   return { day, activity, state, participants, attendance };
 }

@@ -96,6 +96,16 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).not.toContain("Simpan");
   });
 
+  it("says the floor commanders fill an activity with Presensi oleh komandan lantai, and offers nothing to tick", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = panel({ kind: "by_commanders", activity });
+
+    expect(shown).toContain("Presensi diisi oleh komandan lantai");
+    expect(shown).not.toContain('type="checkbox"');
+    expect(shown).not.toContain("Simpan");
+    expect(shown).not.toContain("Umumkan");
+  });
+
   it("shows each participant with name, NIM and room, a box Tidak hadir and a Catatan, with the search and the filter", () => {
     const shown = open(null);
 

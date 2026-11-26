@@ -1,0 +1,58 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { forbidden } from "next/navigation";
+import { may } from "@/auth/access";
+import type { Account } from "@/auth/accounts";
+import { currentAccount } from "@/auth/current-account";
+import { database } from "@/db/database";
+import { text, texts } from "@/ui/form-data";
+import { ACTIVITIES_ADDRESS } from "./activities-address";
+import type { FloorFormState } from "./floor-attendance-form-state";
+import { parseFloorAttendance } from "./floor-attendance-input";
+import { FLOOR_CHANGED } from "./floor-attendance-messages";
+import { saveFloorAttendance } from "./save-floor-attendance";
+
+/**
+ * The signed-in account when its role may fill floor attendance. Any
+ * other is refused before anything of what it sent is read; whether it
+ * commands the floor is decided by the save.
+ */
+async function commander(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_floor_attendance")) forbidden();
+  return account;
+}
+
+/**
+ * "Simpan" of "Presensi lantai". Who saved is the signed-in account,
+ * never a field. A save refused because someone else saved first reads
+ * the tab anew, so a reload shows their save.
+ */
+export async function saveFloorAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await commander();
+  const parsed = parseFloorAttendance({
+    activityId: text(form, "activityId"),
+    day: text(form, "day"),
+    dorm: text(form, "dorm"),
+    floor: text(form, "floor"),
+    version: text(form, "version"),
+    presentIds: texts(form, "present"),
+  });
+  if (!parsed.ok) return { ...before, error: parsed.error, done: null };
+
+  const saved = await saveFloorAttendance(database(), actor, parsed.value);
+  if (!saved.ok) {
+    if (saved.error === FLOOR_CHANGED.error) revalidatePath(ACTIVITIES_ADDRESS);
+    return { ...before, error: saved.error, done: null };
+  }
+  revalidatePath(ACTIVITIES_ADDRESS);
+  return {
+    error: null,
+    done: "Presensi lantai disimpan.",
+    version: saved.value,
+  };
+}

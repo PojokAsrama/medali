@@ -10,7 +10,10 @@ import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
-import { countResidentsByDorm } from "./resident-counts";
+import {
+  countCommanderParticipants,
+  countResidentsByDorm,
+} from "./resident-counts";
 
 /** What the list that is open shows. Only that list is read. */
 export type ActivitiesView =
@@ -20,6 +23,11 @@ export type ActivitiesView =
       activities: ActivityRow[];
       /** The residents of each dorm the account may see, for Peserta. */
       residents: ResidentsByDorm;
+      /**
+       * The Muslim residents of Dana Rakca and Cipta Bakti the account
+       * may see, for the Peserta of an activity the floor commanders fill.
+       */
+      commanderParticipants: number;
       /**
        * "Penghitungan kehadiran", for an account that may count, on a day
        * with activities; null otherwise.
@@ -66,13 +74,15 @@ export async function loadActivitiesView(
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
   }
   const { attendanceVisible } = reader;
-  const [activities, residents, attendance] = await Promise.all([
-    readDailyActivities(db, params.day),
-    countResidentsByDorm(db, reader.visible),
-    attendanceVisible === null
-      ? null
-      : readDayAttendance(db, params.day, attendanceVisible),
-  ]);
+  const [activities, residents, commanderParticipants, attendance] =
+    await Promise.all([
+      readDailyActivities(db, params.day),
+      countResidentsByDorm(db, reader.visible),
+      countCommanderParticipants(db, reader.visible),
+      attendanceVisible === null
+        ? null
+        : readDayAttendance(db, params.day, attendanceVisible),
+    ]);
   const count = reader.mayCount
     ? await loadCountPanel(
         db,
@@ -83,5 +93,13 @@ export async function loadActivitiesView(
       )
     : null;
   const { day } = params;
-  return { view: "harian", day, activities, residents, count, attendance };
+  return {
+    view: "harian",
+    day,
+    activities,
+    residents,
+    commanderParticipants,
+    count,
+    attendance,
+  };
 }

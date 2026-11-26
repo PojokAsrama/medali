@@ -48,7 +48,7 @@ export const COUNT_INCOMPLETE = {
 /** The database keeps no text with this character. */
 const NUL = "\u0000";
 /** As many digits as the database keeps for a version. */
-const VERSION = /^\d{1,9}$/;
+export const VERSION = /^\d{1,9}$/;
 
 function isIntent(sent: string): sent is CountIntent {
   return COUNT_INTENTS.some((intent) => intent === sent);
@@ -65,7 +65,7 @@ function noteFault(note: string): string | null {
 }
 
 /** The ids, or null when one is not a key or is there twice. */
-function distinctIds(ids: string[]): Set<string> | null {
+export function distinctIds(ids: string[]): Set<string> | null {
   const seen = new Set<string>();
   for (const id of ids) {
     if (!isUuid(id) || seen.has(id)) return null;
