@@ -15,6 +15,7 @@ import {
 } from "./activities-address";
 import { loadActivitiesView } from "./activities-view";
 import { ActivityBoard } from "./activity-board";
+import { readCountedDays } from "./erase-activity";
 import { ManagedNote } from "./managed-note";
 
 /**
@@ -29,6 +30,7 @@ export async function ActivitiesScreen({
   visible,
   mayEdit,
   mayManage,
+  mayErase,
   mayCount,
   mayViewCommanders,
   mayChangeCommanders,
@@ -44,6 +46,8 @@ export async function ActivitiesScreen({
   mayEdit: boolean;
   /** Whether it may also mark a day off and remove an activity. */
   mayManage: boolean;
+  /** Whether it may also remove an activity with its history. */
+  mayErase: boolean;
   /** Whether the account may count and announce the attendance. */
   mayCount: boolean;
   /** Whether the account may see the floor commander rooms. */
@@ -67,7 +71,7 @@ export async function ActivitiesScreen({
     readActivitiesParams(searchParams, now.day),
     views,
   );
-  const [view, programs] = await Promise.all([
+  const [view, programs, countedDays] = await Promise.all([
     loadActivitiesView(database(), params, {
       visible,
       mayCount,
@@ -76,6 +80,7 @@ export async function ActivitiesScreen({
       now,
     }),
     mayEdit ? listStudyPrograms(database()) : [],
+    mayErase ? readCountedDays(database()) : null,
   ]);
   return (
     <>
@@ -93,7 +98,9 @@ export async function ActivitiesScreen({
         view={view}
         now={now}
         form={
-          mayEdit ? { newActivityId: randomUUID(), mayManage, programs } : null
+          mayEdit
+            ? { newActivityId: randomUUID(), mayManage, programs, countedDays }
+            : null
         }
         ownStudentId={ownStudentId}
         mayChangeCommanders={mayChangeCommanders}

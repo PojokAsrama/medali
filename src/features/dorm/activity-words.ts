@@ -190,3 +190,19 @@ export function dayWords(day: string): string {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   return `${WEEKDAY_WORDS[weekday]}, ${shownDay(day)}`;
 }
+
+/**
+ * The question before "Hapus beserta riwayat", as in the spec: "Hapus
+ * Apel pagi beserta 12 hari presensinya? Tidak dapat dikembalikan."
+ */
+export function eraseQuestion(name: string, countedDays: number): string {
+  return `Hapus ${name} beserta ${countedDays} hari presensinya? Tidak dapat dikembalikan.`;
+}
+
+/** What is said once an activity went with its history. */
+export function erasedWords(erased: {
+  name: string;
+  countedDays: number;
+}): string {
+  return `Kegiatan "${erased.name}" dihapus beserta ${erased.countedDays} hari presensinya.`;
+}

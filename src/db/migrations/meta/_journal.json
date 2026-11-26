@@ -708,6 +708,13 @@
       "when": 1795719383073,
       "tag": "0100_dorm-activity-floor-commanders-repeating",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795730776376,
+      "tag": "0101_dorm-activity-erasures",
+      "breakpoints": true
     }
   ]
 }

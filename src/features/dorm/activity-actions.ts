@@ -6,14 +6,16 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
+import { fileStorage } from "@/files/file-storage";
 import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { ACTIVITIES_ADDRESS } from "./activities-address";
 import type { SentActivity } from "./activity-input";
 import { isOutdatedList } from "./activity-messages";
-import { savedWords } from "./activity-words";
+import { erasedWords, savedWords } from "./activity-words";
 import { addActivity } from "./add-activity";
 import { changeActivity } from "./change-activity";
+import { eraseActivity } from "./erase-activity";
 import { markDayOff } from "./mark-day-off";
 import { removeActivity, restoreActivity } from "./remove-activity";
 
@@ -28,6 +30,13 @@ async function activityEditor(): Promise<Account> {
 async function activityManager(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "manage_dorm_activities")) forbidden();
+  return account;
+}
+
+/** The account asking, refused unless it may remove with the history. */
+async function activityEraser(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "erase_dorm_activities")) forbidden();
   return account;
 }
 
@@ -113,4 +122,21 @@ export async function restoreActivityAction(id: string): Promise<FormState> {
   if (!restored.ok) return refusal(restored.error);
   revalidatePath(ACTIVITIES_ADDRESS);
   return { error: null, done: "Kegiatan dikembalikan ke jadwal." };
+}
+
+export async function eraseActivityAction(
+  id: string,
+  countedDays: number,
+): Promise<FormState> {
+  const eraser = await activityEraser();
+  const erased = await eraseActivity(
+    database(),
+    fileStorage(),
+    eraser,
+    id,
+    countedDays,
+  );
+  if (!erased.ok) return refusal(erased.error);
+  revalidatePath(ACTIVITIES_ADDRESS);
+  return { error: null, done: erasedWords(erased.value) };
 }

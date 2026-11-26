@@ -77,6 +77,27 @@ export const KIND_KEPT = {
     "Kegiatan rutin tidak dapat diubah menjadi non rutin, atau sebaliknya. Muat ulang halaman.",
 } as const;
 
+/** "Hapus beserta riwayat" asked by a role without the right. */
+export const ERASE_NOT_ALLOWED = {
+  ok: false,
+  error:
+    "Hanya BAM - Kabid Sisfo yang dapat menghapus kegiatan beserta riwayatnya.",
+} as const;
+
+/** An activity is not removed with its history while a clarification waits. */
+export const CLARIFICATION_WAITING = {
+  ok: false,
+  error:
+    "Masih ada klarifikasi kegiatan ini yang menunggu keputusan. Selesaikan klarifikasi itu dulu, lalu hapus lagi.",
+} as const;
+
+/** The counted dates changed since the question was asked. */
+export const COUNTED_DAYS_CHANGED = {
+  ok: false,
+  error:
+    "Jumlah hari presensi kegiatan ini sudah berubah. Muat ulang halaman, lalu hapus lagi bila masih perlu.",
+} as const;
+
 /**
  * Whether a refusal means the list the form was opened from is out of
  * date: someone else changed or removed the activity since. The list is

@@ -1177,10 +1177,32 @@ export const dormActivityDaysOff = pgTable(
 );
 
 /**
+ * Every "Hapus beserta riwayat": who removed a dorm activity with its
+ * whole history, when, its name and how many dates it had a count of.
+ * The activity and its counts are gone, so its key is kept without a
+ * link to them. Rows here cannot be changed or deleted; the database
+ * refuses it. Only while a row is written for an activity, in the same
+ * transaction, does the database let the log lines of its counts and
+ * clarifications go.
+ */
+export const dormActivityErasures = pgTable("dorm_activity_erasures", {
+  id: uuid().primaryKey().defaultRandom(),
+  activityId: uuid().notNull(),
+  activityName: text().notNull(),
+  countedDays: integer().notNull(),
+  erasedBy: uuid()
+    .notNull()
+    .references(() => accounts.id),
+  /** The start of the transaction that erased it: see the rows above. */
+  erasedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * The count BAM made of who was present at one dorm activity on one day:
  * an activity repeats, so it has one count for each day at most. Until it
- * is announced it is a draft, which counts for no one. Never deleted: it
- * stays when its activity is removed, and its log lines hold it.
+ * is announced it is a draft, which counts for no one. It stays when its
+ * activity is removed, and its log lines hold it; it goes only with its
+ * activity, by "Hapus beserta riwayat".
  */
 export const dormAttendanceCounts = pgTable(
   "dorm_attendance_counts",

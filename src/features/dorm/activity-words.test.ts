@@ -4,6 +4,8 @@ import {
   audienceWords,
   CATEGORY_WORDS,
   dayWords,
+  erasedWords,
+  eraseQuestion,
   hoursWords,
   organiserLine,
   pesertaWords,
@@ -70,6 +72,17 @@ describe("the words of a dorm activity", () => {
       }),
     ).toBe(
       "Semua penghuni · Kristen Protestan, Katolik · D3 Pajak, D4 Akuntansi",
+    );
+  });
+
+  it("ask before Hapus beserta riwayat with the name and the counted dates, as the spec says", () => {
+    expect(eraseQuestion("Sholat Dhuhur berjamaah", 3)).toBe(
+      "Hapus Sholat Dhuhur berjamaah beserta 3 hari presensinya? Tidak dapat dikembalikan.",
+    );
+    expect(
+      erasedWords({ name: "Sholat Dhuhur berjamaah", countedDays: 3 }),
+    ).toBe(
+      'Kegiatan "Sholat Dhuhur berjamaah" dihapus beserta 3 hari presensinya.',
     );
   });
 

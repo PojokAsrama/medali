@@ -13,6 +13,7 @@ import {
 import type { ActivitiesView } from "./activities-view";
 import {
   DayOffButton,
+  EraseActivityButton,
   RemoveActivityButton,
   RestoreActivityButton,
 } from "./activity-buttons";
@@ -41,6 +42,11 @@ export interface FormParts {
   mayManage: boolean;
   /** The study programs "Prodi peserta" offers. */
   programs: ProgramChoice[];
+  /**
+   * How many dates each activity has a count of, for an account that may
+   * remove an activity with its history; null for any other.
+   */
+  countedDays: Record<string, number> | null;
 }
 
 type ActionsOf = ((activity: ActivityRow) => ReactNode) | null;
@@ -239,13 +245,24 @@ export function ActivityBoard({
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={
-              form.mayManage &&
               removing &&
               mayChange(removing, now.day) && (
-                <RemoveActivityButton
-                  id={removing.id}
-                  onRemoved={(text) => closeWith(text, removing.id)}
-                />
+                <>
+                  {form.mayManage && (
+                    <RemoveActivityButton
+                      id={removing.id}
+                      onRemoved={(text) => closeWith(text, removing.id)}
+                    />
+                  )}
+                  {form.countedDays && (
+                    <EraseActivityButton
+                      id={removing.id}
+                      name={removing.name}
+                      countedDays={form.countedDays[removing.id] ?? 0}
+                      onErased={(text) => closeWith(text)}
+                    />
+                  )}
+                </>
               )
             }
           />

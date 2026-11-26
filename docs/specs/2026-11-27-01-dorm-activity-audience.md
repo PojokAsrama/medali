@@ -93,5 +93,31 @@ activities.
   peserta" instead of Muslim by itself.
 - [x] 6. Repeating activities can have "Presensi oleh komandan lantai",
   from today on, with its checks.
-- [ ] 7. Kabid Sisfo removes an activity with its history, with its
+- [x] 7. Kabid Sisfo removes an activity with its history, with its
   checks.
+
+## Decided while building, because the spec did not say:
+
+- An activity with "Presensi oleh komandan lantai" is for Dana Rakca and
+  Cipta Bakti whatever its Peserta says, as before.
+- "Prodi peserta" asks for at least one study program when it is not
+  "Semua prodi", as "Agama peserta" does.
+- The form names the religions as the spec lists them, with "Katolik".
+- Jadwal harian names every religion and study program chosen, after
+  Peserta; "Semua agama" and "Semua prodi" are left out there. Rincian
+  has its own lines "Agama peserta" and "Prodi peserta".
+- Ticking or unticking the box is refused when BAM has a count, or a
+  floor was filled, today or later.
+- "n hari presensi" counts every date with a count, a draft too. When
+  that number changed after the question was asked, the removal is
+  refused and the page asks to be loaded again.
+- "Hapus beserta riwayat" sits in the Ubah form, so it is offered where
+  Ubah is: not for a one-off activity whose date is past, nor a removed
+  one.
+- The log lines of counts and clarifications can be deleted only in the
+  same database step that writes the removal's log line.
+- Sample data: a weekly "Persekutuan doa penghuni" for Kristen Protestan
+  and Katolik, "Sosialisasi tata tertib asrama" for D3 Pajak of the two
+  dorms, and a daily "Sholat Maghrib berjamaah" filled by floor
+  commanders, for Islam. Sample counts leave out activities filled by
+  floor commanders and those for some study programs.
