@@ -43,6 +43,72 @@ export function floorResidents(
   return participants.filter((participant) => isOnFloor(participant, floor));
 }
 
+/** One room of a floor with its residents, in the order given. */
+export interface FloorRoom {
+  room: string;
+  residents: Participant[];
+}
+
+/** The residents of a floor, one group per room, in room-number order. */
+export function floorRooms(residents: Participant[]): FloorRoom[] {
+  const byRoom = new Map<string, Participant[]>();
+  for (const resident of residents) {
+    const room = resident.room ?? "-";
+    const inRoom = byRoom.get(room) ?? [];
+    inRoom.push(resident);
+    byRoom.set(room, inRoom);
+  }
+  const rooms = [...byRoom].map(([room, inRoom]) => ({
+    room,
+    residents: inRoom,
+  }));
+  return rooms.sort((a, b) =>
+    a.room.localeCompare(b.room, undefined, { numeric: true }),
+  );
+}
+
+/** "(n) dari (m) hadir": how many of the residents are ticked Hadir. */
+export function presentWords(
+  residents: Participant[],
+  present: ReadonlySet<string>,
+): string {
+  const ticked = residents.filter(({ id }) => present.has(id));
+  return `${ticked.length} dari ${residents.length} hadir`;
+}
+
+function isAllPresent(
+  residents: Participant[],
+  present: ReadonlySet<string>,
+): boolean {
+  return residents.every(({ id }) => present.has(id));
+}
+
+/**
+ * Those ticked after "Hadir semua" of a room: every resident of the room
+ * ticked, or, when all of them already are, none of them. Residents of
+ * other rooms stay as they are.
+ */
+export function withRoomTicked(
+  present: ReadonlySet<string>,
+  residents: Participant[],
+): Set<string> {
+  const next = new Set(present);
+  const untick = isAllPresent(residents, present);
+  for (const { id } of residents) {
+    if (untick) next.delete(id);
+    else next.add(id);
+  }
+  return next;
+}
+
+/** "Hadir semua" until the whole room is ticked, then "Kosongkan". */
+export function roomButtonWords(
+  residents: Participant[],
+  present: ReadonlySet<string>,
+): string {
+  return isAllPresent(residents, present) ? "Kosongkan" : "Hadir semua";
+}
+
 /** Those ticked Hadir as Hadir, every other resident Tidak hadir. */
 export function floorMarks(
   residents: Participant[],

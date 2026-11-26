@@ -31,6 +31,12 @@ const BUDI = {
   nim: "9990040002",
   room: "334",
 };
+const CICI = {
+  ...ANI,
+  id: "00000000-0000-4000-8000-0000000fb003",
+  name: "Cici Uji",
+  nim: "9990040003",
+};
 
 function panel(view: FloorPanelView): string {
   return renderToStaticMarkup(<FloorAttendancePanel view={view} />);
@@ -51,7 +57,7 @@ describe("Presensi lantai", () => {
     expect(shown).not.toContain("Simpan");
   });
 
-  it("lists each resident of the floor with name, NIM, room and Hadir, those kept Hadir ticked, and Simpan", () => {
+  it("lists each resident of the floor with name, NIM and Hadir, those kept Hadir ticked, and Simpan", () => {
     const shown = panel({
       kind: "open",
       activity: ACTIVITY,
@@ -66,8 +72,8 @@ describe("Presensi lantai", () => {
     });
 
     expect(shown).toContain("Ani Uji");
-    expect(shown).toContain("9990040001 · Kamar 301");
-    expect(shown).toContain("9990040002 · Kamar 334");
+    expect(shown).toContain(">9990040001<");
+    expect(shown).not.toContain("· Kamar");
     expect(shown.match(/>Hadir<\/label>/g)).toHaveLength(2);
     expect(shown).toContain(
       `aria-label="Hadir Ani Uji" name="present" value="${ANI.id}"/>`,
@@ -77,6 +83,62 @@ describe("Presensi lantai", () => {
     expect(shown).toContain("oleh Komandan Uji");
     expect(shown).toContain(">Simpan</button>");
     expect(shown).not.toContain("Umumkan");
+  });
+
+  it("shows one box per room in room-number order, with the room's count and the floor's total", () => {
+    const shown = panel({
+      kind: "open",
+      activity: ACTIVITY,
+      floor: FLOOR,
+      residents: [BUDI, ANI, CICI],
+      presentIds: [ANI.id, BUDI.id],
+      kept: null,
+    });
+
+    expect(shown).toContain("Total lantai: 2 dari 3 hadir");
+    const room301 = shown.indexOf(">Kamar 301<");
+    const room334 = shown.indexOf(">Kamar 334<");
+    expect(room301).toBeGreaterThan(-1);
+    expect(room334).toBeGreaterThan(room301);
+    expect(shown.indexOf("1 dari 2 hadir")).toBeGreaterThan(room301);
+    expect(shown.indexOf("Cici Uji")).toBeLessThan(room334);
+    expect(shown.indexOf("Budi Uji")).toBeGreaterThan(room334);
+    expect(shown.indexOf("1 dari 1 hadir")).toBeGreaterThan(room334);
+  });
+
+  it("gives each room Hadir semua, or Kosongkan once the whole room is ticked, that does not send the form", () => {
+    const shown = panel({
+      kind: "open",
+      activity: ACTIVITY,
+      floor: FLOOR,
+      residents: [ANI, CICI, BUDI],
+      presentIds: [BUDI.id],
+      kept: null,
+    });
+
+    const room334 = shown.indexOf(">Kamar 334<");
+    const fillAll = shown.indexOf(">Hadir semua</button>");
+    const empty = shown.indexOf(">Kosongkan</button>");
+    expect(fillAll).toBeGreaterThan(-1);
+    expect(fillAll).toBeLessThan(room334);
+    expect(empty).toBeGreaterThan(room334);
+    expect(shown.match(/<button type="button"/g)).toHaveLength(2);
+    expect(shown).toContain('aria-label="Hadir semua Kamar 301"');
+    expect(shown).toContain('aria-label="Kosongkan Kamar 334"');
+  });
+
+  it("says when the floor has no participants", () => {
+    const shown = panel({
+      kind: "open",
+      activity: ACTIVITY,
+      floor: FLOOR,
+      residents: [],
+      presentIds: [],
+      kept: null,
+    });
+
+    expect(shown).toContain("Belum ada peserta di lantai ini.");
+    expect(shown).not.toContain("Kamar");
   });
 
   it("starts a floor not filled yet with nobody ticked, from the first save", () => {
