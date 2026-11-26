@@ -163,6 +163,8 @@ export type OwnReturn =
   | { kind: "opens"; at: string }
   /** "Lapor kembali ke asrama", after the note of a rejected report when there is one. */
   | { kind: "open"; rejectionNote: string | null }
+  /** Lapor keluar dulu sebelum lapor kembali: the report has opened, but not been reported out. */
+  | { kind: "needsDeparture" }
   /** A report that waits, with when it was sent and how late. */
   | {
       kind: "sent";
@@ -175,12 +177,14 @@ export type OwnReturn =
 
 /**
  * What the resident's history shows about the return from a leave at a
- * moment, from its latest report and its actual return. Nothing for
- * ITMK and for leave that is not approved.
+ * moment, from its latest report, whether it was reported out, and its
+ * actual return. Nothing for ITMK and for leave that is not approved.
+ * "Lapor kembali ke asrama" waits for the report of leaving.
  */
 export function ownReturnOf(
   leave: ReturningLeave & { returnedAt: Date | null },
   report: LatestReport | null,
+  hasDeparture: boolean,
   now: Date,
 ): OwnReturn {
   if (!needsReturn(leave.kind)) return { kind: "none" };
@@ -202,6 +206,11 @@ export function ownReturnOf(
   }
   const opens = reportOpensAt(leave);
   if (now < opens) return { kind: "opens", at: shownMoment(opens) };
+  if (!hasDeparture) {
+    // Past the return time the report of leaving is closed, and says so itself.
+    if (now > leave.endsAt) return { kind: "none" };
+    return { kind: "needsDeparture" };
+  }
   const rejectionNote = report === null ? null : report.rejectionNote;
   return { kind: "open", rejectionNote };
 }

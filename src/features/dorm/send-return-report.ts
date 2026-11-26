@@ -1,22 +1,23 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import { dormLeaves, dormReturnReports } from "@/db/schema";
+import { dormReturnReports } from "@/db/schema";
 import { fileFault, type SentFile } from "@/files/file-check";
 import type { FileStore } from "@/files/file-store";
-import { keepFile } from "@/files/keep-file";
 import type { Parsed } from "@/parsed";
+import { RETURN_NEEDS_DEPARTURE } from "./departure-messages";
+import { readDeparture } from "./departure-store";
 import { LEAVE_NOT_FOUND } from "./leave-messages";
+import { dropReportPhoto, keepReportPhoto } from "./report-photo-store";
 import {
   NO_RETURN_PHOTO_STORAGE,
   REPORT_ALREADY_SENT,
   REPORT_NOT_A_RESIDENT,
   REPORT_NOT_ALLOWED,
   REPORT_WAITS,
-  RETURN_PHOTO_NOT_KEPT,
   reportSentWords,
 } from "./return-messages";
 import {
@@ -25,7 +26,12 @@ import {
   RETURN_PHOTO_RULE,
 } from "./return-photo";
 import { lateMinutes, reportFault } from "./return-rules";
-import { hasOpenReport, lockLeave, type StoredLeave } from "./return-store";
+import {
+  hasOpenReport,
+  lockLeave,
+  readOwnLeave,
+  type StoredLeave,
+} from "./return-store";
 import { readStudentDorm } from "./student-dorm";
 
 function refusal(error: string) {
@@ -35,20 +41,6 @@ function refusal(error: string) {
 function sentAnswer(sentAt: Date, leave: StoredLeave): Parsed<string> {
   const words = reportSentWords(lateMinutes(sentAt, leave.endsAt));
   return { ok: true, value: words };
-}
-
-async function readOwnLeave(
-  db: Database,
-  studentId: string,
-  leaveId: string,
-): Promise<StoredLeave | undefined> {
-  const [leave] = await db
-    .select()
-    .from(dormLeaves)
-    .where(
-      and(eq(dormLeaves.id, leaveId), eq(dormLeaves.studentId, studentId)),
-    );
-  return leave;
 }
 
 /**
@@ -71,43 +63,6 @@ async function answerOfKept(
   if (!kept) return null;
   if (kept.leaveId !== leave.id) return REPORT_ALREADY_SENT;
   return sentAnswer(kept.sentAt, leave);
-}
-
-/**
- * Puts a photo in the file storage. A storage that fails or cannot be
- * reached is not an error to pass on: the resident is told to try
- * again, and the cause is logged, which names no person and no key.
- */
-async function keepPhoto(
-  store: FileStore,
-  photo: SentFile,
-): Promise<Parsed<string>> {
-  try {
-    const kept = await keepFile(
-      store,
-      RETURN_PHOTO_FOLDER,
-      photo,
-      RETURN_PHOTO_RULE,
-    );
-    if (!kept.ok) return refusal(RETURN_PHOTO_FAULTS[kept.fault]);
-    return { ok: true, value: kept.key };
-  } catch (error) {
-    console.error("A return photo was not kept.", error);
-    return RETURN_PHOTO_NOT_KEPT;
-  }
-}
-
-/**
- * Removes a kept photo that got no report. When the storage fails here
- * too the send is not made to fail for it: the photo stays, unreachable
- * by anyone, and the log says which one.
- */
-async function dropPhoto(store: FileStore, photoKey: string): Promise<void> {
-  try {
-    await store.remove(photoKey);
-  } catch (error) {
-    console.error(`The kept photo ${photoKey} has no report.`, error);
-  }
 }
 
 type NewReport = Pick<
@@ -156,7 +111,8 @@ async function answerAfterLoss(
  * BAM - BPHK. Whose leave it is comes from the account: the leave of
  * another answers as one that does not exist. The time of the report is
  * `at`, the moment on the server's clock: what the phone says is not
- * asked. It opens some minutes before the return time; a report after
+ * asked. It needs the resident's report of leaving on that leave first.
+ * It opens some minutes before the return time; a report after
  * the return time is late, and says by how many minutes. A report that
  * waits is not replaced, while a new photo may follow a rejected one.
  * `reportId` is the key the form made: a report sent twice is kept once,
@@ -188,10 +144,11 @@ export async function sendReturnReport(
   if (before !== null) return before;
   const wrong = reportFault(leave, at);
   if (wrong !== null) return wrong;
+  if (!(await readDeparture(db, leave.id))) return RETURN_NEEDS_DEPARTURE;
   if (await hasOpenReport(db, leave.id)) return REPORT_WAITS;
   if (store === null) return NO_RETURN_PHOTO_STORAGE;
 
-  const kept = await keepPhoto(store, photo);
+  const kept = await keepReportPhoto(store, RETURN_PHOTO_FOLDER, photo);
   if (!kept.ok) return kept;
   let added = false;
   try {
@@ -202,7 +159,7 @@ export async function sendReturnReport(
       sentAt: at,
     });
   } finally {
-    if (!added) await dropPhoto(store, kept.value);
+    if (!added) await dropReportPhoto(store, kept.value);
   }
   if (added) return sentAnswer(at, leave);
   return answerAfterLoss(db, reportId, leave, at);

@@ -1,9 +1,13 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { dormLeaves, dormReturnReports } from "@/db/schema";
+import {
+  dormDepartureReports,
+  dormLeaves,
+  dormReturnReports,
+} from "@/db/schema";
 import type { LeaveKind } from "./leave-ids";
 
-/** Made-up approved leave and reports of a return, for the checks of this area. */
+/** Made-up approved leave and reports of leaving and of a return, for the checks of this area. */
 
 /** A time on campus, such as 2900-10-13T16:00, as a moment. */
 export function campusAt(time: string): Date {
@@ -82,4 +86,28 @@ export function reportsOf(db: Database, leaveId: string) {
     .from(dormReturnReports)
     .where(eq(dormReturnReports.leaveId, leaveId))
     .orderBy(dormReturnReports.sentAt);
+}
+
+/** A report of leaving the dorm on a leave, sent at a time on campus. */
+export async function addTestDeparture(
+  db: Database,
+  leaveId: string,
+  sentAt: string,
+): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.insert(dormDepartureReports).values({
+    id,
+    leaveId,
+    sentAt: campusAt(sentAt),
+    photoKey: `departure-photos/${id}`,
+  });
+  return id;
+}
+
+/** The reports of leaving of a leave as they are kept. */
+export function departuresOf(db: Database, leaveId: string) {
+  return db
+    .select()
+    .from(dormDepartureReports)
+    .where(eq(dormDepartureReports.leaveId, leaveId));
 }

@@ -28,6 +28,7 @@ import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownMoment } from "@/ui/day";
 import { pageWithin } from "@/ui/list-pages";
 import type { ActivityRow } from "./activity-row";
+import { readDepartures, type StoredDeparture } from "./departure-store";
 import {
   LEAVE_CARDS_PAGE_SIZE,
   type LeaveFilters,
@@ -39,7 +40,7 @@ import { APPROVED_STATUSES } from "./leave-ids";
 import { rowOfLeave } from "./leave-row";
 import { readActivityRows } from "./leave-store";
 import { campusTimeOf } from "./leave-time";
-import { type ReportCard, reportCardOf } from "./return-card";
+import { departureCardOf, type ReportCard, reportCardOf } from "./return-card";
 import { lateAt, outAt, REPORT_WAITING } from "./return-conditions";
 import {
   isLateReturn,
@@ -240,10 +241,16 @@ function returnedOf(row: PageRow): ReturnWords | null {
   };
 }
 
+/** The reports of a page: the latest of a return, and of leaving, by leave. */
+interface PageReports {
+  returns: Map<string, LatestStoredReport>;
+  departures: Map<string, StoredDeparture>;
+}
+
 function cardOf(
   row: PageRow,
   activities: ActivityRow[],
-  reports: Map<string, LatestStoredReport>,
+  reports: PageReports,
   now: Date,
 ): LeaveCard {
   const { leave, dorm } = row;
@@ -257,7 +264,8 @@ function cardOf(
     row.decidedBy === null
       ? null
       : { by: row.decidedBy, note: leave.decisionNote };
-  const latest = reports.get(leave.id);
+  const latest = reports.returns.get(leave.id);
+  const departure = reports.departures.get(leave.id);
   const waiting = isOpenReport(latest?.report ?? null) ? latest : undefined;
   return {
     ...rowOfLeave(leave, covered),
@@ -267,6 +275,7 @@ function cardOf(
     room: roomWords(dorm, row.room),
     decision,
     warnings: warningsOf({ ...leave, ...span }, now),
+    departure: departure ? departureCardOf(departure) : null,
     report: reportOf(latest, leave.endsAt),
     isOut: isOut(leave, waiting !== undefined, now),
     isLate: isLateReturn(leave, waiting?.report ?? null, now),
@@ -280,7 +289,8 @@ function cardOf(
  * above the list, and one page of the
  * cards that match the filters, each with where the student lives today,
  * for ITMK the activities of their dorm it covers, and for the other
- * kinds the latest report of a return with who checked it. A fixed number
+ * kinds the report of leaving and the latest report of a return with
+ * who checked it. A fixed number
  * of reads, however many requests there are. Whether the account may
  * read them is checked by the caller.
  */
@@ -300,13 +310,13 @@ export async function readLeaveBoard(
   const shownPage = pageWithin(page, total, LEAVE_CARDS_PAGE_SIZE);
   const dorm = dormInSql(dormCohorts ?? []);
   const rows = await readPage(db, condition, filters, dorm, shownPage);
-  const [activities, reports] = await Promise.all([
+  const ids = rows.map((row) => row.leave.id);
+  const [activities, returns, departures] = await Promise.all([
     readRowsFor(db, rows),
-    readLatestReports(
-      db,
-      rows.map((row) => row.leave.id),
-    ),
+    readLatestReports(db, ids),
+    readDepartures(db, ids),
   ]);
+  const reports = { returns, departures };
   return {
     counts,
     list: {

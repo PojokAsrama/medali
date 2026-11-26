@@ -8,7 +8,12 @@ import { readLeaveBoard } from "./leave-list";
 import { recordReturn } from "./record-return";
 import { addTestResidents } from "./test-leave";
 import { addTestActor, EVERYONE } from "./test-records";
-import { addApprovedLeave, addTestReport, campusAt } from "./test-returns";
+import {
+  addApprovedLeave,
+  addTestDeparture,
+  addTestReport,
+  campusAt,
+} from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
 
@@ -51,6 +56,11 @@ describe("the cards of leave and its return", () => {
         manager.id,
         { startsAt: "2970-10-13T09:00", endsAt: "2970-10-13T18:00" },
       );
+      const departureId = await addTestDeparture(
+        db,
+        reported,
+        "2970-10-13T09:04",
+      );
       await addTestReport(db, reported, "2970-10-13T16:50");
       const coming = await addApprovedLeave(
         db,
@@ -70,10 +80,16 @@ describe("the cards of leave and its return", () => {
         status: "waiting",
         timeliness: { late: false, words: "Tepat waktu" },
       });
+      expect(withReport?.departure).toEqual({
+        id: departureId,
+        hasPhoto: true,
+        sentAt: "13 Okt 2970, 09.04",
+      });
+      expect(list.cards.find((card) => card.id === out)?.departure).toBeNull();
     });
   });
 
-  it("show the actual return, how late, and who recorded it", async () => {
+  it("show the actual return, how late, and who recorded it, also with no report of leaving", async () => {
     await inTestDatabase(async (db) => {
       const { residents, manager, bam } = await addRecords(db);
       const leaveId = await addApprovedLeave(
@@ -94,6 +110,7 @@ describe("the cards of leave and its return", () => {
           timeliness: { late: true, words: "Terlambat 20 menit" },
           recordedBy: "BAM Uji Papan",
         },
+        departure: null,
       });
     });
   });

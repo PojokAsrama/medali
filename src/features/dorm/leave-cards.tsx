@@ -12,9 +12,11 @@ import { DECISION_NOTE_MAX_LENGTH } from "./leave-ids";
 import { isOwnRecord } from "./own-record";
 import { OwnRecordNote } from "./own-record-note";
 import { RecordReturnForm } from "./record-return-form";
+import { ReportPhotos } from "./report-photos";
 import { ReturnDecide } from "./return-decide";
 import type { DecidedStatus } from "./return-messages";
 import { ReturnReportView } from "./return-report-view";
+import { needsReturn } from "./return-rules";
 
 /** What the signed-in account may do on the cards. */
 export interface LeaveRights {
@@ -177,6 +179,12 @@ function RecordReturn({
   );
 }
 
+/** Approved Izin pesiar and Izin khusus show Keluar and Masuk, before and after the return. */
+export function showsReportPhotos(card: LeaveCard): boolean {
+  if (!needsReturn(card.kind)) return false;
+  return card.status === "approved" || card.status === "completed";
+}
+
 function LeaveCardItem({
   card,
   rights,
@@ -206,6 +214,7 @@ function LeaveCardItem({
         <LeaveDecide id={card.id} onAnswer={setLeaveAnswer} />
       )}
       {leaveAnswer && <FormMessage state={leaveAnswer.state} />}
+      {showsReportPhotos(shown) && <ReportPhotos card={shown} />}
       {rights.record && shown.isOut && (
         <RecordReturn
           card={card}
@@ -235,9 +244,10 @@ function LeaveCardItem({
  * a card decided here stays in its place with its new status and the
  * answer under it, also once the list it came from no longer holds it.
  * A card that waits offers Catatan, "Setujui" and "Tolak" to an account
- * that may decide, and a report of a return the checks of the account's
- * roles, except on the account's own leave. It is made anew for each
- * address.
+ * that may decide, approved Izin pesiar and Izin khusus their photos of
+ * leaving and of a return side by side, and a report of a return the
+ * checks of the account's roles, except on the account's own leave. It
+ * is made anew for each address.
  */
 export function LeaveCards({
   cards,

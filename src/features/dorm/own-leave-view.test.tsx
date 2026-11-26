@@ -2,10 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { type LeaveListParams, readLeaveListParams } from "./leave-address";
 import type { OwnLeave, OwnLeaveRow } from "./own-leave";
-import { historyKey, OwnLeaveTable, saidAfterCancel } from "./own-leave-view";
+import {
+  historyKey,
+  type OpenReport,
+  OwnLeaveTable,
+  saidAfterCancel,
+} from "./own-leave-view";
 
 vi.mock("./leave-actions", () => ({
   cancelLeaveAction: vi.fn(),
+  sendDepartureReportAction: vi.fn(),
   sendReturnReportAction: vi.fn(),
 }));
 
@@ -22,6 +28,7 @@ const ROW: OwnLeaveRow = {
   decisionNote: "",
   covered: [],
   attachment: null,
+  departure: { kind: "none" },
   return: { kind: "none" },
 };
 
@@ -34,14 +41,14 @@ function leaveOf(rows: OwnLeaveRow[]): OwnLeave {
 function table(
   rows: OwnLeaveRow[],
   said: string | null,
-  openId: string | null = null,
+  opened: OpenReport | null = null,
 ): string {
   return renderToStaticMarkup(
     <OwnLeaveTable
       leave={leaveOf(rows)}
       said={said}
       reporting={{
-        openId,
+        opened,
         newReportId: "00000000-0000-4000-8000-00000000c0ff",
         onOpen: () => undefined,
         onSent: () => undefined,
@@ -80,7 +87,7 @@ describe("the pages of Riwayat izin saya", () => {
         leave={{ ...leaveOf([ROW]), matching: 100 }}
         said={null}
         reporting={{
-          openId: null,
+          opened: null,
           newReportId: "00000000-0000-4000-8000-00000000c0ff",
           onOpen: () => undefined,
           onSent: () => undefined,
@@ -136,6 +143,54 @@ describe("Riwayat izin saya", () => {
   });
 });
 
+describe("leaving the dorm in Riwayat izin saya", () => {
+  it("says when Lapor keluar asrama opens, before that", () => {
+    const shown = table(
+      [
+        {
+          ...APPROVED,
+          departure: { kind: "opens", at: "15 Okt 2026, 08.30" },
+        },
+      ],
+      null,
+    );
+
+    expect(shown).toContain("Lapor keluar dibuka 15 Okt 2026, 08.30");
+    expect(shown).not.toContain(">Lapor keluar asrama</button>");
+  });
+
+  it("offers Lapor keluar asrama once it opens, and shows Sudah lapor keluar with its time once sent", () => {
+    const open = table([{ ...APPROVED, departure: { kind: "open" } }], null);
+    const sent = table(
+      [
+        {
+          ...APPROVED,
+          departure: { kind: "sent", sentAt: "15 Okt 2026, 09.04" },
+        },
+      ],
+      null,
+    );
+
+    expect(open).toContain(">Lapor keluar asrama</button>");
+    expect(sent).toContain("Sudah lapor keluar 15 Okt 2026, 09.04");
+    expect(sent).not.toContain(">Lapor keluar asrama</button>");
+  });
+
+  it("opens only the camera under the request, with Buka kamera and no file picker", () => {
+    const shown = table([{ ...APPROVED, departure: { kind: "open" } }], null, {
+      id: APPROVED.id,
+      kind: "departure",
+    });
+
+    expect(shown).toContain(
+      "Ambil foto diri saat keluar asrama dengan kamera.",
+    );
+    expect(shown).toContain(">Buka kamera</button>");
+    expect(shown).not.toContain('type="file"');
+    expect(shown).not.toContain(">Lapor keluar asrama</button>");
+  });
+});
+
 describe("the return from leave in Riwayat izin saya", () => {
   it("says when the report opens, before that", () => {
     const shown = table(
@@ -165,6 +220,23 @@ describe("the return from leave in Riwayat izin saya", () => {
     expect(open).toContain(">Lapor kembali ke asrama</button>");
     expect(rejected).toContain("Laporan kembali ditolak: Foto buram.");
     expect(rejected).toContain(">Lapor kembali ke asrama</button>");
+  });
+
+  it("says Lapor keluar dulu sebelum lapor kembali instead of offering Lapor kembali ke asrama before the resident reported out", () => {
+    const shown = table(
+      [
+        {
+          ...APPROVED,
+          departure: { kind: "open" },
+          return: { kind: "needsDeparture" },
+        },
+      ],
+      null,
+    );
+
+    expect(shown).toContain("Lapor keluar dulu sebelum lapor kembali.");
+    expect(shown).not.toContain(">Lapor kembali ke asrama</button>");
+    expect(shown).toContain(">Lapor keluar asrama</button>");
   });
 
   it("shows a report that waits as Menunggu verifikasi BAM, with how late and when it was sent", () => {
@@ -213,7 +285,7 @@ describe("the return from leave in Riwayat izin saya", () => {
     const shown = table(
       [{ ...APPROVED, return: { kind: "open", rejectionNote: null } }],
       null,
-      APPROVED.id,
+      { id: APPROVED.id, kind: "return" },
     );
 
     expect(shown).toContain("Batas kembali <b>15 Okt 2026, 15.00</b>");

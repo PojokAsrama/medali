@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
+import { RETURN_NEEDS_DEPARTURE } from "./departure-messages";
 import { LEAVE_NOT_FOUND } from "./leave-messages";
 import { readOwnLeave } from "./own-leave";
 import {
@@ -21,6 +22,7 @@ import { addTestResidents } from "./test-leave";
 import { addTestActor } from "./test-records";
 import {
   addApprovedLeave,
+  addTestDeparture,
   addTestReport,
   campusAt,
   reportsOf,
@@ -47,6 +49,7 @@ async function addRecords(db: Database) {
     startsAt: "2920-10-13T09:00",
     endsAt: "2920-10-13T16:00",
   });
+  await addTestDeparture(db, leaveId, "2920-10-13T09:05");
   return { ani, bea, manager, leaveId };
 }
 
@@ -118,6 +121,37 @@ describe("sendReturnReport", () => {
       expect(sent).toEqual(reportNotOpen("13 Okt 2920, 15.30"));
       expect(await reportsOf(db, leaveId)).toEqual([]);
       expect(store.files.size).toBe(0);
+    });
+  });
+
+  it("refuses a report before the resident reported out, keeps nothing, and shows Lapor keluar dulu in Riwayat izin saya", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager } = await addRecords(db);
+      const notOut = await addApprovedLeave(db, ani.studentId, manager.id, {
+        startsAt: "2920-10-16T09:00",
+        endsAt: "2920-10-16T16:00",
+      });
+      const store = memoryStore();
+      const at = campusAt("2920-10-16T15:50");
+
+      const sent = await sendReturnReport(
+        db,
+        store,
+        ani,
+        notOut,
+        crypto.randomUUID(),
+        photo(),
+        at,
+      );
+
+      expect(sent).toEqual(RETURN_NEEDS_DEPARTURE);
+      expect(await reportsOf(db, notOut)).toEqual([]);
+      expect(store.files.size).toBe(0);
+      const answer = await readOwnLeave(db, ani, 1, at);
+      if (answer.kind !== "shown") throw new Error("The history was refused.");
+      const row = answer.leave.rows.find((each) => each.id === notOut);
+      expect(row?.return).toEqual({ kind: "needsDeparture" });
+      expect(row?.departure).toEqual({ kind: "open" });
     });
   });
 
@@ -211,6 +245,7 @@ describe("sendReturnReport", () => {
         startsAt: "2920-10-15T09:00",
         endsAt: "2920-10-15T16:00",
       });
+      await addTestDeparture(db, other, "2920-10-15T09:05");
       await addTestReport(db, other, "2920-10-15T15:40", {
         status: "rejected",
         verifiedBy: manager.id,
@@ -299,6 +334,7 @@ describe("sendReturnReport", () => {
         startsAt: "2920-10-12T09:00",
         endsAt: "2920-10-12T16:00",
       });
+      await addTestDeparture(db, other, "2920-10-12T09:05");
       await addTestReport(db, other, "2920-10-12T15:40", {
         status: "rejected",
         verifiedBy: manager.id,

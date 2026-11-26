@@ -214,7 +214,7 @@ describe("recordFault", () => {
 
 describe("ownReturnOf", () => {
   it("says when the report opens, before that", () => {
-    expect(ownReturnOf(OUTING, null, on("2026-10-14T15:29"))).toEqual({
+    expect(ownReturnOf(OUTING, null, true, on("2026-10-14T15:29"))).toEqual({
       kind: "opens",
       at: "14 Okt 2026, 15.30",
     });
@@ -222,17 +222,40 @@ describe("ownReturnOf", () => {
 
   it("offers the report from 30 minutes before the return time, also long after it", () => {
     for (const now of ["2026-10-14T15:30", "2026-10-15T08:00"]) {
-      expect(ownReturnOf(OUTING, null, on(now))).toEqual({
+      expect(ownReturnOf(OUTING, null, true, on(now))).toEqual({
         kind: "open",
         rejectionNote: null,
       });
     }
   });
 
+  it("says Lapor keluar dulu sebelum lapor kembali, instead of offering the report, until the resident reported out", () => {
+    const rejected = report({
+      status: "rejected",
+      rejectionNote: "Foto buram.",
+    });
+
+    expect(ownReturnOf(OUTING, null, false, on("2026-10-14T15:30"))).toEqual({
+      kind: "needsDeparture",
+    });
+    expect(
+      ownReturnOf(OUTING, rejected, false, on("2026-10-14T16:00")),
+    ).toEqual({ kind: "needsDeparture" });
+    expect(ownReturnOf(OUTING, null, false, on("2026-10-14T15:29")).kind).toBe(
+      "opens",
+    );
+  });
+
+  it("shows nothing past the return time with no report of leaving, as the closed report of leaving says what to do", () => {
+    expect(ownReturnOf(OUTING, null, false, on("2026-10-14T16:01"))).toEqual({
+      kind: "none",
+    });
+  });
+
   it("shows a report that waits with how late it was sent", () => {
     const sent = report({ sentAt: on("2026-10-14T16:12") });
 
-    expect(ownReturnOf(OUTING, sent, on("2026-10-14T16:20"))).toEqual({
+    expect(ownReturnOf(OUTING, sent, true, on("2026-10-14T16:20"))).toEqual({
       kind: "sent",
       status: "waiting",
       sentAt: "14 Okt 2026, 16.12",
@@ -242,6 +265,7 @@ describe("ownReturnOf", () => {
       ownReturnOf(
         OUTING,
         { ...sent, status: "verified" },
+        true,
         on("2026-10-14T17:00"),
       ).kind,
     ).toBe("sent");
@@ -253,10 +277,12 @@ describe("ownReturnOf", () => {
       rejectionNote: "Foto buram.",
     });
 
-    expect(ownReturnOf(OUTING, rejected, on("2026-10-14T16:00"))).toEqual({
-      kind: "open",
-      rejectionNote: "Foto buram.",
-    });
+    expect(ownReturnOf(OUTING, rejected, true, on("2026-10-14T16:00"))).toEqual(
+      {
+        kind: "open",
+        rejectionNote: "Foto buram.",
+      },
+    );
   });
 
   it("shows the actual return of leave that is Selesai", () => {
@@ -266,7 +292,7 @@ describe("ownReturnOf", () => {
       returnedAt: on("2026-10-14T15:55"),
     };
 
-    expect(ownReturnOf(back, null, on("2026-10-15T08:00"))).toEqual({
+    expect(ownReturnOf(back, null, false, on("2026-10-15T08:00"))).toEqual({
       kind: "back",
       returnedAt: "14 Okt 2026, 15.55",
       timeliness: ON_TIME,
@@ -277,10 +303,10 @@ describe("ownReturnOf", () => {
     const now = on("2026-10-14T16:00");
 
     expect(
-      ownReturnOf({ ...OUTING, kind: "skip_activities" }, null, now),
+      ownReturnOf({ ...OUTING, kind: "skip_activities" }, null, false, now),
     ).toEqual({ kind: "none" });
     for (const status of ["submitted", "rejected", "cancelled"] as const) {
-      expect(ownReturnOf({ ...OUTING, status }, null, now)).toEqual({
+      expect(ownReturnOf({ ...OUTING, status }, null, false, now)).toEqual({
         kind: "none",
       });
     }

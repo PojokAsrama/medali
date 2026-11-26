@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { LeaveCard } from "./leave-card";
 import { cardAfter, LeaveCards, type LeaveRights } from "./leave-cards";
 import { OWN_RECORD_NOTE } from "./own-record";
-import type { ReportCard } from "./return-card";
+import type { DepartureCard, ReportCard } from "./return-card";
 
 vi.mock("./leave-actions", () => ({
   decideLeaveAction: vi.fn(),
@@ -22,6 +22,12 @@ const REPORT: ReportCard = {
   timeliness: { late: true, words: "Terlambat 12 menit" },
   verification: null,
   validation: null,
+};
+
+const DEPARTURE: DepartureCard = {
+  id: "00000000-0000-4000-8000-0000000000d1",
+  hasPhoto: true,
+  sentAt: "14 Okt 2026, 09.04",
 };
 
 const ANI = "00000000-0000-4000-8000-0000000000a1";
@@ -45,6 +51,7 @@ const CARD: LeaveCard = {
   room: "Asrama Dana Rakca, kamar 101",
   decision: { by: "Pengelola Contoh", note: "" },
   warnings: [],
+  departure: DEPARTURE,
   report: REPORT,
   isOut: false,
   isLate: false,
@@ -107,6 +114,55 @@ describe("the picture of a request on a card", () => {
 
   it("shows no Lampiran on a request sent without a picture", () => {
     expect(shown(CARD, MANAGER)).not.toContain("<dt>Lampiran</dt>");
+  });
+});
+
+describe("Keluar and Masuk on a card", () => {
+  it("shows both photos side by side, each with the resident's name and the server's time over it", () => {
+    const card = shown(CARD, NONE);
+
+    expect(card).toContain(">Keluar</b>");
+    expect(card).toContain(">Masuk</b>");
+    expect(card).toContain(`src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`);
+    expect(card).toContain(`src="/asrama/izin/foto/${REPORT.id}"`);
+    expect(card).toContain(
+      "<span>Penghuni Contoh</span><span>14 Okt 2026, 09.04</span></figcaption>",
+    );
+    expect(card).toContain(
+      "<span>Penghuni Contoh</span><span>14 Okt 2026, 16.12</span></figcaption>",
+    );
+  });
+
+  it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {
+    const card = shown({ ...OUT, departure: null }, NONE);
+
+    expect(card).toContain("Belum lapor keluar");
+    expect(card).toContain("Belum lapor kembali");
+  });
+
+  it("says so when the photo of leaving is not kept here", () => {
+    const card = shown(
+      { ...CARD, departure: { ...DEPARTURE, hasPhoto: false } },
+      NONE,
+    );
+
+    expect(card).toContain("Foto tidak tersimpan di sini.");
+    expect(card).not.toContain("/asrama/izin/foto-keluar/");
+  });
+
+  it("are not shown on ITMK, nor on leave that waits, was rejected or cancelled", () => {
+    const itmk = shown(
+      { ...CARD, kind: "skip_activities", departure: null, report: null },
+      NONE,
+    );
+    expect(itmk).not.toContain(">Keluar</b>");
+    for (const status of ["submitted", "rejected", "cancelled"] as const) {
+      const card = shown(
+        { ...CARD, status, departure: null, report: null },
+        NONE,
+      );
+      expect(card).not.toContain(">Keluar</b>");
+    }
   });
 });
 

@@ -177,7 +177,7 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
-  report_dorm_return: "Melapor kembali ke asrama dari izin sendiri",
+  report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
   validate_dorm_return: "Memvalidasi dan menolak laporan kembali ke asrama",
   record_dorm_return: "Mencatat penghuni sudah kembali ke asrama",

@@ -13,6 +13,16 @@ import { dormReturnReports } from "./schema";
 /** How many pictures are on their way to the file storage at a time. */
 const AT_A_TIME = 8;
 
+/** Runs `give` for each id, a few at a time, so the file storage is not flooded. */
+export async function inSmallGroups(
+  ids: string[],
+  give: (id: string) => Promise<void>,
+): Promise<void> {
+  for (let first = 0; first < ids.length; first += AT_A_TIME) {
+    await Promise.all(ids.slice(first, first + AT_A_TIME).map(give));
+  }
+}
+
 async function addSampleReturnPhoto(
   db: Database,
   store: FileStore,
@@ -51,12 +61,10 @@ export async function addSampleReturnPhotos(
     .from(dormReturnReports)
     .where(isNull(dormReturnReports.photoKey));
   const photo = { name: RETURN_PHOTO_FILE_NAME, bytes: samplePhotoBytes() };
-  for (let first = 0; first < without.length; first += AT_A_TIME) {
-    const together = without.slice(first, first + AT_A_TIME);
-    await Promise.all(
-      together.map(({ id }) => addSampleReturnPhoto(db, store, id, photo)),
-    );
-  }
+  await inSmallGroups(
+    without.map(({ id }) => id),
+    (id) => addSampleReturnPhoto(db, store, id, photo),
+  );
   return without.length;
 }
 

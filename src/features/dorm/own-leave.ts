@@ -7,6 +7,8 @@ import { dormLeaves } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { ActivityRow } from "./activity-row";
+import { type OwnDeparture, ownDepartureOf } from "./departure-rules";
+import { readDepartures } from "./departure-store";
 import { coveredActivities } from "./leave-cover";
 import { type LeaveRow, rowOfLeave } from "./leave-row";
 import { readActivityRows } from "./leave-store";
@@ -18,8 +20,9 @@ import {
 } from "./return-store";
 import { readStudentDorm } from "./student-dorm";
 
-/** A request in "Riwayat izin saya", with what it says about the return. */
+/** A request in "Riwayat izin saya", with what it says about leaving and the return. */
 export interface OwnLeaveRow extends LeaveRow {
+  departure: OwnDeparture;
   return: OwnReturn;
 }
 
@@ -77,7 +80,8 @@ function latestOf(stored: LatestStoredReport | undefined): LatestReport | null {
  * "Riwayat izin saya": one page of the requests of the account's own
  * student, the latest start first, each ITMK with how many of their
  * dorm activities it covers, and each other approved leave with its
- * report of a return or its actual return at `moment`. Only the account's own student is ever
+ * report of leaving, and its report of a return or its actual return, at
+ * `moment`. Only the account's own student is ever
  * read. Refused for an account without the right, and for a student who
  * lives in no dorm today.
  */
@@ -102,12 +106,11 @@ export async function readOwnLeave(
     .orderBy(desc(dormLeaves.startsAt), desc(dormLeaves.sentAt))
     .limit(PAGE_SIZE)
     .offset((shownPage - 1) * PAGE_SIZE);
-  const [activityRows, reports] = await Promise.all([
+  const ids = stored.map((each) => each.id);
+  const [activityRows, reports, departures] = await Promise.all([
     readRowsFor(db, stored, dorm),
-    readLatestReports(
-      db,
-      stored.map((each) => each.id),
-    ),
+    readLatestReports(db, ids),
+    readDepartures(db, ids),
   ]);
   const rows = stored.map((each) => {
     const covered =
@@ -118,9 +121,11 @@ export async function readOwnLeave(
           })
         : [];
     const report = latestOf(reports.get(each.id));
+    const departure = departures.get(each.id) ?? null;
     return {
       ...rowOfLeave(each, covered),
-      return: ownReturnOf(each, report, moment),
+      departure: ownDepartureOf(each, departure, moment),
+      return: ownReturnOf(each, report, departure !== null, moment),
     };
   });
   return {

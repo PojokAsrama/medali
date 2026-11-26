@@ -58,6 +58,9 @@ export const OPEN_REPORT_STATUSES = [
 /** How many minutes before the return time a report may be sent. */
 export const REPORT_OPENS_MINUTES = 30;
 
+/** How many minutes before the start a report of leaving may be sent. */
+export const DEPARTURE_OPENS_MINUTES = 30;
+
 /** Jenis keperluan of Izin khusus, in the order the form offers them. */
 export const SPECIAL_REASONS = [
   "sick",

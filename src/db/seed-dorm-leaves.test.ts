@@ -2,7 +2,12 @@
 import { eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { sampleDormLeaves, sampleReturns } from "./sample-dorm-leaves";
-import { accountRoles, dormLeaves, dormReturnReports } from "./schema";
+import {
+  accountRoles,
+  dormDepartureReports,
+  dormLeaves,
+  dormReturnReports,
+} from "./schema";
 import { fillWithSampleData } from "./seed";
 import { sampleAttachmentParts } from "./seed-leave-attachments";
 import { withTestDatabase } from "./test-database";
@@ -61,6 +66,35 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
         if (report.validatedBy !== null) {
           expect(report.validatedBy).toBe(manager?.id);
         }
+      }
+    });
+  });
+
+  it("have reports of leaving the dorm, after the start and before now, before each report of a return, with no photo until the sample photos command", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+      const now = new Date();
+
+      const leaves = await db.select().from(dormLeaves);
+      const departures = await db.select().from(dormDepartureReports);
+      const reports = await db.select().from(dormReturnReports);
+
+      expect(departures.length).toBeGreaterThan(0);
+      for (const departure of departures) {
+        const leave = leaves.find((each) => each.id === departure.leaveId);
+        expect(departure.photoKey).toBeNull();
+        expect(departure.sentAt.getTime()).toBeLessThanOrEqual(now.getTime());
+        expect(departure.sentAt.getTime()).toBeGreaterThanOrEqual(
+          leave?.startsAt.getTime() ?? Number.POSITIVE_INFINITY,
+        );
+      }
+      for (const report of reports) {
+        const departure = departures.find(
+          (each) => each.leaveId === report.leaveId,
+        );
+        expect(departure?.sentAt.getTime()).toBeLessThan(
+          report.sentAt.getTime(),
+        );
       }
     });
   });

@@ -1,14 +1,21 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { JPEG } from "@/files/file-kinds";
 import shared from "@/ui/data-screen.module.css";
 import { shrunkSize } from "@/ui/photo-size";
 import { CAMERA_FAILED, cameraFault, NO_CAMERA_HERE } from "./camera-fault";
 import styles from "./leave.module.css";
-import { sendReturnReportAction } from "./leave-actions";
-import { RETURN_PHOTO_FILE_NAME, returnSendFault } from "./return-photo";
+import {
+  sendDepartureReportAction,
+  sendReturnReportAction,
+} from "./leave-actions";
+import {
+  REPORT_CAMERA_WORDS,
+  type ReportKind,
+  reportSendFault,
+} from "./return-photo";
 
 /** How much of the detail a sent photo keeps: enough to see the dorm. */
 const JPEG_QUALITY = 0.72;
@@ -42,36 +49,51 @@ function frameOf(video: HTMLVideoElement): Promise<Blob | null> {
   });
 }
 
-function formOf(leaveId: string, reportId: string, photo: Blob): FormData {
+function formOf(
+  kind: ReportKind,
+  leaveId: string,
+  reportId: string,
+  photo: Blob,
+): FormData {
   const form = new FormData();
   form.set("leaveId", leaveId);
   form.set("reportId", reportId);
-  form.set("photo", photo, RETURN_PHOTO_FILE_NAME);
+  form.set("photo", photo, REPORT_CAMERA_WORDS[kind].fileName);
   return form;
 }
 
+/** What sends each report. */
+const SEND_ACTIONS = {
+  departure: sendDepartureReportAction,
+  return: sendReturnReportAction,
+} as const satisfies Record<ReportKind, unknown>;
+
 /**
- * "Lapor kembali ke asrama" opened: the camera of the phone, and only the
- * camera, as the photo must be taken at the dorm now. "Buka kamera" shows
- * what it sees, "Ambil foto" keeps that, and "Kirim laporan kembali"
+ * "Lapor keluar asrama" or "Lapor kembali ke asrama" opened: the camera
+ * of the phone, and only the camera, as the photo must be taken where
+ * the resident is now. "Buka kamera" shows what it sees, "Ambil foto"
+ * keeps that, and "Kirim laporan keluar" or "Kirim laporan kembali"
  * sends it. When the camera is not given, it says why and how to allow
  * it. While the photo is on its way every button waits, so a second press
  * sends nothing more; the key of the report keeps it once on the server.
  */
-export function ReturnCamera({
+export function ReportCamera({
+  kind,
   leaveId,
   reportId,
-  returnBy,
+  note,
   onSent,
   onCancel,
 }: {
+  kind: ReportKind;
   leaveId: string;
   reportId: string;
-  /** The return time of the leave, as the screens show it. */
-  returnBy: string;
+  /** What is said above the camera. */
+  note: ReactNode;
   onSent: (words: string) => void;
   onCancel: () => void;
 }) {
+  const words = REPORT_CAMERA_WORDS[kind];
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [stage, setStage] = useState<Stage>("shut");
@@ -135,9 +157,9 @@ export function ReturnCamera({
     if (photo === null || sending) return;
     setSending(true);
     setFault(null);
-    const form = formOf(leaveId, reportId, photo.blob);
+    const form = formOf(kind, leaveId, reportId, photo.blob);
     try {
-      const sent = await sendReturnReportAction(form);
+      const sent = await SEND_ACTIONS[kind](form);
       if (sent.ok) {
         onSent(sent.value);
         return;
@@ -145,7 +167,7 @@ export function ReturnCamera({
       setFault(sent.error);
     } catch (error) {
       unstable_rethrow(error);
-      setFault(returnSendFault(error, form));
+      setFault(reportSendFault(error, form, kind));
     } finally {
       setSending(false);
     }
@@ -159,11 +181,7 @@ export function ReturnCamera({
   const busy = stage === "opening" || sending;
   return (
     <div className={styles.camera}>
-      <p className={styles.note}>
-        Ambil foto diri di asrama dengan kamera. Batas kembali <b>{returnBy}</b>
-        ; laporan setelah waktu itu tercatat terlambat. Laporan diverifikasi BAM
-        lalu divalidasi Pengelola Asrama.
-      </p>
+      <p className={styles.note}>{note}</p>
       <video
         ref={videoRef}
         className={styles.cameraView}
@@ -175,7 +193,7 @@ export function ReturnCamera({
         // biome-ignore lint/performance/noImgElement: the picture exists only in this browser, where the image optimiser of the server cannot fetch it.
         <img
           src={photo.preview}
-          alt="Pratinjau foto lapor kembali"
+          alt={words.preview}
           className={styles.cameraView}
         />
       )}
@@ -193,7 +211,7 @@ export function ReturnCamera({
               disabled={busy}
               onClick={send}
             >
-              {sending ? "Mengirim…" : "Kirim laporan kembali"}
+              {sending ? "Mengirim…" : words.send}
             </button>
             <button
               type="button"

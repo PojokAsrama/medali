@@ -41,12 +41,42 @@ export const RETURN_PHOTO_FAULTS: Record<FileFault, string> = {
   "wrong-content": NOT_A_PHOTO,
 };
 
-/** Said when the report did not reach the server, or no answer came back. */
-const SEND_FAILED =
-  "Laporan tidak terkirim. Periksa koneksi internet, lalu tekan Kirim laporan kembali lagi.";
+/** The part of the file storage that keeps the photos of leaving the dorm. */
+export const DEPARTURE_PHOTO_FOLDER = "departure-photos";
 
-/** What the camera says when sending the report failed. */
-export function returnSendFault(error: unknown, form: FormData): string {
+/** The name every photo of leaving the dorm gets. */
+export const DEPARTURE_PHOTO_FILE_NAME = `foto-lapor-keluar${JPEG.extension}`;
+
+/** A report taken with the camera: of leaving the dorm, or of a return. */
+export type ReportKind = "departure" | "return";
+
+/** What the camera of each report says, and the name its photo is sent under. */
+export const REPORT_CAMERA_WORDS: Record<
+  ReportKind,
+  { send: string; preview: string; fileName: string }
+> = {
+  departure: {
+    send: "Kirim laporan keluar",
+    preview: "Pratinjau foto lapor keluar",
+    fileName: DEPARTURE_PHOTO_FILE_NAME,
+  },
+  return: {
+    send: "Kirim laporan kembali",
+    preview: "Pratinjau foto lapor kembali",
+    fileName: RETURN_PHOTO_FILE_NAME,
+  },
+};
+
+/**
+ * What the camera says when sending a report failed: the photo is too
+ * large, or the report did not reach the server or no answer came back.
+ */
+export function reportSendFault(
+  error: unknown,
+  form: FormData,
+  kind: ReportKind,
+): string {
   if (isRefusedForSize(error, form)) return RETURN_PHOTO_FAULTS["too-large"];
-  return SEND_FAILED;
+  const button = REPORT_CAMERA_WORDS[kind].send;
+  return `Laporan tidak terkirim. Periksa koneksi internet, lalu tekan ${button} lagi.`;
 }
