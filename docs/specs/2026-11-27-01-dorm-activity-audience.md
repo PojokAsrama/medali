@@ -9,7 +9,9 @@ The Peserta of a dorm activity can be set more finely: a new choice
 "Asrama Dana Rakca dan Cipta Bakti", and "Agama peserta" and "Prodi
 peserta", each one or several. The participants of an activity are the
 residents who match all three. An activity with "Presensi oleh komandan
-lantai" is no longer Muslim by itself; it follows "Agama peserta".
+lantai" is no longer Muslim by itself; it follows "Agama peserta". The
+box "Presensi oleh komandan lantai" is offered for repeating activities
+too, so a daily prayer is made once.
 
 ## Who it is for
 
@@ -46,13 +48,20 @@ lantai" is no longer Muslim by itself; it follows "Agama peserta".
   study program's students.
 - When a form is sent by hand with a religion or study program that does
   not exist, then the server refuses it. Confirmed by a check.
+- When a repeating activity has "Presensi oleh komandan lantai", then
+  each date it takes place is filled by that date's floor commanders and
+  by Kabid Sisfo, Pengelola Asrama and BAM - BPHK, as a one-off one is.
+  Ticking or unticking the box takes effect from today, like any change;
+  dates before today keep how they were counted.
+- When the box is ticked on a repeating activity that BAM has already
+  counted today, or unticked when a floor was already filled today, then
+  it is refused with the same messages as for a one-off activity.
 - When the form is used on a phone, then the religion and study program
   ticks fit the screen with no sideways scroll.
 
 ## Not included
 
 - Any other free combination of dorms.
-- "Presensi oleh komandan lantai" for repeating activities.
 
 ## Steps
 
@@ -65,3 +74,5 @@ lantai" is no longer Muslim by itself; it follows "Agama peserta".
   checks.
 - [ ] 5. Activities with "Presensi oleh komandan lantai" follow "Agama
   peserta" instead of Muslim by itself.
+- [ ] 6. Repeating activities can have "Presensi oleh komandan lantai",
+  from today on, with its checks.
