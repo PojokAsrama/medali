@@ -69,7 +69,7 @@ tick who is Hadir on their own floor, and the result counts at once.
 
 ## Steps
 
-- [ ] 1. Dorm activities get the "Presensi oleh komandan lantai" box on
+- [x] 1. Dorm activities get the "Presensi oleh komandan lantai" box on
   the non rutin form, and the label in Jadwal harian.
 - [ ] 2. The fixed list of commander rooms and the right to fill floor
   attendance are added, with their checks.

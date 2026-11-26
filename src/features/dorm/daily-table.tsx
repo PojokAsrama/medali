@@ -3,7 +3,12 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
 import { countAudience, type ResidentsByDorm } from "./activity-audience";
-import { KindBadge, OrganiserBadge, StateBadge } from "./activity-badges";
+import {
+  FloorCommandersBadge,
+  KindBadge,
+  OrganiserBadge,
+  StateBadge,
+} from "./activity-badges";
 import { ActivityDetail } from "./activity-detail";
 import { type ActivityRow, isRoutine } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
@@ -89,6 +94,12 @@ function ActivityCells({
       <td data-title="Waktu">{hoursWords(startTime, endTime)}</td>
       <td data-title="Kegiatan">
         <b>{activity.name}</b> <KindBadge isRoutine={isRoutine(activity)} />
+        {activity.byFloorCommanders && (
+          <>
+            {" "}
+            <FloorCommandersBadge />
+          </>
+        )}
         <span className={shared.detail}>{kindDetail(activity)}</span>
       </td>
       <td data-title="Penanggung jawab">

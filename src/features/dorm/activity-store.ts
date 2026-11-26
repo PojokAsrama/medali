@@ -41,6 +41,7 @@ export function inputOf(
     organiserName: version.organiserName,
     audience: version.audience,
     isRequired: version.isRequired,
+    byFloorCommanders: version.byFloorCommanders,
     rundown: version.rundown,
   };
 }

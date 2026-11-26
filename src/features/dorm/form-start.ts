@@ -25,6 +25,7 @@ export interface FormStart {
   organiserName: string;
   audience: Audience;
   isRequired: boolean;
+  byFloorCommanders: boolean;
   daysOff: string[];
   rundown: RundownLine[];
 }
@@ -51,6 +52,7 @@ export function newStart(day: string): FormStart {
     organiserName: "",
     audience: "all",
     isRequired: true,
+    byFloorCommanders: false,
     daysOff: [],
     rundown: [{ time: "", activity: "" }],
   };
@@ -75,6 +77,7 @@ export function changeStart(activity: ActivityRow): FormStart {
     organiserName: activity.organiserName,
     audience: activity.audience,
     isRequired: activity.isRequired,
+    byFloorCommanders: activity.byFloorCommanders,
     daysOff: activity.daysOff,
     rundown: activity.rundown,
   };

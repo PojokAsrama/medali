@@ -28,9 +28,15 @@ describe("parseActivity for a repeating activity", () => {
         organiserName: "Tim Pelatih Uji",
         audience: "all",
         isRequired: true,
+        byFloorCommanders: false,
         rundown: [{ time: "05:30", activity: "Apel uji" }],
       },
     });
+  });
+
+  it("never keeps Presensi oleh komandan lantai, which only a one-off activity has", () => {
+    const parsed = parseActivity({ ...SENT_ROUTINE, byFloorCommanders: true });
+    expect(parsed.ok && parsed.value.byFloorCommanders).toBe(false);
   });
 
   it("keeps a weekly one on its days, each once and in order", () => {
@@ -204,5 +210,14 @@ describe("parseActivity refuses", () => {
     ],
   ])("%s", (_kind, sent) => {
     expect(refusal(sent)).not.toBeNull();
+  });
+});
+
+describe("parseActivity for Presensi oleh komandan lantai", () => {
+  it("keeps the box of a one-off activity as sent", () => {
+    const ticked = parseActivity({ ...SENT_ONE_OFF, byFloorCommanders: true });
+    const plain = parseActivity(SENT_ONE_OFF);
+    expect(ticked.ok && ticked.value.byFloorCommanders).toBe(true);
+    expect(plain.ok && plain.value.byFloorCommanders).toBe(false);
   });
 });

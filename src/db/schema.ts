@@ -1105,9 +1105,18 @@ export const dormActivityVersions = pgTable(
     organiserName: text().notNull(),
     audience: dormActivityAudience().notNull(),
     isRequired: boolean().notNull(),
+    /**
+     * "Presensi oleh komandan lantai": the floor commanders count who is
+     * present, in place of BAM. Only a one-off activity has it.
+     */
+    byFloorCommanders: boolean().notNull().default(false),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
+    check(
+      "dorm_activity_versions_floor_commanders_once",
+      sql`${table.pattern} = 'once' or not ${table.byFloorCommanders}`,
+    ),
     uniqueIndex("dorm_activity_versions_one_without_last_day")
       .on(table.activityId)
       .where(sql`${table.shownUntil} is null`),

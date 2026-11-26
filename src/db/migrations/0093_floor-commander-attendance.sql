@@ -1,0 +1,2 @@
+ALTER TABLE "dorm_activity_versions" ADD COLUMN "by_floor_commanders" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "dorm_activity_versions" ADD CONSTRAINT "dorm_activity_versions_floor_commanders_once" CHECK ("dorm_activity_versions"."pattern" = 'once' or not "dorm_activity_versions"."by_floor_commanders");

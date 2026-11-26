@@ -44,6 +44,8 @@ export interface SentActivity {
   organiserName: string;
   audience: string;
   isRequired: boolean;
+  /** "Presensi oleh komandan lantai", which only a one-off form has. */
+  byFloorCommanders: boolean;
   daysOff: string[];
   rundownTimes: string[];
   rundownActivities: string[];
@@ -70,6 +72,7 @@ export interface ActivityInput extends Days {
   organiserName: string;
   audience: Audience;
   isRequired: boolean;
+  byFloorCommanders: boolean;
   rundown: RundownLine[];
 }
 
@@ -320,7 +323,8 @@ function parsePeople(sent: SentActivity): Parsed<People> {
  * and a pattern from the lists, real days in order (a weekly one on at
  * least one day), an end hour after the start hour, a penanggung jawab
  * and Peserta from the lists, and nothing longer than its limit. A one-off
- * activity keeps its Tanggal as both its first and last day.
+ * activity keeps its Tanggal as both its first and last day, and only a
+ * one-off activity keeps "Presensi oleh komandan lantai".
  */
 export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
   const name = parseName(sent.name);
@@ -351,6 +355,8 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       ...hours.value,
       ...people.value,
       isRequired: sent.isRequired,
+      byFloorCommanders:
+        days.value.pattern === ONE_OFF && sent.byFloorCommanders,
       rundown: rundown.value,
     },
   };

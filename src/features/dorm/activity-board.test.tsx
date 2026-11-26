@@ -74,6 +74,14 @@ describe("Jadwal harian", () => {
     expect(shown).toContain("Hari ini, belum dimulai</span>");
   });
 
+  it("labels an activity with Presensi oleh komandan lantai, and no other", () => {
+    const commanders = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = board({ ...DAILY, activities: [TEST_ROW, commanders] });
+
+    expect(shown.match(/Presensi komandan lantai<\/span>/g)).toHaveLength(1);
+    expect(board(DAILY)).not.toContain("Presensi komandan lantai");
+  });
+
   it("offers Rincian on each activity, its details still closed", () => {
     const shown = board(DAILY);
 
