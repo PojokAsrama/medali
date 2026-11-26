@@ -81,6 +81,7 @@ describe("saveStudentFile, when a NIM is taken between the check and the save", 
         registered: [],
         updated: [],
         unchanged: [],
+        incomplete: [],
         repeated: 0,
       };
       vi.mocked(checkStudentFile).mockResolvedValue({
@@ -137,6 +138,7 @@ describe("saveStudentFile, when an address is taken between the check and the sa
           registered: [],
           updated: [],
           unchanged: [],
+          incomplete: [],
           repeated: 0,
         },
       });
@@ -183,6 +185,7 @@ describe("saveStudentFile, when Simpan is pressed twice quickly", () => {
           registered: [],
           updated: [],
           unchanged: [],
+          incomplete: [],
           repeated: 0,
         },
       });
@@ -264,6 +267,7 @@ describe("saveStudentFile, when a registered student is changed between the chec
             { row: 3, student: registered(kept, "9900000932", 1), update },
           ],
           unchanged: [],
+          incomplete: [],
           repeated: 0,
         },
       });
@@ -332,6 +336,7 @@ describe("saveStudentFile, when a registered student is changed between the chec
             },
           ],
           unchanged: [],
+          incomplete: [],
           repeated: 0,
         },
       });

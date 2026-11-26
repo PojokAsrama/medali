@@ -151,4 +151,13 @@ describe("updateOf", () => {
 
     expect(updateOf(stored(), row)).toBeNull();
   });
+
+  it("keeps Agama, Tanggal lahir and Tempat lahir where the row has none", () => {
+    const filled = stored({ religion: "hindu", birthPlace: "Kota Lama" });
+    const row = { ...input({ className: "1-01" }), religion: null };
+
+    expect(
+      updateOf(filled, { ...row, birthDate: null, birthPlace: null }),
+    ).toEqual({ fields: { className: "1-01" }, email: null });
+  });
 });

@@ -12,6 +12,19 @@ const FILLED_BY_FILE = [
 
 type FilledField = (typeof FILLED_BY_FILE)[number];
 
+/**
+ * A file row as read for a registered student: an empty Agama, Tanggal
+ * lahir or Tempat lahir cell is null, and keeps what the student has.
+ */
+export type RowStudent = Omit<
+  StudentInput,
+  "religion" | "birthDate" | "birthPlace"
+> & {
+  religion: StudentInput["religion"] | null;
+  birthDate: string | null;
+  birthPlace: string | null;
+};
+
 /** A student found by the NIM of a file row, as stored now. */
 export type RegisteredStudent = {
   [Field in FilledField]: StudentInput[Field] | null;
@@ -53,7 +66,7 @@ function takesValue(
 }
 
 /** The address of the row, when it is not the one the account holds. */
-function newEmail(student: RegisteredStudent, input: StudentInput) {
+function newEmail(student: RegisteredStudent, input: RowStudent) {
   if (input.email === null) return null;
   const hasIt = student.accountId !== null && student.email === input.email;
   return hasIt ? null : input.email;
@@ -66,7 +79,7 @@ function newEmail(student: RegisteredStudent, input: StudentInput) {
  */
 export function updateOf(
   student: RegisteredStudent,
-  input: StudentInput,
+  input: RowStudent,
 ): StudentUpdate | null {
   const fields: StudentUpdate["fields"] = {};
   for (const field of FILLED_BY_FILE) {

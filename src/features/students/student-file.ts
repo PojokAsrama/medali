@@ -15,11 +15,13 @@ import {
 import {
   type InputContext,
   parseStudent,
+  type StudentFields,
   type StudentInput,
 } from "./student-input";
 import { rowFields } from "./student-row";
 import {
   type RegisteredStudent,
+  type RowStudent,
   type StudentUpdate,
   updateOf,
 } from "./student-update";
@@ -44,6 +46,20 @@ export interface UpdateRow {
   update: StudentUpdate;
 }
 
+/**
+ * A row refused for a new student, whose Agama, Tanggal lahir or Tempat
+ * lahir cell is empty. For a registered student those cells keep what
+ * they have, so the row is read again without them.
+ */
+export interface IncompleteRow {
+  row: number;
+  nim: string;
+  /** Why the row is skipped for a new student. */
+  reason: string;
+  /** The row read for a registered student, or why it is skipped then. */
+  asRegistered: Parsed<RowStudent>;
+}
+
 export interface FileRows {
   ready: ReadyRow[];
   /** Rows that break a rule: the file must be corrected for these. */
@@ -57,6 +73,8 @@ export interface FileRows {
   updated: UpdateRow[];
   /** Rows of a registered student that has all their data already. */
   unchanged: SkippedRow[];
+  /** Rows that only a registered student's NIM may still save. */
+  incomplete: IncompleteRow[];
   /** Rows left out because a later row has the same NIM. */
   repeated: number;
 }
@@ -108,17 +126,75 @@ function lastOfEachNim(rows: ReadyRow[]): ReadyRow[] {
   return [...byNim.values()];
 }
 
+/** Stand in for an empty cell, so the rest of the row is still checked. */
+const STAND_INS = {
+  religion: "islam",
+  birthDate: "01/01/1900",
+  birthPlace: "-",
+};
+
+/**
+ * Reads a row as for a registered student: an empty Agama, Tanggal lahir
+ * or Tempat lahir is left empty, and every other cell is checked as for
+ * a new student.
+ */
+function readAsRegistered(
+  cells: FileCells,
+  fields: StudentFields,
+  context: InputContext,
+): Parsed<RowStudent> {
+  const empty = {
+    religion: cells.agama.trim() === "",
+    birthDate: cells.tanggal_lahir.trim() === "",
+    birthPlace: cells.tempat_lahir.trim() === "",
+  };
+  const parsed = parseStudent(
+    {
+      ...fields,
+      religion: empty.religion ? STAND_INS.religion : fields.religion,
+      birthDate: empty.birthDate ? STAND_INS.birthDate : fields.birthDate,
+      birthPlace: empty.birthPlace ? STAND_INS.birthPlace : fields.birthPlace,
+    },
+    context,
+  );
+  if (!parsed.ok) {
+    return { ok: false, error: fileReason(parsed.error, cells, context) };
+  }
+  const student = parsed.value;
+  return {
+    ok: true,
+    value: {
+      ...student,
+      religion: empty.religion ? null : student.religion,
+      birthDate: empty.birthDate ? null : student.birthDate,
+      birthPlace: empty.birthPlace ? null : student.birthPlace,
+    },
+  };
+}
+
+function hasEmptyKeptCell(cells: FileCells): boolean {
+  const kept = [cells.agama, cells.tanggal_lahir, cells.tempat_lahir];
+  return kept.some((cell) => cell.trim() === "");
+}
+
 function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
   const ready: ReadyRow[] = [];
   const skipped: SkippedRow[] = [];
+  const incomplete: IncompleteRow[] = [];
   for (const row of rows) {
     const cells = cellsOf(row);
-    const parsed = parseStudent(rowFields(cells, context.programs), context);
+    const fields = rowFields(cells, context.programs);
+    const parsed = parseStudent(fields, context);
     if (parsed.ok) {
       ready.push({ row: row.row, student: parsed.value });
+      continue;
+    }
+    const nim = cells.nim.slice(0, SHOWN_NIM_LENGTH);
+    const reason = fileReason(parsed.error, cells, context);
+    if (isNim(cells.nim) && hasEmptyKeptCell(cells)) {
+      const asRegistered = readAsRegistered(cells, fields, context);
+      incomplete.push({ row: row.row, nim, reason, asRegistered });
     } else {
-      const nim = cells.nim.slice(0, SHOWN_NIM_LENGTH);
-      const reason = fileReason(parsed.error, cells, context);
       skipped.push({ row: row.row, nim, reason });
     }
   }
@@ -129,6 +205,7 @@ function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
     registered: [],
     updated: [],
     unchanged: [],
+    incomplete,
     repeated: ready.length - unique.length,
   };
 }
@@ -138,7 +215,8 @@ function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
  * by the rules of the form. A first row that holds a column title is
  * followed, and must then name every column; without one the columns are
  * read in the order of the template. Whether a NIM is already registered
- * is not known here: `sortRegistered` adds that.
+ * is not known here: `sortRegistered` adds that, and decides the rows
+ * left incomplete for an empty Agama, Tanggal lahir or Tempat lahir.
  */
 export function readStudentFile(
   text: string,
@@ -178,37 +256,52 @@ function byRow<T extends { row: number }>(rows: T[]): T[] {
  * Takes the ready rows whose NIM a student has out of the ready ones. A
  * row of a removed student is skipped as registered, and one that holds
  * nothing the student does not have already as unchanged; the others
- * change the data of their student. `found` holds the students by NIM.
+ * change the data of their student. An incomplete row is read as for a
+ * registered student when its NIM has one who is not removed, and is
+ * skipped otherwise. `found` holds the students by NIM.
  */
 export function sortRegistered(
   rows: FileRows,
   found: ReadonlyMap<string, RegisteredStudent>,
 ): FileRows {
   const ready: ReadyRow[] = [];
+  const skipped = [...rows.skipped];
   const registered = [...rows.registered];
   const updated = [...rows.updated];
   const unchanged = [...rows.unchanged];
-  for (const { row, student: input } of rows.ready) {
-    const student = found.get(input.nim);
-    const skipped = { row, nim: input.nim };
-    if (!student) {
-      ready.push({ row, student: input });
-      continue;
-    }
-    if (student.removed) {
-      registered.push({ ...skipped, reason: REGISTERED });
-      continue;
-    }
+
+  function sortUpdate(
+    row: number,
+    student: RegisteredStudent,
+    input: RowStudent,
+  ) {
     const update = updateOf(student, input);
     if (update) updated.push({ row, student, update });
-    else unchanged.push({ ...skipped, reason: UNCHANGED });
+    else unchanged.push({ row, nim: student.nim, reason: UNCHANGED });
+  }
+
+  for (const { row, student: input } of rows.ready) {
+    const student = found.get(input.nim);
+    if (!student) ready.push({ row, student: input });
+    else if (student.removed)
+      registered.push({ row, nim: input.nim, reason: REGISTERED });
+    else sortUpdate(row, student, input);
+  }
+  for (const { row, nim, reason, asRegistered } of rows.incomplete) {
+    const student = found.get(nim);
+    if (!student || student.removed) skipped.push({ row, nim, reason });
+    else if (!asRegistered.ok)
+      skipped.push({ row, nim, reason: asRegistered.error });
+    else sortUpdate(row, student, asRegistered.value);
   }
   return {
     ...rows,
     ready,
+    skipped: byRow(skipped),
     registered: byRow(registered),
     updated: byRow(updated),
     unchanged: byRow(unchanged),
+    incomplete: [],
   };
 }
 

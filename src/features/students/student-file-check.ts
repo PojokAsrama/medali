@@ -95,7 +95,10 @@ export async function checkStudentFile(
   const rows = readStudentFile(text.value, context);
   if (!rows.ok) return rows;
 
-  const nims = rows.value.ready.map((row) => row.student.nim);
+  const nims = [
+    ...rows.value.ready.map((row) => row.student.nim),
+    ...rows.value.incomplete.map((row) => row.nim),
+  ];
   const registered = await registeredAmong(db, nims);
   const sorted = sortRegistered(rows.value, registered);
   const emails = rowEmailsOf(sorted).map(({ email }) => email);

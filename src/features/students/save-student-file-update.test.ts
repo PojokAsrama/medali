@@ -30,6 +30,8 @@ interface Row {
   instansi?: string;
   email?: string;
   agama?: string;
+  tanggal?: string;
+  tempat?: string;
 }
 
 /**
@@ -41,7 +43,7 @@ function csvFile(...rows: Row[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = rows.map(
     (row) =>
-      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,Cuti,${row.email ?? ""},${row.agama ?? "Hindu"},08/17/2005,Kota Contoh`,
+      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,Cuti,${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"}`,
   );
   const text = [titles, ...lines].join("\n");
   return { name: "lengkapi.csv", bytes: new TextEncoder().encode(text) };
@@ -430,6 +432,50 @@ describe("saveStudentFile, for the rows of registered students", () => {
         .from(sessions)
         .where(eq(sessions.accountId, account?.id ?? ""));
       expect(open).toEqual([]);
+    });
+  });
+
+  it("keeps the Agama, Tanggal lahir and Tempat lahir of a registered student where the cells are empty, and saves the rest", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const program = context.programs[0]?.id ?? 0;
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      await addTestStudent(db, program, {
+        nim: "9900004181",
+        name: "Terdaftar Uji",
+        religion: "buddhist",
+        birthDate: "2004-01-31",
+        birthPlace: "Kota Lama",
+      });
+      const before = await studentWithNim(db, "9900004181");
+      const empty = { agama: "", tanggal: "", tempat: "" };
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(
+          { nim: "9900004181", kelas: "1-01", ...empty },
+          { nim: "9900004182", ...empty },
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        saved: 0,
+        updated: 1,
+        preview: {
+          broken: 1,
+          firstSkipped: [
+            { row: 3, nim: "9900004182", reason: "Agama wajib diisi." },
+          ],
+        },
+      });
+      expect(await studentWithNim(db, "9900004181")).toEqual({
+        ...before,
+        className: "1-01",
+        version: before.version + 1,
+      });
     });
   });
 });

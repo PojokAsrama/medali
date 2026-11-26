@@ -44,6 +44,7 @@ function rows(ready: number, skipped: number): FileRows {
     registered: [],
     updated: [],
     unchanged: [],
+    incomplete: [],
     repeated: 2,
   };
 }
@@ -73,6 +74,7 @@ describe("previewOf", () => {
       registered: [],
       updated: [],
       unchanged: [],
+      incomplete: [],
       repeated: 0,
     };
 
