@@ -39,7 +39,7 @@ export function AttendanceNumbers({
         <NumberCard
           label="Tercatat tidak hadir"
           amount={absent}
-          note="dapat diklarifikasi"
+          note="dapat diklarifikasi, kecuali presensi komandan lantai"
         />
         <NumberCard
           label="Kegiatan hari ini"
