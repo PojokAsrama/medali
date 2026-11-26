@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 7490 to 7490.
+// Sample Tahun akademik of this file: 7490 to 7491.
 // Sample NIMs of this file: 9990010000 to 9990010099.
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
@@ -21,6 +21,14 @@ const ODD_7490 = {
   endsOn: "7491-01-31",
 } as const;
 const DAY = "7490-10-12";
+
+/* A year later the same angkatan is in semester 3, so it no longer lives in the dorm. */
+const ODD_7491 = {
+  startYear: 7491,
+  term: "odd",
+  startsOn: "7491-08-01",
+  endsOn: "7492-01-31",
+} as const;
 
 async function addResident(db: Database, nim: string, roomNumber: string) {
   const program = await addTestProgram(db, `Prodi Uji Komandan ${nim}`);
@@ -80,7 +88,7 @@ describe("readCommandedFloor", () => {
 
   it("is null for a commander room's former resident who no longer lives in the dorm", async () => {
     await inTestDatabase(async (db) => {
-      await db.insert(academicPeriods).values(ODD_7490);
+      await db.insert(academicPeriods).values([ODD_7490, ODD_7491]);
       const studentId = await addResident(db, "9990010004", "534");
       const nextYear = "7491-10-12";
 
