@@ -109,7 +109,7 @@ describe("loadDashboard", () => {
     });
   });
 
-  it("counts those out now, those of them late, and the requests that wait, as Perizinan asrama does", async () => {
+  it("counts those out now, those of them late, and the requests that wait, of the residents, as Perizinan asrama counts them", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       await db.insert(dormLeaves).values([
