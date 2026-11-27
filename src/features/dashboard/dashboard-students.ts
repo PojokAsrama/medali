@@ -1,10 +1,11 @@
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { StageCohorts } from "@/academic-periods/stage-cohorts";
 import { students } from "@/db/schema";
+import { dormsOfGroup } from "@/dorms/dorm-groups";
 import { dormInSql } from "@/dorms/resident-condition";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { type DashboardFilters, NO_AGENCY } from "./dashboard-address";
-import { type DormChoice, dormsOf, EVERY_DORM, NO_DORM } from "./dorm-choices";
+import { type DormChoice, EVERY_DORM, NO_DORM } from "./dorm-choices";
 
 const NOBODY = sql`false`;
 
@@ -44,7 +45,7 @@ function ofDorm(
   const dorm = dormInSql(dormCohorts);
   if (choice === EVERY_DORM) return sql`${dorm} is not null`;
   if (choice === NO_DORM) return sql`${dorm} is null`;
-  return inArray(dorm, [...dormsOf(choice)]);
+  return inArray(dorm, [...dormsOfGroup(choice)]);
 }
 
 /** The conditions of the filters that compare one column with the choice. */

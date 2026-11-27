@@ -14,8 +14,9 @@ while building.
 - `src/academic-periods/`: the running academic period, how a period is
   named on screen, a student's semester, the tahap a semester belongs
   to and the angkatan in each tahap, read by every area that needs them.
-- `src/dorms/`: the four dorms, the rule for who lives in which, and a
-  resident's room, read by every area that needs them.
+- `src/dorms/`: the four dorms, how a choice of dorm groups them, the
+  rule for who lives in which, and a resident's room, read by every
+  area that needs them.
 - `src/mentoring/`: who is a mentee of a mentor today, which groups are
   in force, which members of a group are Aktif and how many it holds,
   how a list marks

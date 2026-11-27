@@ -1,6 +1,6 @@
 import { STAGES } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
-import { DORM_NAMES } from "@/dorms/dorms";
+import { dormGroupName } from "@/dorms/dorm-groups";
 import type { CountedChoice } from "@/ui/counted-select";
 import { type EntryPath, NO, NO_AGENCY, YES } from "./dashboard-address";
 import type { ChoiceCounts } from "./dashboard-choices";
@@ -15,9 +15,9 @@ export const ENTRY_PATH_WORDS: Record<EntryPath, string> = {
 
 const DORM_CHOICE_WORDS: Record<DormChoice, string> = {
   semua: "Semua asrama",
-  wismantara: "Asrama Wismantara",
-  dana_rakca: DORM_NAMES.dana_rakca,
-  cipta_bakti: DORM_NAMES.cipta_bakti,
+  wismantara: dormGroupName("wismantara"),
+  dana_rakca: dormGroupName("dana_rakca"),
+  cipta_bakti: dormGroupName("cipta_bakti"),
   non: "Non asrama",
 };
 
