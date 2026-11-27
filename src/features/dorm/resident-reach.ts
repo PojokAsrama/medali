@@ -1,35 +1,59 @@
-import { and, eq, inArray, or, type SQL } from "drizzle-orm";
+import { and, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormActivityVersions, students } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
-import { audiencesCovering } from "./activity-audience";
+import { audiencesCovering, type Resident } from "./activity-audience";
 
-/** Whether a student's Agama is Islam. */
-export async function readIsMuslim(
+/**
+ * What decides which activities a student who lives in a dorm takes
+ * part in: that dorm, their Agama and their study program.
+ */
+export async function readResident(
   db: Database,
   studentId: string,
-): Promise<boolean> {
+  dorm: DormId,
+): Promise<Resident> {
   const [student] = await db
-    .select({ religion: students.religion })
+    .select({
+      religion: students.religion,
+      studyProgramId: students.studyProgramId,
+    })
     .from(students)
     .where(eq(students.id, studentId))
     .limit(1);
-  return student?.religion === "islam";
+  if (!student) throw new Error("The resident is not there.");
+  return { dorm, ...student };
 }
 
 /**
- * The activity versions a resident of a dorm takes part in: those whose
- * Peserta covers the dorm, but for an activity whose attendance the floor
- * commanders fill, which is for the Muslim residents of Dana Rakca and
- * Cipta Bakti only, whatever its Peserta says.
+ * The activity versions a resident takes part in, by the rule of
+ * `takesPart`: one whose Peserta covers their dorm, or, for one whose
+ * attendance the floor commanders fill, Dana Rakca and Cipta Bakti
+ * whatever its Peserta says; and whose Agama peserta and Prodi peserta
+ * are all or hold theirs.
  */
-export function takenPartIn(dorm: DormId, isMuslim: boolean): SQL | undefined {
-  const usual = and(
-    eq(dormActivityVersions.byFloorCommanders, false),
-    inArray(dormActivityVersions.audience, audiencesCovering(dorm)),
+export function takenPartIn(resident: Resident): SQL | undefined {
+  const version = dormActivityVersions;
+  const inCommanderDorm = COMMANDER_DORMS.some((one) => one === resident.dorm);
+  const ofDorm = or(
+    and(
+      eq(version.byFloorCommanders, false),
+      inArray(version.audience, audiencesCovering(resident.dorm)),
+    ),
+    inCommanderDorm ? eq(version.byFloorCommanders, true) : undefined,
   );
-  const inCommanderDorm = COMMANDER_DORMS.some((one) => one === dorm);
-  if (!isMuslim || !inCommanderDorm) return usual;
-  return or(usual, eq(dormActivityVersions.byFloorCommanders, true));
+  const allReligions = sql`cardinality(${version.religions}) = 0`;
+  const ofReligion =
+    resident.religion === null
+      ? allReligions
+      : or(
+          allReligions,
+          sql`${resident.religion}::religion = any(${version.religions})`,
+        );
+  const ofProgram = or(
+    sql`cardinality(${version.studyProgramIds}) = 0`,
+    sql`${resident.studyProgramId}::integer = any(${version.studyProgramIds})`,
+  );
+  return and(ofDorm, ofReligion, ofProgram);
 }

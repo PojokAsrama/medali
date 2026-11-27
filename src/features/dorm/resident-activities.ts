@@ -13,7 +13,7 @@ import {
 } from "./activity-days";
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
-import { readIsMuslim, takenPartIn } from "./resident-reach";
+import { readResident, takenPartIn } from "./resident-reach";
 import { readStudentDorm } from "./student-dorm";
 
 /** How many of the next activities "Akan datang" shows. */
@@ -49,10 +49,9 @@ function stillFrom(day: string): SQL | undefined {
 
 /**
  * Kegiatan asrama for a student who lives in a dorm: the activities of
- * today, and the next six after today, of those they take part in: whose
- * Peserta covers their dorm, or, for a Muslim resident of Dana Rakca or
- * Cipta Bakti, whose attendance the floor commanders fill. The dorm is the one they live in today, by the rule of who
- * lives in which dorm. Refused for an account without the right, and for
+ * today, and the next six after today, of those they take part in by
+ * their dorm, their Agama and their study program. The dorm is the one
+ * they live in today, by the rule of who lives in which dorm. Refused for an account without the right, and for
  * a student who lives in no dorm.
  */
 export async function readResidentActivities(
@@ -68,10 +67,10 @@ export async function readResidentActivities(
   const dorm = await readStudentDorm(db, account.studentId, now.day);
   if (dorm === null) return { kind: "refused" };
 
-  const isMuslim = await readIsMuslim(db, account.studentId);
+  const resident = await readResident(db, account.studentId, dorm);
   const rows = await readVersions(
     db,
-    and(takenPartIn(dorm, isMuslim), stillFrom(now.day)),
+    and(takenPartIn(resident), stillFrom(now.day)),
   );
   return {
     kind: "shown",

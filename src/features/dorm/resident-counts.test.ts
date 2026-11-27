@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { academicPeriods, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
-import { countCommanderParticipants } from "./resident-counts";
+import { countParticipants } from "./activity-audience";
+import type { Reach } from "./activity-ids";
+import { countResidentGroups } from "./resident-counts";
 import { EVERYONE } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
@@ -19,8 +21,16 @@ const ODD_7494 = {
 } as const;
 const DAY = "7494-10-12";
 
-describe("countCommanderParticipants", () => {
-  it("counts only the Muslim residents of Dana Rakca and Cipta Bakti, among the students the account may see", async () => {
+/** Prayer filled by the floor commanders, for the Muslim residents. */
+const PRAYER: Reach = {
+  audience: "all",
+  religions: ["islam"],
+  studyProgramIds: [],
+  byFloorCommanders: true,
+};
+
+describe("countResidentGroups", () => {
+  it("counts the residents by dorm, religion and study program, among the students the account may see", async () => {
     await inTestDatabase(async (db) => {
       await db.insert(academicPeriods).values(ODD_7494);
       const own = await addTestProgram(db, "Prodi Uji Hitung Muslim");
@@ -51,15 +61,30 @@ describe("countCommanderParticipants", () => {
         isInternational: true,
       });
 
-      const everyone = await countCommanderParticipants(db, EVERYONE, DAY);
-      const ownProgram = await countCommanderParticipants(
+      const everyone = await countResidentGroups(db, EVERYONE, DAY);
+      const ownProgram = await countResidentGroups(
         db,
         and(EVERYONE, eq(students.studyProgramId, own)) ?? EVERYONE,
         DAY,
       );
 
-      expect(everyone).toBe(3);
-      expect(ownProgram).toBe(2);
+      expect(countParticipants(everyone, PRAYER)).toBe(3);
+      expect(countParticipants(ownProgram, PRAYER)).toBe(2);
+      expect(countParticipants(everyone, { ...PRAYER, religions: [] })).toBe(5);
+      expect(
+        countParticipants(everyone, {
+          ...PRAYER,
+          byFloorCommanders: false,
+          religions: [],
+          studyProgramIds: [other],
+        }),
+      ).toBe(1);
+      expect(everyone).toContainEqual({
+        dorm: "cipta_bakti",
+        religion: null,
+        studyProgramId: own,
+        residents: 1,
+      });
     });
   });
 });

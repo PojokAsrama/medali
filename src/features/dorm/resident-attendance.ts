@@ -61,7 +61,7 @@ import {
   readOwnClarifications,
   readOwnStatuses,
 } from "./own-clarifications";
-import { readIsMuslim, takenPartIn } from "./resident-reach";
+import { readResident, takenPartIn } from "./resident-reach";
 import { readStudentDorm } from "./student-dorm";
 
 /** How many activities Riwayat shows at least. */
@@ -259,7 +259,7 @@ export async function readOwnAttendance(
     readOwnMarks(db, studentId, lt(day, reach.keepFrom), reach.limit),
     readHeld(
       db,
-      takenPartIn(dorm, await readIsMuslim(db, studentId)),
+      takenPartIn(await readResident(db, studentId, dorm)),
       now,
       reach,
     ),

@@ -6,9 +6,17 @@ import { academicPeriods, dormActivities, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { PAGE_SIZE } from "@/ui/list-pages";
+import { residentsByDormOf } from "./activity-audience";
 import { listOneOffs, listRoutines } from "./activity-lists";
 import { readDailyActivities } from "./daily-activities";
-import { countResidentsByDorm } from "./resident-counts";
+import { countResidentGroups } from "./resident-counts";
+
+async function countResidentsByDorm(
+  ...args: Parameters<typeof countResidentGroups>
+) {
+  return residentsByDormOf(await countResidentGroups(...args));
+}
+
 import { addTestActivity } from "./test-activities";
 import { addTestActor, EVERYONE } from "./test-records";
 
@@ -165,7 +173,7 @@ describe("listOneOffs", () => {
   });
 });
 
-describe("countResidentsByDorm", () => {
+describe("countResidentGroups, by dorm", () => {
   /*
    * A period far from those of any other file of checks, so these wait
    * for none of them. Angkatan 2690 is in semester 1 in it.

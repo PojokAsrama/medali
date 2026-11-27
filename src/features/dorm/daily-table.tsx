@@ -2,7 +2,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
-import { countParticipants, type ResidentsByDorm } from "./activity-audience";
+import { countParticipants, type ResidentGroup } from "./activity-audience";
 import {
   FloorCommandersBadge,
   KindBadge,
@@ -127,22 +127,22 @@ export function DailyTable({
   activities,
   day,
   now,
-  residents,
-  commanderParticipants,
+  groups,
   attendance,
   actionsOf,
+  eraseOf = null,
 }: {
   activities: ActivityRow[];
   day: string;
   /** The moment on campus the states are told at. */
   now: CampusMoment;
-  /** The residents of each dorm the account may see, to count Peserta. */
-  residents: ResidentsByDorm;
-  /** The Muslim residents of Dana Rakca and Cipta Bakti the account may see. */
-  commanderParticipants: number;
+  /** The residents the account may see, in groups, to count Peserta. */
+  groups: ResidentGroup[];
   /** The announced counts of the day, or null for an account without the right. */
   attendance: DayAttendance | null;
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
+  /** What Rincian offers to remove an activity with its history, or null. */
+  eraseOf?: ((activity: ActivityRow) => ReactNode) | null;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const columns = COLUMNS + (attendance ? ATTENDANCE_COLUMNS : 0);
@@ -170,11 +170,7 @@ export function DailyTable({
         <tbody>
           {activities.map((activity) => {
             const isOpen = openId === activity.id;
-            const participants = countParticipants(
-              residents,
-              commanderParticipants,
-              activity,
-            );
+            const participants = countParticipants(groups, activity);
             const { startTime, endTime } = activity;
             const state = activityState({ day, startTime, endTime }, now);
             const announced = attendance?.[activity.id];
@@ -210,6 +206,7 @@ export function DailyTable({
                         activity={activity}
                         participants={participants}
                         attendance={attendance ? announced : null}
+                        erase={eraseOf?.(activity)}
                       />
                     </td>
                   </tr>

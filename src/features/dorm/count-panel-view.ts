@@ -40,7 +40,7 @@ export async function loadCountPanel(
     return { kind: "not_started", activity };
   }
   const [participants, stored, leaves] = await Promise.all([
-    readParticipants(db, activity.audience, day),
+    readParticipants(db, activity, day),
     readStoredCount(db, activity.id, day),
     readApprovedLeaves(db, spanOfHeld(held)),
   ]);

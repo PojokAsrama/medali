@@ -22,6 +22,7 @@ export const ACTIONS = [
   "validate_dorm_cleaning",
   "view_dorm_activities",
   "manage_dorm_activities",
+  "erase_dorm_activities",
   "edit_dorm_activities",
   "view_own_dorm_activities",
   "count_dorm_attendance",
@@ -164,6 +165,7 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_dorm_activities: "Melihat jadwal kegiatan asrama",
   manage_dorm_activities:
     "Menghapus kegiatan asrama dan menandai hari tanpa kegiatan",
+  erase_dorm_activities: "Menghapus kegiatan asrama beserta riwayatnya",
   edit_dorm_activities: "Menambah dan mengubah kegiatan asrama",
   view_own_dorm_activities: "Melihat kegiatan asrama sebagai penghuni",
   count_dorm_attendance: "Menghitung dan mengumumkan kehadiran kegiatan asrama",
@@ -759,7 +761,11 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BI",
     pages: ["dorm"],
     tabs: { dorm: ALL_DORM },
-    actions: [...BPHK_ACTIONS, "change_floor_commanders"],
+    actions: [
+      ...BPHK_ACTIONS,
+      "change_floor_commanders",
+      "erase_dorm_activities",
+    ],
     rows: "all",
   },
   bam_compliance: {

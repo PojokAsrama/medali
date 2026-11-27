@@ -653,6 +653,20 @@ describe("may", () => {
     }
   });
 
+  it("lets only BAM - Kabid Sisfo remove a dorm activity with its history", () => {
+    expect(may(["bam_kabid_sisfo"], "erase_dorm_activities")).toBe(true);
+    for (const role of ROLE_IDS.filter((one) => one !== "bam_kabid_sisfo")) {
+      expect(may([role], "erase_dorm_activities")).toBe(false);
+    }
+    for (const role of [
+      "bam_bphk",
+      "dorm_manager",
+      "bam_compliance",
+    ] as const) {
+      expect(may([role], "erase_dorm_activities")).toBe(false);
+    }
+  });
+
   const anyFloorFillers: RoleId[] = [
     "bam_bphk",
     "bam_kabid_sisfo",

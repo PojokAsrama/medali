@@ -4,6 +4,7 @@ import type {
   ActivityPattern,
   Audience,
   Organiser,
+  Religion,
   RundownLine,
 } from "@/features/dorm/activity-ids";
 
@@ -28,6 +29,10 @@ export interface SampleActivityVersion {
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
+  /** Empty for Semua agama. */
+  religions: Religion[];
+  /** The names of its study programs; empty for Semua prodi. */
+  studyPrograms: string[];
   isRequired: boolean;
   byFloorCommanders: boolean;
   rundown: RundownLine[];
@@ -77,6 +82,8 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     startsOn: daysAfter(day, ROUTINES_BEGAN),
     endsOn: null,
     audience: "all",
+    religions: [],
+    studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
     ...parts,
@@ -95,6 +102,8 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     startsOn: on,
     endsOn: on,
     audience: "all",
+    religions: [],
+    studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
     ...parts,
@@ -225,6 +234,30 @@ function routines(day: string): SampleDormActivity[] {
         { time: "20:00", activity: "Rencana bulan berjalan" },
       ],
     }),
+    routine(day, {
+      name: "Sholat Maghrib berjamaah",
+      category: "worship",
+      location: "Masjid kampus",
+      startTime: "18:00",
+      endTime: "18:30",
+      ...BAM,
+      religions: ["islam"],
+      byFloorCommanders: true,
+      rundown: [],
+    }),
+    routine(day, {
+      name: "Persekutuan doa penghuni",
+      category: "worship",
+      location: "Ruang serbaguna asrama",
+      pattern: "weekly",
+      weekdays: [0],
+      startTime: "18:30",
+      endTime: "19:30",
+      ...BAM,
+      religions: ["protestant", "catholic"],
+      isRequired: false,
+      rundown: [],
+    }),
   ];
   const kept = samples.map((version) => ({ versions: [version], daysOff: [] }));
   return [morningRollCall(day), ...kept];
@@ -287,6 +320,7 @@ function oneOffs(day: string): SampleDormActivity[] {
       startTime: "12:00",
       endTime: "12:30",
       ...BAM,
+      religions: ["islam"],
       byFloorCommanders: true,
       rundown: [],
     }),
@@ -309,6 +343,8 @@ function oneOffs(day: string): SampleDormActivity[] {
       startTime: "19:00",
       endTime: "20:30",
       ...UPK,
+      audience: "dana_rakca_and_cipta_bakti",
+      studyPrograms: ["D3 Pajak"],
       rundown: [],
     }),
     oneOff(day, 9, {

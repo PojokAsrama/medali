@@ -5,7 +5,11 @@ import type { Database } from "@/db/connect";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
-import type { ResidentsByDorm } from "./activity-audience";
+import {
+  type ResidentGroup,
+  type ResidentsByDorm,
+  residentsByDormOf,
+} from "./activity-audience";
 import type { Organiser } from "./activity-ids";
 import { readAnnouncedCounts, readCountMarks } from "./dashboard-attendance";
 import {
@@ -29,10 +33,7 @@ import {
 } from "./dashboard-lines";
 import type { Attendance, Changed, MarkGroup } from "./dashboard-tally";
 import { readActivityRows } from "./leave-store";
-import {
-  countCommanderParticipants,
-  countResidentsByDorm,
-} from "./resident-counts";
+import { countResidentGroups } from "./resident-counts";
 
 /** One page of Kehadiran kegiatan, and how many lines it has in all. */
 export interface LinePage {
@@ -78,8 +79,7 @@ function pageOfLines(
   lines: ActivityLine[],
   page: number,
   counted: { groups: MarkGroup[]; changed: Changed[] },
-  residents: ResidentsByDorm,
-  commanderParticipants: number,
+  residents: readonly ResidentGroup[],
 ): LinePage {
   const shownPage = pageWithin(page, lines.length);
   const start = (shownPage - 1) * PAGE_SIZE;
@@ -87,9 +87,7 @@ function pageOfLines(
   return {
     lines: lines
       .slice(start, start + PAGE_SIZE)
-      .map((line) =>
-        shownLineOf(line, groups, changed, residents, commanderParticipants),
-      ),
+      .map((line) => shownLineOf(line, groups, changed, residents)),
     matching: lines.length,
     page: shownPage,
   };
@@ -110,23 +108,15 @@ export async function loadDashboard(
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const days = daysShown(now.day);
   const { visible, namesVisible } = reader;
-  const [
-    residents,
-    commanderParticipants,
-    dormCohorts,
-    leave,
-    monthLeave,
-    rows,
-    counts,
-  ] = await Promise.all([
-    countResidentsByDorm(db, visible, now.day),
-    countCommanderParticipants(db, visible, now.day),
-    readDormCohorts(db, now.day),
-    readLeaveNumbers(db, visible, moment),
-    readMonthLeave(db, visible, moment),
-    readActivityRows(db, [...DORM_IDS], days.first, days.last),
-    readAnnouncedCounts(db, days),
-  ]);
+  const [residentGroups, dormCohorts, leave, monthLeave, rows, counts] =
+    await Promise.all([
+      countResidentGroups(db, visible, now.day),
+      readDormCohorts(db, now.day),
+      readLeaveNumbers(db, visible, moment),
+      readMonthLeave(db, visible, moment),
+      readActivityRows(db, [...DORM_IDS], days.first, days.last),
+      readAnnouncedCounts(db, days),
+    ]);
   const lines = linesOf(rows, counts, now);
   const [counted, out] = await Promise.all([
     readCountMarks(db, lines, days, visible, dormCohorts ?? []),
@@ -137,16 +127,10 @@ export async function loadDashboard(
   const { groups, changed } = counted;
   return {
     today: now.day,
-    residents,
+    residents: residentsByDormOf(residentGroups),
     leave,
     overall: overallAttendance(lines, groups, changed),
-    activities: pageOfLines(
-      lines,
-      page,
-      counted,
-      residents,
-      commanderParticipants,
-    ),
+    activities: pageOfLines(lines, page, counted, residentGroups),
     byOrganiser: attendanceByOrganiser(lines, groups, changed),
     byDorm: attendanceByDorm(lines, groups, changed),
     monthLeave,

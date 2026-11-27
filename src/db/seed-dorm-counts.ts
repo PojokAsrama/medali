@@ -37,7 +37,8 @@ export async function sampleResidents(
       sampleCompanionDorm(student.nim),
       null,
     );
-    if (dorm !== null) residents.push({ id: student.id, dorm });
+    if (dorm === null) continue;
+    residents.push({ id: student.id, dorm, religion: student.religion });
   }
   return residents;
 }

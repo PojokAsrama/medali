@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { dormActivities, dormActivityVersions } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { addTestProgram } from "@/dorms/test-records";
 import { listOneOffs, listRoutines } from "./activity-lists";
 import {
   ACTIVITIES_NOT_ALLOWED,
   ACTIVITY_ALREADY_SENT,
+  UNKNOWN_STUDY_PROGRAM,
 } from "./activity-messages";
 import { addActivity } from "./add-activity";
 import { readDailyActivities } from "./daily-activities";
@@ -82,6 +84,37 @@ describe("addActivity", () => {
         error: "Nama kegiatan paling sedikit 3 huruf.",
       });
       expect(await db.select().from(dormActivities)).toEqual([]);
+    });
+  });
+
+  it("keeps Agama peserta and Prodi peserta, and refuses a study program that is not there", async () => {
+    await inTestDatabase(async (db) => {
+      const manager = await addTestActor(db, "Pengelola Prodi", [
+        "dorm_manager",
+      ]);
+      const program = await addTestProgram(db, "Prodi Uji Peserta Tambah");
+      const sent = {
+        ...SENT_ROUTINE,
+        allReligions: false,
+        religions: ["islam", "hindu"],
+        allStudyPrograms: false,
+      };
+
+      const unknown = await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...sent,
+        studyProgramIds: [String(program), String(program + 1)],
+      });
+      expect(unknown).toEqual(UNKNOWN_STUDY_PROGRAM);
+      expect(await db.select().from(dormActivities)).toEqual([]);
+
+      const added = await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...sent,
+        studyProgramIds: [String(program)],
+      });
+      expect(added.ok).toBe(true);
+      const [kept] = await db.select().from(dormActivityVersions);
+      expect(kept?.religions).toEqual(["islam", "hindu"]);
+      expect(kept?.studyProgramIds).toEqual([program]);
     });
   });
 

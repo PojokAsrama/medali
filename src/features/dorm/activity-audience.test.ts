@@ -3,18 +3,14 @@ import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { dormOf, type ResidentFacts } from "@/dorms/resident-rule";
 import {
   audiencesCovering,
-  countAudience,
   countParticipants,
   covers,
   dormsOf,
+  type ResidentGroup,
+  residentsByDormOf,
+  takesPart,
 } from "./activity-audience";
-
-const RESIDENTS = {
-  wismantara_putra: 3,
-  wismantara_putri: 5,
-  dana_rakca: 40,
-  cipta_bakti: 20,
-};
+import type { Reach } from "./activity-ids";
 
 function resident(more: Partial<ResidentFacts>): ResidentFacts {
   return {
@@ -40,6 +36,13 @@ describe("dormsOf", () => {
 
   it("covers one dorm for that dorm", () => {
     expect(dormsOf("dana_rakca")).toEqual(["dana_rakca"]);
+  });
+
+  it("covers Dana Rakca and Cipta Bakti for the two of them", () => {
+    expect(dormsOf("dana_rakca_and_cipta_bakti")).toEqual([
+      "dana_rakca",
+      "cipta_bakti",
+    ]);
   });
 
   it("puts each dorm with the men or with the women, never both", () => {
@@ -73,11 +76,12 @@ describe("covers", () => {
 });
 
 describe("audiencesCovering", () => {
-  it("gives a resident of Dana Rakca the activities of all, of the men and of their dorm", () => {
+  it("gives a resident of Dana Rakca the activities of all, of the men, of their dorm and of the two dorms", () => {
     expect(audiencesCovering("dana_rakca")).toEqual([
       "all",
       "men",
       "dana_rakca",
+      "dana_rakca_and_cipta_bakti",
     ]);
   });
 
@@ -90,25 +94,110 @@ describe("audiencesCovering", () => {
   });
 });
 
-describe("countAudience", () => {
-  it.each([
-    ["all", 68],
-    ["men", 43],
-    ["women", 25],
-    ["dana_rakca", 40],
-  ] as const)("counts the residents of %s as %i", (audience, total) => {
-    expect(countAudience(RESIDENTS, audience)).toBe(total);
+/** Every resident, of every religion and study program. */
+const EVERY: Reach = {
+  audience: "all",
+  religions: [],
+  studyProgramIds: [],
+  byFloorCommanders: false,
+};
+
+const GROUPS: ResidentGroup[] = [
+  {
+    dorm: "wismantara_putra",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 3,
+  },
+  {
+    dorm: "wismantara_putri",
+    religion: "hindu",
+    studyProgramId: 2,
+    residents: 5,
+  },
+  { dorm: "dana_rakca", religion: "islam", studyProgramId: 1, residents: 30 },
+  { dorm: "dana_rakca", religion: null, studyProgramId: 2, residents: 10 },
+  { dorm: "cipta_bakti", religion: "islam", studyProgramId: 2, residents: 12 },
+  {
+    dorm: "cipta_bakti",
+    religion: "catholic",
+    studyProgramId: 1,
+    residents: 8,
+  },
+];
+
+describe("takesPart", () => {
+  const resident = {
+    dorm: "dana_rakca",
+    religion: "islam",
+    studyProgramId: 4,
+  } as const;
+
+  it("takes a resident of a dorm the Peserta covers into an activity of every religion and study program", () => {
+    expect(takesPart(EVERY, resident)).toBe(true);
+    expect(takesPart({ ...EVERY, audience: "women" }, resident)).toBe(false);
+  });
+
+  it("takes them in only when Agama peserta and Prodi peserta hold theirs", () => {
+    const islam = { ...EVERY, religions: ["islam", "hindu"] } as const;
+    const program = { ...EVERY, studyProgramIds: [3, 4] };
+
+    expect(takesPart(islam, resident)).toBe(true);
+    expect(takesPart({ ...EVERY, religions: ["hindu"] }, resident)).toBe(false);
+    expect(takesPart(program, resident)).toBe(true);
+    expect(takesPart({ ...EVERY, studyProgramIds: [3] }, resident)).toBe(false);
+    expect(takesPart({ ...islam, studyProgramIds: [3] }, resident)).toBe(false);
+  });
+
+  it("takes a resident whose religion is not recorded only into an activity of Semua agama", () => {
+    const unknown = { ...resident, religion: null };
+
+    expect(takesPart(EVERY, unknown)).toBe(true);
+    expect(takesPart({ ...EVERY, religions: ["islam"] }, unknown)).toBe(false);
+  });
+
+  it("takes only residents of Dana Rakca and Cipta Bakti into an activity the floor commanders fill, whatever its Peserta says", () => {
+    const byCommanders = {
+      ...EVERY,
+      audience: "men",
+      byFloorCommanders: true,
+    } as const;
+
+    expect(takesPart(byCommanders, { ...resident, dorm: "cipta_bakti" })).toBe(
+      true,
+    );
+    expect(
+      takesPart(byCommanders, { ...resident, dorm: "wismantara_putra" }),
+    ).toBe(false);
   });
 });
 
 describe("countParticipants", () => {
-  it("counts the Muslim residents of Dana Rakca and Cipta Bakti for an activity the floor commanders fill, else those its Peserta covers", () => {
-    const byCommanders = { audience: "all", byFloorCommanders: true } as const;
-    const usual = { audience: "all", byFloorCommanders: false } as const;
+  it.each<[string, Partial<Reach>, number]>([
+    ["every resident", {}, 68],
+    ["the men", { audience: "men" }, 43],
+    ["the women", { audience: "women" }, 25],
+    ["Dana Rakca", { audience: "dana_rakca" }, 40],
+    ["the two dorms", { audience: "dana_rakca_and_cipta_bakti" }, 60],
+    ["the Muslim residents", { religions: ["islam"] }, 45],
+    ["one study program", { studyProgramIds: [2] }, 27],
+    [
+      "the Muslim residents of the floor commanders' dorms",
+      { religions: ["islam"], byFloorCommanders: true },
+      42,
+    ],
+  ])("counts %s", (_who, reach, total) => {
+    expect(countParticipants(GROUPS, { ...EVERY, ...reach })).toBe(total);
+  });
+});
 
-    expect(countParticipants(RESIDENTS, 7, byCommanders)).toBe(7);
-    expect(countParticipants(RESIDENTS, 7, usual)).toBe(
-      countAudience(RESIDENTS, "all"),
-    );
+describe("residentsByDormOf", () => {
+  it("adds up the residents of each dorm", () => {
+    expect(residentsByDormOf(GROUPS)).toEqual({
+      wismantara_putra: 3,
+      wismantara_putri: 5,
+      dana_rakca: 40,
+      cipta_bakti: 20,
+    });
   });
 });

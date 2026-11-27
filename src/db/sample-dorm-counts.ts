@@ -1,7 +1,8 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
-import { covers } from "@/features/dorm/activity-audience";
+import { takesPart } from "@/features/dorm/activity-audience";
 import { takesPlaceOn } from "@/features/dorm/activity-days";
+import type { Religion } from "@/features/dorm/activity-ids";
 import type { CountMarks } from "@/features/dorm/count-ids";
 import type {
   SampleActivityVersion,
@@ -18,10 +19,32 @@ export interface KeptSampleActivity {
   sample: SampleDormActivity;
 }
 
-/** A sample resident and the dorm they live in. */
+/** A sample resident, the dorm they live in, and their Agama. */
 export interface SampleResident {
   id: string;
   dorm: DormId;
+  religion: Religion | null;
+}
+
+/**
+ * Whether the residents of a sample version are counted for it: not when
+ * the floor commanders fill its attendance, as only a floor is saved for
+ * it, and not when it is for some study programs, as no sample count is.
+ */
+function isCountedByBam(version: SampleActivityVersion): boolean {
+  return !version.byFloorCommanders && version.studyPrograms.length === 0;
+}
+
+/** The sample residents who take part in a version for every study program. */
+function participantsOf(
+  version: SampleActivityVersion,
+  residents: SampleResident[],
+): SampleResident[] {
+  const reach = { ...version, studyProgramIds: [] };
+  return residents.filter((resident) =>
+    // Every study program, so the program does not matter.
+    takesPart(reach, { ...resident, studyProgramId: 0 }),
+  );
 }
 
 /**
@@ -90,7 +113,9 @@ function heldOn(activities: KeptSampleActivity[], day: string): Held[] {
   const held: Held[] = [];
   for (const { id, sample } of activities) {
     const version = versionOn(sample, day);
-    if (version) held.push({ activityId: id, version });
+    if (version && isCountedByBam(version)) {
+      held.push({ activityId: id, version });
+    }
   }
   return held.sort((a, b) =>
     a.version.startTime < b.version.startTime ? -1 : 1,
@@ -166,9 +191,7 @@ export function sampleDormCounts(
     for (const [place, { activityId, version }] of held.entries()) {
       const stage = stageOf(daysBack, place, held.length);
       if (stage === null) continue;
-      const participants = residents.filter((resident) =>
-        covers(version.audience, resident.dorm),
-      );
+      const participants = participantsOf(version, residents);
       const marks = marksOf(participants, daysBack * 5 + place * 3);
       counts.push({
         activityId,

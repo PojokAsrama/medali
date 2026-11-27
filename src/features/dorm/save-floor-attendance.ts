@@ -11,7 +11,7 @@ import {
 import type { Parsed } from "@/parsed";
 import { readCommandedFloor } from "./commanded-floor";
 import { NOT_A_PARTICIPANT, NOT_HELD_THAT_DAY } from "./count-messages";
-import { readCommanderParticipants } from "./count-participants";
+import { readParticipants } from "./count-participants";
 import { lockActivity, readStoredCount } from "./count-store";
 import { hasStarted, NOT_COUNTED_YET } from "./count-view";
 import { readActivityOn } from "./daily-activities";
@@ -74,7 +74,7 @@ async function saveIn(
   if ((keptFloor?.version ?? NOT_COUNTED_YET) !== sent.version) {
     return FLOOR_CHANGED;
   }
-  const participants = await readCommanderParticipants(tx, sent.day);
+  const participants = await readParticipants(tx, held, sent.day);
   const residents = floorResidents(participants, sent.floor);
   const ids = new Set(residents.map((resident) => resident.id));
   if (!sent.presentIds.every((id) => ids.has(id))) return NOT_A_PARTICIPANT;
@@ -97,7 +97,7 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * "Simpan" of "Presensi lantai": keeps the attendance of a floor at an
  * activity whose attendance the floor commanders count, as the work of
  * the actor, announced at once. Those ticked are Hadir and every other
- * Muslim resident of the floor Tidak hadir. Staff who may fill any floor
+ * participant who lives on the floor Tidak hadir. Staff who may fill any floor
  * fill any one by the same rules. Refused for any other account that
  * does not live in the commander room of that floor of that dorm on the
  * day, the other BAM roles among them; for an activity that does not

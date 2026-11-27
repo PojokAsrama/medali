@@ -56,6 +56,7 @@ import {
   AUDIENCES,
   LAST_MONTH_DAY,
   ORGANISERS,
+  RELIGIONS,
   type RundownLine,
 } from "@/features/dorm/activity-ids";
 import {
@@ -247,14 +248,7 @@ export const entryPath = pgEnum("entry_path", ["regular", "transfer"]);
 
 export const sex = pgEnum("sex", ["male", "female"]);
 
-export const religion = pgEnum("religion", [
-  "islam",
-  "protestant",
-  "catholic",
-  "hindu",
-  "buddhist",
-  "confucian",
-]);
+export const religion = pgEnum("religion", RELIGIONS);
 
 export const studentStatus = pgEnum("student_status", [
   "active",
@@ -1104,19 +1098,22 @@ export const dormActivityVersions = pgTable(
     /** Empty when no name was given. */
     organiserName: text().notNull(),
     audience: dormActivityAudience().notNull(),
+    /** "Agama peserta": the religions it is for; empty for Semua agama. */
+    religions: religion().array().notNull().default(sql`'{}'`),
+    /**
+     * "Prodi peserta": the study programs it is for; empty for Semua
+     * prodi. Each is checked to exist when the activity is saved.
+     */
+    studyProgramIds: integer().array().notNull().default(sql`'{}'`),
     isRequired: boolean().notNull(),
     /**
      * "Presensi oleh komandan lantai": the floor commanders count who is
-     * present, in place of BAM. Only a one-off activity has it.
+     * present, in place of BAM, on the days this version is shown for.
      */
     byFloorCommanders: boolean().notNull().default(false),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
-    check(
-      "dorm_activity_versions_floor_commanders_once",
-      sql`${table.pattern} = 'once' or not ${table.byFloorCommanders}`,
-    ),
     uniqueIndex("dorm_activity_versions_one_without_last_day")
       .on(table.activityId)
       .where(sql`${table.shownUntil} is null`),
@@ -1150,6 +1147,14 @@ export const dormActivityVersions = pgTable(
       sql`(${table.pattern} = 'monthly') = (${table.monthDay} is not null)`,
     ),
     check(
+      "dorm_activity_versions_religions_without_empty",
+      sql`array_position(${table.religions}, null) is null`,
+    ),
+    check(
+      "dorm_activity_versions_study_programs_without_empty",
+      sql`array_position(${table.studyProgramIds}, null) is null`,
+    ),
+    check(
       "dorm_activity_versions_month_day_in_range",
       sql`${table.monthDay} between 1 and ${sql.raw(String(LAST_MONTH_DAY))}`,
     ),
@@ -1172,10 +1177,32 @@ export const dormActivityDaysOff = pgTable(
 );
 
 /**
+ * Every "Hapus beserta riwayat": who removed a dorm activity with its
+ * whole history, when, its name and how many dates it had a count of.
+ * The activity and its counts are gone, so its key is kept without a
+ * link to them. Rows here cannot be changed or deleted; the database
+ * refuses it. Only while a row is written for an activity, in the same
+ * transaction, does the database let the log lines of its counts and
+ * clarifications go.
+ */
+export const dormActivityErasures = pgTable("dorm_activity_erasures", {
+  id: uuid().primaryKey().defaultRandom(),
+  activityId: uuid().notNull(),
+  activityName: text().notNull(),
+  countedDays: integer().notNull(),
+  erasedBy: uuid()
+    .notNull()
+    .references(() => accounts.id),
+  /** The start of the transaction that erased it: see the rows above. */
+  erasedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * The count BAM made of who was present at one dorm activity on one day:
  * an activity repeats, so it has one count for each day at most. Until it
- * is announced it is a draft, which counts for no one. Never deleted: it
- * stays when its activity is removed, and its log lines hold it.
+ * is announced it is a draft, which counts for no one. It stays when its
+ * activity is removed, and its log lines hold it; it goes only with its
+ * activity, by "Hapus beserta riwayat".
  */
 export const dormAttendanceCounts = pgTable(
   "dorm_attendance_counts",

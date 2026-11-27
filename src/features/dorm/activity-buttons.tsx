@@ -1,10 +1,12 @@
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import {
+  eraseActivityAction,
   markDayOffAction,
   removeActivityAction,
   restoreActivityAction,
 } from "./activity-actions";
+import { eraseQuestion } from "./activity-words";
 import { ChangeButton } from "./change-button";
 
 /** "Tiada kegiatan" on one day of a repeating activity. It asks first. */
@@ -50,6 +52,33 @@ export function RemoveActivityButton({
         Hapus kegiatan
       </ChangeButton>
     </span>
+  );
+}
+
+/**
+ * "Hapus beserta riwayat" in the form of an activity, for BAM - Kabid
+ * Sisfo. It asks first, naming the counted dates that go with it.
+ */
+export function EraseActivityButton({
+  id,
+  name,
+  countedDays,
+  onErased,
+}: {
+  id: string;
+  name: string;
+  countedDays: number;
+  onErased: (message: string) => void;
+}) {
+  return (
+    <ChangeButton
+      send={() => eraseActivityAction(id, countedDays)}
+      question={eraseQuestion(name, countedDays)}
+      look={shared.danger}
+      onDone={onErased}
+    >
+      Hapus beserta riwayat
+    </ChangeButton>
   );
 }
 

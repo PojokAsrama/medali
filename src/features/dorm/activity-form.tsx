@@ -24,6 +24,7 @@ import {
   CATEGORY_WORDS,
   ORGANISER_NAMES,
 } from "./activity-words";
+import { AudienceFields, type ProgramChoice } from "./audience-fields";
 import { changeStart, type FormStart, newStart } from "./form-start";
 import { PatternFields } from "./pattern-fields";
 import { RundownField } from "./rundown-field";
@@ -157,6 +158,7 @@ export function ActivityForm({
   onSaved,
   onCancel,
   removal,
+  programs,
 }: {
   target: FormTarget;
   /** The key a new activity is added under. */
@@ -168,6 +170,8 @@ export function ActivityForm({
   onSaved: (message: string) => void;
   onCancel: () => void;
   removal: ReactNode;
+  /** The study programs "Prodi peserta" offers. */
+  programs: ProgramChoice[];
 }) {
   const { activity, isRoutine } = target;
   const start = activity ? changeStart(activity) : newStart(day);
@@ -237,6 +241,7 @@ export function ActivityForm({
           choices={AUDIENCES}
           wordsOf={audienceWords}
         />
+        <AudienceFields start={start} programs={programs} />
         <label className={shared.role}>
           <input
             type="checkbox"
@@ -245,16 +250,14 @@ export function ActivityForm({
           />
           Wajib hadir
         </label>
-        {!isRoutine && (
-          <label className={shared.role}>
-            <input
-              type="checkbox"
-              name="byFloorCommanders"
-              defaultChecked={start.byFloorCommanders}
-            />
-            Presensi oleh komandan lantai
-          </label>
-        )}
+        <label className={shared.role}>
+          <input
+            type="checkbox"
+            name="byFloorCommanders"
+            defaultChecked={start.byFloorCommanders}
+          />
+          Presensi oleh komandan lantai
+        </label>
         <RundownField start={start.rundown} />
         {state.error && <FormMessage state={state} />}
         <div className={shared.actions}>

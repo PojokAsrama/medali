@@ -184,6 +184,12 @@
   border: 0;
 }
 
+/* A tick of a long name wraps inside the screen, never past it. */
+.tick {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

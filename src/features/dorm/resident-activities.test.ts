@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { academicPeriods } from "@/db/schema";
+import { academicPeriods, dormActivityVersions } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { removeActivity } from "./remove-activity";
@@ -198,7 +198,7 @@ describe("readResidentActivities", () => {
 });
 
 describe("readResidentActivities of an activity the floor commanders fill", () => {
-  it("shows it only to the Muslim residents of Dana Rakca and Cipta Bakti, whatever its Peserta says", async () => {
+  it("shows it only to the residents of Dana Rakca and Cipta Bakti of its Agama peserta, whatever its Peserta says", async () => {
     await inTestDatabase(async (db) => {
       await db.insert(academicPeriods).values(ODD_2700);
       const program = await addTestProgram(db, "Prodi Uji Kegiatan Komandan");
@@ -220,6 +220,7 @@ describe("readResidentActivities of an activity the floor commanders fill", () =
             startsOn: TODAY,
             endsOn: TODAY,
             audience: "men",
+            religions: ["islam"],
             byFloorCommanders: true,
           },
         ],
@@ -238,6 +239,10 @@ describe("readResidentActivities of an activity the floor commanders fill", () =
 
       expect(await namesFor(muslim)).toEqual(["Sholat Dhuhur uji"]);
       expect(await namesFor(other)).toEqual([]);
+
+      await db.update(dormActivityVersions).set({ religions: ["catholic"] });
+      expect(await namesFor(muslim)).toEqual([]);
+      expect(await namesFor(other)).toEqual(["Sholat Dhuhur uji"]);
     });
   });
 });

@@ -11,6 +11,8 @@ import {
   ONE_OFF,
   ORGANISERS,
   type Organiser,
+  RELIGIONS,
+  type Religion,
   type RundownLine,
 } from "./activity-ids";
 import {
@@ -43,8 +45,14 @@ export interface SentActivity {
   organiser: string;
   organiserName: string;
   audience: string;
+  /** "Semua agama", or else the religions ticked in "Agama peserta". */
+  allReligions: boolean;
+  religions: string[];
+  /** "Semua prodi", or else the study programs ticked in "Prodi peserta". */
+  allStudyPrograms: boolean;
+  studyProgramIds: string[];
   isRequired: boolean;
-  /** "Presensi oleh komandan lantai", which only a one-off form has. */
+  /** "Presensi oleh komandan lantai". */
   byFloorCommanders: boolean;
   daysOff: string[];
   rundownTimes: string[];
@@ -71,6 +79,10 @@ export interface ActivityInput extends Days {
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
+  /** Empty for Semua agama. */
+  religions: Religion[];
+  /** Empty for Semua prodi. */
+  studyProgramIds: number[];
   isRequired: boolean;
   byFloorCommanders: boolean;
   rundown: RundownLine[];
@@ -79,6 +91,7 @@ export interface ActivityInput extends Days {
 const HOUR_AND_MINUTE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const WEEKDAY = /^[0-6]$/;
 const MONTH_DAY = /^\d{1,2}$/;
+const PROGRAM_ID = /^[1-9]\d{0,8}$/;
 
 function refused(error: string): { ok: false; error: string } {
   return { ok: false, error };
@@ -295,10 +308,42 @@ function parseRundown(
   return { ok: true, value: lines };
 }
 
+/** "Agama peserta": none for Semua agama, else at least one from the list. */
+function parseReligions(sent: SentActivity): Parsed<Religion[]> {
+  if (sent.allReligions) return { ok: true, value: [] };
+  const ticked = new Set<string>(sent.religions);
+  const religions = RELIGIONS.filter((religion) => ticked.has(religion));
+  if (religions.length !== ticked.size) {
+    return refused("Pilih agama peserta dari daftar.");
+  }
+  if (religions.length === 0) {
+    return refused("Pilih minimal satu agama peserta, atau Semua agama.");
+  }
+  return { ok: true, value: religions };
+}
+
+/**
+ * "Prodi peserta": none for Semua prodi, else at least one. Whether each
+ * study program exists is for the save to say: it reads the database.
+ */
+function parseStudyPrograms(sent: SentActivity): Parsed<number[]> {
+  if (sent.allStudyPrograms) return { ok: true, value: [] };
+  if (!sent.studyProgramIds.every((id) => PROGRAM_ID.test(id))) {
+    return refused("Pilih prodi peserta dari daftar.");
+  }
+  const ids = [...new Set(sent.studyProgramIds.map(Number))];
+  if (ids.length === 0) {
+    return refused("Pilih minimal satu prodi peserta, atau Semua prodi.");
+  }
+  return { ok: true, value: ids.sort((a, b) => a - b) };
+}
+
 interface People {
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
+  religions: Religion[];
+  studyProgramIds: number[];
 }
 
 function parsePeople(sent: SentActivity): Parsed<People> {
@@ -312,19 +357,30 @@ function parsePeople(sent: SentActivity): Parsed<People> {
   if (!organiserName.ok) return organiserName;
   const audience = oneOf(AUDIENCES, sent.audience);
   if (!audience) return refused("Pilih peserta.");
+  const religions = parseReligions(sent);
+  if (!religions.ok) return religions;
+  const studyProgramIds = parseStudyPrograms(sent);
+  if (!studyProgramIds.ok) return studyProgramIds;
   return {
     ok: true,
-    value: { organiser, organiserName: organiserName.value, audience },
+    value: {
+      organiser,
+      organiserName: organiserName.value,
+      audience,
+      religions: religions.value,
+      studyProgramIds: studyProgramIds.value,
+    },
   };
 }
 
 /**
  * Checks an activity as sent: a name of 3 letters or more, a Kategori
  * and a pattern from the lists, real days in order (a weekly one on at
- * least one day), an end hour after the start hour, a penanggung jawab
- * and Peserta from the lists, and nothing longer than its limit. A one-off
- * activity keeps its Tanggal as both its first and last day, and only a
- * one-off activity keeps "Presensi oleh komandan lantai".
+ * least one day), an end hour after the start hour, a penanggung jawab,
+ * Peserta, Agama peserta and Prodi peserta from the lists (at least one
+ * of each but for Semua agama and Semua prodi), and nothing longer than
+ * its limit. A one-off activity keeps its Tanggal as both its first and
+ * last day.
  */
 export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
   const name = parseName(sent.name);
@@ -355,8 +411,7 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       ...hours.value,
       ...people.value,
       isRequired: sent.isRequired,
-      byFloorCommanders:
-        days.value.pattern === ONE_OFF && sent.byFloorCommanders,
+      byFloorCommanders: sent.byFloorCommanders,
       rundown: rundown.value,
     },
   };

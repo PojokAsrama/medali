@@ -4,6 +4,7 @@ import {
   type Audience,
   ONE_OFF,
   type Organiser,
+  type Religion,
   type RundownLine,
 } from "./activity-ids";
 
@@ -40,6 +41,11 @@ export interface ActivityRow {
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
+  /** "Agama peserta"; empty for Semua agama. */
+  religions: Religion[];
+  /** "Prodi peserta", with the names in the same order; empty for Semua prodi. */
+  studyProgramIds: number[];
+  studyProgramNames: string[];
   isRequired: boolean;
   /** "Presensi oleh komandan lantai": the floor commanders count, not BAM. */
   byFloorCommanders: boolean;
