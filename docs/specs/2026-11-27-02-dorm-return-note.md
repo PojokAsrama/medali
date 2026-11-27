@@ -40,6 +40,6 @@ None.
 ## Steps
 
 - [x] 1. The note is kept with the leave, with its checks (choice, text length, who may add it).
-- [ ] 2. "Catat sudah kembali" asks for the note before saving.
+- [x] 2. "Catat sudah kembali" asks for the note before saving.
 - [ ] 3. Validating a resident's return report asks for the note before the leave becomes Selesai.
 - [ ] 4. Staff see "Catatan" on the leave card, and the sample data shows a few.

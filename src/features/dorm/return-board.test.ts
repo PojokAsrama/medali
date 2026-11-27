@@ -13,6 +13,7 @@ import {
   addTestDeparture,
   addTestReport,
   campusAt,
+  ON_TIME_NOTE,
 } from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
@@ -98,7 +99,14 @@ describe("the cards of leave and its return", () => {
         manager.id,
         { startsAt: "2970-10-13T09:00", endsAt: "2970-10-13T16:00" },
       );
-      await recordReturn(db, bam, leaveId, "2970-10-13T16:20", NOW);
+      await recordReturn(
+        db,
+        bam,
+        leaveId,
+        "2970-10-13T16:20",
+        ON_TIME_NOTE,
+        NOW,
+      );
 
       const { list } = await readLeaveBoard(db, EVERYONE, EVERY, 1, NOW);
 

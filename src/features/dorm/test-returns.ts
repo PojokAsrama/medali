@@ -111,3 +111,9 @@ export function departuresOf(db: Database, leaveId: string) {
     .from(dormDepartureReports)
     .where(eq(dormDepartureReports.leaveId, leaveId));
 }
+
+/** A note as the form sends it: "Kembali tepat waktu". */
+export const ON_TIME_NOTE = { choice: "on_time", text: "" };
+
+/** No note, as the form sends it with "Tolak". */
+export const NO_NOTE = { choice: "", text: "" };

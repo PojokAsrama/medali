@@ -234,6 +234,22 @@ describe("Catat sudah kembali on a card", () => {
     }
   });
 
+  it("asks for the Catatan beside it, with the four choices and no text box until Lainnya", () => {
+    const card = shown(OUT, MANAGER);
+
+    expect(card).toContain("Catatan");
+    for (const words of [
+      "Pilih catatan",
+      "Kembali tepat waktu",
+      "Terlambat kembali",
+      "Tidak jadi keluar",
+      "Lainnya",
+    ]) {
+      expect(card).toContain(`>${words}</option>`);
+    }
+    expect(card).not.toContain('aria-label="Catatan Lainnya"');
+  });
+
   it("is not offered to a role that only reads, nor on leave that is not out", () => {
     expect(shown(OUT, NONE)).not.toContain("Catat sudah kembali");
     expect(shown({ ...OUT, isOut: false }, MANAGER)).not.toContain(

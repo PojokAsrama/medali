@@ -6,6 +6,11 @@ import type { FormState } from "@/ui/form-message";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import styles from "./leave.module.css";
 import { recordReturnAction } from "./leave-actions";
+import {
+  NO_NOTE_YET,
+  type NoteInput,
+  ReturnNoteField,
+} from "./return-note-field";
 
 /**
  * "Waktu kembali" and "Catat sudah kembali" on the card of leave that is
@@ -30,12 +35,16 @@ export function RecordReturnForm({
   onAnswer: (state: FormState) => void;
 }) {
   const [time, setTime] = useState(asOf);
+  const [note, setNote] = useState<NoteInput>(NO_NOTE_YET);
   const [pending, startSending] = useTransition();
 
   function send() {
     startSending(async () => {
       onAnswer(
-        await sentOr(() => recordReturnAction(leaveId, time), refusedSave),
+        await sentOr(
+          () => recordReturnAction(leaveId, time, note.choice, note.text),
+          refusedSave,
+        ),
       );
     });
   }
@@ -52,6 +61,7 @@ export function RecordReturnForm({
           onChange={(event) => setTime(event.target.value)}
         />
       </label>
+      <ReturnNoteField value={note} onChange={setNote} />
       <button
         type="button"
         className={shared.quiet}
