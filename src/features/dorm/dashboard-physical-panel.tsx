@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DORM_IDS, DORM_SHORT_NAMES, type DormId } from "@/dorms/dorms";
+import { DORM_SHORT_NAMES, type DormId } from "@/dorms/dorms";
 import { FinalCategoryBadge } from "@/health-notes/category-badge";
 import { CategoryBars } from "@/health-notes/category-bars";
 import { CATEGORY_WORDS } from "@/health-notes/category-words";
@@ -33,29 +33,27 @@ function cellWords(
   return countWords(counts[category]);
 }
 
-/**
- * Each dorm's count per category, "–" in each for a dorm held back. On a
- * phone each dorm is a card of its own.
- */
-function DormTable({
-  byDorm,
-}: {
+/** Each dorm's counts, and the dorms of the Asrama choice, whose rows are shown. */
+interface DormCounts {
   byDorm: Record<DormId, DormCategories | null>;
-}) {
-  const anyHeldBack = DORM_IDS.some((dorm) => byDorm[dorm] === null);
+  dorms: readonly DormId[];
+}
+
+/**
+ * Each chosen dorm's count per category, "–" in each for a dorm held
+ * back. On a phone each dorm is a card of its own.
+ */
+function DormTable({ byDorm, dorms }: DormCounts) {
+  const anyHeldBack = dorms.some((dorm) => byDorm[dorm] === null);
   return (
     <>
-      <DormRows byDorm={byDorm} />
+      <DormRows byDorm={byDorm} dorms={dorms} />
       {anyHeldBack && <p className={board.more}>{DORM_HELD_BACK}</p>}
     </>
   );
 }
 
-function DormRows({
-  byDorm,
-}: {
-  byDorm: Record<DormId, DormCategories | null>;
-}) {
+function DormRows({ byDorm, dorms }: DormCounts) {
   return (
     <table className={`${shared.table} ${shared.stacked} ${board.dormTable}`}>
       <thead>
@@ -67,7 +65,7 @@ function DormRows({
         </tr>
       </thead>
       <tbody>
-        {DORM_IDS.map((dorm) => (
+        {dorms.map((dorm) => (
           <tr key={dorm}>
             <td className={shared.rowHeading} data-title="Asrama">
               {DORM_SHORT_NAMES[dorm]}
@@ -84,7 +82,13 @@ function DormRows({
   );
 }
 
-function PhysicalCounts({ physical }: { physical: PhysicalPanel }) {
+/** The panel as the server sent it, and the dorms of the Asrama choice. */
+interface PhysicalShown {
+  physical: PhysicalPanel;
+  dorms: readonly DormId[];
+}
+
+function PhysicalCounts({ physical, dorms }: PhysicalShown) {
   const { recap, byDorm, limits } = physical;
   if (recap.kind === "untested") {
     return <p className={shared.empty}>{NOBODY_TESTED}</p>;
@@ -95,7 +99,7 @@ function PhysicalCounts({ physical }: { physical: PhysicalPanel }) {
   return (
     <>
       <CategoryBars counts={recap.byCategory} limits={limits} />
-      <DormTable byDorm={byDorm} />
+      <DormTable byDorm={byDorm} dorms={dorms} />
     </>
   );
 }
@@ -137,10 +141,11 @@ function CareList({ care }: { care: readonly CareRow[] }) {
 
 /**
  * "Kesehatan jasmani penghuni": how many residents in reach are tested,
- * a bar per category and each dorm's counts, as the server sent them,
- * and for an account that may see names, the residents who need care.
+ * a bar per category and each chosen dorm's counts, as the server sent
+ * them, and for an account that may see names, the residents who need
+ * care.
  */
-export function PhysicalHealthPanel({ physical }: { physical: PhysicalPanel }) {
+export function PhysicalHealthPanel({ physical, dorms }: PhysicalShown) {
   const { recap } = physical;
   return (
     <section className={shared.panel}>
@@ -152,7 +157,7 @@ export function PhysicalHealthPanel({ physical }: { physical: PhysicalPanel }) {
           </span>
         )}
       </div>
-      <PhysicalCounts physical={physical} />
+      <PhysicalCounts physical={physical} dorms={dorms} />
       {physical.care !== null && <CareList care={physical.care} />}
     </section>
   );

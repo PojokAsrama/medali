@@ -9,6 +9,7 @@ describe("DashboardActivities", () => {
         activities={{ lines: [], matching: 0, page: 1 }}
         today="2026-10-16"
         mayCount={false}
+        dorm="dana_rakca_and_cipta_bakti"
       />,
     );
 
@@ -21,6 +22,7 @@ describe("DashboardActivities", () => {
         activities={{ lines: [], matching: 0, page: 1 }}
         today="2026-10-16"
         mayCount={false}
+        dorm="dana_rakca_and_cipta_bakti"
       />,
     );
 

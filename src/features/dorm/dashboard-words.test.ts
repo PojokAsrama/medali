@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DORM_IDS } from "@/dorms/dorms";
 import {
   attendanceNote,
   countBar,
@@ -17,8 +18,14 @@ const RESIDENTS = {
 
 describe("residentsNote", () => {
   it("names each dorm by its short name with its residents", () => {
-    expect(residentsNote(RESIDENTS)).toBe(
+    expect(residentsNote(RESIDENTS, DORM_IDS)).toBe(
       "Wismantara Putra 12 · Wismantara Putri 9 · Dana Rakca 1.250 · Cipta Bakti 0",
+    );
+  });
+
+  it("names only the chosen dorms", () => {
+    expect(residentsNote(RESIDENTS, ["dana_rakca", "cipta_bakti"])).toBe(
+      "Dana Rakca 1.250 · Cipta Bakti 0",
     );
   });
 });

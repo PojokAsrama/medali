@@ -1,4 +1,4 @@
-import { DORM_IDS, DORM_SHORT_NAMES } from "@/dorms/dorms";
+import { DORM_IDS, DORM_SHORT_NAMES, type DormId } from "@/dorms/dorms";
 import type { ResidentsByDorm } from "./activity-audience";
 import { attendanceRate, rateWords } from "./attendance-rate";
 import type { Attendance } from "./dashboard-tally";
@@ -12,11 +12,14 @@ function shown(amount: number): string {
   return amount.toLocaleString("id-ID");
 }
 
-/** Every dorm's short name with its residents, such as "Dana Rakca 30". */
-export function residentsNote(residents: ResidentsByDorm): string {
-  return DORM_IDS.map(
-    (dorm) => `${DORM_SHORT_NAMES[dorm]} ${shown(residents[dorm])}`,
-  ).join(" · ");
+/** Each chosen dorm's short name with its residents, such as "Dana Rakca 30". */
+export function residentsNote(
+  residents: ResidentsByDorm,
+  dorms: readonly DormId[],
+): string {
+  return dorms
+    .map((dorm) => `${DORM_SHORT_NAMES[dorm]} ${shown(residents[dorm])}`)
+    .join(" · ");
 }
 
 export function totalResidents(residents: ResidentsByDorm): number {

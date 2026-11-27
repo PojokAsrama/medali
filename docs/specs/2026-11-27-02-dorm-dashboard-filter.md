@@ -45,10 +45,20 @@ Decided while building, because the spec did not say:
 - "Semua asrama" counts the residents of the four dorms, like every
   other choice, so a student who lives in no dorm today is no longer
   counted in leave or attendance, even under "Semua asrama".
+- "Asrama Wismantara" counts Wismantara Putra and Wismantara Putri
+  together.
+- The parts that name each dorm, the line under "Penghuni asrama",
+  Kehadiran per asrama and the table of Kesehatan jasmani penghuni, name
+  only the chosen dorms, so no dorm left out shows as 0 or "-".
+- Under "Semua asrama" the line under the title stays as it was:
+  "Rekap kegiatan dan perizinan penghuni Asrama Wismantara, Dana Rakca,
+  dan Cipta Bakti."
+- Picking a choice opens the first page of Kehadiran kegiatan; the page
+  links keep the choice. The start choice is left out of the address.
 
 ## Steps
 
 - [x] 1. Every number of Dashboard asrama can be counted for the chosen
   dorms, with its checks.
-- [ ] 2. The choice Asrama shows, starting on "Asrama Dana Rakca dan
+- [x] 2. The choice Asrama shows, starting on "Asrama Dana Rakca dan
   Cipta Bakti".
