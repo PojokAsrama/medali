@@ -13,10 +13,11 @@ import { pageOf } from "@/features/dorm/leave-address";
 /**
  * The tab Dashboard asrama. Its numbers count the residents of the dorms
  * of the Asrama choice in the address that the account sees through the
- * roles that may see it: for Ketua Program Studi their own students only. The names, Tujuan and rooms of those out of the
- * dorm are read only for an account with the right to them, among the
- * students that right lets it see. The health panels are read only for
- * an account with the right to each, among the residents it lets it see.
+ * roles that may see it: for Ketua Program Studi their own students
+ * only. The names, Tujuan and rooms of those out of the dorm are read
+ * only for an account with the right to them, among the students that
+ * right lets it see. The health panels are read only for an account with
+ * the right to each, among the residents it lets it see.
  */
 export default async function DormDashboardPage(
   props: PageProps<"/asrama/dash">,
