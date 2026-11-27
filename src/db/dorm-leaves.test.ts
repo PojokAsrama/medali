@@ -58,6 +58,13 @@ function inOwnStep<Answer>(db: Database, step: (tx: Database) => Answer) {
   return db.transaction(async (tx) => step(tx));
 }
 
+const completed = (records: Records) => ({
+  status: "completed" as const,
+  decidedBy: records.accountId,
+  decidedAt: new Date(),
+  returnedAt: new Date("2026-10-20T08:25:00Z"),
+});
+
 describe("the table of dorm leave requests", () => {
   it("keeps a request that waits, with no decision and no note", async () => {
     await inTestDatabase(async (db) => {
@@ -160,6 +167,34 @@ describe("the table of dorm leave requests", () => {
       (records) => ({ returnRecordedBy: records.accountId }),
     ],
     [
+      "a return note on leave that is not Selesai",
+      () => ({ returnNote: "late" }),
+    ],
+    [
+      "words beside a note that takes none",
+      (records) => ({
+        ...completed(records),
+        returnNote: "late",
+        returnNoteText: "sisa ketikan",
+      }),
+    ],
+    [
+      "Lainnya without words",
+      (records) => ({ ...completed(records), returnNote: "other" }),
+    ],
+    [
+      "words of Lainnya over 200 letters",
+      (records) => ({
+        ...completed(records),
+        returnNote: "other",
+        returnNoteText: "a".repeat(201),
+      }),
+    ],
+    [
+      "words with no note",
+      (records) => ({ ...completed(records), returnNoteText: "sisa" }),
+    ],
+    [
       "the place of a picture without its name",
       () => ({ fileKey: "leave-attachments/uji" }),
     ],
@@ -193,6 +228,30 @@ describe("the table of dorm leave requests", () => {
       });
 
       expect(await db.select().from(dormLeaves)).toHaveLength(2);
+    });
+  });
+
+  it("keeps a return note, with the words of Lainnya", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      await addLeave(db, records, {
+        ...completed(records),
+        returnNote: "late",
+      });
+      await addLeave(db, records, {
+        ...completed(records),
+        returnNote: "other",
+        returnNoteText: "a".repeat(200),
+      });
+      await addLeave(db, records, completed(records));
+
+      const kept = await db.select().from(dormLeaves);
+      expect(kept.map((leave) => leave.returnNote ?? "none").sort()).toEqual([
+        "late",
+        "none",
+        "other",
+      ]);
     });
   });
 

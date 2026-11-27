@@ -97,6 +97,10 @@ import {
   OBSERVATION_MAX,
 } from "@/features/dorm/mental-health-mark-ids";
 import {
+  RETURN_NOTE_CHOICES,
+  RETURN_NOTE_MAX_LENGTH,
+} from "@/features/dorm/return-note";
+import {
   OTHER_PUNISHMENT_MAX_LENGTH,
   PUNISHMENTS,
   REASON_MAX_LENGTH,
@@ -299,6 +303,11 @@ export const dormActivityAudience = pgEnum("dorm_activity_audience", AUDIENCES);
 export const dormLeaveKind = pgEnum("dorm_leave_kind", LEAVE_KINDS);
 
 export const dormLeaveStatus = pgEnum("dorm_leave_status", LEAVE_STATUSES);
+
+export const dormLeaveReturnNote = pgEnum(
+  "dorm_leave_return_note",
+  RETURN_NOTE_CHOICES,
+);
 
 export const dormLeaveSpecialReason = pgEnum(
   "dorm_leave_special_reason",
@@ -1392,6 +1401,13 @@ export const dormLeaves = pgTable(
     /** Who recorded the return directly; empty when a report was validated. */
     returnRecordedBy: uuid().references(() => accounts.id),
     /**
+     * What Pengelola Asrama noted when closing the leave as returned;
+     * empty for leave closed before notes.
+     */
+    returnNote: dormLeaveReturnNote(),
+    /** The words of Lainnya; empty for any other note. */
+    returnNoteText: text().notNull().default(""),
+    /**
      * Where the picture of "Lampiran data dukung" is in the file storage.
      * Empty only for sample data where no file storage is set.
      */
@@ -1452,6 +1468,18 @@ export const dormLeaves = pgTable(
     check(
       "dorm_leaves_returned_when_completed",
       sql`(${table.status}::text = 'completed') = (${table.returnedAt} is not null)`,
+    ),
+    check(
+      "dorm_leaves_return_note_only_when_returned",
+      sql`${table.returnNote} is null or ${table.returnedAt} is not null`,
+    ),
+    check(
+      "dorm_leaves_return_note_text_only_for_other",
+      sql`coalesce(${table.returnNote}::text = 'other', false) = (${table.returnNoteText} <> '')`,
+    ),
+    check(
+      "dorm_leaves_return_note_text_length",
+      sql`char_length(${table.returnNoteText}) <= ${sql.raw(String(RETURN_NOTE_MAX_LENGTH))}`,
     ),
     check(
       "dorm_leaves_return_recorded_only_when_returned",
