@@ -216,6 +216,23 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
     });
   });
 
+  it("counts only Ketua Program Studi's own program in the chosen dorms", async () => {
+    await inTestDatabase(async (db) => {
+      const { programA } = await addRecords(db);
+      const headA = await actorWith(db, ["head_of_program"], programA);
+
+      const { physical } = await loadDormHealth(db, headA, MOMENT, [
+        "cipta_bakti",
+      ]);
+
+      expect(physical?.recap).toMatchObject({
+        kind: "shown",
+        students: 7,
+        tested: 6,
+      });
+    });
+  });
+
   it("gives Ketua Program Studi no category count of a dorm with 1 tested resident of their program", async () => {
     await inTestDatabase(async (db) => {
       const { programA, idsA } = await addRecords(db);

@@ -607,4 +607,37 @@ describe("loadDashboard for the chosen dorms", () => {
       expect(danaRakca.activities.matching).toBe(24);
     });
   });
+
+  it("counts and names only the residents of their own program in the chosen dorms for Ketua Program Studi", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addWismantaraResident(db, records);
+      await db
+        .insert(dormLeaves)
+        .values([
+          leaveOf(records, records.ani, {}),
+          leaveOf(records, records.cici, {}),
+        ]);
+      const own = OWN_PROGRAM(records);
+
+      const view = await loadDashboard(
+        db,
+        { visible: own, namesVisible: own },
+        MOMENT,
+        1,
+        ["dana_rakca", "cipta_bakti"],
+      );
+
+      expect(view.residents).toEqual({
+        wismantara_putra: 0,
+        wismantara_putri: 0,
+        dana_rakca: 1,
+        cipta_bakti: 1,
+      });
+      expect(view.leave.out).toBe(1);
+      expect(view.out?.residents.map((resident) => resident.name)).toEqual([
+        "Penghuni Uji Dashboard 01",
+      ]);
+    });
+  });
 });
