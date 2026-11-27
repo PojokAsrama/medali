@@ -110,6 +110,9 @@ export function LeaveCardView({
           Kembali dicatat {card.returned.recordedBy} (dicatat langsung).
         </p>
       )}
+      {card.returned?.note && (
+        <p className={styles.quietLine}>{card.returned.note}</p>
+      )}
       {card.warnings.map((warning) => (
         <p key={warning} className={styles.warning}>
           {warning}

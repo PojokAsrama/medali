@@ -282,6 +282,7 @@ describe("Catat sudah kembali on a card", () => {
           at: "14 Okt 2026, 16.20",
           timeliness: { late: true, words: "Terlambat 20 menit" },
           recordedBy: "Bima BAM",
+          note: "Catatan: Terlambat kembali",
         },
       },
       NONE,
@@ -290,6 +291,26 @@ describe("Catat sudah kembali on a card", () => {
     expect(card).toContain("Kembali aktual");
     expect(card).toContain(">Terlambat 20 menit</span>");
     expect(card).toContain("Kembali dicatat Bima BAM (dicatat langsung).");
+    expect(card).toContain("Catatan: Terlambat kembali");
+  });
+
+  it("shows no Catatan line on a return closed before notes", () => {
+    const card = shown(
+      {
+        ...CARD,
+        status: "completed",
+        report: null,
+        returned: {
+          at: "14 Okt 2026, 16.20",
+          timeliness: { late: false, words: "Tepat waktu" },
+          recordedBy: null,
+          note: null,
+        },
+      },
+      NONE,
+    );
+
+    expect(card).not.toContain("Catatan:");
   });
 });
 

@@ -42,6 +42,7 @@ import { readActivityRows } from "./leave-store";
 import { campusTimeOf } from "./leave-time";
 import { departureCardOf, type ReportCard, reportCardOf } from "./return-card";
 import { lateAt, outAt, REPORT_WAITING } from "./return-conditions";
+import { returnNoteLine } from "./return-note";
 import {
   isLateReturn,
   isOpenReport,
@@ -232,12 +233,14 @@ function reportOf(
 }
 
 function returnedOf(row: PageRow): ReturnWords | null {
-  const { returnedAt, returnRecordedBy, endsAt } = row.leave;
+  const { returnedAt, returnRecordedBy, endsAt, returnNote, returnNoteText } =
+    row.leave;
   if (returnedAt === null) return null;
   return {
     at: shownMoment(returnedAt),
     timeliness: timelinessOf(returnedAt, endsAt),
     recordedBy: returnRecordedBy === null ? null : (row.recordedBy ?? "-"),
+    note: returnNoteLine(returnNote, returnNoteText),
   };
 }
 
