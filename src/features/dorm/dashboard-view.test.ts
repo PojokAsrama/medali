@@ -582,4 +582,29 @@ describe("loadDashboard for the chosen dorms", () => {
       expect(two.activities.matching).toBe(8);
     });
   });
+
+  it("tells an activity filled by the floor commanders as one for Dana Rakca and Cipta Bakti, whatever its Peserta", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addWismantaraResident(db, records);
+      for (const audience of ["all", "wismantara_putra"] as const) {
+        await addTestActivity(db, records.counter.id, {
+          versions: [
+            { startsOn: "3800-08-01", audience, byFloorCommanders: true },
+          ],
+        });
+      }
+
+      const wismantara = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "wismantara_putra",
+        "wismantara_putri",
+      ]);
+      const danaRakca = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "dana_rakca",
+      ]);
+
+      expect(wismantara.activities.matching).toBe(8);
+      expect(danaRakca.activities.matching).toBe(24);
+    });
+  });
 });

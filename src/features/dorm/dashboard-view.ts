@@ -9,6 +9,7 @@ import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import {
   type ResidentGroup,
   type ResidentsByDorm,
+  reachesAny,
   residentsByDormOf,
 } from "./activity-audience";
 import type { Organiser } from "./activity-ids";
@@ -126,10 +127,13 @@ export async function loadDashboard(
     countResidentGroups(db, visible, now.day),
     readLeaveNumbers(db, visible, moment),
     readMonthLeave(db, visible, moment),
-    readActivityRows(db, [...dorms], days.first, days.last),
+    // Every dorm's: an activity the floor commanders fill is for Dana
+    // Rakca and Cipta Bakti whatever its Peserta, so it is told below.
+    readActivityRows(db, [...DORM_IDS], days.first, days.last),
     readAnnouncedCounts(db, days),
   ]);
-  const lines = linesOf(rows, counts, now);
+  const forDorms = rows.filter((row) => reachesAny(row, dorms));
+  const lines = linesOf(forDorms, counts, now);
   const [counted, out] = await Promise.all([
     readCountMarks(db, lines, days, visible, dormCohorts),
     namesVisible === null

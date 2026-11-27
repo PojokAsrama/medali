@@ -49,6 +49,14 @@ export function dormsReached(
   return dormsOf(reach.audience);
 }
 
+/** Whether an activity is for the residents of any of the dorms. */
+export function reachesAny(
+  reach: Pick<Reach, "audience" | "byFloorCommanders">,
+  dorms: readonly DormId[],
+): boolean {
+  return dormsReached(reach).some((dorm) => dorms.includes(dorm));
+}
+
 /** What decides whether a resident takes part in an activity. */
 export interface Resident {
   dorm: DormId;
