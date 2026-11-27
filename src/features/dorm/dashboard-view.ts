@@ -1,13 +1,15 @@
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
+import { livesInAny } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import {
   type ResidentGroup,
   type ResidentsByDorm,
+  reachesAny,
   residentsByDormOf,
 } from "./activity-audience";
 import type { Organiser } from "./activity-ids";
@@ -93,9 +95,15 @@ function pageOfLines(
   };
 }
 
+/** The students of `students` who live in one of the dorms `inDorms` holds. */
+function narrowed(students: SQL, inDorms: SQL): SQL {
+  return sql`(${students} and ${inDorms})`;
+}
+
 /**
- * Dashboard asrama at a moment, among the students the account may see,
- * with one page of Kehadiran kegiatan. Every number is counted from the
+ * Dashboard asrama at a moment, among the students the account may see
+ * who live in one of `dorms` today, with one page of Kehadiran kegiatan,
+ * of the activities for those dorms. Every number is counted from the
  * records each time: nothing is kept for it. A fixed number of reads,
  * however many activities there are.
  */
@@ -104,25 +112,33 @@ export async function loadDashboard(
   reader: DashboardReader,
   moment: Date,
   page = 1,
+  dorms: readonly DormId[] = DORM_IDS,
 ): Promise<DashboardView> {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const days = daysShown(now.day);
-  const { visible, namesVisible } = reader;
-  const [residentGroups, dormCohorts, leave, monthLeave, rows, counts] =
-    await Promise.all([
-      countResidentGroups(db, visible, now.day),
-      readDormCohorts(db, now.day),
-      readLeaveNumbers(db, visible, moment),
-      readMonthLeave(db, visible, moment),
-      readActivityRows(db, [...DORM_IDS], days.first, days.last),
-      readAnnouncedCounts(db, days),
-    ]);
-  const lines = linesOf(rows, counts, now);
+  const dormCohorts = (await readDormCohorts(db, now.day)) ?? [];
+  const inDorms = livesInAny(dorms, dormCohorts);
+  const visible = narrowed(reader.visible, inDorms);
+  const namesVisible =
+    reader.namesVisible === null
+      ? null
+      : narrowed(reader.namesVisible, inDorms);
+  const [residentGroups, leave, monthLeave, rows, counts] = await Promise.all([
+    countResidentGroups(db, visible, now.day),
+    readLeaveNumbers(db, visible, moment),
+    readMonthLeave(db, visible, moment),
+    // Every dorm's: an activity the floor commanders fill is for Dana
+    // Rakca and Cipta Bakti whatever its Peserta, so it is told below.
+    readActivityRows(db, [...DORM_IDS], days.first, days.last),
+    readAnnouncedCounts(db, days),
+  ]);
+  const forDorms = rows.filter((row) => reachesAny(row, dorms));
+  const lines = linesOf(forDorms, counts, now);
   const [counted, out] = await Promise.all([
-    readCountMarks(db, lines, days, visible, dormCohorts ?? []),
+    readCountMarks(db, lines, days, visible, dormCohorts),
     namesVisible === null
       ? null
-      : readOutList(db, namesVisible, moment, dormCohorts ?? []),
+      : readOutList(db, namesVisible, moment, dormCohorts),
   ]);
   const { groups, changed } = counted;
   return {

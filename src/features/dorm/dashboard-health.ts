@@ -1,11 +1,12 @@
-import { type SQL, sql } from "drizzle-orm";
+import { and, type SQL, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { Action } from "@/auth/roles";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
-import { dormInSql } from "@/dorms/resident-condition";
+import { DORM_IDS, type DormId } from "@/dorms/dorms";
+import { dormInSql, livesInAny } from "@/dorms/resident-condition";
 import { readResidentPlaces } from "@/dorms/resident-rooms";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import { readFitnessLimits } from "@/health-notes/fitness-limits";
@@ -47,9 +48,15 @@ export interface DormHealthPanels {
 
 const NO_PANELS: DormHealthPanels = { physical: null, mental: null };
 
-/** The Aktif residents among the students `reach` lets through. */
-function residentsAmong(reach: SQL, dormCohorts: number[]): SQL {
-  return sql`(${reach} and ${dormInSql(dormCohorts)} is not null)`;
+/** The dorms the panels count, with the angkatan years that live in a dorm. */
+interface ChosenDorms {
+  dorms: readonly DormId[];
+  dormCohorts: number[];
+}
+
+/** The Aktif residents of the chosen dorms among the students `reach` lets through. */
+function residentsAmong(reach: SQL, chosen: ChosenDorms): SQL {
+  return sql`(${reach} and ${livesInAny(chosen.dorms, chosen.dormCohorts)})`;
 }
 
 /**
@@ -70,12 +77,16 @@ async function readCare(
   db: Database,
   account: AccountForAccess,
   limits: FitnessLimits,
-  dormCohorts: number[],
+  chosen: ChosenDorms,
 ): Promise<CareRow[] | null> {
   const action = "view_dorm_dashboard_physical_names";
   if (!may(account.roles, action)) return null;
+  const { dorms, dormCohorts } = chosen;
   const parts = sickParts(db, limits, dormCohorts);
-  const seen = residentsIn(parts, rowLimitForAction(account, action));
+  const seen = and(
+    residentsIn(parts, rowLimitForAction(account, action)),
+    livesInAny(dorms, dormCohorts),
+  );
   const rows = await readNeedingCare(db, parts, seen, limits, CARE_SHOWN);
   return rows.map(careRowOf);
 }
@@ -84,12 +95,13 @@ async function readPhysicalPanel(
   db: Database,
   account: AccountForAccess,
   reach: SQL,
-  dormCohorts: number[],
+  chosen: ChosenDorms,
 ): Promise<PhysicalPanel> {
   const { limits } = await readFitnessLimits(db);
+  const residents = residentsAmong(reach, chosen);
   const [tallies, care] = await Promise.all([
-    readFitnessByGroup(db, limits, reach, dormInSql(dormCohorts)),
-    readCare(db, account, limits, dormCohorts),
+    readFitnessByGroup(db, limits, residents, dormInSql(chosen.dormCohorts)),
+    readCare(db, account, limits, chosen),
   ]);
   return { ...dormPhysicalOf(tallies), limits, care };
 }
@@ -133,18 +145,20 @@ async function readDormPublished(
 }
 
 /**
- * The anonymous count of the residents `reach` lets through, by the
- * campus Dashboard's own count, how many sessions they had in the last
- * 30 days, and those of them whose data is published to the account.
+ * The anonymous count of the residents of the chosen dorms `reach` lets
+ * through, by the campus Dashboard's own count, how many sessions they
+ * had in the last 30 days, and those of them whose data is published to
+ * the account.
  */
 async function readMentalPanel(
   db: Database,
   account: AccountForAccess,
   reach: SQL,
-  dormCohorts: number[],
+  chosen: ChosenDorms,
   now: Date,
 ): Promise<DormMental> {
-  const residents = residentsAmong(reach, dormCohorts);
+  const residents = residentsAmong(reach, chosen);
+  const { dormCohorts } = chosen;
   const [recap, sessions, published] = await Promise.all([
     readMentalRecap(db, residents),
     countRecentSessions(db, residents, campusDay(now)),
@@ -155,7 +169,7 @@ async function readMentalPanel(
 
 /**
  * The health panels of Dashboard asrama for an account at a moment, each
- * counted over the Aktif residents of the dorms that its own right lets
+ * counted over the Aktif residents of `dorms` that its own right lets
  * the account see: Ketua Program Studi their own program only. A panel
  * or a list of names the account has no right to is not read at all.
  */
@@ -163,18 +177,20 @@ export async function loadDormHealth(
   db: Database,
   account: AccountForAccess,
   now: Date,
+  dorms: readonly DormId[] = DORM_IDS,
 ): Promise<DormHealthPanels> {
   const physicalReach = reachOf(account, "view_dorm_dashboard_physical");
   const mentalReach = reachOf(account, "view_dorm_dashboard_mental");
   if (physicalReach === null && mentalReach === null) return NO_PANELS;
   const dormCohorts = (await readDormCohorts(db, campusDay(now))) ?? [];
+  const chosen = { dorms, dormCohorts };
   const [physical, mental] = await Promise.all([
     physicalReach === null
       ? null
-      : readPhysicalPanel(db, account, physicalReach, dormCohorts),
+      : readPhysicalPanel(db, account, physicalReach, chosen),
     mentalReach === null
       ? null
-      : readMentalPanel(db, account, mentalReach, dormCohorts, now),
+      : readMentalPanel(db, account, mentalReach, chosen, now),
   ]);
   return { physical, mental };
 }

@@ -216,6 +216,23 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
     });
   });
 
+  it("counts only Ketua Program Studi's own program in the chosen dorms", async () => {
+    await inTestDatabase(async (db) => {
+      const { programA } = await addRecords(db);
+      const headA = await actorWith(db, ["head_of_program"], programA);
+
+      const { physical } = await loadDormHealth(db, headA, MOMENT, [
+        "cipta_bakti",
+      ]);
+
+      expect(physical?.recap).toMatchObject({
+        kind: "shown",
+        students: 7,
+        tested: 6,
+      });
+    });
+  });
+
   it("gives Ketua Program Studi no category count of a dorm with 1 tested resident of their program", async () => {
     await inTestDatabase(async (db) => {
       const { programA, idsA } = await addRecords(db);
@@ -360,6 +377,25 @@ describe("loadDormHealth: Perlu perhatian dan tindak lanjut medis", () => {
       });
     },
   );
+
+  it("counts and lists only the residents of the chosen dorms", async () => {
+    await inTestDatabase(async (db) => {
+      await addCareRecords(db);
+      const actor = await actorWith(db, ["head_of_unit"]);
+
+      const women = await loadDormHealth(db, actor, MOMENT, ["cipta_bakti"]);
+      const men = await loadDormHealth(db, actor, MOMENT, ["dana_rakca"]);
+
+      expect(women.physical?.recap).toMatchObject({
+        kind: "shown",
+        students: 10,
+        tested: 9,
+      });
+      expect(women.physical?.care).toHaveLength(3);
+      expect(men.physical?.care).toEqual([]);
+      expect(JSON.stringify(men.physical)).not.toContain("Penghuni Uji");
+    });
+  });
 
   it("gives at most 8 residents, the heaviest", async () => {
     await inTestDatabase(async (db) => {

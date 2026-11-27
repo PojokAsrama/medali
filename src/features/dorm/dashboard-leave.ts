@@ -9,13 +9,16 @@ import { countWhere, roomWords } from "./leave-list";
 import { outAt, outLateAt } from "./return-conditions";
 import { isLateReturn } from "./return-rules";
 
-/** The numbers of leave on Dashboard asrama. */
+/**
+ * The numbers of leave on Dashboard asrama, of the students it is given:
+ * there, the residents of the chosen dorms.
+ */
 export interface LeaveNumbers {
-  /** Sedang di luar asrama, as "Sedang di luar" on Perizinan asrama. */
+  /** Sedang di luar asrama, counted as "Sedang di luar" on Perizinan asrama. */
   out: number;
   /** Those of them out past their return time. */
   outLate: number;
-  /** Izin menunggu verifikasi, as "Menunggu verifikasi" on Perizinan asrama. */
+  /** Izin menunggu verifikasi, counted as "Menunggu verifikasi" on Perizinan asrama. */
   waiting: number;
 }
 

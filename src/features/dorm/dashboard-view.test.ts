@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { academicPeriods, dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { DORM_IDS } from "@/dorms/dorms";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { loadDashboard } from "./dashboard-view";
 import { readDayAttendance } from "./day-attendance";
@@ -108,7 +109,7 @@ describe("loadDashboard", () => {
     });
   });
 
-  it("counts those out now, those of them late, and the requests that wait, as Perizinan asrama does", async () => {
+  it("counts those out now, those of them late, and the requests that wait, of the residents, as Perizinan asrama counts them", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       await db.insert(dormLeaves).values([
@@ -466,6 +467,177 @@ describe("loadDashboard", () => {
       );
 
       expect(view.overall).toMatchObject({ activities: 0, announced: 1 });
+    });
+  });
+});
+
+/**
+ * Eko, an Internasional woman of angkatan 3799, so outside the dorm
+ * angkatan: she lives in Asrama Wismantara Putri.
+ */
+function addWismantaraResident(db: Database, records: Records) {
+  return addTestStudent(db, records.own, {
+    nim: "9938000005",
+    name: "Penghuni Uji Dashboard 05",
+    cohortYear: 3799,
+    isInternational: true,
+  });
+}
+
+describe("loadDashboard for the chosen dorms", () => {
+  it("counts the residents, those out and late, the requests that wait, Kehadiran and Perizinan bulan ini only of the chosen dorms, and lists only their residents out", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addYesterdaysCount(db, records);
+      await db.insert(dormLeaves).values([
+        leaveOf(records, records.ani, {}),
+        leaveOf(records, records.budi, {
+          startsAt: new Date(`${TODAY}T05:00:00+07:00`),
+          endsAt: new Date(`${TODAY}T09:00:00+07:00`),
+        }),
+        leaveOf(records, records.cici, {
+          status: "submitted",
+          decidedBy: null,
+          decidedAt: null,
+        }),
+        leaveOf(records, records.dedi, {
+          status: "submitted",
+          decidedBy: null,
+          decidedAt: null,
+        }),
+      ]);
+
+      const view = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "dana_rakca",
+      ]);
+
+      expect(view.residents).toEqual({
+        wismantara_putra: 0,
+        wismantara_putri: 0,
+        dana_rakca: 2,
+        cipta_bakti: 0,
+      });
+      expect(view.leave).toEqual({ out: 1, outLate: 1, waiting: 1 });
+      expect(view.monthLeave).toEqual({
+        outing: 2,
+        skip_activities: 0,
+        special: 0,
+      });
+      expect(view.out?.total).toBe(1);
+      expect(view.out?.residents.map((resident) => resident.name)).toEqual([
+        "Penghuni Uji Dashboard 02",
+      ]);
+      expect(view.overall).toEqual({
+        attendance: { present: 1, absent: 1, leave: 0 },
+        activities: 1,
+        announced: 1,
+      });
+      expect(view.byDorm).toMatchObject({
+        dana_rakca: { present: 1, absent: 1, leave: 0 },
+        cipta_bakti: { present: 0, absent: 0, leave: 0 },
+      });
+      expect(view.activities.lines[1]).toMatchObject({ participants: 2 });
+    });
+  });
+
+  it("counts a resident of Wismantara under every dorm, and not under Dana Rakca and Cipta Bakti", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addWismantaraResident(db, records);
+
+      const every = await loadDashboard(db, EVERY_ROW, MOMENT, 1, DORM_IDS);
+      const two = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "dana_rakca",
+        "cipta_bakti",
+      ]);
+
+      expect(every.residents).toMatchObject({
+        wismantara_putri: 1,
+        dana_rakca: 2,
+        cipta_bakti: 2,
+      });
+      expect(two.residents).toMatchObject({
+        wismantara_putri: 0,
+        dana_rakca: 2,
+        cipta_bakti: 2,
+      });
+    });
+  });
+
+  it("lists only the activities for the residents of the chosen dorms", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addWismantaraResident(db, records);
+      await addTestActivity(db, records.counter.id, {
+        versions: [{ startsOn: "3800-08-01", audience: "wismantara_putri" }],
+      });
+
+      const every = await loadDashboard(db, EVERY_ROW, MOMENT, 1, DORM_IDS);
+      const two = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "dana_rakca",
+        "cipta_bakti",
+      ]);
+
+      expect(every.activities.matching).toBe(16);
+      expect(two.activities.matching).toBe(8);
+    });
+  });
+
+  it("tells an activity filled by the floor commanders as one for Dana Rakca and Cipta Bakti, whatever its Peserta", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addWismantaraResident(db, records);
+      for (const audience of ["all", "wismantara_putra"] as const) {
+        await addTestActivity(db, records.counter.id, {
+          versions: [
+            { startsOn: "3800-08-01", audience, byFloorCommanders: true },
+          ],
+        });
+      }
+
+      const wismantara = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "wismantara_putra",
+        "wismantara_putri",
+      ]);
+      const danaRakca = await loadDashboard(db, EVERY_ROW, MOMENT, 1, [
+        "dana_rakca",
+      ]);
+
+      expect(wismantara.activities.matching).toBe(8);
+      expect(danaRakca.activities.matching).toBe(24);
+    });
+  });
+
+  it("counts and names only the residents of their own program in the chosen dorms for Ketua Program Studi", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addWismantaraResident(db, records);
+      await db
+        .insert(dormLeaves)
+        .values([
+          leaveOf(records, records.ani, {}),
+          leaveOf(records, records.cici, {}),
+        ]);
+      const own = OWN_PROGRAM(records);
+
+      const view = await loadDashboard(
+        db,
+        { visible: own, namesVisible: own },
+        MOMENT,
+        1,
+        ["dana_rakca", "cipta_bakti"],
+      );
+
+      expect(view.residents).toEqual({
+        wismantara_putra: 0,
+        wismantara_putri: 0,
+        dana_rakca: 1,
+        cipta_bakti: 1,
+      });
+      expect(view.leave.out).toBe(1);
+      expect(view.out?.residents.map((resident) => resident.name)).toEqual([
+        "Penghuni Uji Dashboard 01",
+      ]);
     });
   });
 });

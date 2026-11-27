@@ -1,4 +1,4 @@
-import { DORM_IDS, DORM_NAMES, type DormId } from "@/dorms/dorms";
+import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
 import type { ResidentsByDorm } from "./activity-audience";
 import { ORGANISERS, type Organiser } from "./activity-ids";
@@ -79,20 +79,23 @@ function dormBar(
 
 /**
  * Kehadiran per penanggung jawab, with the number of announced activities
- * of each, and Kehadiran per asrama, with the residents of each dorm. A
- * bar with nothing counted shows "-" instead of 0%.
+ * of each, and Kehadiran per asrama, with the residents of each chosen
+ * dorm. A bar with nothing counted shows "-" instead of 0%.
  */
 export function AttendanceBars({
   byOrganiser,
   byDorm,
   residents,
   overall,
+  dorms,
 }: {
   byOrganiser: Record<Organiser, CountedAttendance>;
   byDorm: Record<DormId, Attendance>;
   residents: ResidentsByDorm;
   /** How many activities are counted and announced in all. */
   overall: ActivitiesCounted;
+  /** The dorms of the Asrama choice. */
+  dorms: readonly DormId[];
 }) {
   const none = noActivityWords(overall);
   return (
@@ -107,7 +110,7 @@ export function AttendanceBars({
       <h3 className={board.subheading}>Kehadiran per asrama</h3>
       <Bars
         gold
-        bars={DORM_IDS.map((dorm) => dormBar(dorm, byDorm[dorm], residents))}
+        bars={dorms.map((dorm) => dormBar(dorm, byDorm[dorm], residents))}
       />
     </section>
   );

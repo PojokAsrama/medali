@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { DormId } from "@/dorms/dorms";
+import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
 import type { PhysicalPanel } from "./dashboard-health";
 import type { CareRow, DormCategories } from "./dashboard-health-recap";
@@ -54,11 +54,27 @@ const CARE: CareRow[] = [
   },
 ];
 
-function render(physical: PhysicalPanel): string {
-  return renderToStaticMarkup(<PhysicalHealthPanel physical={physical} />);
+function render(
+  physical: PhysicalPanel,
+  dorms: readonly DormId[] = DORM_IDS,
+): string {
+  return renderToStaticMarkup(
+    <PhysicalHealthPanel physical={physical} dorms={dorms} />,
+  );
 }
 
 describe("PhysicalHealthPanel", () => {
+  it("shows a row of counts only for each chosen dorm", () => {
+    const shown = render(
+      { ...SHOWN, byDorm: { ...BY_DORM, wismantara_putri: NONE } },
+      ["dana_rakca", "cipta_bakti"],
+    );
+
+    expect(shown).toContain(">Dana Rakca<");
+    expect(shown).toContain(">Cipta Bakti<");
+    expect(shown).not.toContain("Wismantara");
+  });
+
   it("shows how many residents are tested of all, a bar per category and each dorm's counts as sent", () => {
     const shown = render(SHOWN);
 

@@ -7,6 +7,7 @@ import {
   covers,
   dormsOf,
   type ResidentGroup,
+  reachesAny,
   residentsByDormOf,
   takesPart,
 } from "./activity-audience";
@@ -199,5 +200,22 @@ describe("residentsByDormOf", () => {
       dana_rakca: 40,
       cipta_bakti: 20,
     });
+  });
+});
+
+describe("reachesAny", () => {
+  it("tells an activity by its Peserta, or by Dana Rakca and Cipta Bakti when the floor commanders fill it", () => {
+    const wismantara: DormId[] = ["wismantara_putra", "wismantara_putri"];
+    const all = { audience: "all", byFloorCommanders: false } as const;
+    const byCommanders = { audience: "all", byFloorCommanders: true } as const;
+    const putraByCommanders = {
+      audience: "wismantara_putra",
+      byFloorCommanders: true,
+    } as const;
+
+    expect(reachesAny(all, wismantara)).toBe(true);
+    expect(reachesAny(byCommanders, wismantara)).toBe(false);
+    expect(reachesAny(putraByCommanders, ["dana_rakca"])).toBe(true);
+    expect(reachesAny(putraByCommanders, ["wismantara_putra"])).toBe(false);
   });
 });
