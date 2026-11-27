@@ -1,9 +1,10 @@
-import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   dormActivities,
   dormActivityDaysOff,
   dormActivityVersions,
+  studyPrograms,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
 import type { ActivityInput } from "./activity-input";
@@ -40,10 +41,25 @@ export function inputOf(
     organiser: version.organiser,
     organiserName: version.organiserName,
     audience: version.audience,
+    religions: version.religions,
+    studyProgramIds: version.studyProgramIds,
     isRequired: version.isRequired,
     byFloorCommanders: version.byFloorCommanders,
     rundown: version.rundown,
   };
+}
+
+/** Whether every study program of "Prodi peserta" exists. */
+export async function studyProgramsExist(
+  tx: Database,
+  ids: number[],
+): Promise<boolean> {
+  if (ids.length === 0) return true;
+  const found = await tx
+    .select({ id: studyPrograms.id })
+    .from(studyPrograms)
+    .where(inArray(studyPrograms.id, ids));
+  return found.length === ids.length;
 }
 
 /** Matches the activity with that id when it is not removed. */

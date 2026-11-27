@@ -4,7 +4,9 @@ import { may } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import { type ActivitiesParams, viewsFor } from "./activities-address";
 import type { ActivitiesView } from "./activities-view";
-import { ActivityBoard, type FormParts } from "./activity-board";
+import type { ResidentGroup } from "./activity-audience";
+import { ActivityBoard, eraseOf, type FormParts } from "./activity-board";
+import { ActivityDetail } from "./activity-detail";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -18,12 +20,30 @@ vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
 vi.mock("./commander-actions", () => ({ chooseCommanderRoomAction: vi.fn() }));
 
 const NOW = { day: "2026-10-14", time: "18:00" };
-const RESIDENTS = {
-  wismantara_putra: 3,
-  wismantara_putri: 5,
-  cipta_bakti: 40,
-  dana_rakca: 20,
-};
+/** 68 residents: 45 women, and 7 Muslim residents of Dana Rakca and Cipta Bakti. */
+const GROUPS: ResidentGroup[] = [
+  {
+    dorm: "wismantara_putra",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 3,
+  },
+  {
+    dorm: "wismantara_putri",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 5,
+  },
+  { dorm: "cipta_bakti", religion: "islam", studyProgramId: 1, residents: 4 },
+  {
+    dorm: "cipta_bakti",
+    religion: "protestant",
+    studyProgramId: 2,
+    residents: 36,
+  },
+  { dorm: "dana_rakca", religion: "islam", studyProgramId: 2, residents: 3 },
+  { dorm: "dana_rakca", religion: null, studyProgramId: 2, residents: 17 },
+];
 
 function params(view: ActivitiesParams["view"]): ActivitiesParams {
   return { view, day: NOW.day, page: 1, counted: null, floor: null };
@@ -32,6 +52,8 @@ function params(view: ActivitiesParams["view"]): ActivitiesParams {
 const FORM: FormParts = {
   newActivityId: "00000000-0000-4000-8000-00000000f001",
   mayManage: true,
+  programs: [],
+  countedDays: null,
 };
 
 /** The form parts of an account with this role, as the page gives them. */
@@ -62,8 +84,7 @@ const DAILY = {
   view: "harian",
   day: NOW.day,
   activities: [TEST_ROW, { ...TEST_ONE_OFF, audience: "women" }],
-  residents: RESIDENTS,
-  commanderParticipants: 7,
+  groups: GROUPS,
   count: null,
   countable: [],
   attendance: null,
@@ -96,12 +117,29 @@ describe("Jadwal harian", () => {
     expect(board(DAILY)).not.toContain("Presensi komandan lantai");
   });
 
-  it("counts the Peserta of an activity the floor commanders fill as the Muslim residents of Dana Rakca and Cipta Bakti", () => {
-    const commanders = { ...TEST_ONE_OFF, byFloorCommanders: true };
+  it("counts the Peserta of an activity the floor commanders fill as the residents of Dana Rakca and Cipta Bakti of its religions", () => {
+    const commanders = {
+      ...TEST_ONE_OFF,
+      religions: ["islam" as const],
+      byFloorCommanders: true,
+    };
     const shown = board({ ...DAILY, activities: [commanders] });
 
-    expect(shown).toContain("Penghuni muslim Dana Rakca dan Cipta Bakti (7)");
+    expect(shown).toContain("Asrama Dana Rakca dan Cipta Bakti · Islam (7)");
     expect(shown).not.toContain("Semua penghuni");
+  });
+
+  it("counts the Peserta of an activity for some religions or study programs as those residents, and names them briefly", () => {
+    const protestant = { ...TEST_ROW, religions: ["protestant" as const] };
+    const ofProgram = {
+      ...TEST_ONE_OFF,
+      studyProgramIds: [2],
+      studyProgramNames: ["D3 Pajak"],
+    };
+    const shown = board({ ...DAILY, activities: [protestant, ofProgram] });
+
+    expect(shown).toContain("Semua penghuni · Kristen Protestan (36)");
+    expect(shown).toContain("Semua penghuni · D3 Pajak (56)");
   });
 
   it("offers Rincian on each activity, its details still closed", () => {
@@ -347,5 +385,48 @@ describe("Komandan lantai", () => {
   it("is offered in the switch only to an account that may see the commander rooms", () => {
     expect(board(DAILY, null, true)).toContain("lihat=komandan");
     expect(board(DAILY)).not.toContain("lihat=komandan");
+  });
+});
+
+describe("Hapus beserta riwayat in Rincian of Jadwal harian", () => {
+  /** A one-off of a day gone by, removed with "Hapus kegiatan" since. */
+  const PAST = {
+    ...TEST_ONE_OFF,
+    startsOn: "2026-10-01",
+    endsOn: "2026-10-01",
+    removedFrom: "2026-10-05",
+  };
+
+  /** Rincian of the row, with the form parts the page gives the role. */
+  function rincianOf(role: RoleId): string {
+    const countedDays = may([role], "erase_dorm_activities")
+      ? { [PAST.id]: 2 }
+      : null;
+    const erase = eraseOf({ ...formOf(role), countedDays }, vi.fn());
+    return renderToStaticMarkup(
+      <ActivityDetail
+        activity={PAST}
+        participants={0}
+        attendance={null}
+        erase={erase?.(PAST)}
+      />,
+    );
+  }
+
+  it("is offered to BAM - Kabid Sisfo for a one-off of a day gone by, one removed since among them", () => {
+    expect(rincianOf("bam_kabid_sisfo")).toContain(
+      "Hapus beserta riwayat</button>",
+    );
+  });
+
+  it.each<RoleId>(["bam_bphk", "dorm_manager", "bam_compliance"])(
+    "is not offered to %s",
+    (role) => {
+      expect(rincianOf(role)).not.toContain("Hapus beserta riwayat");
+    },
+  );
+
+  it("is not offered to an account that may not change the activities", () => {
+    expect(eraseOf(null, vi.fn())).toBeNull();
   });
 });

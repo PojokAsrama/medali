@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ResidentGroup } from "./activity-audience";
 import {
   type ActivityLine,
   attendanceByDorm,
@@ -114,12 +115,30 @@ describe("attendanceOfLine", () => {
   });
 });
 
-const RESIDENTS = {
-  wismantara_putra: 5,
-  wismantara_putri: 6,
-  cipta_bakti: 30,
-  dana_rakca: 20,
-};
+/** 61 residents: 36 women, and 7 Muslim residents of Dana Rakca and Cipta Bakti. */
+const RESIDENTS: ResidentGroup[] = [
+  {
+    dorm: "wismantara_putra",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 5,
+  },
+  {
+    dorm: "wismantara_putri",
+    religion: "islam",
+    studyProgramId: 1,
+    residents: 6,
+  },
+  { dorm: "cipta_bakti", religion: "islam", studyProgramId: 1, residents: 3 },
+  {
+    dorm: "cipta_bakti",
+    religion: "catholic",
+    studyProgramId: 1,
+    residents: 27,
+  },
+  { dorm: "dana_rakca", religion: "islam", studyProgramId: 1, residents: 4 },
+  { dorm: "dana_rakca", religion: "hindu", studyProgramId: 1, residents: 16 },
+];
 
 describe("shownLineOf", () => {
   it("gives an announced activity the Peserta, Hadir, Izin and Tidak hadir of its count", () => {
@@ -128,7 +147,7 @@ describe("shownLineOf", () => {
     ];
 
     expect(
-      shownLineOf(line({ countId: "c1" }), GROUPS, changed, RESIDENTS, 7),
+      shownLineOf(line({ countId: "c1" }), GROUPS, changed, RESIDENTS),
     ).toMatchObject({
       participants: 10,
       attendance: { present: 8, absent: 1, leave: 1 },
@@ -139,15 +158,19 @@ describe("shownLineOf", () => {
     const women = { ...TEST_ROW, audience: "women" as const };
 
     expect(
-      shownLineOf(line({ activity: women }), GROUPS, [], RESIDENTS, 7),
+      shownLineOf(line({ activity: women }), GROUPS, [], RESIDENTS),
     ).toMatchObject({ participants: 36, attendance: null });
   });
 
   it("gives an activity the floor commanders fill, before any floor is saved, the Muslim residents of Dana Rakca and Cipta Bakti as its Peserta", () => {
-    const byCommanders = { ...TEST_ROW, byFloorCommanders: true };
+    const byCommanders = {
+      ...TEST_ROW,
+      religions: ["islam" as const],
+      byFloorCommanders: true,
+    };
 
     expect(
-      shownLineOf(line({ activity: byCommanders }), GROUPS, [], RESIDENTS, 7),
+      shownLineOf(line({ activity: byCommanders }), GROUPS, [], RESIDENTS),
     ).toMatchObject({ participants: 7, attendance: null });
   });
 });

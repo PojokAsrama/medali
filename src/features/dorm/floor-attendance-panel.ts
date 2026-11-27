@@ -5,7 +5,7 @@ import type { Database } from "@/db/connect";
 import type { CommandedFloor } from "@/dorms/floor-commanders";
 import type { ActivityRow } from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
-import { readCommanderParticipants } from "./count-participants";
+import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { hasStarted, type Participant } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
@@ -47,15 +47,15 @@ export async function readFloorPanel(
   if (!hasStarted({ ...activity, day }, now)) {
     return { kind: "not_started", activity, floor };
   }
-  const participants = await readCommanderParticipants(db, day);
+  const participants = await readParticipants(db, activity, day);
   const residents = floorResidents(participants, floor);
   return panelOf(db, activity, floor, residents, day);
 }
 
 /**
  * "Presensi lantai" for a floor commander: one for each of today's
- * activities whose attendance the floor commanders count, with the
- * Muslim residents of their own floor once it has started. None for an
+ * activities whose attendance the floor commanders count, with its
+ * participants who live on their own floor once it has started. None for an
  * account that commands no floor today.
  */
 export async function readFloorPanels(
@@ -69,8 +69,6 @@ export async function readFloorPanels(
   const today = await readDailyActivities(db, now.day);
   const activities = today.filter((activity) => activity.byFloorCommanders);
   if (activities.length === 0) return [];
-  const participants = await readCommanderParticipants(db, now.day);
-  const residents = floorResidents(participants, floor);
 
   const panels: FloorPanelView[] = [];
   for (const activity of activities) {
@@ -78,6 +76,9 @@ export async function readFloorPanels(
       panels.push({ kind: "not_started", activity, floor });
       continue;
     }
+    // Each activity has its own Agama peserta and Prodi peserta.
+    const participants = await readParticipants(db, activity, now.day);
+    const residents = floorResidents(participants, floor);
     panels.push(await panelOf(db, activity, floor, residents, now.day));
   }
   return panels;

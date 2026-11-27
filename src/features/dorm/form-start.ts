@@ -2,6 +2,7 @@ import type {
   ActivityCategory,
   Audience,
   Organiser,
+  Religion,
   RoutinePattern,
   RundownLine,
 } from "./activity-ids";
@@ -24,6 +25,9 @@ export interface FormStart {
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
+  /** Empty for Semua agama and Semua prodi. */
+  religions: Religion[];
+  studyProgramIds: number[];
   isRequired: boolean;
   byFloorCommanders: boolean;
   daysOff: string[];
@@ -51,6 +55,8 @@ export function newStart(day: string): FormStart {
     organiser: "upk",
     organiserName: "",
     audience: "all",
+    religions: [],
+    studyProgramIds: [],
     isRequired: true,
     byFloorCommanders: false,
     daysOff: [],
@@ -76,6 +82,8 @@ export function changeStart(activity: ActivityRow): FormStart {
     organiser: activity.organiser,
     organiserName: activity.organiserName,
     audience: activity.audience,
+    religions: activity.religions,
+    studyProgramIds: activity.studyProgramIds,
     isRequired: activity.isRequired,
     byFloorCommanders: activity.byFloorCommanders,
     daysOff: activity.daysOff,

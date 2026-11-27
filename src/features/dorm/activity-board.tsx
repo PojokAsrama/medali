@@ -13,6 +13,7 @@ import {
 import type { ActivitiesView } from "./activities-view";
 import {
   DayOffButton,
+  EraseActivityButton,
   RemoveActivityButton,
   RestoreActivityButton,
 } from "./activity-buttons";
@@ -24,6 +25,7 @@ import {
   mayMarkDayOff,
 } from "./activity-row";
 import { dayWords } from "./activity-words";
+import type { ProgramChoice } from "./audience-fields";
 import { CommanderPanel } from "./commander-panel";
 import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
@@ -38,6 +40,13 @@ export interface FormParts {
   newActivityId: string;
   /** Whether it may also mark a day off and remove an activity. */
   mayManage: boolean;
+  /** The study programs "Prodi peserta" offers. */
+  programs: ProgramChoice[];
+  /**
+   * How many dates each activity has a count of, for an account that may
+   * remove an activity with its history; null for any other.
+   */
+  countedDays: Record<string, number> | null;
 }
 
 type ActionsOf = ((activity: ActivityRow) => ReactNode) | null;
@@ -49,12 +58,35 @@ interface Said {
   removedId: string | null;
 }
 
+/**
+ * "Hapus beserta riwayat" in Rincian of every activity of Jadwal harian,
+ * on any date, a one-off of a day gone by and one removed with "Hapus
+ * kegiatan" among them, for an account that may remove an activity with
+ * its history; null for any other.
+ */
+export function eraseOf(
+  form: FormParts | null,
+  onErased: (message: string) => void,
+): ActionsOf {
+  const countedDays = form?.countedDays;
+  if (!countedDays) return null;
+  return (activity) => (
+    <EraseActivityButton
+      id={activity.id}
+      name={activity.name}
+      countedDays={countedDays[activity.id] ?? 0}
+      onErased={onErased}
+    />
+  );
+}
+
 /** The list the address asks for. */
 function OpenList({
   view,
   params,
   now,
   actionsOf,
+  eraseOf,
   leaveQuestion,
   mayChangeCommanders,
 }: {
@@ -62,6 +94,7 @@ function OpenList({
   params: ActivitiesParams;
   now: CampusMoment;
   actionsOf: ActionsOf;
+  eraseOf: ActionsOf;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
   /** Whether the account may change the commander rooms. */
@@ -94,11 +127,11 @@ function OpenList({
     <DailyPanel
       day={view.day}
       activities={view.activities}
-      residents={view.residents}
-      commanderParticipants={view.commanderParticipants}
+      groups={view.groups}
       attendance={view.attendance}
       now={now}
       actionsOf={actionsOf}
+      eraseOf={eraseOf}
       leaveQuestion={leaveQuestion}
     />
   );
@@ -233,16 +266,28 @@ export function ActivityBoard({
             newActivityId={form.newActivityId}
             day={params.day}
             today={now.day}
+            programs={form.programs}
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={
-              form.mayManage &&
               removing &&
               mayChange(removing, now.day) && (
-                <RemoveActivityButton
-                  id={removing.id}
-                  onRemoved={(text) => closeWith(text, removing.id)}
-                />
+                <>
+                  {form.mayManage && (
+                    <RemoveActivityButton
+                      id={removing.id}
+                      onRemoved={(text) => closeWith(text, removing.id)}
+                    />
+                  )}
+                  {form.countedDays && (
+                    <EraseActivityButton
+                      id={removing.id}
+                      name={removing.name}
+                      countedDays={form.countedDays[removing.id] ?? 0}
+                      onErased={(text) => closeWith(text)}
+                    />
+                  )}
+                </>
               )
             }
           />
@@ -253,6 +298,7 @@ export function ActivityBoard({
         params={params}
         now={now}
         actionsOf={form ? rowActions : null}
+        eraseOf={eraseOf(form, (text) => closeWith(text))}
         leaveQuestion={isCountUnsaved ? LEAVE_QUESTION : null}
         mayChangeCommanders={mayChangeCommanders}
       />

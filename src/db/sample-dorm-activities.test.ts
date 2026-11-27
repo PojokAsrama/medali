@@ -37,6 +37,21 @@ describe("sampleDormActivities", () => {
     expect(audiences.some((audience) => dorms.includes(audience))).toBe(true);
   });
 
+  it("has an activity for some religions, and one for one study program of the two dorms", () => {
+    expect(
+      current.find((version) => version.religions.length > 1),
+    ).toMatchObject({
+      name: "Persekutuan doa penghuni",
+      religions: ["protestant", "catholic"],
+    });
+    expect(
+      current.find((version) => version.studyPrograms.length > 0),
+    ).toMatchObject({
+      audience: "dana_rakca_and_cipta_bakti",
+      studyPrograms: ["D3 Pajak"],
+    });
+  });
+
   it("has an activity that was changed, whose earlier version ends the day before the newer one starts", () => {
     const changed = samples.filter(({ versions }) => versions.length > 1);
 
@@ -73,18 +88,28 @@ describe("sampleDormActivities", () => {
     expect(allDay).toMatchObject({ startTime: "00:00", endTime: "23:59" });
   });
 
-  it("has Sholat Dhuhur today from 12:00 to 12:30, its attendance filled by the floor commanders, and no other activity so", () => {
+  it("has Sholat Dhuhur today from 12:00 to 12:30 and Sholat Maghrib every day, for the Muslim residents, their attendance filled by the floor commanders, and no other activity so", () => {
     const byCommanders = current.filter((version) => version.byFloorCommanders);
 
-    expect(byCommanders).toHaveLength(1);
-    expect(byCommanders[0]).toMatchObject({
-      name: "Sholat Dhuhur berjamaah",
-      category: "worship",
-      pattern: "once",
-      startsOn: DAY,
-      startTime: "12:00",
-      endTime: "12:30",
-    });
+    expect(byCommanders).toHaveLength(2);
+    expect(byCommanders).toContainEqual(
+      expect.objectContaining({
+        name: "Sholat Dhuhur berjamaah",
+        category: "worship",
+        pattern: "once",
+        startsOn: DAY,
+        startTime: "12:00",
+        endTime: "12:30",
+        religions: ["islam"],
+      }),
+    );
+    expect(byCommanders).toContainEqual(
+      expect.objectContaining({
+        name: "Sholat Maghrib berjamaah",
+        pattern: "daily",
+        religions: ["islam"],
+      }),
+    );
   });
 
   it("ends each after its first hour, and a one-off on its own day", () => {

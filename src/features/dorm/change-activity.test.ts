@@ -548,3 +548,114 @@ describe("changeActivity refuses", () => {
     },
   );
 });
+
+/** A count of the activity on a day, announced, with a floor saved when asked. */
+async function addCount(
+  db: Database,
+  actor: TestActor,
+  activityId: string,
+  day: string,
+  withFloor = false,
+): Promise<void> {
+  const [count] = await db
+    .insert(dormAttendanceCounts)
+    .values({
+      activityId,
+      day,
+      savedBy: actor.id,
+      savedAt: new Date(),
+      announcedBy: actor.id,
+      announcedAt: new Date(),
+    })
+    .returning({ id: dormAttendanceCounts.id });
+  if (!count) throw new Error("The count was not added.");
+  if (!withFloor) return;
+  await db.insert(dormFloorAttendances).values({
+    countId: count.id,
+    dorm: "dana_rakca",
+    floor: 3,
+    savedBy: actor.id,
+    savedAt: new Date(),
+  });
+}
+
+describe("changeActivity and Presensi oleh komandan lantai of a repeating activity", () => {
+  it("ticks the box from today on, while the days before keep BAM's counting", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const id = await addTestActivity(db, actor.id);
+      await addCount(db, actor, id, YESTERDAY);
+
+      const changed = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ROUTINE, byFloorCommanders: true },
+        TODAY,
+      );
+
+      expect(changed.ok).toBe(true);
+      const [before, after] = await versionsOf(db, id);
+      expect(before).toMatchObject({
+        shownUntil: YESTERDAY,
+        byFloorCommanders: false,
+      });
+      expect(after).toMatchObject({
+        shownFrom: TODAY,
+        byFloorCommanders: true,
+      });
+      const [yesterday] = await readDailyActivities(db, YESTERDAY);
+      const [today] = await readDailyActivities(db, TODAY);
+      expect(yesterday?.byFloorCommanders).toBe(false);
+      expect(today?.byFloorCommanders).toBe(true);
+    });
+  });
+
+  it("refuses to tick the box once BAM counted it today", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const id = await addTestActivity(db, actor.id);
+      await addCount(db, actor, id, TODAY);
+
+      const changed = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        { ...SENT_ROUTINE, byFloorCommanders: true },
+        TODAY,
+      );
+
+      expect(changed).toEqual(COUNTED_BY_BAM);
+      expect(await versionsOf(db, id)).toHaveLength(1);
+    });
+  });
+
+  it("unticks the box when only a floor of a day before was filled, and refuses it once one was filled today", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const box = { versions: [{ byFloorCommanders: true }] };
+      const earlier = await addTestActivity(db, actor.id, box);
+      const filledToday = await addTestActivity(db, actor.id, box);
+      await addCount(db, actor, earlier, YESTERDAY, true);
+      await addCount(db, actor, filledToday, TODAY, true);
+      const untick = async (id: string) =>
+        changeActivity(
+          db,
+          actor,
+          id,
+          await versionOf(db, id),
+          { ...SENT_ROUTINE, byFloorCommanders: false },
+          TODAY,
+        );
+
+      expect((await untick(earlier)).ok).toBe(true);
+      expect(await untick(filledToday)).toEqual(FILLED_BY_COMMANDERS);
+      const [yesterday] = (await readDailyActivities(db, YESTERDAY)).filter(
+        (row) => row.id === earlier,
+      );
+      expect(yesterday?.byFloorCommanders).toBe(true);
+    });
+  });
+});

@@ -50,6 +50,15 @@ describe("the lists of Kegiatan asrama on a phone", () => {
     },
   );
 
+  it("wrap the ticks of Agama peserta and Prodi peserta, a long name among them, instead of widening the page", () => {
+    expect(read("audience-fields.tsx")).toContain("shared.roles");
+    expect(read("../../ui/data-screen.module.css")).toMatch(
+      /.roles {[^}]*flex-wrap: wrap;/,
+    );
+    expect(ruleOf(".tick")).toContain("min-width: 0;");
+    expect(ruleOf(".tick")).toContain("overflow-wrap: anywhere;");
+  });
+
   it("fold the switch, the head of a panel and the steps between days instead of widening the page", () => {
     expect(ruleOf(".toolbar")).toContain("flex-wrap: wrap;");
     expect(ruleOf(".daySwitch")).toContain("flex-wrap: wrap;");

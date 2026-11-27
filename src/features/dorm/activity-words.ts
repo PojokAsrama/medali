@@ -1,11 +1,13 @@
 import { DORM_IDS, DORM_NAMES } from "@/dorms/dorms";
 import { shownDay } from "@/ui/day";
-import type {
-  ActivityCategory,
-  ActivityPattern,
-  Audience,
-  Organiser,
-  RoutinePattern,
+import {
+  type ActivityCategory,
+  type ActivityPattern,
+  type Audience,
+  type Organiser,
+  type Religion,
+  type RoutinePattern,
+  TWO_DORMS,
 } from "./activity-ids";
 
 /*
@@ -28,6 +30,16 @@ export const PATTERN_WORDS: Record<RoutinePattern, string> = {
   daily: "Harian",
   weekly: "Mingguan",
   monthly: "Bulanan",
+};
+
+/** Each religion of "Agama peserta", as the form names it. */
+export const RELIGION_WORDS: Record<Religion, string> = {
+  islam: "Islam",
+  protestant: "Kristen Protestan",
+  catholic: "Katolik",
+  hindu: "Hindu",
+  buddhist: "Buddha",
+  confucian: "Konghucu",
 };
 
 /** The days of the week, by their number: 0 is Minggu. */
@@ -64,22 +76,54 @@ export function audienceWords(audience: Audience): string {
   if (isDorm(audience)) return DORM_NAMES[audience];
   if (audience === "men") return "Penghuni putra";
   if (audience === "women") return "Penghuni putri";
+  if (audience === TWO_DORMS) return "Asrama Dana Rakca dan Cipta Bakti";
   return "Semua penghuni";
 }
 
+/** "Agama peserta" in words: Semua agama, or the religions one by one. */
+export function religionsWords(religions: readonly Religion[]): string {
+  if (religions.length === 0) return "Semua agama";
+  return religions.map((religion) => RELIGION_WORDS[religion]).join(", ");
+}
+
+/** "Prodi peserta" in words: Semua prodi, or the study programs by name. */
+export function studyProgramsWords(names: readonly string[]): string {
+  if (names.length === 0) return "Semua prodi";
+  return names.join(", ");
+}
+
 /**
- * Who takes part in an activity, as the screens say it: the Muslim
- * residents of Dana Rakca and Cipta Bakti when the floor commanders fill
- * its attendance, whatever its Peserta says.
+ * The residents of which dorms take part in an activity, as the screens
+ * say it: those of Dana Rakca and Cipta Bakti when the floor commanders
+ * fill its attendance, whatever its Peserta says.
  */
-export function pesertaWords(activity: {
+export function dormsWords(activity: {
   audience: Audience;
   byFloorCommanders: boolean;
 }): string {
-  if (activity.byFloorCommanders) {
-    return "Penghuni muslim Dana Rakca dan Cipta Bakti";
-  }
+  if (activity.byFloorCommanders) return audienceWords(TWO_DORMS);
   return audienceWords(activity.audience);
+}
+
+/**
+ * Who takes part in an activity, briefly, as a list says it: the dorms,
+ * then its religions and study programs when they are not all, such as
+ * "Semua penghuni · D3 Pajak".
+ */
+export function pesertaWords(activity: {
+  audience: Audience;
+  religions: readonly Religion[];
+  studyProgramNames: readonly string[];
+  byFloorCommanders: boolean;
+}): string {
+  const parts = [dormsWords(activity)];
+  if (activity.religions.length > 0) {
+    parts.push(religionsWords(activity.religions));
+  }
+  if (activity.studyProgramNames.length > 0) {
+    parts.push(studyProgramsWords(activity.studyProgramNames));
+  }
+  return parts.join(" · ");
 }
 
 /** What a pattern repeats on. */
@@ -145,4 +189,20 @@ export function validityWords(startsOn: string, endsOn: string | null): string {
 export function dayWords(day: string): string {
   const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
   return `${WEEKDAY_WORDS[weekday]}, ${shownDay(day)}`;
+}
+
+/**
+ * The question before "Hapus beserta riwayat", as in the spec: "Hapus
+ * Apel pagi beserta 12 hari presensinya? Tidak dapat dikembalikan."
+ */
+export function eraseQuestion(name: string, countedDays: number): string {
+  return `Hapus ${name} beserta ${countedDays} hari presensinya? Tidak dapat dikembalikan.`;
+}
+
+/** What is said once an activity went with its history. */
+export function erasedWords(erased: {
+  name: string;
+  countedDays: number;
+}): string {
+  return `Kegiatan "${erased.name}" dihapus beserta ${erased.countedDays} hari presensinya.`;
 }

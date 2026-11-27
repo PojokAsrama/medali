@@ -1,8 +1,14 @@
+import type { ReactNode } from "react";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import type { RundownLine } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
-import { organiserLine, pesertaWords } from "./activity-words";
+import {
+  dormsWords,
+  organiserLine,
+  religionsWords,
+  studyProgramsWords,
+} from "./activity-words";
 import type { AnnouncedAttendance } from "./announced-attendance";
 import { AttendanceDetail } from "./attendance-detail";
 
@@ -34,6 +40,7 @@ export function ActivityDetail({
   activity,
   participants,
   attendance,
+  erase = null,
 }: {
   activity: ActivityRow;
   /** How many residents take part, among those the account may see. */
@@ -43,6 +50,8 @@ export function ActivityDetail({
    * is none, or null for an account that may not see the attendance.
    */
   attendance: AnnouncedAttendance | undefined | null;
+  /** "Hapus beserta riwayat", for an account that may; null otherwise. */
+  erase?: ReactNode;
 }) {
   const count = participants.toLocaleString("id-ID");
   return (
@@ -55,12 +64,21 @@ export function ActivityDetail({
         <div>
           <dt>Peserta</dt>
           <dd>
-            {pesertaWords(activity)}, {count} mahasiswa
+            {dormsWords(activity)}, {count} mahasiswa
           </dd>
+        </div>
+        <div>
+          <dt>Agama peserta</dt>
+          <dd>{religionsWords(activity.religions)}</dd>
+        </div>
+        <div>
+          <dt>Prodi peserta</dt>
+          <dd>{studyProgramsWords(activity.studyProgramNames)}</dd>
         </div>
       </dl>
       <Rundown lines={activity.rundown} />
       {attendance !== null && <AttendanceDetail attendance={attendance} />}
+      {erase && <div className={shared.actions}>{erase}</div>}
     </div>
   );
 }

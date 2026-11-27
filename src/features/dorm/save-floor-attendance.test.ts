@@ -22,6 +22,7 @@ import {
   addTestRoom,
   addTestStudent,
 } from "@/dorms/test-records";
+import type { Religion } from "./activity-ids";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { loadCountPanel } from "./count-panel-view";
 import { readStoredCount } from "./count-store";
@@ -63,6 +64,8 @@ const ONE_OFF = {
   endTime: "12:30",
   byFloorCommanders: true,
 } as const;
+/** Its Agama peserta: the trial is for the Muslim residents. */
+const RELIGIONS: Religion[] = ["islam"];
 
 interface Records {
   /** The resident of Dana Rakca 334, commander of floor 3. */
@@ -133,7 +136,7 @@ async function addRecords(db: Database): Promise<Records> {
     other: await resident("9990020004", "301", { religion: "catholic" }),
     upstairs: await resident("9990020005", "401"),
     activityId: await addTestActivity(db, commander.id, {
-      versions: [ONE_OFF],
+      versions: [{ ...ONE_OFF, religions: RELIGIONS }],
     }),
   };
 }

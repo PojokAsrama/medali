@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
-import type { ResidentsByDorm } from "./activity-audience";
+import type { ResidentGroup } from "./activity-audience";
 import type { ActivityRow } from "./activity-row";
 import { dayWords } from "./activity-words";
 import type { DayAttendance } from "./announced-attendance";
@@ -13,22 +13,22 @@ import { DaySwitch } from "./day-switch";
 export function DailyPanel({
   day,
   activities,
-  residents,
-  commanderParticipants,
+  groups,
   attendance,
   now,
   actionsOf,
+  eraseOf,
   leaveQuestion,
 }: {
   day: string;
   activities: ActivityRow[];
-  residents: ResidentsByDorm;
-  /** The Muslim residents of Dana Rakca and Cipta Bakti the account may see. */
-  commanderParticipants: number;
+  groups: ResidentGroup[];
   /** The announced counts of the day, or null for an account without the right. */
   attendance: DayAttendance | null;
   now: CampusMoment;
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
+  /** What Rincian offers to remove an activity with its history, or null. */
+  eraseOf: ((activity: ActivityRow) => ReactNode) | null;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
 }) {
@@ -55,10 +55,10 @@ export function DailyPanel({
           activities={activities}
           day={day}
           now={now}
-          residents={residents}
-          commanderParticipants={commanderParticipants}
+          groups={groups}
           attendance={attendance}
           actionsOf={actionsOf}
+          eraseOf={eraseOf}
         />
       )}
     </section>

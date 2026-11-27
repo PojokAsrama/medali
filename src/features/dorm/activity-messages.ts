@@ -28,6 +28,12 @@ export const ACTIVITY_ALREADY_SENT = {
     "Formulir ini sudah pernah terkirim, jadi isian yang sekarang tidak disimpan. Muat ulang halaman, periksa daftar kegiatan, lalu tambahkan lagi bila masih perlu.",
 } as const;
 
+/** A form sent by hand with a study program that is not there. */
+export const UNKNOWN_STUDY_PROGRAM = {
+  ok: false,
+  error: "Prodi peserta tidak ditemukan. Muat ulang halaman, lalu pilih lagi.",
+} as const;
+
 /** A one-off activity of a day gone by is kept as it was held. */
 export const ONE_OFF_IS_PAST = {
   ok: false,
@@ -69,6 +75,27 @@ export const KIND_KEPT = {
   ok: false,
   error:
     "Kegiatan rutin tidak dapat diubah menjadi non rutin, atau sebaliknya. Muat ulang halaman.",
+} as const;
+
+/** "Hapus beserta riwayat" asked by a role without the right. */
+export const ERASE_NOT_ALLOWED = {
+  ok: false,
+  error:
+    "Hanya BAM - Kabid Sisfo yang dapat menghapus kegiatan beserta riwayatnya.",
+} as const;
+
+/** An activity is not removed with its history while a clarification waits. */
+export const CLARIFICATION_WAITING = {
+  ok: false,
+  error:
+    "Masih ada klarifikasi kegiatan ini yang menunggu keputusan. Selesaikan klarifikasi itu dulu, lalu hapus lagi.",
+} as const;
+
+/** The counted dates changed since the question was asked. */
+export const COUNTED_DAYS_CHANGED = {
+  ok: false,
+  error:
+    "Jumlah hari presensi kegiatan ini sudah berubah. Muat ulang halaman, lalu hapus lagi bila masih perlu.",
 } as const;
 
 /**
