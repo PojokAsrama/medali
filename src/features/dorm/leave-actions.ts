@@ -229,6 +229,8 @@ export async function validateReturnAction(
   reportId: string,
   decision: string,
   note: string,
+  noteChoice: string,
+  noteText: string,
 ): Promise<DecisionAnswer> {
   const actor = await validator();
   const decided = await validateReturn(
@@ -237,6 +239,7 @@ export async function validateReturnAction(
     String(reportId),
     String(decision),
     String(note),
+    { choice: String(noteChoice), text: String(noteText) },
   );
   return answerOf(decided);
 }

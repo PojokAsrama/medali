@@ -182,6 +182,21 @@ describe("the report of a return on a card", () => {
     expect(card).toContain(">Verifikasi</button>");
     expect(card).toContain(">Tolak</button>");
     expect(card).not.toContain("Validasi kembali");
+    expect(card).not.toContain(">Kembali tepat waktu</option>");
+  });
+
+  it("asks Pengelola Asrama for the Catatan of the return beside Validasi kembali", () => {
+    const verified = shown(
+      withReport({
+        status: "verified",
+        verification: { by: "Bima BAM", result: "Diverifikasi", note: "" },
+      }),
+      MANAGER,
+    );
+
+    expect(verified).toContain(">Kembali tepat waktu</option>");
+    expect(verified).toContain(">Tidak jadi keluar</option>");
+    expect(verified).toContain('aria-label="Catatan keputusan"');
   });
 
   it("tells Pengelola Asrama that a report waits for BAM, and offers Validasi kembali once BAM verified", () => {

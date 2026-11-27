@@ -1,10 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import type { FormState } from "@/ui/form-message";
 import styles from "./leave.module.css";
 import { validateReturnAction } from "./leave-actions";
 import { KindBadge } from "./leave-badges";
 import { Fact } from "./leave-card-view";
+import {
+  NO_NOTE_YET,
+  type NoteInput,
+  ReturnNoteField,
+} from "./return-note-field";
 import { ReturnPhoto } from "./return-report-view";
 import { TaskCards } from "./task-cards";
 import { TaskDecide } from "./task-decide";
@@ -31,6 +37,7 @@ function ReturnTaskCard({
   task: ReturnTask;
   onSettled: (said: FormState) => void;
 }) {
+  const [returnNote, setReturnNote] = useState<NoteInput>(NO_NOTE_YET);
   return (
     <>
       <div className={styles.cardHead}>
@@ -61,8 +68,15 @@ function ReturnTaskCard({
       <TaskDecide
         agrees={VALIDATE}
         question={rejectReturnQuestion(task)}
+        extra={<ReturnNoteField value={returnNote} onChange={setReturnNote} />}
         decide={(decision, note) =>
-          validateReturnAction(task.reportId, decision, note)
+          validateReturnAction(
+            task.reportId,
+            decision,
+            note,
+            returnNote.choice,
+            returnNote.text,
+          )
         }
         onSettled={onSettled}
       />
