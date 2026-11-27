@@ -223,6 +223,26 @@ describe("loadDormHealth: Kesehatan mental penghuni", () => {
     });
   });
 
+  it("counts only the residents of the chosen dorms, and gives none of the others published", async () => {
+    await inTestDatabase(async (db) => {
+      await addSharedRecords(db);
+      const head = await readerOf(db, ["head_of_unit"]);
+
+      const women = await loadDormHealth(db, head, MOMENT, ["cipta_bakti"]);
+      const men = await loadDormHealth(db, head, MOMENT, ["dana_rakca"]);
+
+      expect(women.mental).toMatchObject({
+        recap: { kind: "shown", assessed: 10 },
+      });
+      expect(women.mental?.published).toHaveLength(2);
+      expect(men.mental).toMatchObject({
+        recap: { kind: "none" },
+        sessions: null,
+        published: [],
+      });
+    });
+  });
+
   it("says nobody is assessed, with no session count, when no resident in reach is", async () => {
     await inTestDatabase(async (db) => {
       const { programA } = await addRecords(db);

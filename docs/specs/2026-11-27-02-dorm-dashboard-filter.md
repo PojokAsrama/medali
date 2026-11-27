@@ -40,9 +40,15 @@ Program Studi still sees only their own study program.
 - Changing what the panels show or how they look.
 - Other filters, such as study program or religion.
 
+Decided while building, because the spec did not say:
+
+- "Semua asrama" counts the residents of the four dorms, like every
+  other choice, so a student who lives in no dorm today is no longer
+  counted in leave or attendance, even under "Semua asrama".
+
 ## Steps
 
-- [ ] 1. Every number of Dashboard asrama can be counted for the chosen
+- [x] 1. Every number of Dashboard asrama can be counted for the chosen
   dorms, with its checks.
 - [ ] 2. The choice Asrama shows, starting on "Asrama Dana Rakca dan
   Cipta Bakti".

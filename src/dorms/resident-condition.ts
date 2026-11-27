@@ -113,6 +113,15 @@ export function roomDormInSql(dormCohorts: number[]): SQL<DormId | null> {
   end)`;
 }
 
+/** The students who live in any of the dorms, for the `where` of a read. */
+export function livesInAny(
+  dorms: readonly DormId[],
+  dormCohorts: number[],
+): SQL {
+  if (dorms.length === 0) return sql`false`;
+  return inArray(dormInSql(dormCohorts), [...dorms]);
+}
+
 /** The students who live in one dorm, for the `where` of a read. */
 export function livesIn(dorm: DormId, dormCohorts: number[]): SQL {
   return sql`${dormInSql(dormCohorts)} = ${dorm}`;
