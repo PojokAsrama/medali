@@ -182,6 +182,21 @@ describe("the report of a return on a card", () => {
     expect(card).toContain(">Verifikasi</button>");
     expect(card).toContain(">Tolak</button>");
     expect(card).not.toContain("Validasi kembali");
+    expect(card).not.toContain(">Kembali tepat waktu</option>");
+  });
+
+  it("asks Pengelola Asrama for the Catatan of the return beside Validasi kembali", () => {
+    const verified = shown(
+      withReport({
+        status: "verified",
+        verification: { by: "Bima BAM", result: "Diverifikasi", note: "" },
+      }),
+      MANAGER,
+    );
+
+    expect(verified).toContain(">Kembali tepat waktu</option>");
+    expect(verified).toContain(">Tidak jadi keluar</option>");
+    expect(verified).toContain('aria-label="Catatan keputusan"');
   });
 
   it("tells Pengelola Asrama that a report waits for BAM, and offers Validasi kembali once BAM verified", () => {
@@ -234,6 +249,22 @@ describe("Catat sudah kembali on a card", () => {
     }
   });
 
+  it("asks for the Catatan beside it, with the four choices and no text box until Lainnya", () => {
+    const card = shown(OUT, MANAGER);
+
+    expect(card).toContain("Catatan");
+    for (const words of [
+      "Pilih catatan",
+      "Kembali tepat waktu",
+      "Terlambat kembali",
+      "Tidak jadi keluar",
+      "Lainnya",
+    ]) {
+      expect(card).toContain(`>${words}</option>`);
+    }
+    expect(card).not.toContain('aria-label="Catatan Lainnya"');
+  });
+
   it("is not offered to a role that only reads, nor on leave that is not out", () => {
     expect(shown(OUT, NONE)).not.toContain("Catat sudah kembali");
     expect(shown({ ...OUT, isOut: false }, MANAGER)).not.toContain(
@@ -251,6 +282,7 @@ describe("Catat sudah kembali on a card", () => {
           at: "14 Okt 2026, 16.20",
           timeliness: { late: true, words: "Terlambat 20 menit" },
           recordedBy: "Bima BAM",
+          note: "Catatan: Terlambat kembali",
         },
       },
       NONE,
@@ -259,6 +291,26 @@ describe("Catat sudah kembali on a card", () => {
     expect(card).toContain("Kembali aktual");
     expect(card).toContain(">Terlambat 20 menit</span>");
     expect(card).toContain("Kembali dicatat Bima BAM (dicatat langsung).");
+    expect(card).toContain("Catatan: Terlambat kembali");
+  });
+
+  it("shows no Catatan line on a return closed before notes", () => {
+    const card = shown(
+      {
+        ...CARD,
+        status: "completed",
+        report: null,
+        returned: {
+          at: "14 Okt 2026, 16.20",
+          timeliness: { late: false, words: "Tepat waktu" },
+          recordedBy: null,
+          note: null,
+        },
+      },
+      NONE,
+    );
+
+    expect(card).not.toContain("Catatan:");
   });
 });
 

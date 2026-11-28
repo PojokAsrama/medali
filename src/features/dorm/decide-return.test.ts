@@ -15,12 +15,15 @@ import {
   VALIDATE_NOT_ALLOWED,
   VERIFY_NOT_ALLOWED,
 } from "./return-messages";
+import { NOTE_NEEDED } from "./return-note";
 import { addTestResidents, leaveById } from "./test-leave";
 import { addTestActor } from "./test-records";
 import {
   addApprovedLeave,
   addTestReport,
   campusAt,
+  NO_NOTE,
+  ON_TIME_NOTE,
   reportById,
 } from "./test-returns";
 
@@ -164,6 +167,94 @@ describe("verifyReturn", () => {
 });
 
 describe("validateReturn", () => {
+  it("keeps the note of Pengelola Asrama with the leave it makes Selesai", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, manager, leaveId, reportId } = await addRecords(db);
+      await verifyReturn(db, bam, reportId, "verify", "");
+
+      await validateReturn(db, manager, reportId, "validate", "", {
+        choice: "other",
+        text: " Dijemput orang tua ",
+      });
+
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        status: "completed",
+        returnNote: "other",
+        returnNoteText: "Dijemput orang tua",
+      });
+    });
+  });
+
+  it("makes the leave Selesai also for Tidak jadi keluar", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, manager, leaveId, reportId } = await addRecords(db);
+      await verifyReturn(db, bam, reportId, "verify", "");
+
+      await validateReturn(db, manager, reportId, "validate", "", {
+        choice: "not_left",
+        text: "",
+      });
+
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        status: "completed",
+        returnNote: "not_left",
+      });
+    });
+  });
+
+  it("refuses a validation without a note, or with Lainnya empty, and keeps the report waiting for it", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, manager, leaveId, reportId } = await addRecords(db);
+      await verifyReturn(db, bam, reportId, "verify", "");
+
+      expect(
+        await validateReturn(db, manager, reportId, "validate", "", NO_NOTE),
+      ).toEqual(NOTE_NEEDED);
+      expect(
+        await validateReturn(db, manager, reportId, "validate", "", {
+          choice: "other",
+          text: "",
+        }),
+      ).toMatchObject({ ok: false });
+      expect(await reportById(db, reportId)).toMatchObject({
+        status: "verified",
+      });
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        status: "approved",
+        returnNote: null,
+      });
+    });
+  });
+
+  it("keeps no note on a rejection, which needs none", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, manager, leaveId, reportId } = await addRecords(db);
+      await verifyReturn(db, bam, reportId, "verify", "");
+
+      await validateReturn(db, manager, reportId, "reject", "Foto buram.", {
+        choice: "late",
+        text: "",
+      });
+
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        status: "approved",
+        returnNote: null,
+      });
+    });
+  });
+
+  it("refuses a role that may not validate, whatever note it sends", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, leaveId, reportId } = await addRecords(db);
+      await verifyReturn(db, bam, reportId, "verify", "");
+
+      expect(
+        await validateReturn(db, bam, reportId, "validate", "", ON_TIME_NOTE),
+      ).toEqual(VALIDATE_NOT_ALLOWED);
+      expect(await leaveById(db, leaveId)).toMatchObject({ returnNote: null });
+    });
+  });
+
   it("makes the leave Selesai with the time of the report as its return", async () => {
     await inTestDatabase(async (db) => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
@@ -175,6 +266,7 @@ describe("validateReturn", () => {
         reportId,
         "validate",
         "",
+        ON_TIME_NOTE,
       );
 
       expect(validated).toEqual({ ok: true, value: "validated" });
@@ -195,9 +287,9 @@ describe("validateReturn", () => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
 
-      expect(await validateReturn(db, manager, reportId, "reject", "")).toEqual(
-        REJECTION_NEEDS_NOTE,
-      );
+      expect(
+        await validateReturn(db, manager, reportId, "reject", "", NO_NOTE),
+      ).toEqual(REJECTION_NEEDS_NOTE);
       expect(
         await validateReturn(
           db,
@@ -205,6 +297,7 @@ describe("validateReturn", () => {
           reportId,
           "reject",
           "Bukan di asrama.",
+          NO_NOTE,
         ),
       ).toEqual({ ok: true, value: "rejected" });
       expect(await reportById(db, reportId)).toMatchObject({
@@ -220,7 +313,14 @@ describe("validateReturn", () => {
       const { manager, reportId } = await addRecords(db);
 
       expect(
-        await validateReturn(db, manager, reportId, "validate", ""),
+        await validateReturn(
+          db,
+          manager,
+          reportId,
+          "validate",
+          "",
+          ON_TIME_NOTE,
+        ),
       ).toEqual(STILL_WAITS_FOR_BAM);
     });
   });
@@ -230,9 +330,9 @@ describe("validateReturn", () => {
       const { bam, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
 
-      expect(await validateReturn(db, bam, reportId, "validate", "")).toEqual(
-        VALIDATE_NOT_ALLOWED,
-      );
+      expect(
+        await validateReturn(db, bam, reportId, "validate", "", ON_TIME_NOTE),
+      ).toEqual(VALIDATE_NOT_ALLOWED);
       expect((await leaveById(db, leaveId))?.status).toBe("approved");
     });
   });
@@ -241,7 +341,7 @@ describe("validateReturn", () => {
     await inTestDatabase(async (db) => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
-      await validateReturn(db, manager, reportId, "validate", "");
+      await validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE);
 
       expect(
         await verifyReturn(db, bam, reportId, "reject", "Foto buram."),
@@ -254,10 +354,17 @@ describe("validateReturn", () => {
     await inTestDatabase(async (db) => {
       const { bam, manager, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
-      await validateReturn(db, manager, reportId, "validate", "");
+      await validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE);
 
       expect(
-        await validateReturn(db, manager, reportId, "reject", "Salah."),
+        await validateReturn(
+          db,
+          manager,
+          reportId,
+          "reject",
+          "Salah.",
+          NO_NOTE,
+        ),
       ).toEqual(reportDecidedFirst("validated"));
     });
   });

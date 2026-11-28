@@ -1,7 +1,9 @@
 // Sample Tahun akademik of this file: 2970 to 2970.
 // Sample NIMs of this file: 9937960000 to 9937960099.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
+import { dormLeaves } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import type { LeaveFilters } from "./leave-address";
 import { readLeaveBoard } from "./leave-list";
@@ -13,6 +15,7 @@ import {
   addTestDeparture,
   addTestReport,
   campusAt,
+  ON_TIME_NOTE,
 } from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
@@ -98,7 +101,14 @@ describe("the cards of leave and its return", () => {
         manager.id,
         { startsAt: "2970-10-13T09:00", endsAt: "2970-10-13T16:00" },
       );
-      await recordReturn(db, bam, leaveId, "2970-10-13T16:20", NOW);
+      await recordReturn(
+        db,
+        bam,
+        leaveId,
+        "2970-10-13T16:20",
+        ON_TIME_NOTE,
+        NOW,
+      );
 
       const { list } = await readLeaveBoard(db, EVERYONE, EVERY, 1, NOW);
 
@@ -112,6 +122,39 @@ describe("the cards of leave and its return", () => {
         },
         departure: null,
       });
+    });
+  });
+
+  it("shows the Catatan of a leave closed with one, and none on leave closed before notes", async () => {
+    await inTestDatabase(async (db) => {
+      const ids = await addEveryReturn(db);
+      await db
+        .update(dormLeaves)
+        .set({ returnNote: "other", returnNoteText: "Dijemput orang tua" })
+        .where(eq(dormLeaves.id, ids.backLate));
+      await db
+        .update(dormLeaves)
+        .set({ returnNote: "on_time" })
+        .where(eq(dormLeaves.id, ids.backOnTime));
+
+      const { list } = await readLeaveBoard(db, EVERYONE, EVERY, 1, NOW);
+      const noteOf = (id: string) =>
+        list.cards.find((card) => card.id === id)?.returned?.note;
+
+      expect(noteOf(ids.backLate)).toBe("Catatan: Dijemput orang tua");
+      expect(noteOf(ids.backOnTime)).toBe("Catatan: Kembali tepat waktu");
+    });
+  });
+
+  it("shows no note line on leave closed before notes", async () => {
+    await inTestDatabase(async (db) => {
+      const ids = await addEveryReturn(db);
+
+      const { list } = await readLeaveBoard(db, EVERYONE, EVERY, 1, NOW);
+
+      expect(
+        list.cards.find((card) => card.id === ids.backLate)?.returned,
+      ).toMatchObject({ note: null });
     });
   });
 });

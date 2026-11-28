@@ -307,3 +307,16 @@
 .photoFrame .noReportPhoto {
   padding-bottom: calc(var(--space-2xl) + var(--space-md));
 }
+
+/* The "Catatan" list of a return, with the text box of Lainnya under it. */
+.noteField {
+  display: flex;
+  flex: 1 1 var(--card-min-width);
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.noteField input {
+  flex: none;
+}

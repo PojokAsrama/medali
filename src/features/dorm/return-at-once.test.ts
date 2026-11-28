@@ -25,6 +25,8 @@ import {
   addTestReport,
   campusAt,
   departuresOf,
+  NO_NOTE,
+  ON_TIME_NOTE,
   reportById,
   reportsOf,
 } from "./test-returns";
@@ -153,8 +155,17 @@ describe("two returns of one leave at the same moment", () => {
     const bam = await addTestActor(own.db, "BAM Uji Catat 3", ["bam_bphk"]);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => recordReturn(db, bam, leaveId, "2930-10-13T16:10", AFTER),
-      (db) => recordReturn(db, manager, leaveId, "2930-10-13T16:15", AFTER),
+      (db) =>
+        recordReturn(db, bam, leaveId, "2930-10-13T16:10", ON_TIME_NOTE, AFTER),
+      (db) =>
+        recordReturn(
+          db,
+          manager,
+          leaveId,
+          "2930-10-13T16:15",
+          ON_TIME_NOTE,
+          AFTER,
+        ),
     );
 
     expect(both.sooner.ok).toBe(true);
@@ -170,7 +181,15 @@ describe("two returns of one leave at the same moment", () => {
     const store = memoryStore();
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => recordReturn(db, manager, leaveId, "2930-10-13T16:10", AFTER),
+      (db) =>
+        recordReturn(
+          db,
+          manager,
+          leaveId,
+          "2930-10-13T16:10",
+          ON_TIME_NOTE,
+          AFTER,
+        ),
       (db) =>
         sendReturnReport(
           db,
@@ -228,8 +247,17 @@ describe("two decisions on one report at the same moment", () => {
     const { manager, leaveId, reportId } = await reportOf(2, "verified");
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => validateReturn(db, manager, reportId, "validate", ""),
-      (db) => validateReturn(db, manager, reportId, "reject", "Bukan asrama."),
+      (db) =>
+        validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE),
+      (db) =>
+        validateReturn(
+          db,
+          manager,
+          reportId,
+          "reject",
+          "Bukan asrama.",
+          NO_NOTE,
+        ),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "validated" });
@@ -240,7 +268,7 @@ describe("two decisions on one report at the same moment", () => {
   it("keeps one validation pressed twice: the second waits, then is refused as decided first", async () => {
     const { manager, leaveId, reportId } = await reportOf(5, "verified");
     const press = (db: Parameters<typeof validateReturn>[0]) =>
-      validateReturn(db, manager, reportId, "validate", "");
+      validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE);
 
     const both = await own.atOnce<Parsed<unknown>>(press, press);
 

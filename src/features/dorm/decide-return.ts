@@ -11,6 +11,7 @@ import { NOTE_TOO_LONG } from "./decide-leave";
 import { DECISION_NOTE_MAX_LENGTH } from "./leave-ids";
 import { type Decided, REJECTION_NEEDS_NOTE } from "./leave-messages";
 import { isOwnRecord, OWN_RECORD } from "./own-record";
+import type { SentReturnNote } from "./record-return";
 import {
   type DecidedStatus,
   NO_VALIDATE_DECISION,
@@ -21,6 +22,7 @@ import {
   VALIDATE_NOT_ALLOWED,
   VERIFY_NOT_ALLOWED,
 } from "./return-messages";
+import { type ReturnNote, returnNoteOf } from "./return-note";
 import { lockLeave } from "./return-store";
 
 type Decider = Pick<Account, "id" | "roles" | "studentId">;
@@ -143,10 +145,16 @@ async function completeLeave(
   tx: Database,
   leaveId: string,
   returnedAt: Date,
+  note: ReturnNote,
 ): Promise<void> {
   await tx
     .update(dormLeaves)
-    .set({ status: "completed", returnedAt })
+    .set({
+      status: "completed",
+      returnedAt,
+      returnNote: note.choice,
+      returnNoteText: note.text,
+    })
     .where(and(eq(dormLeaves.id, leaveId), eq(dormLeaves.status, "approved")));
 }
 
@@ -155,6 +163,7 @@ async function validate(
   actor: Decider,
   reportId: string,
   decision: Decision,
+  note: ReturnNote | null,
 ): Promise<Decided<DecidedStatus>> {
   const before = await statusOf(tx, reportId);
   if (!before) return REPORT_NOT_FOUND;
@@ -182,8 +191,8 @@ async function validate(
     if (kept.status === "waiting") return STILL_WAITS_FOR_BAM;
     return reportDecidedFirst(kept.status);
   }
-  if (decision.status === "validated") {
-    await completeLeave(tx, before.leaveId, report.sentAt);
+  if (decision.status === "validated" && note !== null) {
+    await completeLeave(tx, before.leaveId, report.sentAt, note);
   }
   return { ok: true, value: decision.status };
 }
@@ -192,7 +201,8 @@ async function validate(
  * "Validasi kembali" and "Tolak" of Pengelola Asrama, on a report that
  * BAM - BPHK verified. A validation makes the leave Selesai, with the
  * time of the report as the actual return, so dorm activities up to
- * then count as Izin. A rejection needs a note, which the resident sees
+ * then count as Izin; Pengelola Asrama's note is needed and kept with
+ * the leave. A rejection needs a note, which the resident sees
  * before sending a new photo. A report that still waits for BAM says so.
  * Refused for a role that may not validate, BAM - BPHK among them. The
  * database changes the report only while BAM's verification is its
@@ -205,6 +215,7 @@ export async function validateReturn(
   reportId: string,
   decision: string,
   note: string,
+  sentNote: SentReturnNote,
 ): Promise<Decided<DecidedStatus>> {
   if (!may(actor.roles, "validate_dorm_return")) return VALIDATE_NOT_ALLOWED;
   if (!isUuid(reportId)) return REPORT_NOT_FOUND;
@@ -216,5 +227,13 @@ export async function validateReturn(
   );
   if (!sent.ok) return sent;
   const decided = sent.value;
-  return db.transaction((tx) => validate(tx, actor, reportId, decided));
+  if (decided.status !== "validated") {
+    return db.transaction((tx) => validate(tx, actor, reportId, decided, null));
+  }
+  const kept = returnNoteOf(sentNote.choice, sentNote.text);
+  if (!kept.ok) return kept;
+  const returnNote = kept.value;
+  return db.transaction((tx) =>
+    validate(tx, actor, reportId, decided, returnNote),
+  );
 }

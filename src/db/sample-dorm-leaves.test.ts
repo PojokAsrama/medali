@@ -96,6 +96,17 @@ describe("sampleDormLeaves", () => {
     }
   });
 
+  it("gives each leave that is Selesai a note, with words only for Lainnya, and no other leave one", () => {
+    const choices = new Set<string | null>();
+    for (const leave of leaves) {
+      const isDone = leave.status === "completed";
+      expect(leave.returnNote !== null).toBe(isDone);
+      expect(leave.returnNote === "other").toBe(leave.returnNoteText !== "");
+      choices.add(leave.returnNote);
+    }
+    expect(choices.size).toBeGreaterThan(2);
+  });
+
   it("keeps Izin pesiar within one day and under 12 hours", () => {
     for (const leave of leaves.filter((each) => each.kind === "outing")) {
       expect(leave.startsAt.slice(0, 10)).toBe(leave.endsAt.slice(0, 10));

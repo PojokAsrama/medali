@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { sentOr } from "@/ui/save-not-sent";
@@ -50,6 +50,7 @@ export function TaskDecide({
   agrees,
   question,
   noteMaxLength = DECISION_NOTE_MAX_LENGTH,
+  extra = null,
   decide,
   onSettled,
 }: {
@@ -57,6 +58,8 @@ export function TaskDecide({
   /** What is asked before a rejection is sent. */
   question: string;
   noteMaxLength?: number;
+  /** Something more to fill in, shown before the buttons. */
+  extra?: ReactNode;
   decide: (decision: string, note: string) => Promise<DecisionAnswer>;
   onSettled: (said: FormState) => void;
 }) {
@@ -95,6 +98,7 @@ export function TaskDecide({
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
+        {extra}
         {agrees.map((agree, place) => (
           <button
             key={agree.decision}

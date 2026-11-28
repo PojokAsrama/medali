@@ -44,6 +44,8 @@ export interface ReturnWords {
   timeliness: Timeliness;
   /** Who recorded it directly; null when a report was validated. */
   recordedBy: string | null;
+  /** "Catatan: …" of Pengelola Asrama; null for leave closed before notes. */
+  note: string | null;
 }
 
 /**

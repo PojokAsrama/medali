@@ -6,6 +6,7 @@ import type {
   SpecialReason,
 } from "@/features/dorm/leave-ids";
 import { campusTimeOf } from "@/features/dorm/leave-time";
+import type { ReturnNoteChoice } from "@/features/dorm/return-note";
 
 /*
  * Made-up leave requests only, of the made-up residents.
@@ -37,6 +38,10 @@ export interface SampleLeave {
   decisionNote: string;
   /** When the resident was back, for leave that is Selesai. */
   returnedAt: string | null;
+  /** What Pengelola Asrama noted on the return, for leave that is Selesai. */
+  returnNote: ReturnNoteChoice | null;
+  /** The words of Lainnya; empty for any other note. */
+  returnNoteText: string;
   /** Whether staff recorded the return directly, with no report. */
   recordedDirectly: boolean;
   report: SampleReport | null;
@@ -61,6 +66,8 @@ function hoursFrom(now: Date, hours: number): string {
 
 const NOT_BACK = {
   returnedAt: null,
+  returnNote: null,
+  returnNoteText: "",
   recordedDirectly: false,
   report: null,
   departedAt: null,
@@ -128,6 +135,7 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
     {
       ...pastOuting,
       returnedAt: pastOuting.endsAt,
+      returnNote: "on_time",
       departedAt: at(day, -3, "13:05"),
       report: {
         sentAt: pastOuting.endsAt,
@@ -149,6 +157,8 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       status: "completed",
       decisionNote: "",
       returnedAt: at(day, -4, "18:20"),
+      returnNote: "other",
+      returnNoteText: "Kembali terlambat karena jalan macet dari Bogor.",
       recordedDirectly: true,
       report: null,
       departedAt: null,

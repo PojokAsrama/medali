@@ -15,9 +15,15 @@ import {
   RETURN_TIME_NEEDED,
   returnRecordedWords,
 } from "./return-messages";
+import { NOTE_NEEDED, RETURN_NOTE_MAX_LENGTH } from "./return-note";
 import { addTestResidents, leaveById } from "./test-leave";
 import { addTestActor } from "./test-records";
-import { addApprovedLeave, addTestReport, campusAt } from "./test-returns";
+import {
+  addApprovedLeave,
+  addTestReport,
+  campusAt,
+  ON_TIME_NOTE,
+} from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
 
@@ -43,6 +49,152 @@ async function addRecords(db: Database) {
 }
 
 describe("recordReturn", () => {
+  it("keeps the note with the leave, the words only for Lainnya, also for Tidak jadi keluar", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, manager, studentId, leaveId } = await addRecords(db);
+      const other = await addApprovedLeave(db, studentId, manager.id, {
+        startsAt: "2960-10-12T09:00",
+        endsAt: "2960-10-12T16:00",
+      });
+
+      await recordReturn(
+        db,
+        bam,
+        leaveId,
+        "2960-10-13T12:00",
+        { choice: "not_left", text: "tidak dipakai" },
+        NOW,
+      );
+      await recordReturn(
+        db,
+        manager,
+        other,
+        "2960-10-12T17:00",
+        { choice: "other", text: " Dijemput orang tua " },
+        NOW,
+      );
+
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        status: "completed",
+        returnNote: "not_left",
+        returnNoteText: "",
+      });
+      expect(await leaveById(db, other)).toMatchObject({
+        status: "completed",
+        returnNote: "other",
+        returnNoteText: "Dijemput orang tua",
+      });
+    });
+  });
+
+  it("does not choose the note for staff, late or not", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, leaveId } = await addRecords(db);
+
+      await recordReturn(
+        db,
+        bam,
+        leaveId,
+        "2960-10-13T16:50",
+        ON_TIME_NOTE,
+        NOW,
+      );
+
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        returnNote: "on_time",
+      });
+    });
+  });
+
+  it("refuses a missing note, Lainnya without words and words over 200 letters, and saves nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, leaveId } = await addRecords(db);
+      const time = "2960-10-13T16:00";
+
+      expect(
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          time,
+          { choice: "", text: "" },
+          NOW,
+        ),
+      ).toEqual(NOTE_NEEDED);
+      expect(
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          time,
+          { choice: "other", text: " " },
+          NOW,
+        ),
+      ).toMatchObject({ ok: false });
+      expect(
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          time,
+          { choice: "other", text: "a".repeat(RETURN_NOTE_MAX_LENGTH + 1) },
+          NOW,
+        ),
+      ).toMatchObject({ ok: false });
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        status: "approved",
+        returnNote: null,
+      });
+    });
+  });
+
+  it("refuses a role that may not record before it reads the note", async () => {
+    await inTestDatabase(async (db) => {
+      const { head, leaveId } = await addRecords(db);
+
+      expect(
+        await recordReturn(
+          db,
+          head,
+          leaveId,
+          "2960-10-13T16:00",
+          ON_TIME_NOTE,
+          NOW,
+        ),
+      ).toEqual(RECORD_NOT_ALLOWED);
+      expect(await leaveById(db, leaveId)).toMatchObject({ returnNote: null });
+    });
+  });
+
+  it("keeps the first note when a second return is sent for the same leave", async () => {
+    await inTestDatabase(async (db) => {
+      const { bam, manager, leaveId } = await addRecords(db);
+
+      await recordReturn(
+        db,
+        bam,
+        leaveId,
+        "2960-10-13T16:20",
+        ON_TIME_NOTE,
+        NOW,
+      );
+      expect(
+        await recordReturn(
+          db,
+          manager,
+          leaveId,
+          "2960-10-13T16:25",
+          { choice: "late", text: "" },
+          NOW,
+        ),
+      ).toEqual(RETURN_RECORDED_FIRST);
+
+      expect(await leaveById(db, leaveId)).toMatchObject({
+        returnNote: "on_time",
+      });
+    });
+  });
+
   it("makes leave that is out Selesai, back at the time given, with who recorded it", async () => {
     await inTestDatabase(async (db) => {
       const { bam, leaveId } = await addRecords(db);
@@ -52,6 +204,7 @@ describe("recordReturn", () => {
         bam,
         leaveId,
         "2960-10-13T16:20",
+        ON_TIME_NOTE,
         NOW,
       );
 
@@ -72,7 +225,14 @@ describe("recordReturn", () => {
       const { manager, leaveId } = await addRecords(db);
 
       expect(
-        await recordReturn(db, manager, leaveId, "2960-10-13T12:00", NOW),
+        await recordReturn(
+          db,
+          manager,
+          leaveId,
+          "2960-10-13T12:00",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toEqual({
         ok: true,
         value: returnRecordedWords("13 Okt 2960, 12.00", 0),
@@ -85,14 +245,28 @@ describe("recordReturn", () => {
       const { bam, leaveId } = await addRecords(db);
 
       expect(
-        await recordReturn(db, bam, leaveId, "2960-10-13T17:01", NOW),
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          "2960-10-13T17:01",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toEqual(RETURN_IN_FUTURE);
       expect(
-        await recordReturn(db, bam, leaveId, "2960-10-13T08:59", NOW),
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          "2960-10-13T08:59",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toEqual(RETURN_BEFORE_START);
-      expect(await recordReturn(db, bam, leaveId, "", NOW)).toEqual(
-        RETURN_TIME_NEEDED,
-      );
+      expect(
+        await recordReturn(db, bam, leaveId, "", ON_TIME_NOTE, NOW),
+      ).toEqual(RETURN_TIME_NEEDED);
       expect((await leaveById(db, leaveId))?.status).toBe("approved");
     });
   });
@@ -103,16 +277,37 @@ describe("recordReturn", () => {
       await addTestReport(db, leaveId, "2960-10-13T15:50");
 
       expect(
-        await recordReturn(db, bam, leaveId, "2960-10-13T16:00", NOW),
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          "2960-10-13T16:00",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toEqual(REPORT_STILL_WAITS);
 
       const other = await addApprovedLeave(db, studentId, manager.id, {
         startsAt: "2960-10-12T09:00",
         endsAt: "2960-10-12T16:00",
       });
-      await recordReturn(db, manager, other, "2960-10-12T16:00", NOW);
+      await recordReturn(
+        db,
+        manager,
+        other,
+        "2960-10-12T16:00",
+        ON_TIME_NOTE,
+        NOW,
+      );
       expect(
-        await recordReturn(db, bam, other, "2960-10-12T16:05", NOW),
+        await recordReturn(
+          db,
+          bam,
+          other,
+          "2960-10-12T16:05",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toEqual(RETURN_RECORDED_FIRST);
     });
   });
@@ -129,7 +324,14 @@ describe("recordReturn", () => {
 
       for (const key of [leaveId, leaveId.toUpperCase()]) {
         expect(
-          await recordReturn(db, own, key, "2960-10-13T15:00", NOW),
+          await recordReturn(
+            db,
+            own,
+            key,
+            "2960-10-13T15:00",
+            ON_TIME_NOTE,
+            NOW,
+          ),
         ).toEqual(OWN_RECORD);
       }
       expect(await leaveById(db, leaveId)).toMatchObject({
@@ -138,7 +340,14 @@ describe("recordReturn", () => {
         returnRecordedBy: null,
       });
       expect(
-        await recordReturn(db, bam, leaveId, "2960-10-13T16:20", NOW),
+        await recordReturn(
+          db,
+          bam,
+          leaveId,
+          "2960-10-13T16:20",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toMatchObject({ ok: true });
     });
   });
@@ -148,7 +357,14 @@ describe("recordReturn", () => {
       const { head, bam, leaveId } = await addRecords(db);
 
       expect(
-        await recordReturn(db, head, leaveId, "2960-10-13T16:20", NOW),
+        await recordReturn(
+          db,
+          head,
+          leaveId,
+          "2960-10-13T16:20",
+          ON_TIME_NOTE,
+          NOW,
+        ),
       ).toEqual(RECORD_NOT_ALLOWED);
       expect(
         await recordReturn(
@@ -156,6 +372,7 @@ describe("recordReturn", () => {
           bam,
           crypto.randomUUID(),
           "2960-10-13T16:20",
+          ON_TIME_NOTE,
           NOW,
         ),
       ).toEqual(LEAVE_NOT_FOUND);

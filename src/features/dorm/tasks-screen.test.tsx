@@ -276,6 +276,8 @@ describe("Laporan kembali menunggu validasi", () => {
       "Foto jelas.",
       "Validasi kembali",
       "Tolak",
+      ">Kembali tepat waktu</option>",
+      ">Tidak jadi keluar</option>",
     ]) {
       expect(html).toContain(words);
     }

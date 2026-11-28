@@ -166,13 +166,15 @@ async function recorder(): Promise<Account> {
 }
 
 /**
- * "Catat sudah kembali" on a card, with "Waktu kembali". Who recorded is
+ * "Catat sudah kembali" on a card, with "Waktu kembali" and "Catatan". Who recorded is
  * the signed-in account, and now is the server's clock, never a field. A
  * refusal stays on its card, which a reload would take away.
  */
 export async function recordReturnAction(
   leaveId: string,
   returnedAt: string,
+  noteChoice: string,
+  noteText: string,
 ): Promise<FormState> {
   const actor = await recorder();
   const recorded = await recordReturn(
@@ -180,6 +182,7 @@ export async function recordReturnAction(
     actor,
     String(leaveId),
     String(returnedAt),
+    { choice: String(noteChoice), text: String(noteText) },
     new Date(),
   );
   if (!recorded.ok) return { error: recorded.error, done: null };
@@ -226,6 +229,8 @@ export async function validateReturnAction(
   reportId: string,
   decision: string,
   note: string,
+  noteChoice: string,
+  noteText: string,
 ): Promise<DecisionAnswer> {
   const actor = await validator();
   const decided = await validateReturn(
@@ -234,6 +239,7 @@ export async function validateReturnAction(
     String(reportId),
     String(decision),
     String(note),
+    { choice: String(noteChoice), text: String(noteText) },
   );
   return answerOf(decided);
 }
