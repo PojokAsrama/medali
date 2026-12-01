@@ -110,7 +110,9 @@ describe("MentorStepPanel", () => {
     expect(panel).toContain('aria-label="Ubah nama KP 26-D3PJK-02"');
     expect(panel).toContain('disabled="" aria-label="Hapus KP 26-D3PJK-02"');
     expect(panel).toContain("Pindahkan dulu anggotanya.");
-    expect(panel).toContain("Yuni Contoh, M.Si. · Jurusan Pajak ✓");
+    expect(panel).toContain(
+      "Yuni Contoh, M.Si. · Jurusan Pajak · 1 kelompok ✓",
+    );
     expect(panel).toContain("Isi otomatis yang kosong");
     expect(panel).toContain(`kelompok=${SECOND}`);
     expect(panel).not.toContain("Anggota Uji");

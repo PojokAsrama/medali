@@ -46,7 +46,12 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
             groupId={group.id}
             groupCode={groupName(group)}
             chosenId={group.mentor?.id ?? null}
-            options={mentorOptions(pool, group.programName, group.mentor)}
+            options={mentorOptions(
+              pool,
+              group.programName,
+              group.mentor,
+              chosenIds(groups),
+            )}
           />
         </td>
         <td>
@@ -85,13 +90,18 @@ function chosenCount(groups: DraftGroup[]): number {
   return groups.filter((group) => group.mentor !== null).length;
 }
 
-function notOfferedCount(groups: DraftGroup[], pool: PoolMentor[]): number {
-  const chosenIds: string[] = [];
+/** The mentor of each group of the draft that has one. */
+function chosenIds(groups: DraftGroup[]): string[] {
+  const ids: string[] = [];
   for (const group of groups) {
-    if (group.mentor !== null) chosenIds.push(group.mentor.id);
+    if (group.mentor !== null) ids.push(group.mentor.id);
   }
+  return ids;
+}
+
+function notOfferedCount(groups: DraftGroup[], pool: PoolMentor[]): number {
   return countNotOffered(
-    chosenIds,
+    chosenIds(groups),
     pool.map((mentor) => mentor.id),
   );
 }

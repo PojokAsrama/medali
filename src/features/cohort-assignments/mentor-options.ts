@@ -20,14 +20,27 @@ export const NOT_OFFERED_WORDS = "tidak bisa dipilih lagi";
 
 type Chosen = Pick<PoolMentor, "id" | "name" | "title">;
 
-function optionLabel(mentor: PoolMentor, isSameJurusan: boolean): string {
-  const named = `${mentorLabel(mentor)} · ${mentor.unit ?? "-"}`;
-  return isSameJurusan ? `${named} ${SAME_JURUSAN_MARK}` : named;
+/** How many groups a mentor holds: in force, of any angkatan, and of the draft. */
+function groupsHeld(mentor: PoolMentor, draftMentorIds: string[]): number {
+  const ofDraft = draftMentorIds.filter((id) => id === mentor.id).length;
+  return mentor.heldCohortYears.length + ofDraft;
+}
+
+function optionLabel(
+  mentor: PoolMentor,
+  isSameJurusan: boolean,
+  held: number,
+): string {
+  let label = `${mentorLabel(mentor)} · ${mentor.unit ?? "-"}`;
+  if (held > 0) label = `${label} · ${held} kelompok`;
+  return isSameJurusan ? `${label} ${SAME_JURUSAN_MARK}` : label;
 }
 
 /**
  * The choice of a mentor for a group of a program studi: the mentors that
- * may be chosen, those of the same jurusan first and marked. A mentor who
+ * may be chosen, those of the same jurusan first and marked, each with
+ * how many groups they hold. `draftMentorIds` holds the mentor of each
+ * group of the draft that has one. A mentor who
  * was chosen and may not be chosen any more stays in the choice, said so,
  * or the choice would show the group as having none.
  */
@@ -35,10 +48,15 @@ export function mentorOptions(
   pool: PoolMentor[],
   programName: string,
   chosen: Chosen | null,
+  draftMentorIds: string[],
 ): MentorOption[] {
   const options = choicesForProgram(pool, programName).map((choice) => ({
     id: choice.mentor.id,
-    label: optionLabel(choice.mentor, choice.isSameJurusan),
+    label: optionLabel(
+      choice.mentor,
+      choice.isSameJurusan,
+      groupsHeld(choice.mentor, draftMentorIds),
+    ),
   }));
   if (chosen === null) return options;
   if (options.some((option) => option.id === chosen.id)) return options;
