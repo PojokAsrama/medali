@@ -146,7 +146,9 @@ export function MentorStepPanel({
         </div>
       </div>
       <div className={shared.tableWrap}>
-        <table className={`${shared.table} ${shared.stacked}`}>
+        <table
+          className={`${shared.table} ${shared.stacked} ${shared.titlesAbove}`}
+        >
           <thead>
             <tr>
               <GroupFactTitles />

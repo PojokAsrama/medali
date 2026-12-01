@@ -51,4 +51,4 @@ None.
 - [x] 2. The mentor choice shows how many groups each mentor holds.
 - [x] 3. "Ukuran target" takes any whole number from 1, and the split
   has no size limit, with a check.
-- [ ] 4. The phone layout of the mentor choice.
+- [x] 4. The phone layout of the mentor choice.
