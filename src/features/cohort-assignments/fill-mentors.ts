@@ -8,14 +8,16 @@ export interface GroupToFill {
   mentorId: string | null;
 }
 
-type PoolMentor = Pick<MentorCandidate, "id" | "unit">;
+type PoolMentor = Pick<MentorCandidate, "id" | "unit" | "heldCohortYears">;
 
 function firstFree(
   pool: PoolMentor[],
   used: Set<string>,
   programName: string,
 ): PoolMentor | null {
-  const free = pool.filter((mentor) => !used.has(mentor.id));
+  const free = pool.filter(
+    (mentor) => mentor.heldCohortYears.length === 0 && !used.has(mentor.id),
+  );
   const sameJurusan = free.find((mentor) =>
     isOfJurusan(mentor.unit, programName),
   );
@@ -24,9 +26,9 @@ function firstFree(
 
 /**
  * "Isi otomatis yang kosong": gives each group without a mentor, in the
- * order given, the first mentor of the pool that no group has yet and
- * that is of the group's jurusan, or else the first that no group has
- * yet. A mentor already chosen stays, and a group stays empty once the
+ * order given, the first mentor of the pool that holds no group in force
+ * and none of the draft, and that is of the group's jurusan, or else the
+ * first such mentor. A mentor already chosen stays, and a group stays empty once the
  * pool runs out. The pool is the mentors that may be chosen, in the order
  * to take them.
  */

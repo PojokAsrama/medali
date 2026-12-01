@@ -18,8 +18,6 @@ export interface GroupToCheck {
 export interface DraftCheck {
   /** How many groups have no mentor yet. */
   withoutMentor: number;
-  /** How many mentors are chosen for more than one group. */
-  mentorsChosenTwice: number;
   /** How many groups hold no student. */
   withoutMembers: number;
   /** How many waiting students of the angkatan are in no group. */
@@ -32,21 +30,10 @@ export interface DraftCheck {
   isComplete: boolean;
 }
 
-function mentorsChosenTwice(groups: GroupToCheck[]): number {
-  const seen = new Set<string>();
-  const twice = new Set<string>();
-  for (const group of groups) {
-    if (group.mentorId === null) continue;
-    if (seen.has(group.mentorId)) twice.add(group.mentorId);
-    seen.add(group.mentorId);
-  }
-  return twice.size;
-}
-
 /**
  * Checks the groups of a penetapan. It may be submitted and fixed only
  * when it has groups, every group has a mentor and at least one member,
- * no mentor is chosen for two groups, every waiting student of the
+ * one mentor may hold several groups, every waiting student of the
  * angkatan is in a group, and no member changed program studi or jalur
  * after they were placed. A group of an unusual size holds nothing back:
  * a small program studi cannot fill one.
@@ -57,7 +44,6 @@ export function checkDraft(
 ): DraftCheck {
   const found = {
     withoutMentor: groups.filter((g) => g.mentorId === null).length,
-    mentorsChosenTwice: mentorsChosenTwice(groups),
     withoutMembers: groups.filter((g) => g.members === 0).length,
     studentsOutside: students.outsideDraft,
     membersInWrongGroup: students.inWrongGroup,
@@ -94,18 +80,13 @@ export function checkOfGroups(
 
 /** What the draft says when nothing stands in the way of its penetapan. */
 export const READY_WORDS =
-  "Semua kelompok sudah punya pengasuh yang berbeda dan siap ditetapkan.";
+  "Semua kelompok sudah punya pengasuh dan siap ditetapkan.";
 
 /** One sentence for each thing that holds the penetapan back. */
 function heldBackWords(check: DraftCheck): string[] {
   const words: string[] = [];
   if (check.withoutMentor > 0) {
     words.push(`${check.withoutMentor} kelompok belum punya pengasuh.`);
-  }
-  if (check.mentorsChosenTwice > 0) {
-    words.push(
-      `${check.mentorsChosenTwice} pengasuh dipilih untuk lebih dari satu kelompok.`,
-    );
   }
   if (check.withoutMembers > 0) {
     words.push(

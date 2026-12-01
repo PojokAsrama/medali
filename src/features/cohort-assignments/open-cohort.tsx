@@ -71,7 +71,7 @@ async function MentorStep({
 }) {
   const db = database();
   const [pool, liveNumbers] = await Promise.all([
-    readMentorPool(db, assignment.cohortYear),
+    readMentorPool(db),
     readLiveNumbers(db, assignment.cohortYear),
   ]);
   return (

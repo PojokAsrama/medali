@@ -63,15 +63,12 @@ function readMentors(db: Database) {
 }
 
 /**
- * The mentors that may be chosen for a group of an angkatan, by name:
- * see `mayBeChosen`. Read at the server for the choices the tab offers
+ * The mentors that may be chosen for a group, by name: see
+ * `mayBeChosen`. Read at the server for the choices the tab offers
  * and again for every choice that is sent. The NIP of a mentor is never
  * read.
  */
-export async function readMentorPool(
-  db: Database,
-  cohortYear: number,
-): Promise<PoolMentor[]> {
+export async function readMentorPool(db: Database): Promise<PoolMentor[]> {
   const [mentors, held] = await Promise.all([
     readMentors(db),
     readHeldCohorts(db),
@@ -82,5 +79,5 @@ export async function readMentorPool(
       .filter((line) => line.mentorId === mentor.id)
       .map((line) => line.cohortYear),
   }));
-  return mentorsToChoose(candidates, cohortYear);
+  return mentorsToChoose(candidates);
 }

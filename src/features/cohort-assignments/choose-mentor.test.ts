@@ -87,7 +87,7 @@ describe("chooseMentor", () => {
     });
   });
 
-  it("saves one mentor for two groups, which the note then names", async () => {
+  it("saves one mentor for two groups", async () => {
     await inTestDatabase(async (db) => {
       const { actor, large, mentorId } = await addDraftAndMentor(db);
       const [first, second] = await testGroupsOf(db, YEAR, large);
@@ -140,7 +140,7 @@ describe("chooseMentor", () => {
     });
   });
 
-  it("refuses a mentor who holds a group of another angkatan", async () => {
+  it("saves a mentor who holds a group of another angkatan", async () => {
     await inTestDatabase(async (db) => {
       const { actor, groupId, large } = await addDraftAndMentor(db);
       const busy = await addTestMentor(db, { name: "Pengasuh Uji Sibuk" });
@@ -153,9 +153,8 @@ describe("chooseMentor", () => {
         mentorId: busy,
       });
 
-      expect(chosen.ok).toBe(false);
-      expect(await testDraftOf(db, YEAR)).toMatchObject({ version: 1 });
-      expect(await mentorNames(db)).toEqual([null, null, null]);
+      expect(chosen.ok).toBe(true);
+      expect(await mentorNames(db)).toContain("Pengasuh Uji Sibuk");
     });
   });
 

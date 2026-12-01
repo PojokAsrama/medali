@@ -21,7 +21,6 @@ function check(groups: GroupToCheck[]) {
 
 const NOTHING_FOUND = {
   withoutMentor: 0,
-  mentorsChosenTwice: 0,
   withoutMembers: 0,
   studentsOutside: 0,
   membersInWrongGroup: 0,
@@ -43,19 +42,15 @@ describe("checkDraft", () => {
     expect(found.isComplete).toBe(false);
   });
 
-  it("counts the mentors chosen for more than one group, each once, and holds the penetapan back", () => {
+  it("passes one mentor chosen for several groups", () => {
     const found = check([
       group("ani"),
       group("ani"),
       group("ani"),
       group("budi"),
-      group("budi"),
-      group("candra"),
     ]);
 
-    expect(found.mentorsChosenTwice).toBe(2);
-    expect(found.withoutMentor).toBe(0);
-    expect(found.isComplete).toBe(false);
+    expect(found).toEqual({ ...NOTHING_FOUND, isComplete: true });
   });
 
   it("counts the groups without a member, and holds the penetapan back", () => {
@@ -141,7 +136,7 @@ describe("whatHoldsBack", () => {
     const found = check([group(null, 17), group("ani"), group("ani")]);
 
     expect(whatHoldsBack(found)).toBe(
-      "Draf belum bisa diajukan atau ditetapkan. 1 kelompok belum punya pengasuh. 1 pengasuh dipilih untuk lebih dari satu kelompok.",
+      "Draf belum bisa diajukan atau ditetapkan. 1 kelompok belum punya pengasuh.",
     );
   });
 
@@ -158,19 +153,19 @@ describe("whatHoldsBack", () => {
 });
 
 describe("checkWords", () => {
-  it("says the draft is ready when every group has a mentor of its own", () => {
-    const found = check([group("ani"), group("budi")]);
+  it("says the draft is ready when every group has a mentor, one mentor for several groups too", () => {
+    const found = check([group("ani"), group("ani"), group("budi")]);
 
     expect(checkWords(found)).toEqual([READY_WORDS]);
+    expect(READY_WORDS).toBe(
+      "Semua kelompok sudah punya pengasuh dan siap ditetapkan.",
+    );
   });
 
-  it("names the groups without a mentor and the mentors chosen twice, and not that it is ready", () => {
+  it("names the groups without a mentor, and not that it is ready", () => {
     const found = check([group(null), group("ani"), group("ani")]);
 
-    expect(checkWords(found)).toEqual([
-      "1 kelompok belum punya pengasuh.",
-      "1 pengasuh dipilih untuk lebih dari satu kelompok.",
-    ]);
+    expect(checkWords(found)).toEqual(["1 kelompok belum punya pengasuh."]);
   });
 
   it("names the students left out of the draft, and not that it is ready", () => {

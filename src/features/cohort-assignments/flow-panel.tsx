@@ -24,8 +24,9 @@ export function FlowPanel() {
         <li>
           <b>Pilih pengasuh</b>
           <span>
-            Satu pengasuh untuk satu kelompok, diutamakan dari jurusan yang
-            sama. Bisa diisi otomatis lalu disesuaikan.
+            Satu pengasuh untuk setiap kelompok, diutamakan dari jurusan yang
+            sama. Satu pengasuh boleh mengasuh lebih dari satu kelompok. Bisa
+            diisi otomatis lalu disesuaikan.
           </span>
         </li>
         <li>

@@ -46,7 +46,7 @@ None.
 
 ## Steps
 
-- [ ] 1. A mentor may be chosen for several groups and from another
+- [x] 1. A mentor may be chosen for several groups and from another
   angkatan, and the draft check no longer blocks it, with a check.
 - [ ] 2. The mentor choice shows how many groups each mentor holds.
 - [ ] 3. "Ukuran target" takes any whole number from 1, and the split
