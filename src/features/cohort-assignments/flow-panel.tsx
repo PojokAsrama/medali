@@ -1,5 +1,4 @@
 import shared from "@/ui/data-screen.module.css";
-import { USUAL_SIZE_WORDS } from "@/ui/group-size";
 
 /** "Alur penetapan": the four steps from new students to fixed groups. */
 export function FlowPanel() {
@@ -17,8 +16,8 @@ export function FlowPanel() {
         <li>
           <b>Bentuk kelompok</b>
           <span>
-            Pegawai UPK atau Kepala Unit memilih ukuran ({USUAL_SIZE_WORDS}) dan
-            metode pembagian, lalu dapat memindahkan anggota antarkelompok.
+            Pegawai UPK atau Kepala Unit memilih ukuran target dan metode
+            pembagian, lalu dapat memindahkan anggota antarkelompok.
           </span>
         </li>
         <li>

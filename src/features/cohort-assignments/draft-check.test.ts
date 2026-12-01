@@ -24,7 +24,6 @@ const NOTHING_FOUND = {
   withoutMembers: 0,
   studentsOutside: 0,
   membersInWrongGroup: 0,
-  outsideUsualSize: 0,
 };
 
 describe("checkDraft", () => {
@@ -80,16 +79,10 @@ describe("checkDraft", () => {
     expect(found.isComplete).toBe(false);
   });
 
-  it("counts the groups outside 25 to 35 as a warning only", () => {
-    const found = check([
-      group("ani", 24),
-      group("budi", 36),
-      group("candra", 25),
-      group("dewi", 35),
-    ]);
+  it("passes groups of any size", () => {
+    const found = check([group("ani", 1), group("budi", 60), group("candra")]);
 
-    expect(found.outsideUsualSize).toBe(2);
-    expect(found.isComplete).toBe(true);
+    expect(found).toEqual({ ...NOTHING_FOUND, isComplete: true });
   });
 
   it("holds back a penetapan that has no group", () => {
@@ -128,11 +121,11 @@ describe("checkOfGroups", () => {
 });
 
 describe("whatHoldsBack", () => {
-  it("is null for a draft that may be submitted and fixed, also with a warning", () => {
+  it("is null for a draft that may be submitted and fixed, also with a small group", () => {
     expect(whatHoldsBack(check([group("ani", 17)]))).toBe(null);
   });
 
-  it("says what holds the penetapan back, without the warning", () => {
+  it("says what holds the penetapan back", () => {
     const found = check([group(null, 17), group("ani"), group("ani")]);
 
     expect(whatHoldsBack(found)).toBe(
@@ -187,12 +180,9 @@ describe("checkWords", () => {
     ]);
   });
 
-  it("adds the groups of an unusual size as a warning beside being ready", () => {
-    const found = check([group("ani", 17), group("budi")]);
+  it("says nothing of the size of a group", () => {
+    const found = check([group("ani", 17), group("budi", 40)]);
 
-    expect(checkWords(found)).toEqual([
-      "1 kelompok di luar ukuran 25–35 (boleh, misalnya prodi kecil).",
-      READY_WORDS,
-    ]);
+    expect(checkWords(found)).toEqual([READY_WORDS]);
   });
 });

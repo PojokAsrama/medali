@@ -16,12 +16,14 @@ describe("parseForming", () => {
     });
   });
 
-  it("brings a target size outside 25 to 35 into it", () => {
+  it("keeps any whole target size from 1, and brings one under 1 up to 1", () => {
     const small = parseForming({ ...SENT, targetSize: "3" });
     const large = parseForming({ ...SENT, targetSize: "400" });
+    const below = parseForming({ ...SENT, targetSize: "-2" });
 
-    expect(small).toMatchObject({ value: { targetSize: 25 } });
-    expect(large).toMatchObject({ value: { targetSize: 35 } });
+    expect(small).toMatchObject({ value: { targetSize: 3 } });
+    expect(large).toMatchObject({ value: { targetSize: 400 } });
+    expect(below).toMatchObject({ value: { targetSize: 1 } });
   });
 
   it("takes the starting size for an empty target size or one that is no number", () => {

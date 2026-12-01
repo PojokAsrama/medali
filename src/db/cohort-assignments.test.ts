@@ -145,11 +145,21 @@ describe("a penetapan", () => {
     });
   });
 
-  it("is refused a target size outside 25 to 35", async () => {
+  it("is refused a target size under 1", async () => {
     await inTestDatabase(async (db) => {
       const by = await addAccount(db);
 
-      await expect(addAssignment(db, by, { targetSize: 24 })).rejects.toThrow();
+      await expect(addAssignment(db, by, { targetSize: 0 })).rejects.toThrow();
+    });
+  });
+
+  it("keeps a target size outside 25 to 35", async () => {
+    await inTestDatabase(async (db) => {
+      const by = await addAccount(db);
+
+      await expect(
+        addAssignment(db, by, { targetSize: 3 }),
+      ).resolves.toBeDefined();
     });
   });
 

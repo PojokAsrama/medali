@@ -59,12 +59,6 @@
   margin: var(--space-lg) 0 0;
 }
 
-.unusual {
-  display: block;
-  color: var(--warn);
-  font-size: var(--text-md);
-}
-
 .members {
   display: grid;
   gap: var(--space-sm);

@@ -2296,8 +2296,8 @@ export const cohortAssignments = pgTable(
   (table) => [
     unique("cohort_assignments_one_per_cohort").on(table.cohortYear),
     check(
-      "cohort_assignments_target_size_in_range",
-      sql`${table.targetSize} between 25 and 35`,
+      "cohort_assignments_target_size_from_one",
+      sql`${table.targetSize} >= 1`,
     ),
     check(
       "cohort_assignments_fixed_with_decree_and_day",

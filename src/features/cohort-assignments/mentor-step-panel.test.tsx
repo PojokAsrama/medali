@@ -118,12 +118,11 @@ describe("MentorStepPanel", () => {
     expect(panel).not.toContain("Anggota Uji");
   });
 
-  it("marks a group of an unusual size, and says what holds the penetapan back", () => {
+  it("says nothing of the size of a group, and says what holds the penetapan back", () => {
     const panel = step(null);
 
-    expect(panel).toContain("di luar ukuran 25–35");
+    expect(panel).not.toContain("di luar ukuran");
     expect(panel).toContain("2 kelompok belum punya pengasuh.");
-    expect(panel).toContain("1 kelompok di luar ukuran 25–35");
     expect(panel).toContain(
       "1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf.",
     );
