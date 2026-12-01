@@ -3,7 +3,6 @@
 import { type FormEvent, useTransition } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
-import { GROUP_MAX, GROUP_MIN } from "@/ui/group-size";
 import { sendForm } from "@/ui/send-form";
 import { formGroupsAction } from "./actions";
 import styles from "./cohort-assignments.module.css";
@@ -50,7 +49,7 @@ export function FormingForm({
   }
 
   return (
-    // noValidate: a size outside the usual one is brought into it, not refused.
+    // noValidate: a size under 1 is brought up to 1, not refused.
     <form onSubmit={send} className={shared.form} noValidate>
       <input type="hidden" name="cohortYear" value={cohortYear} />
       <input type="hidden" name="version" value={start.version} />
@@ -60,8 +59,7 @@ export function FormingForm({
           name="targetSize"
           type="number"
           className={shared.input}
-          min={GROUP_MIN}
-          max={GROUP_MAX}
+          min={1}
           defaultValue={start.targetSize}
         />
       </label>

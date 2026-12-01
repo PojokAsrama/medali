@@ -8,8 +8,8 @@ import { readWaitingStudents } from "./waiting-students";
 
 /**
  * The draft of an angkatan when it may be submitted and fixed, or what
- * holds it back: a group without a mentor or without a member, one mentor
- * chosen twice, a waiting student of the angkatan in no group, or a
+ * holds it back: a group without a mentor or without a member, a
+ * waiting student of the angkatan in no group, or a
  * member whose program studi or jalur is not that of their group any
  * more. The groups and the students are read here and never taken from
  * the browser, since a switched-off button protects nothing.

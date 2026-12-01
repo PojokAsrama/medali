@@ -40,7 +40,7 @@ async function readWhatStops(
 ): Promise<string | null> {
   const [waiting, pool, liveNumbers] = await Promise.all([
     readWaitingStudents(tx, EVERY_ROW, cohortYear),
-    readMentorPool(tx, cohortYear),
+    readMentorPool(tx),
     readLiveNumbers(tx, cohortYear),
   ]);
   return whatStopsFix({
@@ -78,8 +78,8 @@ export function fixAssignment(
     // wait for a group that a mentor replacement holds, and that
     // replacement would wait for a fix that waits for the student.
     await holdDraftStudents(tx, stored.id);
-    // A fix holds only its own angkatan: without this, two fixed at the
-    // same moment would each read the other's mentors as free.
+    // Without this, a mentor set Tidak aktif by a replacement at the same
+    // moment would still be read as one that may be chosen.
     await waitForOtherMentorChanges(tx);
     const draft = await readCompleteDraft(tx, stored.cohortYear);
     if (!draft.ok) return draft;

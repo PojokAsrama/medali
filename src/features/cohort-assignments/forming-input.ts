@@ -34,8 +34,8 @@ export function versionOf(sent: string): number | null {
 }
 
 /**
- * Checks "Bentuk kelompok" as sent. A target size outside 25 to 35 is
- * brought into it, and an empty one is the starting size.
+ * Checks "Bentuk kelompok" as sent. A target size under 1 is brought up
+ * to 1, and an empty one is the starting size.
  */
 export function parseForming(sent: SentForming): Parsed<Forming> {
   const cohortYear = cohortYearOf(sent.cohortYear);

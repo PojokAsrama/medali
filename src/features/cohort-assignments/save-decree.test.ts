@@ -186,7 +186,7 @@ describe("submitDraft", () => {
     });
   });
 
-  it("refuses a draft with one mentor chosen for two groups", async () => {
+  it("submits a draft with one mentor chosen for two groups", async () => {
     await inTestDatabase(async (db) => {
       const { actor } = await addCompleteTestDraft(
         db,
@@ -204,10 +204,9 @@ describe("submitDraft", () => {
 
       const submitted = await submitDraft(db, actor, { ...INPUT, version: 3 });
 
-      expect(submitted.ok).toBe(false);
+      expect(submitted.ok).toBe(true);
       const draft = await testDraftOf(db, YEAR);
-      expect(draft).toMatchObject({ status: "draft", version: 3 });
-      expect(draft.log.map((line) => line.action)).not.toContain("submitted");
+      expect(draft).toMatchObject({ status: "submitted" });
     });
   });
 

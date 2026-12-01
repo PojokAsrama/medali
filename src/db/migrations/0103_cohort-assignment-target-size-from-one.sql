@@ -1,0 +1,2 @@
+ALTER TABLE "cohort_assignments" DROP CONSTRAINT "cohort_assignments_target_size_in_range";--> statement-breakpoint
+ALTER TABLE "cohort_assignments" ADD CONSTRAINT "cohort_assignments_target_size_from_one" CHECK ("cohort_assignments"."target_size" >= 1);

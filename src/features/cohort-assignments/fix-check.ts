@@ -70,8 +70,7 @@ function numbersTaken(facts: FixFacts): number {
  * What stops the penetapan of a complete draft because of something that
  * changed after the draft was saved, or null when nothing does. A member
  * who got a group some other way or moved to another angkatan would be
- * put in a group wrongly; so would a mentor who became Tidak aktif or
- * took a group of another angkatan; and a number that a group in force
+ * put in a group wrongly; so would a mentor who became Tidak aktif; and a number that a group in force
  * holds cannot be given twice. No one is named. A member who was removed
  * or is not Aktif any more stops nothing: the draft is read without them.
  */

@@ -74,7 +74,7 @@ describe("two people who fix one penetapan at the same moment", () => {
 });
 
 describe("two angkatan with the same mentors that are fixed at the same moment", () => {
-  it("fixes the first: the second waits, is refused, and gives no mentor a group of two angkatan", async () => {
+  it("fixes both, and gives the mentors groups of the two angkatan", async () => {
     const year = 2055;
     await addCompleteTestDraft(own.db, year, 9955000001, "UJIDUA");
     const version = await addDraftWithMentorsOf(own.db, year);
@@ -92,14 +92,8 @@ describe("two angkatan with the same mentors that are fixed at the same moment",
     );
 
     expect(both.sooner).toEqual({ ok: true, value: null });
-    expect(both.later).toMatchObject({
-      ok: false,
-      error: expect.stringContaining("3 pengasuh pada draf"),
-    });
+    expect(both.later).toEqual({ ok: true, value: null });
     expect(await testLiveGroupsOf(own.db, year)).toHaveLength(3);
-    expect(await testLiveGroupsOf(own.db, OTHER_YEAR)).toHaveLength(0);
-    expect(await testDraftOf(own.db, OTHER_YEAR)).toMatchObject({
-      status: "draft",
-    });
+    expect(await testLiveGroupsOf(own.db, OTHER_YEAR)).toHaveLength(3);
   });
 });

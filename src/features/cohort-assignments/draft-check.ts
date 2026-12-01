@@ -1,4 +1,3 @@
-import { isUsualSize, USUAL_SIZE_WORDS } from "@/ui/group-size";
 import {
   countDraftStudents,
   type DraftStudentCounts,
@@ -14,42 +13,26 @@ export interface GroupToCheck {
   members: number;
 }
 
-/** What stands in the way of a penetapan, and what is only a warning. */
+/** What stands in the way of a penetapan. */
 export interface DraftCheck {
   /** How many groups have no mentor yet. */
   withoutMentor: number;
-  /** How many mentors are chosen for more than one group. */
-  mentorsChosenTwice: number;
   /** How many groups hold no student. */
   withoutMembers: number;
   /** How many waiting students of the angkatan are in no group. */
   studentsOutside: number;
   /** How many members changed program studi or jalur after they were placed. */
   membersInWrongGroup: number;
-  /** How many groups hold fewer than 25 or more than 35: a warning only. */
-  outsideUsualSize: number;
   /** Whether the penetapan may be submitted and fixed. */
   isComplete: boolean;
-}
-
-function mentorsChosenTwice(groups: GroupToCheck[]): number {
-  const seen = new Set<string>();
-  const twice = new Set<string>();
-  for (const group of groups) {
-    if (group.mentorId === null) continue;
-    if (seen.has(group.mentorId)) twice.add(group.mentorId);
-    seen.add(group.mentorId);
-  }
-  return twice.size;
 }
 
 /**
  * Checks the groups of a penetapan. It may be submitted and fixed only
  * when it has groups, every group has a mentor and at least one member,
- * no mentor is chosen for two groups, every waiting student of the
+ * one mentor may hold several groups, every waiting student of the
  * angkatan is in a group, and no member changed program studi or jalur
- * after they were placed. A group of an unusual size holds nothing back:
- * a small program studi cannot fill one.
+ * after they were placed. A group of any size holds nothing back.
  */
 export function checkDraft(
   groups: GroupToCheck[],
@@ -57,7 +40,6 @@ export function checkDraft(
 ): DraftCheck {
   const found = {
     withoutMentor: groups.filter((g) => g.mentorId === null).length,
-    mentorsChosenTwice: mentorsChosenTwice(groups),
     withoutMembers: groups.filter((g) => g.members === 0).length,
     studentsOutside: students.outsideDraft,
     membersInWrongGroup: students.inWrongGroup,
@@ -65,7 +47,6 @@ export function checkDraft(
   const nothingFound = Object.values(found).every((count) => count === 0);
   return {
     ...found,
-    outsideUsualSize: groups.filter((g) => !isUsualSize(g.members)).length,
     isComplete: groups.length > 0 && nothingFound,
   };
 }
@@ -94,18 +75,13 @@ export function checkOfGroups(
 
 /** What the draft says when nothing stands in the way of its penetapan. */
 export const READY_WORDS =
-  "Semua kelompok sudah punya pengasuh yang berbeda dan siap ditetapkan.";
+  "Semua kelompok sudah punya pengasuh dan siap ditetapkan.";
 
 /** One sentence for each thing that holds the penetapan back. */
 function heldBackWords(check: DraftCheck): string[] {
   const words: string[] = [];
   if (check.withoutMentor > 0) {
     words.push(`${check.withoutMentor} kelompok belum punya pengasuh.`);
-  }
-  if (check.mentorsChosenTwice > 0) {
-    words.push(
-      `${check.mentorsChosenTwice} pengasuh dipilih untuk lebih dari satu kelompok.`,
-    );
   }
   if (check.withoutMembers > 0) {
     words.push(
@@ -147,16 +123,11 @@ export function isReadyToFix(check: DraftCheck, notOffered: number): boolean {
 /**
  * What the note under the groups says of a check, one sentence for each
  * thing found: first what holds the penetapan back, then the mentors on
- * the draft who can no longer be chosen, then the warning.
+ * the draft who can no longer be chosen.
  */
 export function checkWords(check: DraftCheck, notOffered = 0): string[] {
   const words = heldBackWords(check);
   if (notOffered > 0) words.push(notOfferedWords(notOffered));
-  if (check.outsideUsualSize > 0) {
-    words.push(
-      `${check.outsideUsualSize} kelompok di luar ukuran ${USUAL_SIZE_WORDS} (boleh, misalnya prodi kecil).`,
-    );
-  }
   if (isReadyToFix(check, notOffered)) words.push(READY_WORDS);
   return words;
 }

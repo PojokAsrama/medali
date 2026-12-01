@@ -328,20 +328,26 @@ describe("fixAssignment, when something changed after the draft was saved", () =
     });
   });
 
-  it("refuses when a chosen mentor took a group of another angkatan", async () => {
+  it("fixes one mentor chosen for two groups, who also holds a group of another angkatan", async () => {
     await inTestDatabase(async (db) => {
       const { head, large } = await addDraftAndHead(db);
-      const [group] = (await testDraftOf(db, YEAR)).groups;
+      const [first, second] = (await testDraftOf(db, YEAR)).groups;
+      const mentorId = first?.mentor?.id ?? "";
+      await db
+        .update(cohortAssignmentGroups)
+        .set({ mentorId })
+        .where(eq(cohortAssignmentGroups.id, second?.id ?? ""));
       const other = await addTestLiveGroup(db, large, { cohortYear: YEAR - 1 });
-      await addTestMentorOfToday(db, other, group?.mentor?.id ?? "");
+      await addTestMentorOfToday(db, other, mentorId);
 
       const fixed = await fixAssignment(db, head, INPUT);
 
-      expect(fixed).toMatchObject({
-        ok: false,
-        error: expect.stringContaining("1 pengasuh pada draf"),
-      });
-      await expectNothingFixed(db);
+      expect(fixed).toEqual({ ok: true, value: null });
+      const live = await testLiveGroupsOf(db, YEAR);
+      const held = live.filter((group) =>
+        group.mentors.some((line) => line.mentorId === mentorId),
+      );
+      expect(held).toHaveLength(2);
     });
   });
 

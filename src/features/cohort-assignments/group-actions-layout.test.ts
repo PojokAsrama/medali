@@ -6,6 +6,10 @@ const STYLES = readFileSync(
   "src/features/cohort-assignments/cohort-assignments.module.css",
   "utf8",
 );
+const MENTOR_STEP = readFileSync(
+  "src/features/cohort-assignments/mentor-step-panel.tsx",
+  "utf8",
+);
 
 function rule(selector: string) {
   const found = rulesOf(STYLES).find((one) => one.selector === selector);
@@ -24,5 +28,11 @@ describe("the buttons that change the groups of a draft, on a phone", () => {
 
   it("keeps a choice of a group or a member no wider than the screen", () => {
     expect(rule(".fit").get("max-width")).toBe("100%");
+  });
+
+  it("puts the mentor choice under its title, so a long mentor name has the whole width", () => {
+    expect(MENTOR_STEP).toMatch(
+      /<table\s+className=.*shared\.stacked.*shared\.titlesAbove/,
+    );
   });
 });

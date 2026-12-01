@@ -3,10 +3,10 @@ import { checkWords, type DraftCheck, isReadyToFix } from "./draft-check";
 
 /**
  * The note that says what the draft still needs before its penetapan: a
- * group without a mentor or without a member, a mentor chosen twice, a
+ * group without a mentor or without a member, a
  * student left out of the draft or in a group of another program studi or
- * jalur, or a mentor who can no longer be chosen. A group of an unusual
- * size is named as a warning only.
+ * jalur, or a mentor who can no longer be chosen. The size of a group is
+ * not named.
  */
 export function DraftCheckNote({
   check,

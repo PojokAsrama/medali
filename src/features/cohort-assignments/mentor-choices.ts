@@ -26,33 +26,23 @@ function isInactive(mentor: MentorCandidate): boolean {
 }
 
 /**
- * Whether a mentor may be chosen for a group of an angkatan: one who is
- * not Tidak aktif and holds no group of another angkatan. So a mentor
- * without a group may, and so may one whose groups are all of this
- * angkatan. One who is kept for a group whose replacement waits for its
- * start date may not: that replacement could not be carried out.
+ * Whether a mentor may be chosen for a group: one who is not Tidak aktif,
+ * with or without groups of any angkatan. One who is kept for a group
+ * whose replacement waits for its start date may not: that replacement
+ * could not be carried out.
  */
-export function mayBeChosen(
-  mentor: MentorCandidate,
-  cohortYear: number,
-): boolean {
+export function mayBeChosen(mentor: MentorCandidate): boolean {
   if (isInactive(mentor)) return false;
-  if (mentor.isPromised) return false;
-  return mentor.heldCohortYears.every((year) => year === cohortYear);
+  return !mentor.isPromised;
 }
 
 function byName(a: MentorCandidate, b: MentorCandidate): number {
   return a.name.localeCompare(b.name);
 }
 
-/** The mentors that may be chosen for an angkatan, by name. */
-export function mentorsToChoose<M extends MentorCandidate>(
-  mentors: M[],
-  cohortYear: number,
-): M[] {
-  return mentors
-    .filter((mentor) => mayBeChosen(mentor, cohortYear))
-    .sort(byName);
+/** The mentors that may be chosen, by name. */
+export function mentorsToChoose<M extends MentorCandidate>(mentors: M[]): M[] {
+  return mentors.filter(mayBeChosen).sort(byName);
 }
 
 /** A mentor in the choice of one group. */

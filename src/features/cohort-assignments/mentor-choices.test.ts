@@ -24,47 +24,38 @@ function mentor(
 
 describe("mayBeChosen", () => {
   it("takes a Cadangan mentor, who holds no group", () => {
-    expect(mayBeChosen(mentor("Ani"), 2026)).toBe(true);
+    expect(mayBeChosen(mentor("Ani"))).toBe(true);
   });
 
-  it("takes a mentor whose groups are all of this angkatan", () => {
-    const busy = mentor("Ani", { heldCohortYears: [2026, 2026] });
-
-    expect(mayBeChosen(busy, 2026)).toBe(true);
-  });
-
-  it("refuses a mentor who holds a group of another angkatan", () => {
-    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2025] }), 2026)).toBe(
-      false,
+  it("takes a mentor who holds groups, of this angkatan or of another", () => {
+    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2026, 2026] }))).toBe(
+      true,
     );
-    expect(
-      mayBeChosen(mentor("Ani", { heldCohortYears: [2026, 2024] }), 2026),
-    ).toBe(false);
+    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2025] }))).toBe(true);
+    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2026, 2024] }))).toBe(
+      true,
+    );
   });
 
   it("refuses a Tidak aktif mentor: no group and no Pengasuh role", () => {
-    expect(mayBeChosen(mentor("Ani", { hasMentorRole: false }), 2026)).toBe(
-      false,
-    );
+    expect(mayBeChosen(mentor("Ani", { hasMentorRole: false }))).toBe(false);
   });
 
   it("refuses a mentor a replacement set Tidak aktif, though the role is kept", () => {
-    expect(mayBeChosen(mentor("Ani", { leftAsInactive: true }), 2026)).toBe(
-      false,
-    );
+    expect(mayBeChosen(mentor("Ani", { leftAsInactive: true }))).toBe(false);
   });
 
   it("refuses a mentor who is kept for a group whose replacement waits for its start date", () => {
-    expect(mayBeChosen(mentor("Ani", { isPromised: true }), 2026)).toBe(false);
+    expect(mayBeChosen(mentor("Ani", { isPromised: true }))).toBe(false);
   });
 
-  it("takes a mentor who lost the role and still holds groups of this angkatan only, since that one is Mengasuh", () => {
+  it("takes a mentor who lost the role and still holds groups, since that one is Mengasuh", () => {
     const stillHolding = mentor("Ani", {
       hasMentorRole: false,
-      heldCohortYears: [2026],
+      heldCohortYears: [2025],
     });
 
-    expect(mayBeChosen(stillHolding, 2026)).toBe(true);
+    expect(mayBeChosen(stillHolding)).toBe(true);
   });
 });
 
@@ -77,15 +68,15 @@ describe("mentorsToChoose", () => {
       mentor("Ani", { heldCohortYears: [2026] }),
     ];
 
-    const names = mentorsToChoose(mentors, 2026).map((one) => one.name);
+    const names = mentorsToChoose(mentors).map((one) => one.name);
 
-    expect(names).toEqual(["Ani", "Dewi"]);
+    expect(names).toEqual(["Ani", "Budi", "Dewi"]);
   });
 
   it("does not change the list it was given", () => {
     const mentors = [mentor("Budi"), mentor("Ani")];
 
-    mentorsToChoose(mentors, 2026);
+    mentorsToChoose(mentors);
 
     expect(mentors.map((one) => one.name)).toEqual(["Budi", "Ani"]);
   });

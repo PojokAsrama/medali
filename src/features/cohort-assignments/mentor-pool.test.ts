@@ -18,7 +18,7 @@ const inTestDatabase = withTestDatabase();
 const YEAR = 2048;
 
 async function poolNames(db: Database): Promise<string[]> {
-  const pool = await readMentorPool(db, YEAR);
+  const pool = await readMentorPool(db);
   return pool.map((mentor) => mentor.name);
 }
 
@@ -44,7 +44,7 @@ describe("readMentorPool", () => {
       });
       await addTestMentor(db, { name: "Uji Pilih Adi", title: "M.Ak." });
 
-      const pool = await readMentorPool(db, YEAR);
+      const pool = await readMentorPool(db);
 
       expect(pool).toEqual([
         {
@@ -65,7 +65,7 @@ describe("readMentorPool", () => {
     });
   });
 
-  it("gives a mentor whose groups are all of this angkatan, and not one who holds a group of another", async () => {
+  it("gives a mentor who holds groups of this angkatan, and one who holds a group of another", async () => {
     await inTestDatabase(async (db) => {
       await addHolder(db, "Uji Pilih Sama", { cohortYear: YEAR, number: 1 });
       await addHolder(db, "Uji Pilih Lain", {
@@ -73,7 +73,7 @@ describe("readMentorPool", () => {
         number: 1,
       });
 
-      expect(await poolNames(db)).toEqual(["Uji Pilih Sama"]);
+      expect(await poolNames(db)).toEqual(["Uji Pilih Lain", "Uji Pilih Sama"]);
     });
   });
 

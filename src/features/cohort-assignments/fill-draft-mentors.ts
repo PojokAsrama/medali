@@ -51,7 +51,7 @@ export function fillDraftMentors(
       .map((group) => group.id);
     if (emptyIds.length === 0) return NOTHING_TO_FILL;
 
-    const pool = await readMentorPool(tx, draft.cohortYear);
+    const pool = await readMentorPool(tx);
     const filled = fillEmptyMentors(groups, pool).filter(
       (group) => group.mentorId !== null && emptyIds.includes(group.id),
     );

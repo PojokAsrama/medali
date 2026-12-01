@@ -13,21 +13,16 @@ const MENTOR_NOT_OFFERED = {
     "Pengasuh ini tidak bisa dipilih untuk angkatan ini. Pilih pengasuh lain dari daftar.",
 } as const;
 
-async function isOffered(
-  tx: Database,
-  cohortYear: number,
-  mentorId: string,
-): Promise<boolean> {
-  const pool = await readMentorPool(tx, cohortYear);
+async function isOffered(tx: Database, mentorId: string): Promise<boolean> {
+  const pool = await readMentorPool(tx);
   return pool.some((mentor) => mentor.id === mentorId);
 }
 
 /**
  * Saves the mentor chosen for one group of a draft, or takes the mentor
- * off it. The mentor must be one that may be chosen for the angkatan,
- * read here and never taken from the browser, and the group one of the
- * draft. One mentor may be saved for two groups: the note says so, and
- * the penetapan waits until it is put right.
+ * off it. The mentor must be one that may be chosen, read here and never
+ * taken from the browser, and the group one of the draft. One mentor may
+ * be saved for several groups.
  */
 export function chooseMentor(
   db: Database,
@@ -36,8 +31,7 @@ export function chooseMentor(
 ): Promise<Parsed<null>> {
   const { groupId, mentorId } = choice;
   return changeDraft(db, actor, choice, async (tx, draft) => {
-    const isRefused =
-      mentorId !== null && !(await isOffered(tx, draft.cohortYear, mentorId));
+    const isRefused = mentorId !== null && !(await isOffered(tx, mentorId));
     if (isRefused) return MENTOR_NOT_OFFERED;
     const changed = await tx
       .update(cohortAssignmentGroups)

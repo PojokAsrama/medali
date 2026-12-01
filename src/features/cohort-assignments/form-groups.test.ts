@@ -98,12 +98,13 @@ describe("formGroups", () => {
     ]);
   });
 
-  it("uses a target size outside 25 to 35 as its nearest end", () => {
+  it("uses a target size outside 25 to 35 as it is", () => {
     const everyone = students(100, PAJAK);
 
     expect(sizes(formGroups(everyone, 5, "by_nim"))).toEqual(
-      sizes(formGroups(everyone, 25, "by_nim")),
+      Array.from({ length: 20 }, () => 5),
     );
+    expect(sizes(formGroups(everyone, 50, "by_nim"))).toEqual([50, 50]);
   });
 
   it("splits by the method asked", () => {
