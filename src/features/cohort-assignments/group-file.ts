@@ -1,0 +1,230 @@
+import { shortLine } from "@/files/csv-file";
+import {
+  type NumberedRow,
+  readTitledRows,
+  type TitledFile,
+} from "@/files/titled-rows";
+import type { Parsed } from "@/parsed";
+import type { PlacedStudent } from "./draft-students";
+import { NAME_TAKEN, nameKey, nameProblem } from "./group-name";
+
+export const UNKNOWN_NIM = "NIM tidak ada dalam data mahasiswa.";
+export const REPEATED_NIM = "NIM muncul lebih dari sekali dalam berkas.";
+export const MIXED_GROUP = "Kelompok berisi prodi/jalur berbeda.";
+
+/** Why a known student who does not wait for a group of the angkatan is skipped. */
+export function notNewStudent(cohortYear: number): string {
+  return `Bukan mahasiswa baru angkatan ${cohortYear} yang belum punya kelompok.`;
+}
+
+/** The columns of a group file, in the order of the template. */
+export const GROUP_FILE_COLUMNS = [
+  { title: "nim", others: [] },
+  { title: "nama kelompok", others: ["nama_kelompok", "kelompok"] },
+] as const;
+
+export const GROUP_TEMPLATE_FILE_NAME = "templat-kelompok-pengasuhan.csv";
+
+/** Made-up rows that show how the file is filled. */
+const TEMPLATE_ROWS = [
+  ["4121260001", "Kelompok 1"],
+  ["4121260002", "Kelompok 1"],
+  ["4121260003", "Kelompok 2"],
+];
+
+export function groupTemplateCsv(): string {
+  const lines = [["NIM", "Nama Kelompok"], ...TEMPLATE_ROWS];
+  return `${lines.map((cells) => cells.join(",")).join("\n")}\n`;
+}
+
+const DIGITS = /^\d+$/;
+const SHOWN_NIM_LENGTH = 20;
+
+const GROUP_FILE: TitledFile = {
+  columns: GROUP_FILE_COLUMNS,
+  optional: [],
+  startsRecord: (firstCell) => DIGITS.test(firstCell),
+  noun: "mahasiswa",
+};
+
+/** A filled row of a group file. `row` is its number in the file, from 1. */
+export interface GroupLine {
+  row: number;
+  nim: string;
+  name: string;
+}
+
+/** What the check reads of a new student of the angkatan. */
+export type FileStudent = PlacedStudent & { nim: string };
+
+/** What the rows of a file are checked against, all read at the server. */
+export interface FileFacts {
+  cohortYear: number;
+  /** The new students of the angkatan: those who wait for a group. */
+  waiting: FileStudent[];
+  /** Of the NIMs the file names, those that are in the data. */
+  knownNims: ReadonlySet<string>;
+  /** The names the groups in force of the angkatan are shown by. */
+  takenNames: string[];
+}
+
+/** A group the file makes, with no mentor. */
+export interface FileGroup extends Omit<PlacedStudent, "id"> {
+  /** As the file spells it in the group's first row. */
+  name: string;
+  studentIds: string[];
+}
+
+export interface SkippedGroupRow {
+  row: number;
+  /** The NIM as the file has it, cut short: it may be anything. */
+  nim: string;
+  reason: string;
+}
+
+export interface GroupFileRows {
+  groups: FileGroup[];
+  /** By their place in the file. */
+  skipped: SkippedGroupRow[];
+  /** New students of the angkatan that no kept row names. */
+  notInFile: number;
+}
+
+function lineOf(row: NumberedRow): GroupLine {
+  return { row: row.row, nim: row.cells[0] ?? "", name: row.cells[1] ?? "" };
+}
+
+/**
+ * Reads a group file into its filled rows. A first row that holds a
+ * column title is followed; without one the columns are read in the
+ * order of the template.
+ */
+export function readGroupFile(text: string): Parsed<GroupLine[]> {
+  const rows = readTitledRows(text, GROUP_FILE);
+  if (!rows.ok) return rows;
+  return { ok: true, value: rows.value.map(lineOf) };
+}
+
+/** Each NIM the rows name, once, to look the students up by. */
+export function fileNims(lines: readonly GroupLine[]): string[] {
+  const nims = lines.map((line) => line.nim).filter((nim) => nim !== "");
+  return [...new Set(nims)];
+}
+
+/** A row that names a new student and a name that may be given. */
+interface KeptLine extends GroupLine {
+  student: FileStudent;
+}
+
+function repeatedNims(lines: readonly GroupLine[]): Set<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const { nim } of lines) {
+    if (nim === "") continue;
+    if (seen.has(nim)) repeated.add(nim);
+    seen.add(nim);
+  }
+  return repeated;
+}
+
+/** Why a row is skipped by itself, or the new student it names. */
+function checkLine(
+  line: GroupLine,
+  facts: FileFacts,
+  repeated: ReadonlySet<string>,
+): Parsed<FileStudent> {
+  if (repeated.has(line.nim)) return { ok: false, error: REPEATED_NIM };
+  const student = facts.waiting.find((one) => one.nim === line.nim);
+  if (!student) {
+    const known = facts.knownNims.has(line.nim);
+    const error = known ? notNewStudent(facts.cohortYear) : UNKNOWN_NIM;
+    return { ok: false, error };
+  }
+  const problem = nameProblem(line.name, []);
+  if (problem !== null) return { ok: false, error: problem };
+  return { ok: true, value: student };
+}
+
+function byName(lines: KeptLine[]): Map<string, KeptLine[]> {
+  const groups = new Map<string, KeptLine[]>();
+  for (const line of lines) {
+    const key = nameKey(line.name);
+    groups.set(key, [...(groups.get(key) ?? []), line]);
+  }
+  return groups;
+}
+
+function samePlace(lines: KeptLine[]): boolean {
+  const [first] = lines;
+  return lines.every(
+    ({ student }) =>
+      student.studyProgramId === first?.student.studyProgramId &&
+      student.entryPath === first?.student.entryPath,
+  );
+}
+
+/** Why a whole group is skipped, or null when it is kept. */
+function groupProblem(lines: KeptLine[], facts: FileFacts): string | null {
+  if (!samePlace(lines)) return MIXED_GROUP;
+  const name = lines[0]?.name ?? "";
+  if (nameProblem(name, facts.takenNames) === NAME_TAKEN) return NAME_TAKEN;
+  return null;
+}
+
+function groupOf(lines: KeptLine[]): FileGroup | null {
+  const [first] = lines;
+  if (!first) return null;
+  return {
+    name: first.name.trim(),
+    studyProgramId: first.student.studyProgramId,
+    entryPath: first.student.entryPath,
+    studentIds: lines.map(({ student }) => student.id),
+  };
+}
+
+function skippedRow(line: GroupLine, reason: string): SkippedGroupRow {
+  return { row: line.row, nim: shortLine(line.nim, SHOWN_NIM_LENGTH), reason };
+}
+
+/**
+ * Decides, row by row, kept or skipped and why, and makes one group of
+ * the kept rows of each Nama Kelompok, the case of its letters aside. A
+ * NIM in more than one row is skipped in every row, as the file does not
+ * say which group is meant. A group that holds students of more than one
+ * program studi or jalur, or that is named as a group in force, is
+ * skipped whole.
+ */
+export function checkGroupFile(
+  lines: readonly GroupLine[],
+  facts: FileFacts,
+): GroupFileRows {
+  const repeated = repeatedNims(lines);
+  const kept: KeptLine[] = [];
+  const skipped: SkippedGroupRow[] = [];
+  for (const line of lines) {
+    const checked = checkLine(line, facts, repeated);
+    if (checked.ok) kept.push({ ...line, student: checked.value });
+    else skipped.push(skippedRow(line, checked.error));
+  }
+
+  const groups: FileGroup[] = [];
+  for (const groupLines of byName(kept).values()) {
+    const problem = groupProblem(groupLines, facts);
+    if (problem !== null) {
+      for (const line of groupLines) skipped.push(skippedRow(line, problem));
+      continue;
+    }
+    const group = groupOf(groupLines);
+    if (group) groups.push(group);
+  }
+
+  const placed = groups.reduce(
+    (sum, group) => sum + group.studentIds.length,
+    0,
+  );
+  return {
+    groups,
+    skipped: skipped.sort((a, b) => a.row - b.row),
+    notInFile: facts.waiting.length - placed,
+  };
+}

@@ -8,11 +8,13 @@ export const NAME_TOO_LONG = `Nama kelompok paling banyak ${GROUP_NAME_MAX} kara
 export const NAME_TAKEN =
   "Nama ini sudah dipakai kelompok lain pada angkatan ini. Pilih nama lain.";
 
+/** What two names that count as the same have alike: blanks and case aside. */
+export function nameKey(name: string): string {
+  return name.trim().toLocaleLowerCase("id-ID");
+}
+
 function sameName(one: string, other: string): boolean {
-  return (
-    one.trim().toLocaleLowerCase("id-ID") ===
-    other.trim().toLocaleLowerCase("id-ID")
-  );
+  return nameKey(one) === nameKey(other);
 }
 
 /**

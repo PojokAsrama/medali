@@ -50,7 +50,7 @@ None.
 
 ## Steps
 
-1. [ ] Read and check the file rows against the angkatan's new students,
+1. [x] Read and check the file rows against the angkatan's new students,
    with a check.
 2. [ ] Show the summary and the sample file on "2. Bentuk kelompok", in
    place of "Ukuran target" and "Metode pembagian".
