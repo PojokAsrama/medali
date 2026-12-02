@@ -63,7 +63,7 @@ None.
   the rows.
 - [x] 3. Every place that shows or uses an activity's time takes the
   day's hours, with its checks.
-- [ ] 4. Kegiatan rutin shows the other hours. Sample data gets a daily
+- [x] 4. Kegiatan rutin shows the other hours. Sample data gets a daily
   "Kebersihan kamar" at 05.00, and at 07.30 on Sabtu and Minggu.
 
 ## Decided while building, because the spec did not say:
@@ -72,3 +72,8 @@ None.
   tick on a day the activity does not take place on is refused when
   saving, with a message naming the day.
 - At most 7 rows, as no day may be in two rows.
+- In Kegiatan rutin, Waktu writes hours as the app already does, such as
+  "05:00–06:00 · Sab, Min 07:30–08:30", and lists the days of a row from
+  Senin to Minggu.
+- "Ubah" opens with the activity's own Mulai and Selesai on every day;
+  only the screens that show one day use that day's hours.
