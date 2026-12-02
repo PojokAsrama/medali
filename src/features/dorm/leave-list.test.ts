@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { dormLeaves, students } from "@/db/schema";
+import { dormLeaveRecommendations, dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestRoom, placeTestResident } from "@/dorms/test-records";
 import type { LeaveFilters } from "./leave-address";
@@ -153,6 +153,89 @@ describe("readLeaveBoard", () => {
         warnings: [],
       });
       expect(list.cards[1]?.room).toBe("Asrama Cipta Bakti, belum diplot");
+    });
+  });
+
+  it("puts the recommended requests that wait first, the soonest first, then the others, with who recommended them", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, cici, manager } = await addRecords(db);
+      const ids = {
+        soonest: crypto.randomUUID(),
+        later: crypto.randomUUID(),
+        latest: crypto.randomUUID(),
+      };
+      await addLeave(
+        db,
+        ani.studentId,
+        "2880-10-13T09:00",
+        "2880-10-13T12:00",
+        {
+          id: ids.soonest,
+        },
+      );
+      await addLeave(
+        db,
+        bea.studentId,
+        "2880-10-14T09:00",
+        "2880-10-14T12:00",
+        {
+          id: ids.later,
+        },
+      );
+      await addLeave(
+        db,
+        cici.studentId,
+        "2880-10-15T09:00",
+        "2880-10-15T12:00",
+        {
+          id: ids.latest,
+        },
+      );
+      const at = (hour: string) => on(`2880-10-12T${hour}`);
+      await db.insert(dormLeaveRecommendations).values([
+        {
+          leaveId: ids.latest,
+          reviewer: "health",
+          recommendedBy: manager.id,
+          recommendedAt: at("08:00"),
+        },
+        {
+          leaveId: ids.latest,
+          reviewer: "compliance",
+          recommendedBy: manager.id,
+          recommendedAt: at("09:00"),
+          note: "Lengkap.",
+        },
+        {
+          leaveId: ids.later,
+          reviewer: "compliance",
+          recommendedBy: manager.id,
+          recommendedAt: at("09:00"),
+        },
+      ]);
+
+      const { list } = await readLeaveBoard(db, EVERYONE, WAITING, 1, NOW);
+
+      expect(list.cards.map((card) => card.id)).toEqual([
+        ids.later,
+        ids.latest,
+        ids.soonest,
+      ]);
+      expect(list.cards[1]?.recommendations).toEqual([
+        {
+          reviewer: "health",
+          by: "Pengelola Uji Daftar Izin",
+          at: "12 Okt 2880, 08.00",
+          note: "",
+        },
+        {
+          reviewer: "compliance",
+          by: "Pengelola Uji Daftar Izin",
+          at: "12 Okt 2880, 09.00",
+          note: "Lengkap.",
+        },
+      ]);
+      expect(list.cards[2]?.recommendations).toEqual([]);
     });
   });
 

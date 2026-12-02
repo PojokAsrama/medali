@@ -18,6 +18,7 @@ import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
 import {
   accounts,
+  dormLeaveRecommendations,
   dormLeaves,
   dormRoomPlaces,
   dormRooms,
@@ -161,13 +162,17 @@ function matching(
   );
 }
 
+/** Whether a request was recommended by BAM - KI or BAM - Kesehatan. */
+const IS_RECOMMENDED = sql<boolean>`exists (select 1 from ${dormLeaveRecommendations} where ${dormLeaveRecommendations.leaveId} = ${dormLeaves.id})`;
+
 /**
- * Those that wait come soonest first, as they are decided in that order;
- * any other list the latest start first.
+ * Those that wait come recommended first, then the others, each soonest
+ * first, as they are decided in that order; any other list the latest
+ * start first.
  */
 function orderOf(filters: LeaveFilters) {
   if (filters.status === "submitted") {
-    return [asc(dormLeaves.startsAt), asc(dormLeaves.id)];
+    return [desc(IS_RECOMMENDED), asc(dormLeaves.startsAt), asc(dormLeaves.id)];
   }
   return [desc(dormLeaves.startsAt), asc(dormLeaves.id)];
 }

@@ -6,9 +6,10 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import styles from "./leave.module.css";
 import { decideLeaveAction, reviewLeaveAction } from "./leave-actions";
-import type { LeaveCard } from "./leave-card";
+import type { LeaveCard, RecommendationWords } from "./leave-card";
 import { LeaveCardView } from "./leave-card-view";
 import { DECISION_NOTE_MAX_LENGTH, type LeaveReviewer } from "./leave-ids";
+import type { ReviewAnswer } from "./leave-messages";
 import { reviewerFor } from "./leave-review";
 import { isOwnRecord } from "./own-record";
 import { OwnRecordNote } from "./own-record-note";
@@ -57,6 +58,8 @@ interface Answer<Status> {
   state: FormState;
   /** What the decision made the request or report, when it was kept. */
   decided: Status | null;
+  /** The request's recommendations after one was kept here; null otherwise. */
+  recommendations?: RecommendationWords[] | null;
 }
 
 /**
@@ -82,7 +85,13 @@ function LeaveDecide({
         () => SENDS[mode](id, choice.value, note),
         refusedSave,
       );
-      onAnswer({ state, decided: state.done ? choice.made : null });
+      // Only a kept recommendation answers with the request's recommendations.
+      const { recommendations = null } = state as Partial<ReviewAnswer>;
+      onAnswer({
+        state,
+        decided: state.done ? choice.made : null,
+        recommendations,
+      });
     });
   }
 
@@ -122,11 +131,14 @@ export interface DoneHere {
   report: DecidedStatus | null;
   /** Whether "Catat sudah kembali" was kept. */
   recorded: boolean;
+  /** The request's recommendations once one was kept here; null otherwise. */
+  recommendations: RecommendationWords[] | null;
 }
 
 /**
  * The card as the decisions made on it here left it: a decided request
- * has its new status and no warning, a decided report its new status,
+ * has its new status and no warning, a recommended one its
+ * recommendations, a decided report its new status,
  * and leave whose report was validated or whose return was recorded is
  * Selesai, and no longer out.
  */
@@ -134,6 +146,9 @@ export function cardAfter(card: LeaveCard, done: DoneHere): LeaveCard {
   let shown = card;
   if (done.leave === "approved" || done.leave === "rejected") {
     shown = { ...shown, status: done.leave, warnings: [] };
+  }
+  if (done.recommendations !== null) {
+    shown = { ...shown, recommendations: done.recommendations };
   }
   if (done.report !== null && shown.report !== null) {
     shown = { ...shown, report: { ...shown.report, status: done.report } };
@@ -250,6 +265,7 @@ function LeaveCardItem({
     leave: leaveAnswer?.decided ?? null,
     report: reportAnswer?.decided ?? null,
     recorded: Boolean(recordAnswer?.done),
+    recommendations: leaveAnswer?.recommendations ?? null,
   });
   return (
     <LeaveCardView card={shown}>

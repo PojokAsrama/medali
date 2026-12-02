@@ -22,10 +22,12 @@ import {
   type Decided,
   type DecisionAnswer,
   keptDecision,
+  type ReviewAnswer,
   refusedDecision,
 } from "./leave-messages";
 import type { LeaveNote } from "./leave-note";
 import { KIND_WORDS } from "./leave-words";
+import { readRecommendations } from "./recommendation-store";
 import { recordReturn } from "./record-return";
 import { type DecidedStatus, REPORT_DECIDED_WORDS } from "./return-messages";
 import {
@@ -166,7 +168,7 @@ export async function reviewLeaveAction(
   id: string,
   review: string,
   note: string,
-): Promise<DecisionAnswer> {
+): Promise<ReviewAnswer> {
   const actor = await reviewer();
   const reviewed = await reviewLeave(
     database(),
@@ -175,9 +177,16 @@ export async function reviewLeaveAction(
     String(review),
     String(note),
   );
-  if (!reviewed.ok) return refusedDecision(reviewed);
+  if (!reviewed.ok) {
+    return { ...refusedDecision(reviewed), recommendations: null };
+  }
   showDecision();
-  return keptDecision(REVIEWED_WORDS[reviewed.value] ?? null);
+  const kept = keptDecision(REVIEWED_WORDS[reviewed.value] ?? null);
+  if (reviewed.value !== "recommended") {
+    return { ...kept, recommendations: null };
+  }
+  const read = await readRecommendations(database(), [String(id)]);
+  return { ...kept, recommendations: read.get(String(id)) ?? [] };
 }
 
 /** The signed-in account when it may verify reports of a return. */

@@ -84,7 +84,7 @@ None.
 - [x] 2. BAM - KI gets the Perizinan asrama tab and the rights to
   review, with checks (own request, other roles, attachments).
 - [x] 3. BAM - KI rejects with a note and recommends.
-- [ ] 4. Pengelola Asrama sees recommended requests first, in a frame
+- [x] 4. Pengelola Asrama sees recommended requests first, in a frame
   coloured by who recommended them, and staff see the labels.
 - [ ] 5. BAM - Kesehatan reads, rejects and recommends sick leave
   requests only, with checks.

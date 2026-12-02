@@ -8,9 +8,10 @@ import {
   StatusBadge,
   TimelinessBadge,
 } from "./leave-badges";
-import type { LeaveCard } from "./leave-card";
+import type { LeaveCard, RecommendationWords } from "./leave-card";
 import { coveredWords } from "./leave-cover";
-import { timeLabels } from "./leave-words";
+import type { LeaveReviewer } from "./leave-ids";
+import { REVIEWER_WORDS, timeLabels } from "./leave-words";
 
 /** One fact of a card: its name over its value. */
 export function Fact({
@@ -34,6 +35,25 @@ function coveredFact(card: LeaveCard): string {
   return `${named} (dianggap hadir bila disetujui)`;
 }
 
+const FRAMES: Record<LeaveReviewer, string | undefined> = {
+  compliance: styles.recommendedCompliance,
+  health: styles.recommendedHealth,
+};
+
+/** The card, in the frame of the recommendation that came first, if any. */
+function frameOf(card: LeaveCard): string | undefined {
+  const [first] = card.recommendations;
+  if (first === undefined) return styles.card;
+  return `${styles.card} ${FRAMES[first.reviewer]}`;
+}
+
+/** Who recommended it, when, and the note, such as Nadia · 14 Okt 2026, 10.00 · Lengkap. */
+function recommendationWords(recommendation: RecommendationWords): string {
+  const { by, at, note } = recommendation;
+  const who = `${by} · ${at}`;
+  return note === "" ? who : `${who} · ${note}`;
+}
+
 function orDash(words: string): string {
   return words === "" ? "-" : words;
 }
@@ -44,7 +64,8 @@ function orDash(words: string): string {
  * Terlambat when the return is late, the times with the length, Keperluan, and Tujuan and
  * Kontak or, for ITMK, the dorm activities it covers, and Lampiran, the
  * picture pressed to open it, when one was sent. Who decided it and
- * their note, the actual return with who recorded it, and any warning,
+ * their note, who recommended it, in a frame coloured by the first of
+ * them, the actual return with who recorded it, and any warning,
  * follow. `children` holds what the card offers below that.
  */
 export function LeaveCardView({
@@ -57,7 +78,7 @@ export function LeaveCardView({
   const labels = timeLabels(card.kind);
   const isSkipping = card.kind === "skip_activities";
   return (
-    <li className={styles.card}>
+    <li className={frameOf(card)}>
       <div className={styles.cardHead}>
         <div>
           <b>{card.name}</b>
@@ -92,6 +113,14 @@ export function LeaveCardView({
             />
           </Fact>
         )}
+        {card.recommendations.map((recommendation) => (
+          <Fact
+            key={recommendation.reviewer}
+            title={`Direkomendasikan ${REVIEWER_WORDS[recommendation.reviewer]}`}
+          >
+            {recommendationWords(recommendation)}
+          </Fact>
+        ))}
         {card.decision && (
           <Fact title="Diverifikasi">
             {card.decision.by}

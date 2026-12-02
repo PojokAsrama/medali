@@ -1,6 +1,7 @@
 import type { Parsed } from "@/parsed";
 import type { FormState } from "@/ui/form-message";
 import { refusedSave } from "@/ui/save-not-sent";
+import type { RecommendationWords } from "./leave-card";
 import type { LeaveStatus } from "./leave-ids";
 import { STATUS_WORDS } from "./leave-words";
 
@@ -110,6 +111,11 @@ export function tooLateToDecide(status: LeaveStatus): StaleRefusal {
 export interface DecisionAnswer extends FormState {
   /** Whether it was refused as decided or cancelled first. */
   stale: boolean;
+}
+
+/** What a review answers the screen: with a recommendation, the request's recommendations now. */
+export interface ReviewAnswer extends DecisionAnswer {
+  recommendations: RecommendationWords[] | null;
 }
 
 /** A decision that threw on its way, with its words. */

@@ -83,7 +83,12 @@ const COMPLIANCE: LeaveRights = {
   reviewers: ["compliance"],
 };
 
-const NOTHING_DONE = { leave: null, report: null, recorded: false };
+const NOTHING_DONE = {
+  leave: null,
+  report: null,
+  recorded: false,
+  recommendations: null,
+};
 
 function shown(
   card: LeaveCard,
@@ -401,6 +406,57 @@ describe("the review of BAM - KI on a card", () => {
 
     expect(card).toContain(OWN_RECORD_NOTE);
     expect(card).not.toContain("Rekomendasikan");
+  });
+});
+
+describe("the recommendations on a card", () => {
+  const KI = {
+    reviewer: "compliance" as const,
+    by: "BAM KI Contoh",
+    at: "13 Okt 2026, 10.00",
+    note: "Lengkap.",
+  };
+  const HEALTH = {
+    reviewer: "health" as const,
+    by: "BAM Kesehatan Contoh",
+    at: "13 Okt 2026, 09.00",
+    note: "",
+  };
+  const WAITING: LeaveCard = { ...CARD, status: "submitted", decision: null };
+
+  it("names who recommended it, when, and the note, in a maroon frame for BAM - KI", () => {
+    const card = shown({ ...WAITING, recommendations: [KI] }, MANAGER);
+
+    expect(card).toContain("<dt>Direkomendasikan BAM - KI</dt>");
+    expect(card).toContain("BAM KI Contoh · 13 Okt 2026, 10.00 · Lengkap.");
+    expect(card).toContain("recommendedCompliance");
+    expect(card).toContain(">Diajukan</span>");
+  });
+
+  it("shows both labels, in the frame of the one that came first", () => {
+    const card = shown({ ...WAITING, recommendations: [HEALTH, KI] }, MANAGER);
+
+    expect(card).toContain("<dt>Direkomendasikan BAM - Kesehatan</dt>");
+    expect(card).toContain("<dt>Direkomendasikan BAM - KI</dt>");
+    expect(card).toContain("recommendedHealth");
+    expect(card).not.toContain("recommendedCompliance");
+  });
+
+  it("has no frame and no label while nobody recommended it", () => {
+    const card = shown(WAITING, MANAGER);
+
+    expect(card).not.toContain("Direkomendasikan");
+    expect(card).not.toContain("recommended");
+  });
+
+  it("shows a recommendation made here at once", () => {
+    const after = cardAfter(WAITING, {
+      ...NOTHING_DONE,
+      recommendations: [KI],
+    });
+
+    expect(after.recommendations).toEqual([KI]);
+    expect(after.status).toBe("submitted");
   });
 });
 
