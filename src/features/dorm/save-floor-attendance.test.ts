@@ -22,6 +22,7 @@ import {
   addTestRoom,
   addTestStudent,
 } from "@/dorms/test-records";
+import { loadActivitiesView } from "./activities-view";
 import type { Religion } from "./activity-ids";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { loadCountPanel } from "./count-panel-view";
@@ -360,7 +361,10 @@ describe("saveFloorAttendance", () => {
 async function staffPanel(db: Database, floor: CommandedFloor, moment: Date) {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const activities = await readDailyActivities(db, DAY);
-  return loadCountPanel(db, activities, DAY, null, now, { floor });
+  return loadCountPanel(db, activities, DAY, null, now, {
+    floor,
+    dorms: ["dana_rakca", "cipta_bakti"],
+  });
 }
 
 describe("saveFloorAttendance by staff who may fill any floor", () => {
@@ -760,6 +764,38 @@ describe("saveFloorAttendance by BAM - Kordum", () => {
         await saveFloorAttendance(db, kordum, floorOf(records), MOMENT),
       ).toEqual(NOT_FLOOR_COMMANDER);
       expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
+  it("offers Kordum in Penghitungan kehadiran only the floors of the dorm they live in, even when another floor is asked for", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020053", "cipta_bakti");
+      const now = { day: campusDay(MOMENT), time: campusTime(MOMENT) };
+
+      const view = await loadActivitiesView(
+        db,
+        {
+          view: "harian",
+          day: DAY,
+          page: 1,
+          counted: records.activityId,
+          floor: { dorm: "dana_rakca", floor: 3 },
+        },
+        {
+          actor: kordum,
+          visible: EVERYONE,
+          mayCount: true,
+          mayFillFloors: true,
+          attendanceVisible: null,
+          now,
+        },
+      );
+
+      expect(view).toMatchObject({
+        view: "harian",
+        count: { kind: "floors", dorms: ["cipta_bakti"], floor: null },
+      });
     });
   });
 });
