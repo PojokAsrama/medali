@@ -34,9 +34,7 @@ const LEFT_ALONE: Record<string, string[]> = {
   "src/features/activities/record-student-field.tsx": ["NOBODY_FOUND"],
   "src/features/character-assessment/student-picker.tsx": ["NOBODY_FOUND"],
   "src/features/character-grades/student-grade-view.tsx": ["Belum ada:"],
-  "src/features/cohort-assignments/group-file-upload.tsx": [
-    "NO_GROUP_IN_FILE",
-  ],
+  "src/features/cohort-assignments/group-file-upload.tsx": ["NO_GROUP_IN_FILE"],
   "src/features/counselling/consent-student-picker.tsx": ["NOBODY_FOUND"],
   "src/features/counselling/counsellor-sharing-panel.tsx": [
     "NO_SCREENING_OR_SESSION",
