@@ -61,7 +61,7 @@ None.
   checks. Existing activities have none.
 - [x] 2. The form shows "Jam lain pada hari tertentu", and saving checks
   the rows.
-- [ ] 3. Every place that shows or uses an activity's time takes the
+- [x] 3. Every place that shows or uses an activity's time takes the
   day's hours, with its checks.
 - [ ] 4. Kegiatan rutin shows the other hours. Sample data gets a daily
   "Kebersihan kamar" at 05.00, and at 07.30 on Sabtu and Minggu.

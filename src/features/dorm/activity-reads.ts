@@ -8,6 +8,8 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
+import { type Hours, hoursOn } from "./activity-days";
+import type { OtherHours } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
 
 /** Every day off of the activity of a row, the earliest first. */
@@ -98,4 +100,23 @@ export async function readVersions(
     asc(dormActivityVersions.id),
   );
   return rows.map(rowOf);
+}
+
+/** Mulai, Selesai and Jam lain as a version keeps them, with seconds. */
+interface StoredHours {
+  startTime: string;
+  endTime: string;
+  otherHours: OtherHours[];
+}
+
+/** The hours a stored version held its activity on a day. */
+export function storedHoursOn(stored: StoredHours, day: string): Hours {
+  return hoursOn(
+    {
+      startTime: hourAndMinute(stored.startTime),
+      endTime: hourAndMinute(stored.endTime),
+      otherHours: stored.otherHours,
+    },
+    day,
+  );
 }

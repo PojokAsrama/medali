@@ -293,6 +293,26 @@ describe("saveCount", () => {
     });
   });
 
+  it("opens the count by the other hours of the day, not by Mulai", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      // 12 October 2710 is a Wednesday: 19:00 today, 05:30 on other days.
+      const other = { weekdays: [3], startTime: "19:00", endTime: "21:00" };
+      const later = await addTestActivity(db, records.counter.id, {
+        versions: [{ ...FROM, otherHours: [other] }],
+      });
+
+      const saved = await saveCount(
+        db,
+        records.counter,
+        countOf(records, { activityId: later }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(NOT_STARTED);
+    });
+  });
+
   it("refuses an activity that does not take place on the day, and one that does not exist", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

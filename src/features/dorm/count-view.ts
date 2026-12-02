@@ -1,5 +1,6 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { DormId } from "@/dorms/dorms";
+import { heldOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { activityState, type Held } from "./activity-state";
 import type { CountMark, CountMarks } from "./count-ids";
@@ -98,7 +99,7 @@ export function chosenActivity(
   const wanted = activities.find((activity) => activity.id === wantedId);
   if (wanted) return wanted;
   const started = activities.filter((activity) =>
-    hasStarted({ ...activity, day }, now),
+    hasStarted({ ...heldOn(activity, day), day }, now),
   );
   return started.at(-1) ?? activities[0] ?? null;
 }
