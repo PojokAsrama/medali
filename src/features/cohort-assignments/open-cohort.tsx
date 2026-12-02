@@ -7,7 +7,6 @@ import { checkOfGroups, type DraftCheck } from "./draft-check";
 import { DraftGroupsPanel } from "./draft-groups-panel";
 import { droppedWords } from "./dropped-members";
 import { FixingPanel } from "./fixing-panel";
-import type { FormingStart } from "./forming-form";
 import { FormingPanel } from "./forming-panel";
 import { groupPlaces } from "./group-places";
 import { IntakePanel } from "./intake-panel";
@@ -15,24 +14,10 @@ import { intakeSummary } from "./intake-summary";
 import { readLiveNumbers } from "./live-groups";
 import { readMentorPool } from "./mentor-pool";
 import { MentorStepPanel } from "./mentor-step-panel";
-import { DEFAULT_METHOD } from "./methods";
 import { OneSaveAtATime } from "./one-save";
 import { ProcessLog } from "./process-log";
 import { readAssignment, type StoredAssignment } from "./stored-assignment";
-import { DEFAULT_TARGET_SIZE } from "./target-size";
 import { readWaitingStudents, type WaitingStudent } from "./waiting-students";
-
-function formingStart(assignment: StoredAssignment | null): FormingStart {
-  if (assignment === null) {
-    return {
-      targetSize: DEFAULT_TARGET_SIZE,
-      method: DEFAULT_METHOD,
-      version: 0,
-    };
-  }
-  const { targetSize, method, version } = assignment;
-  return { targetSize, method, version };
-}
 
 /** Steps 1 and 2, for an account that prepares the penetapan. */
 function PrepareSteps({
@@ -51,7 +36,7 @@ function PrepareSteps({
         summary={intakeSummary(waiting)}
         status={assignment?.status ?? null}
       />
-      <FormingPanel cohortYear={cohortYear} start={formingStart(assignment)} />
+      <FormingPanel cohortYear={cohortYear} />
     </>
   );
 }

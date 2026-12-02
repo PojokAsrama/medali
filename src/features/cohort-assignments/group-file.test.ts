@@ -5,6 +5,7 @@ import {
   type FileStudent,
   fileNims,
   type GroupLine,
+  groupFilePreviewOf,
   MIXED_GROUP,
   notNewStudent,
   REPEATED_NIM,
@@ -227,5 +228,26 @@ describe("checkGroupFile", () => {
     );
 
     expect(checked.skipped.map((one) => one.row)).toEqual([2, 3, 4]);
+  });
+});
+
+describe("groupFilePreviewOf", () => {
+  it("counts the groups, the members, the students left out, and gives each skipped row", () => {
+    const checked = checkGroupFile(
+      [
+        line(2, "1001", "Kelompok A"),
+        line(3, "1002", "Kelompok A"),
+        line(4, "2001", "Kelompok B"),
+        line(5, "7777", "Kelompok B"),
+      ],
+      FACTS,
+    );
+
+    expect(groupFilePreviewOf(checked)).toEqual({
+      groups: 2,
+      members: 3,
+      notInFile: 2,
+      skipped: [{ row: 5, nim: "7777", reason: UNKNOWN_NIM }],
+    });
   });
 });

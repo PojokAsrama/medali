@@ -52,7 +52,7 @@ None.
 
 1. [x] Read and check the file rows against the angkatan's new students,
    with a check.
-2. [ ] Show the summary and the sample file on "2. Bentuk kelompok", in
+2. [x] Show the summary and the sample file on "2. Bentuk kelompok", in
    place of "Ukuran target" and "Metode pembagian".
 3. [ ] Save the file as the draft, asking first when a draft exists, with
    a check.

@@ -6,6 +6,7 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
+import { sentCsvFile } from "@/files/sent-csv-file";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
@@ -25,7 +26,10 @@ import {
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { formAssignment } from "./form-assignment";
-import { parseForming } from "./forming-input";
+import { cohortYearOf, parseForming } from "./forming-input";
+import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
+import { checkSentGroupFile } from "./group-file-check";
+import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
 
 /**
@@ -63,6 +67,20 @@ export async function formGroupsAction(
     error: null,
     done: `${formed.value} kelompok dibentuk untuk angkatan ${cohortYear}.`,
   };
+}
+
+/** "2. Bentuk kelompok": what a picked file would make. Saves nothing. */
+export async function previewGroupFileAction(
+  form: FormData,
+): Promise<Parsed<GroupFilePreview>> {
+  await preparer();
+  const cohortYear = cohortYearOf(text(form, "cohortYear"));
+  if (cohortYear === null) return NOT_UNDERSTOOD;
+  const file = await sentCsvFile(form);
+  if (!file.ok) return file;
+  const rows = await checkSentGroupFile(database(), cohortYear, file.value);
+  if (!rows.ok) return rows;
+  return { ok: true, value: groupFilePreviewOf(rows.value) };
 }
 
 function draftKey(form: FormData): SentDraftKey {

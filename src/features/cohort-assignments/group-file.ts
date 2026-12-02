@@ -182,6 +182,10 @@ function groupOf(lines: KeptLine[]): FileGroup | null {
   };
 }
 
+function membersIn(groups: FileGroup[]): number {
+  return groups.reduce((sum, group) => sum + group.studentIds.length, 0);
+}
+
 function skippedRow(line: GroupLine, reason: string): SkippedGroupRow {
   return { row: line.row, nim: shortLine(line.nim, SHOWN_NIM_LENGTH), reason };
 }
@@ -218,13 +222,26 @@ export function checkGroupFile(
     if (group) groups.push(group);
   }
 
-  const placed = groups.reduce(
-    (sum, group) => sum + group.studentIds.length,
-    0,
-  );
   return {
     groups,
     skipped: skipped.sort((a, b) => a.row - b.row),
-    notInFile: facts.waiting.length - placed,
+    notInFile: facts.waiting.length - membersIn(groups),
+  };
+}
+
+/** What the screen shows of a checked file before it is saved. */
+export interface GroupFilePreview {
+  groups: number;
+  members: number;
+  notInFile: number;
+  skipped: SkippedGroupRow[];
+}
+
+export function groupFilePreviewOf(rows: GroupFileRows): GroupFilePreview {
+  return {
+    groups: rows.groups.length,
+    members: membersIn(rows.groups),
+    notInFile: rows.notInFile,
+    skipped: rows.skipped,
   };
 }
