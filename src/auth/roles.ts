@@ -768,6 +768,14 @@ export const ROLES: Record<RoleId, Role> = {
     ],
     rows: "all",
   },
+  bam_kordum: {
+    title: "BAM - Kordum",
+    initials: "BD",
+    pages: ["dorm"],
+    tabs: { dorm: ["overview", "activities"] },
+    actions: BAM_DORM_ACTIVITY_ACTIONS,
+    rows: "all",
+  },
   bam_compliance: {
     title: "BAM - KI",
     initials: "BK",

@@ -5085,3 +5085,41 @@ describe("BAM - Kabid Sisfo", () => {
     expect(sisfo.rows).toBe("all");
   });
 });
+
+describe("BAM - Kordum", () => {
+  const kordum = ROLES.bam_kordum;
+
+  it("is a BAM role of its own, given like any other", () => {
+    expect(isBamRole("bam_kordum")).toBe(true);
+    expect(kordum.title).toBe("BAM - Kordum");
+  });
+
+  it("may do what every other BAM role may do with the dorm activities", () => {
+    const others = BAM_ROLES.filter((role) => role !== "bam_kordum");
+    const shared = ACTIONS.filter((action) =>
+      others.every((role) => ROLES[role].actions.includes(action)),
+    );
+    expect(shared).toEqual(
+      expect.arrayContaining(["view_dorm_activities", "view_floor_commanders"]),
+    );
+    for (const action of shared) {
+      expect(may(["bam_kordum"], action)).toBe(true);
+    }
+  });
+
+  it("may not add, change or remove dorm activities", () => {
+    for (const action of [
+      "edit_dorm_activities",
+      "manage_dorm_activities",
+      "erase_dorm_activities",
+    ] as const) {
+      expect(may(["bam_kordum"], action)).toBe(false);
+    }
+  });
+
+  it("opens Dashboard asrama and Kegiatan asrama only, and sees every row", () => {
+    expect(kordum.pages).toEqual(["dorm"]);
+    expect(kordum.tabs).toEqual({ dorm: ["overview", "activities"] });
+    expect(kordum.rows).toBe("all");
+  });
+});
