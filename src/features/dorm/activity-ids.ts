@@ -80,5 +80,16 @@ export interface RundownLine {
   activity: string;
 }
 
+/**
+ * "Jam lain pada hari tertentu": other hours of a daily or weekly
+ * activity on the days of the week given, 0 for Minggu to 6 for Sabtu,
+ * each an hour and minute such as 07:30.
+ */
+export interface OtherHours {
+  weekdays: number[];
+  startTime: string;
+  endTime: string;
+}
+
 /** The last date of a month an activity may repeat on: every month has it. */
 export const LAST_MONTH_DAY = 28;

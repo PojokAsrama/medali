@@ -57,7 +57,7 @@ None.
 
 ## Steps
 
-- [ ] 1. A repeating activity keeps other hours for chosen days, with its
+- [x] 1. A repeating activity keeps other hours for chosen days, with its
   checks. Existing activities have none.
 - [ ] 2. The form shows "Jam lain pada hari tertentu", and saving checks
   the rows.

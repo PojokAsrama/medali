@@ -11,6 +11,7 @@ import {
   ONE_OFF,
   ORGANISERS,
   type Organiser,
+  type OtherHours,
   RELIGIONS,
   type Religion,
   type RundownLine,
@@ -76,6 +77,8 @@ export interface ActivityInput extends Days {
   location: string;
   startTime: string;
   endTime: string;
+  /** "Jam lain pada hari tertentu"; empty for none. */
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -409,6 +412,7 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       location: location.value,
       ...days.value,
       ...hours.value,
+      otherHours: [],
       ...people.value,
       isRequired: sent.isRequired,
       byFloorCommanders: sent.byFloorCommanders,

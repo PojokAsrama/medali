@@ -50,6 +50,7 @@ const ROW = {
   endsOn: dormActivityVersions.endsOn,
   startTime: dormActivityVersions.startTime,
   endTime: dormActivityVersions.endTime,
+  otherHours: dormActivityVersions.otherHours,
   organiser: dormActivityVersions.organiser,
   organiserName: dormActivityVersions.organiserName,
   audience: dormActivityVersions.audience,

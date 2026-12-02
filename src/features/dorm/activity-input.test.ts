@@ -26,6 +26,7 @@ describe("parseActivity for a repeating activity", () => {
         daysOff: [],
         startTime: "05:30",
         endTime: "06:15",
+        otherHours: [],
         organiser: "coach",
         organiserName: "Tim Pelatih Uji",
         audience: "all",
