@@ -189,3 +189,54 @@ export function validatedNotMet(repeatDay: string): string {
 
 export const VALIDATED_WITHOUT_REPEAT =
   "Divalidasi: −1 poin. Pembersihan ulang tidak dijadwalkan karena tempat atau kamar sudah dihapus.";
+
+export const PROOF_NOT_ALLOWED = {
+  ok: false,
+  error: "Anda tidak berhak mengirim bukti pembersihan.",
+} as const;
+
+export const PROOF_NO_ROOM = {
+  ok: false,
+  error: "Anda belum tercatat di kamar mana pun.",
+} as const;
+
+/** What a proof answers for a duty that is not of the sender's room, or not there. */
+export const PROOF_DUTY_NOT_FOUND = {
+  ok: false,
+  error: "Tugas pembersihan kamar Anda tidak ditemukan. Muat ulang halaman.",
+} as const;
+
+export const PROOF_NOT_TODAY = {
+  ok: false,
+  error: "Bukti pembersihan hanya dapat dikirim pada hari tugasnya.",
+} as const;
+
+export const PROOF_JUDGED = {
+  ok: false,
+  error:
+    "Tugas ini sudah dinilai BAM, jadi bukti tidak dapat dikirim lagi. Muat ulang halaman.",
+} as const;
+
+export const BEFORE_PHOTO_FIRST = {
+  ok: false,
+  error: "Kirim Foto sebelum dulu, lalu Selfie sesudah.",
+} as const;
+
+export const TICK_NOT_RESIDENT = {
+  ok: false,
+  error: "Centang hanya penghuni kamar ini. Muat ulang halaman.",
+} as const;
+
+export const PROOF_KEY_USED = {
+  ok: false,
+  error: "Foto ini sudah pernah terkirim. Muat ulang halaman.",
+} as const;
+
+/** What a kept photo of a proof answers, with the server's time of it. */
+export function proofSentWords(
+  side: "before" | "after",
+  sentAt: string,
+): string {
+  const photo = side === "before" ? "Foto sebelum" : "Selfie sesudah";
+  return `${photo} terkirim ${sentAt}.`;
+}

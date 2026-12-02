@@ -57,7 +57,7 @@ export type OwnCleaning =
       duties: ResidentDuty[];
     };
 
-interface KeptRoom {
+export interface KeptRoom {
   id: string;
   number: string;
 }
@@ -66,7 +66,7 @@ interface KeptRoom {
  * The room a resident has a place in. An Aktif kakak pendamping has none:
  * a place left behind as a resident is not theirs.
  */
-async function readOwnRoom(
+export async function readResidentRoom(
   db: Database,
   studentId: string,
   dorm: DormId,
@@ -162,7 +162,7 @@ export async function readOwnCleaning(
   if (account.studentId === null) return { kind: "refused" };
   const dorm = await readStudentDorm(db, account.studentId, today);
   if (dorm === null) return { kind: "refused" };
-  const room = await readOwnRoom(db, account.studentId, dorm);
+  const room = await readResidentRoom(db, account.studentId, dorm);
   if (!room) return { kind: "no_room" };
 
   const [residents, score, scheduled, duties] = await Promise.all([

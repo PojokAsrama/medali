@@ -1,0 +1,32 @@
+import { JPEG } from "@/files/file-kinds";
+import { isRefusedForSize } from "@/files/sent-form-size";
+import type { CleaningPhotoSide } from "./cleaning-ids";
+import { RETURN_PHOTO_FAULTS } from "./return-photo";
+
+/*
+ * The photos of a proof of cleaning. Read by the camera in the browser,
+ * so nothing here may take from the database code.
+ */
+
+/** The part of the file storage that keeps the photos of the proofs of cleaning. */
+export const CLEANING_PHOTO_FOLDER = "cleaning-photos";
+
+/** The name each photo of a proof of cleaning gets. */
+export const CLEANING_PHOTO_FILE_NAMES: Record<CleaningPhotoSide, string> = {
+  before: `foto-sebelum-pembersihan${JPEG.extension}`,
+  after: `selfie-sesudah-pembersihan${JPEG.extension}`,
+};
+
+/** Where a photo of a proof of cleaning is opened. */
+export function cleaningPhotoAddress(photoId: string): string {
+  return `/asrama/bersih/foto/${photoId}`;
+}
+
+/**
+ * What the camera says when sending a photo failed: the photo is too
+ * large, or it did not reach the server or no answer came back.
+ */
+export function cleaningSendFault(error: unknown, form: FormData): string {
+  if (isRefusedForSize(error, form)) return RETURN_PHOTO_FAULTS["too-large"];
+  return "Foto tidak terkirim. Periksa koneksi internet, lalu tekan Kirim lagi.";
+}

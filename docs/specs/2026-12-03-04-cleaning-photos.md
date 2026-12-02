@@ -68,7 +68,7 @@ Tidak memenuhi.
 
 ## Steps
 
-- [ ] 1. The before photo and after selfie with server time and ticks,
+- [x] 1. The before photo and after selfie with server time and ticks,
   for the resident, with its checks.
 - [ ] 2. The hours 05.00 to 09.00, with tepat waktu and terlambat, with
   its checks.

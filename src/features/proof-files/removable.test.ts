@@ -24,6 +24,7 @@ const WAITING: Record<ProofKind, string[]> = {
   activity_clarification: ["submitted"],
   dorm_clarification: ["submitted", "verified"],
   appeal_proof: ["waiting"],
+  cleaning_photo: ["scheduled", "judged"],
 };
 
 function decided(kind: ProofKind, sentOn: string | null): KeptProof {

@@ -5,10 +5,12 @@ import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
 import { readCleaningParams } from "@/features/dorm/cleaning-address";
+import { CleaningProofPanel } from "@/features/dorm/cleaning-proof-panel";
 import { readOwnCleaning } from "@/features/dorm/cleaning-resident";
 import { CleaningResidentView } from "@/features/dorm/cleaning-resident-view";
 import { CleaningScreen } from "@/features/dorm/cleaning-screen";
 import { cleaningScreensOf } from "@/features/dorm/cleaning-screens";
+import { readTodayProofs } from "@/features/dorm/cleaning-today-proof";
 import { readLivedInRoom } from "@/features/dorm/own-room";
 import { OwnRoomLine } from "@/features/dorm/own-room-line";
 import { residentHeader } from "@/features/dorm/resident-header";
@@ -23,7 +25,15 @@ async function residentPartOf(account: Account, today: string) {
   if (!cleaningScreensOf(account.roles).own) return null;
   const own = await readOwnCleaning(database(), account, today);
   if (own.kind === "refused") return null;
-  return <CleaningResidentView own={own} />;
+  const proofs = await readTodayProofs(database(), account, today);
+  return (
+    <>
+      {proofs !== null && account.studentId !== null && (
+        <CleaningProofPanel proofs={proofs} senderId={account.studentId} />
+      )}
+      <CleaningResidentView own={own} />
+    </>
+  );
 }
 
 /**

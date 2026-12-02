@@ -96,6 +96,15 @@ export async function openReportPhoto(
 
   const photoKey = await readKey(which, id);
   if (photoKey === null) return refused("not-found");
+  return openKeptPhoto(store, photoKey, name);
+}
+
+/** A kept photo from the file storage, under `name`, once who asks was checked. */
+export async function openKeptPhoto(
+  store: FileStore,
+  photoKey: string,
+  name: string,
+): Promise<OpenedReturnPhoto> {
   const bytes = await keptBytes(store, photoKey);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");

@@ -25,5 +25,6 @@ export async function writeRemovalLine(
     activityClarificationFiles: counts.activity_clarification,
     dormClarificationFiles: counts.dorm_clarification,
     appealProofs: counts.appeal_proof,
+    cleaningPhotos: counts.cleaning_photo,
   });
 }
