@@ -40,6 +40,7 @@ function PrepareSteps({
       <FormingPanel
         cohortYear={cohortYear}
         version={assignment?.version ?? 0}
+        status={assignment?.status ?? null}
       />
     </>
   );

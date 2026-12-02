@@ -8,6 +8,7 @@ import type { SentFile } from "@/files/file-check";
 import { checkOfGroups } from "./draft-check";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
+import { NO_GROUP_IN_FILE } from "./group-file";
 import { ALREADY_FIXED, DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
 import { saveGroupFile } from "./save-group-file";
 import { readAssignment } from "./stored-assignment";
@@ -229,7 +230,7 @@ describe("saveGroupFile", () => {
         csv([["9948199999", "Kelompok Melati"]]),
       );
 
-      expect(saved.ok).toBe(false);
+      expect(saved).toEqual({ ok: false, error: NO_GROUP_IN_FILE });
       expect(await readAssignment(db, EVERY_ROW, YEAR)).toBeNull();
     });
   });

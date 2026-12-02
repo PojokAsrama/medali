@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  askBeforeReplacing,
   checkGroupFile,
   type FileFacts,
   type FileStudent,
@@ -248,8 +249,40 @@ describe("groupFilePreviewOf", () => {
       groups: 2,
       members: 3,
       notInFile: 2,
-      skipped: [{ row: 5, nim: "7777", reason: UNKNOWN_NIM }],
+      skipped: 1,
+      firstSkipped: [{ row: 5, nim: "7777", reason: UNKNOWN_NIM }],
     });
+  });
+
+  it("gives only the first 30 skipped rows, and counts them all", () => {
+    const lines = Array.from({ length: 35 }, (_, place) =>
+      line(place + 2, `77${place}`, "Kelompok A"),
+    );
+
+    const preview = groupFilePreviewOf(checkGroupFile(lines, FACTS));
+
+    expect(preview.skipped).toBe(35);
+    expect(preview.firstSkipped).toHaveLength(30);
+    expect(preview.firstSkipped[0]?.row).toBe(2);
+  });
+});
+
+describe("askBeforeReplacing", () => {
+  it("asks nothing for an angkatan without a penetapan", () => {
+    expect(askBeforeReplacing(null)).toBeNull();
+  });
+
+  it("says the draft and its mentors are replaced", () => {
+    expect(askBeforeReplacing("draft")).toBe(
+      "Ganti draf dengan isi berkas ini? Susunan dan pengasuh pada draf akan diganti.",
+    );
+    expect(askBeforeReplacing("cancelled")).toBe(askBeforeReplacing("draft"));
+  });
+
+  it("says a draft submitted to Kepala UPK goes back to draft", () => {
+    expect(askBeforeReplacing("submitted")).toContain(
+      "Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf",
+    );
   });
 });
 

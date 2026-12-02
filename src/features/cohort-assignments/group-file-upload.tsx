@@ -4,19 +4,20 @@ import { useState, useTransition } from "react";
 import { checkFileShape, MAX_FILE_ROWS } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
+import { FileSummary, SkippedRows } from "@/ui/file-preview-parts";
 import styles from "@/ui/file-upload.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { previewGroupFileAction, saveGroupFileAction } from "./actions";
+import type { AssignmentStatus } from "./assignment-steps";
 import {
+  askBeforeReplacing,
   GROUP_TEMPLATE_FILE_NAME,
   type GroupFilePreview,
   groupTemplateCsv,
+  NO_GROUP_IN_FILE,
 } from "./group-file";
 import { GROUP_NAME_MAX } from "./group-name";
 import { useChangeAnswer, useOneSave } from "./one-save";
-
-const ASK_BEFORE_REPLACING =
-  "Ganti draf dengan isi berkas ini? Susunan dan pengasuh pada draf akan diganti.";
 
 const TEMPLATE_LINK = `data:text/csv;charset=utf-8,${encodeURIComponent(groupTemplateCsv())}`;
 
@@ -41,7 +42,11 @@ function ColumnNotes() {
   );
 }
 
-function Summary({
+/**
+ * The rows of a checked file, then the groups it would make and the new
+ * students of the angkatan that none of them holds, with the rows skipped.
+ */
+function Preview({
   name,
   cohortYear,
   preview,
@@ -50,37 +55,20 @@ function Summary({
   cohortYear: number;
   preview: GroupFilePreview;
 }) {
-  const warn = preview.skipped.length > 0 || preview.notInFile > 0;
   return (
-    <p
-      className={
-        warn ? `${styles.fileResult} ${styles.fileWarn}` : styles.fileResult
-      }
-      role="status"
-    >
-      <b>{name}</b>: {shown(preview.groups)} kelompok, {shown(preview.members)}{" "}
-      anggota. {shown(preview.notInFile)} mahasiswa baru angkatan {cohortYear}{" "}
-      tidak ada di berkas dan tetap belum punya kelompok.
-      {preview.skipped.length > 0 &&
-        ` ${shown(preview.skipped.length)} baris dilewati.`}
-    </p>
-  );
-}
-
-function SkippedRows({ preview }: { preview: GroupFilePreview }) {
-  if (preview.skipped.length === 0) return null;
-  return (
-    <details className={styles.skipped} open>
-      <summary>Baris yang dilewati</summary>
-      <ul>
-        {preview.skipped.map(({ row, nim, reason }) => (
-          <li key={row}>
-            Baris {shown(row)}
-            {nim && ` (${nim})`}: {reason}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <>
+      <FileSummary
+        name={name}
+        ready={preview.members}
+        skipped={preview.skipped}
+      />
+      <p className={shared.detail}>
+        {shown(preview.groups)} kelompok dengan {shown(preview.members)}{" "}
+        anggota. {shown(preview.notInFile)} mahasiswa baru angkatan {cohortYear}{" "}
+        tidak masuk kelompok mana pun dari berkas ini.
+      </p>
+      <SkippedRows skipped={preview.skipped} first={preview.firstSkipped} />
+    </>
   );
 }
 
@@ -94,10 +82,13 @@ function SkippedRows({ preview }: { preview: GroupFilePreview }) {
 export function GroupFileUpload({
   cohortYear,
   version,
+  status,
 }: {
   cohortYear: number;
   /** The version of the draft shown, or 0 for an angkatan without one. */
   version: number;
+  /** Null for an angkatan without a penetapan. */
+  status: AssignmentStatus | null;
 }) {
   const { isSaving, save } = useOneSave();
   const [state, sendChange] = useChangeAnswer(saveGroupFileAction);
@@ -125,7 +116,8 @@ export function GroupFileUpload({
   }
 
   function saveFile(file: File) {
-    if (version > 0 && !window.confirm(ASK_BEFORE_REPLACING)) return;
+    const question = askBeforeReplacing(status);
+    if (question !== null && !window.confirm(question)) return;
     const form = new FormData();
     form.set("cohortYear", String(cohortYear));
     form.set("version", String(version));
@@ -161,12 +153,19 @@ export function GroupFileUpload({
       )}
       {checked && !reading && (
         <>
-          <Summary
+          <Preview
             name={checked.file.name}
             cohortYear={cohortYear}
             preview={checked.preview}
           />
-          <SkippedRows preview={checked.preview} />
+          {checked.preview.groups === 0 && (
+            <p
+              className={`${styles.fileResult} ${styles.fileWarn}`}
+              role="alert"
+            >
+              {NO_GROUP_IN_FILE}
+            </p>
+          )}
           {checked.preview.groups > 0 && (
             <div className={shared.actions}>
               <button

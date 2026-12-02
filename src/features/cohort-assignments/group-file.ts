@@ -1,16 +1,37 @@
-import { shortLine } from "@/files/csv-file";
+import { PREVIEW_SKIPPED, shortLine } from "@/files/csv-file";
 import {
   type NumberedRow,
   readTitledRows,
   type TitledFile,
 } from "@/files/titled-rows";
 import type { Parsed } from "@/parsed";
+import type { AssignmentStatus } from "./assignment-steps";
 import type { PlacedStudent } from "./draft-students";
 import { NAME_TAKEN, nameKey, nameProblem } from "./group-name";
 
 export const UNKNOWN_NIM = "NIM tidak ada dalam data mahasiswa.";
 export const REPEATED_NIM = "NIM muncul lebih dari sekali dalam berkas.";
 export const MIXED_GROUP = "Kelompok berisi prodi/jalur berbeda.";
+
+/** What a file that keeps no group is told, on the screen and by "Simpan". */
+export const NO_GROUP_IN_FILE =
+  "Tidak ada kelompok yang bisa disimpan dari berkas ini. Perbaiki baris yang dilewati, lalu unggah lagi.";
+
+const REPLACE_DRAFT =
+  "Ganti draf dengan isi berkas ini? Susunan dan pengasuh pada draf akan diganti.";
+const REPLACE_SUBMITTED =
+  "Ganti draf dengan isi berkas ini? Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf, dan susunan serta pengasuhnya diganti.";
+
+/**
+ * What "Simpan" asks before a file replaces what the angkatan holds, or
+ * null for an angkatan without a penetapan, where nothing is replaced.
+ */
+export function askBeforeReplacing(
+  status: AssignmentStatus | null,
+): string | null {
+  if (status === null) return null;
+  return status === "submitted" ? REPLACE_SUBMITTED : REPLACE_DRAFT;
+}
 
 /** Why a known student who does not wait for a group of the angkatan is skipped. */
 export function notNewStudent(cohortYear: number): string {
@@ -233,8 +254,11 @@ export function checkGroupFile(
 export interface GroupFilePreview {
   groups: number;
   members: number;
+  /** New students of the angkatan that no group of the file holds. */
   notInFile: number;
-  skipped: SkippedGroupRow[];
+  skipped: number;
+  /** The first skipped rows, by their place in the file. */
+  firstSkipped: SkippedGroupRow[];
 }
 
 export function groupFilePreviewOf(rows: GroupFileRows): GroupFilePreview {
@@ -242,7 +266,8 @@ export function groupFilePreviewOf(rows: GroupFileRows): GroupFilePreview {
     groups: rows.groups.length,
     members: membersIn(rows.groups),
     notInFile: rows.notInFile,
-    skipped: rows.skipped,
+    skipped: rows.skipped.length,
+    firstSkipped: rows.skipped.slice(0, PREVIEW_SKIPPED),
   };
 }
 
