@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { RoleId } from "@/auth/role-ids";
+import type { LeaveReviewer } from "@/features/dorm/leave-ids";
 import type { Database } from "./connect";
 import type { SamplePeriod } from "./sample-data";
 import {
@@ -12,6 +13,7 @@ import {
 import {
   accountRoles,
   dormDepartureReports,
+  dormLeaveRecommendations,
   dormLeaves,
   dormReturnReports,
 } from "./schema";
@@ -47,6 +49,8 @@ interface SampleStaff {
   managerId: string;
   /** BAM - BPHK, who verifies reports and records returns directly. */
   bamId: string;
+  /** BAM - KI and BAM - Kesehatan, who recommend requests that wait. */
+  reviewerIds: Record<LeaveReviewer, string>;
 }
 
 /**
@@ -78,6 +82,7 @@ function rowOf(
     recordedDirectly,
     report: _report,
     departedAt: _departedAt,
+    recommendedBy: _recommendedBy,
     ...parts
   } = leave;
   const sentAt = sentAtOf(leave, now);
@@ -127,6 +132,34 @@ function reportRowOf(
   };
 }
 
+const RECOMMENDATION_NOTES: Record<LeaveReviewer, string> = {
+  compliance: "Data dan lampiran lengkap.",
+  health: "Surat keterangan dokter sesuai keperluan.",
+};
+
+/**
+ * The recommendations of a sample request, half an hour apart after it
+ * was sent, in their order, but never after now.
+ */
+function recommendationRowsOf(
+  leave: SampleLeave,
+  row: { id: string; sentAt: Date },
+  staff: SampleStaff,
+  now: Date,
+): (typeof dormLeaveRecommendations.$inferInsert)[] {
+  const reviewers = leave.recommendedBy ?? [];
+  return reviewers.map((reviewer, place) => {
+    const later = row.sentAt.getTime() + (place + 1) * 30 * MINUTE_MS;
+    return {
+      leaveId: row.id,
+      reviewer,
+      recommendedBy: staff.reviewerIds[reviewer],
+      recommendedAt: new Date(Math.min(later, now.getTime())),
+      note: RECOMMENDATION_NOTES[reviewer],
+    };
+  });
+}
+
 /** A sample request, and whether it names the sample picture. */
 interface SampleRequest {
   leave: SampleLeave;
@@ -149,7 +182,8 @@ function sampleRequests(day: string, now: Date): SampleRequest[] {
  * Adds the sample leave requests around today, of the first residents
  * by name of the running sample period, decided by the sample Pengelola
  * Asrama, with the sample reports of leaving the dorm and of a return,
- * which the sample BAM - BPHK verifies. Their photos and pictures are added by the sample
+ * which the sample BAM - BPHK verifies, and the recommendations of the
+ * sample BAM - KI and BAM - Kesehatan. Their photos and pictures are added by the sample
  * photos command, as those of the sample attendance are. `day` is today
  * on campus.
  */
@@ -166,7 +200,12 @@ export async function addSampleDormLeaves(
   const staff = {
     managerId: await sampleAccount(db, "dorm_manager"),
     bamId: await sampleAccount(db, "bam_bphk"),
+    reviewerIds: {
+      compliance: await sampleAccount(db, "bam_compliance"),
+      health: await sampleAccount(db, "bam_health"),
+    },
   };
+  const recommendations: (typeof dormLeaveRecommendations.$inferInsert)[] = [];
   const reports: (typeof dormReturnReports.$inferInsert)[] = [];
   const departures: (typeof dormDepartureReports.$inferInsert)[] = [];
   const rows = sampleRequests(day, now).map(({ leave, hasPicture }) => {
@@ -179,6 +218,7 @@ export async function addSampleDormLeaves(
     if (leave.report) {
       reports.push(reportRowOf(leave.report, row.id, staff, now));
     }
+    recommendations.push(...recommendationRowsOf(leave, row, staff, now));
     if (leave.departedAt !== null) {
       departures.push({
         id: crypto.randomUUID(),
@@ -191,4 +231,5 @@ export async function addSampleDormLeaves(
   await db.insert(dormLeaves).values(rows);
   await db.insert(dormReturnReports).values(reports);
   await db.insert(dormDepartureReports).values(departures);
+  await db.insert(dormLeaveRecommendations).values(recommendations);
 }

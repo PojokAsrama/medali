@@ -79,7 +79,7 @@ None.
 
 ## Steps
 
-- [ ] 1. A request keeps each recommendation (which role, who, when,
+- [x] 1. A request keeps each recommendation (which role, who, when,
   note), and the sample data has a few.
 - [ ] 2. BAM - KI gets the Perizinan asrama tab and the rights to
   review, with checks (own request, other roles, attachments).
