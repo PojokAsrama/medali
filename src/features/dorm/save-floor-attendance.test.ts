@@ -36,7 +36,7 @@ import {
   NOT_FLOOR_COMMANDER,
   NOT_ITS_DAY,
 } from "./floor-attendance-messages";
-import { readFloorPanels } from "./floor-attendance-panel";
+import { readFloorPanel, readFloorPanels } from "./floor-attendance-panel";
 import { readOwnAttendance } from "./resident-attendance";
 import { saveFloorAttendance } from "./save-floor-attendance";
 import { addTestActivity } from "./test-activities";
@@ -460,6 +460,77 @@ describe("saveFloorAttendance by staff who may fill any floor", () => {
       expect(await staffPanel(db, floor, nextDay)).toMatchObject({
         floor: { kind: "not_its_day" },
       });
+    });
+  });
+});
+
+describe("a repeating activity whose Berlaku mulai is an earlier day", () => {
+  async function addRoutine(db: Database, records: Records) {
+    return addTestActivity(db, records.commander.id, {
+      versions: [
+        {
+          ...ONE_OFF,
+          name: "Sholat Dhuhur rutin uji",
+          pattern: "daily",
+          startsOn: "7492-10-01",
+          endsOn: null,
+          religions: RELIGIONS,
+        },
+      ],
+    });
+  }
+
+  it("gives the floor commander's panel today's date, and saves it under that date", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const activityId = await addRoutine(db, records);
+
+      const panels = await readFloorPanels(db, records.commander, MOMENT);
+      const panel = panels.find((one) => one.activity.id === activityId);
+
+      expect(panel).toMatchObject({ kind: "open", day: DAY });
+      const day = panel?.kind === "open" ? panel.day : "";
+      expect(
+        await saveFloorAttendance(
+          db,
+          records.commander,
+          floorOf(records, { activityId, day }),
+          MOMENT,
+        ),
+      ).toEqual({ ok: true, value: 1 });
+      expect(await readStoredCount(db, activityId, DAY)).not.toBeNull();
+    });
+  });
+
+  it("gives staff's panel of a floor today's date, and saves it under that date", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const activityId = await addRoutine(db, records);
+      const staff = await addTestActor(db, "Staf Uji", ["dorm_manager"]);
+      const upstairs = { dorm: "dana_rakca", floor: 4 } as const;
+      const now = { day: campusDay(MOMENT), time: campusTime(MOMENT) };
+      const activities = await readDailyActivities(db, DAY);
+      const activity = activities.find((one) => one.id === activityId);
+      if (!activity) throw new Error("The activity is not held that day.");
+
+      const panel = await readFloorPanel(db, activity, upstairs, DAY, now);
+
+      expect(panel).toMatchObject({ kind: "open", day: DAY });
+      const day = panel.kind === "open" ? panel.day : "";
+      expect(
+        await saveFloorAttendance(
+          db,
+          staff,
+          floorOf(records, {
+            activityId,
+            day,
+            floor: upstairs,
+            presentIds: [records.upstairs],
+          }),
+          MOMENT,
+        ),
+      ).toEqual({ ok: true, value: 1 });
+      expect(await readStoredCount(db, activityId, DAY)).not.toBeNull();
     });
   });
 });

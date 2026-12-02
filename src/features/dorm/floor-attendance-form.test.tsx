@@ -62,6 +62,7 @@ describe("Presensi lantai", () => {
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
+      day: ACTIVITY.startsOn,
       residents: [ANI, BUDI],
       presentIds: [BUDI.id],
       kept: {
@@ -85,11 +86,27 @@ describe("Presensi lantai", () => {
     expect(shown).not.toContain("Umumkan");
   });
 
+  it("sends the day the activity is held, not the day a repeating one starts", () => {
+    const shown = panel({
+      kind: "open",
+      activity: { ...ACTIVITY, pattern: "daily", startsOn: "2026-08-01" },
+      floor: FLOOR,
+      day: "2026-10-14",
+      residents: [ANI],
+      presentIds: [],
+      kept: null,
+    });
+
+    expect(shown).toContain('name="day" value="2026-10-14"');
+    expect(shown).not.toContain("2026-08-01");
+  });
+
   it("shows one box per room in room-number order, with the room's count and the floor's total", () => {
     const shown = panel({
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
+      day: ACTIVITY.startsOn,
       residents: [BUDI, ANI, CICI],
       presentIds: [ANI.id, BUDI.id],
       kept: null,
@@ -111,6 +128,7 @@ describe("Presensi lantai", () => {
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
+      day: ACTIVITY.startsOn,
       residents: [ANI, CICI, BUDI],
       presentIds: [BUDI.id],
       kept: null,
@@ -132,6 +150,7 @@ describe("Presensi lantai", () => {
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
+      day: ACTIVITY.startsOn,
       residents: [],
       presentIds: [],
       kept: null,
@@ -146,6 +165,7 @@ describe("Presensi lantai", () => {
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
+      day: ACTIVITY.startsOn,
       residents: [ANI],
       presentIds: [],
       kept: null,

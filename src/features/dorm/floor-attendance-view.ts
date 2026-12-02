@@ -29,6 +29,8 @@ export type FloorPanelView =
       kind: "open";
       activity: ActivityRow;
       floor: CommandedFloor;
+      /** The day the activity is held, which Simpan sends. */
+      day: string;
       residents: Participant[];
       /** Those the count keeps as Hadir. */
       presentIds: string[];

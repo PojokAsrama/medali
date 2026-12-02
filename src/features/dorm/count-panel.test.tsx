@@ -139,6 +139,7 @@ describe("Penghitungan kehadiran", () => {
         kind: "open",
         activity,
         floor,
+        day: activity.startsOn,
         residents: [PARTICIPANTS[0]].flatMap((one) => (one ? [one] : [])),
         presentIds: [],
         kept: {

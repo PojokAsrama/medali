@@ -28,7 +28,7 @@ async function panelOf(
   // A floor not filled yet starts with nobody ticked.
   const presentIds =
     kept === null ? [] : presentIn(stored?.marks ?? {}, residents);
-  return { kind: "open", activity, floor, residents, presentIds, kept };
+  return { kind: "open", activity, floor, day, residents, presentIds, kept };
 }
 
 /**

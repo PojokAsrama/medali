@@ -153,7 +153,7 @@ function FloorForm({
   view: Extract<FloorPanelView, { kind: "open" }>;
   byStaff: boolean;
 }) {
-  const { activity, floor, residents, kept } = view;
+  const { activity, floor, day, residents, kept } = view;
   const [present, setPresent] = useState(() => new Set(view.presentIds));
   const onTick: Tick = (id, isPresent) => {
     const next = new Set(present);
@@ -174,7 +174,7 @@ function FloorForm({
       onSubmit={(event) => sendForm(event, save)}
     >
       <input type="hidden" name="activityId" value={activity.id} />
-      <input type="hidden" name="day" value={activity.startsOn} />
+      <input type="hidden" name="day" value={day} />
       <input type="hidden" name="dorm" value={floor.dorm} />
       <input type="hidden" name="floor" value={floor.floor} />
       <input type="hidden" name="version" value={state.version} />

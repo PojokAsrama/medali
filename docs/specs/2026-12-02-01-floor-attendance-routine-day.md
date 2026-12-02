@@ -38,6 +38,6 @@ None.
 
 ## Steps
 
-1. [ ] Give the open Presensi lantai form the day the activity is held, and
+1. [x] Give the open Presensi lantai form the day the activity is held, and
    have Simpan send that day for both floor commanders and staff, with a
    check for a repeating activity that started on an earlier day.
