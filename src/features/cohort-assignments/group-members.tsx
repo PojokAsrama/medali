@@ -13,7 +13,7 @@ const SEX_WORDS: Record<DraftMember["sex"], string> = {
   female: "putri",
 };
 
-/** What stands under the name of a member: what the three methods read. */
+/** What stands under the name of a member. */
 function memberFacts(member: DraftMember): string {
   const facts = [
     member.nim,
@@ -30,6 +30,8 @@ interface MoveOffer {
   shown: DraftKey;
   /** Every group of the draft. */
   groups: DraftGroup[];
+  /** The new students of the angkatan who are in no group of the draft. */
+  outside: Pick<DraftMember, "id" | "name" | "nim">[];
 }
 
 function moveTargetsOf(group: DraftGroup, move: MoveOffer | undefined) {
@@ -50,14 +52,15 @@ function AddMember({ group, move }: { group: DraftGroup; move: MoveOffer }) {
       shown={move.shown}
       groupId={group.id}
       groupName={groupName(group)}
-      choices={memberChoices(offering, group.id)}
+      choices={memberChoices(offering, group.id, move.outside)}
     />
   );
 }
 
 /**
  * "Anggota": the members of one group of a penetapan by name. In a draft
- * the group has "Tambah anggota" to take a student of any other group,
+ * the group has "Tambah anggota" to take a new student who is in no
+ * group or a student of any other group,
  * and each member has every other group to move to; in a fixed penetapan they are to read only. Shown
  * only to an account that prepares the penetapan.
  */

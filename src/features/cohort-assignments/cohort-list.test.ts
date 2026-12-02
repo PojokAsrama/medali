@@ -5,7 +5,7 @@ import type { Database } from "@/db/connect";
 import { cohortAssignments } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { listCohorts } from "./cohort-list";
-import { formAssignment } from "./form-assignment";
+import { formTestDraft } from "./test-drafts";
 import {
   addTestActor,
   addTestGroupMembers,
@@ -45,10 +45,8 @@ async function addTwoCohorts(db: Database): Promise<Intake> {
 
 async function formNewCohort(db: Database): Promise<void> {
   const actor = await addTestActor(db, ["upk_staff"]);
-  const formed = await formAssignment(db, actor, {
+  const formed = await formTestDraft(db, actor, {
     cohortYear: NEW_YEAR,
-    targetSize: 30,
-    method: "balanced",
     version: 0,
   });
   if (!formed.ok) throw new Error(formed.error);

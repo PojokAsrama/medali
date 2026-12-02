@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { withTestDatabase } from "@/db/test-database";
-import type { FormedGroup } from "./form-groups";
 import { numberAfterLive, readHighestNumbers } from "./number-groups";
+import type { GroupToSave } from "./replace-draft";
 import { addTestLiveGroup, addTestProgram } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
-function formed(more: Partial<FormedGroup>): FormedGroup {
+function formed(more: Partial<GroupToSave>): GroupToSave {
   return {
     studyProgramId: 1,
     entryPath: "regular",
     number: 1,
+    name: null,
     studentIds: [],
     ...more,
   };

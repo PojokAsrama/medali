@@ -7,7 +7,6 @@ import {
   students,
   studyPrograms,
 } from "@/db/schema";
-import type { NewStudent } from "./form-groups";
 import { inProgramsOf } from "./visible-assignments";
 
 /** A student who is in a kelompok pengasuhan that is in force. */
@@ -30,8 +29,20 @@ export const WAITS_FOR_GROUP = sql`(
   and not ${IN_LIVE_GROUP}
 )`;
 
+type Student = typeof students.$inferSelect;
+
 /** A student who waits for a group, as the tab shows and places them. */
-export interface WaitingStudent extends NewStudent {
+export interface WaitingStudent
+  extends Pick<
+    Student,
+    | "id"
+    | "nim"
+    | "sex"
+    | "province"
+    | "className"
+    | "studyProgramId"
+    | "entryPath"
+  > {
   name: string;
   /** The name of the student's program studi. */
   programName: string;
