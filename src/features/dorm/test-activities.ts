@@ -81,6 +81,9 @@ export const SENT_ROUTINE: SentActivity = {
   daysOff: [],
   rundownTimes: ["05:30"],
   rundownActivities: ["Apel uji"],
+  otherWeekdays: [],
+  otherStartTimes: [],
+  otherEndTimes: [],
 };
 
 /** A one-off activity as its form sends it, with nothing wrong in it. */

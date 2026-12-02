@@ -59,9 +59,16 @@ None.
 
 - [x] 1. A repeating activity keeps other hours for chosen days, with its
   checks. Existing activities have none.
-- [ ] 2. The form shows "Jam lain pada hari tertentu", and saving checks
+- [x] 2. The form shows "Jam lain pada hari tertentu", and saving checks
   the rows.
 - [ ] 3. Every place that shows or uses an activity's time takes the
   day's hours, with its checks.
 - [ ] 4. Kegiatan rutin shows the other hours. Sample data gets a daily
   "Kebersihan kamar" at 05.00, and at 07.30 on Sabtu and Minggu.
+
+## Decided while building, because the spec did not say:
+
+- A row offers a tick for all seven days, also on a Mingguan activity. A
+  tick on a day the activity does not take place on is refused when
+  saving, with a message naming the day.
+- At most 7 rows, as no day may be in two rows.
