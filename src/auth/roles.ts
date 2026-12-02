@@ -34,6 +34,7 @@ export const ACTIONS = [
   "change_floor_commanders",
   "view_dorm_leave",
   "decide_dorm_leave",
+  "review_dorm_leave",
   "ask_dorm_leave",
   "report_dorm_return",
   "verify_dorm_return",
@@ -178,6 +179,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   change_floor_commanders: "Mengganti kamar komandan lantai",
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
+  review_dorm_leave:
+    "Memeriksa izin asrama yang menunggu, lalu menolak atau merekomendasikannya",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
   report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
@@ -772,9 +775,12 @@ export const ROLES: Record<RoleId, Role> = {
     title: "BAM - KI",
     initials: "BK",
     pages: ["dorm"],
-    tabs: { dorm: ["overview", "activities", "clarification", "violations"] },
+    tabs: {
+      dorm: ["overview", "activities", "leave", "clarification", "violations"],
+    },
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
+      "review_dorm_leave",
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
       "decide_dorm_violation_appeals",

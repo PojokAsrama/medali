@@ -17,4 +17,11 @@ describe("leaveScreensOf", () => {
       own: false,
     });
   });
+
+  it("gives a resident who is also BAM - KI their own part and the staff screen", () => {
+    expect(leaveScreensOf(["student", "bam_compliance"])).toEqual({
+      staff: true,
+      own: true,
+    });
+  });
 });

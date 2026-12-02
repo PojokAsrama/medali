@@ -17,7 +17,7 @@ export interface LeaveScreens {
  */
 export function leaveScreensOf(roles: readonly RoleId[]): LeaveScreens {
   return {
-    staff: may(roles, "view_dorm_leave"),
+    staff: may(roles, "view_dorm_leave") || may(roles, "review_dorm_leave"),
     own: may(roles, "ask_dorm_leave"),
   };
 }

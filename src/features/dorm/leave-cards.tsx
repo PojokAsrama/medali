@@ -28,6 +28,8 @@ export interface LeaveRights {
   validate: boolean;
   /** Record a return directly: Pengelola Asrama and BAM - BPHK. */
   record: boolean;
+  /** See the photos of leaving and of a return: every role that sees leave. */
+  photos: boolean;
 }
 
 /** What the server answered to the last decision made on a card. */
@@ -214,7 +216,9 @@ function LeaveCardItem({
         <LeaveDecide id={card.id} onAnswer={setLeaveAnswer} />
       )}
       {leaveAnswer && <FormMessage state={leaveAnswer.state} />}
-      {showsReportPhotos(shown) && <ReportPhotos card={shown} />}
+      {rights.photos && showsReportPhotos(shown) && (
+        <ReportPhotos card={shown} />
+      )}
       {rights.record && shown.isOut && (
         <RecordReturn
           card={card}

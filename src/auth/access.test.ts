@@ -752,6 +752,21 @@ describe("may", () => {
     }
   });
 
+  it("lets BAM - KI review every dorm leave request on Perizinan asrama", () => {
+    expect(may(["bam_compliance"], "review_dorm_leave")).toBe(true);
+    expect(mayOpenTab(["bam_compliance"], "dorm", "leave")).toBe(true);
+  });
+
+  it("refuses every other role to review dorm leave, Pengelola Asrama, BAM - BPHK and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "bam_compliance");
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_bphk", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "review_dorm_leave")).toBe(false);
+    }
+  });
+
   it("opens Tugas saya to Pengelola Asrama", () => {
     expect(mayOpenPage(["dorm_manager"], "tasks")).toBe(true);
   });
@@ -2403,7 +2418,9 @@ describe("may", () => {
   it("gives a way to see dorm leave to every role with the tab Perizinan asrama, and to no other", () => {
     for (const role of ROLE_IDS) {
       const sees =
-        may([role], "view_dorm_leave") || may([role], "ask_dorm_leave");
+        may([role], "view_dorm_leave") ||
+        may([role], "review_dorm_leave") ||
+        may([role], "ask_dorm_leave");
 
       expect(sees).toBe(mayOpenTab([role], "dorm", "leave"));
     }

@@ -11,6 +11,7 @@ import {
   tooLateToCancel,
   tooLateToDecide,
 } from "./leave-messages";
+import { reviewLeave } from "./review-leave";
 import {
   addTestResidents,
   leaveById,
@@ -39,7 +40,15 @@ async function resident(place: number): Promise<TestResident> {
     own.db,
     2026,
     "Prodi Uji Izin Sekaligus",
-    ["9937850001", "9937850002", "9937850003", "9937850004", "9937850005"],
+    [
+      "9937850001",
+      "9937850002",
+      "9937850003",
+      "9937850004",
+      "9937850005",
+      "9937850006",
+      "9937850007",
+    ],
   );
   const found = residents[place];
   if (!found) throw new Error("There is no such resident.");
@@ -110,6 +119,48 @@ describe("one decision pressed twice at the same moment", () => {
     expect(await leaveById(own.db, id)).toMatchObject({
       status: "approved",
       decisionNote: "",
+    });
+  });
+});
+
+describe("a review of BAM - KI and a decision of Pengelola Asrama at the same moment", () => {
+  async function reviewed(place: number) {
+    const { id, manager } = await waitingRequest(place);
+    const reviewer = await addTestActor(own.db, `BAM KI Uji ${place}`, [
+      "bam_compliance",
+    ]);
+    return { id, manager, reviewer: { ...reviewer, studyProgramId: null } };
+  }
+
+  it("lets the rejection that comes first win: the approval waits, then is refused", async () => {
+    const { id, manager, reviewer } = await reviewed(5);
+
+    const both = await own.atOnce<Parsed<unknown>>(
+      (db) => reviewLeave(db, reviewer, id, "reject", "Lampiran salah."),
+      (db) => decideLeave(db, manager, id, "approve", ""),
+    );
+
+    expect(both.sooner).toEqual({ ok: true, value: "rejected" });
+    expect(both.later).toEqual(tooLateToDecide("rejected"));
+    expect(await leaveById(own.db, id)).toMatchObject({
+      status: "rejected",
+      decidedBy: reviewer.id,
+    });
+  });
+
+  it("lets the approval that comes first win: the rejection waits, then is refused", async () => {
+    const { id, manager, reviewer } = await reviewed(6);
+
+    const both = await own.atOnce<Parsed<unknown>>(
+      (db) => decideLeave(db, manager, id, "approve", ""),
+      (db) => reviewLeave(db, reviewer, id, "reject", "Lampiran salah."),
+    );
+
+    expect(both.sooner).toEqual({ ok: true, value: "approved" });
+    expect(both.later).toEqual(tooLateToDecide("approved"));
+    expect(await leaveById(own.db, id)).toMatchObject({
+      status: "approved",
+      decidedBy: manager.id,
     });
   });
 });

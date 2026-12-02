@@ -81,7 +81,7 @@ None.
 
 - [x] 1. A request keeps each recommendation (which role, who, when,
   note), and the sample data has a few.
-- [ ] 2. BAM - KI gets the Perizinan asrama tab and the rights to
+- [x] 2. BAM - KI gets the Perizinan asrama tab and the rights to
   review, with checks (own request, other roles, attachments).
 - [ ] 3. BAM - KI rejects with a note and recommends.
 - [ ] 4. Pengelola Asrama sees recommended requests first, in a frame

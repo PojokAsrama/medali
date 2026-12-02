@@ -10,6 +10,7 @@ import {
   lte,
   or,
   type SQL,
+  sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { campusDay } from "@/academic-periods/campus-day";
@@ -167,16 +168,28 @@ function orderOf(filters: LeaveFilters) {
 
 const recorder = alias(accounts, "recorder");
 
+/**
+ * Whether the picture of a request may be opened: always, when no reach
+ * is given, never for a null one.
+ */
+function attachmentOpenIn(attachments: SQL | null | undefined): SQL<boolean> {
+  if (attachments === undefined) return sql<boolean>`true`;
+  if (attachments === null) return sql<boolean>`false`;
+  return sql<boolean>`coalesce((${attachments}), false)`;
+}
+
 function readPage(
   db: Database,
   condition: SQL | undefined,
   filters: LeaveFilters,
   dorm: SQL<DormId | null>,
   page: number,
+  attachments: SQL | null | undefined,
 ) {
   return db
     .select({
       leave: dormLeaves,
+      attachmentOpen: attachmentOpenIn(attachments),
       name: students.name,
       nim: students.nim,
       dorm,
@@ -270,8 +283,10 @@ function cardOf(
   const latest = reports.returns.get(leave.id);
   const departure = reports.departures.get(leave.id);
   const waiting = isOpenReport(latest?.report ?? null) ? latest : undefined;
+  const shown = rowOfLeave(leave, covered);
   return {
-    ...rowOfLeave(leave, covered),
+    ...shown,
+    attachment: row.attachmentOpen ? shown.attachment : null,
     studentId: leave.studentId,
     name: row.name,
     nim: row.nim,
@@ -295,7 +310,8 @@ function cardOf(
  * kinds the report of leaving and the latest report of a return with
  * who checked it. A fixed number
  * of reads, however many requests there are. Whether the account may
- * read them is checked by the caller.
+ * read them is checked by the caller. A card shows Lampiran only for the
+ * requests `attachments` holds, when it is given.
  */
 export async function readLeaveBoard(
   db: Database,
@@ -303,6 +319,7 @@ export async function readLeaveBoard(
   filters: LeaveFilters,
   page: number,
   now: Date,
+  attachments?: SQL | null,
 ): Promise<LeaveBoard> {
   const condition = matching(filters, visible, now);
   const [counts, total, dormCohorts] = await Promise.all([
@@ -312,7 +329,14 @@ export async function readLeaveBoard(
   ]);
   const shownPage = pageWithin(page, total, LEAVE_CARDS_PAGE_SIZE);
   const dorm = dormInSql(dormCohorts ?? []);
-  const rows = await readPage(db, condition, filters, dorm, shownPage);
+  const rows = await readPage(
+    db,
+    condition,
+    filters,
+    dorm,
+    shownPage,
+    attachments,
+  );
   const ids = rows.map((row) => row.leave.id);
   const [activities, returns, departures] = await Promise.all([
     readRowsFor(db, rows),

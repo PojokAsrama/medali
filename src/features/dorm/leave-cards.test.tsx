@@ -63,6 +63,7 @@ const NONE: LeaveRights = {
   verify: false,
   validate: false,
   record: false,
+  photos: true,
 };
 const BAM: LeaveRights = { ...NONE, verify: true, record: true };
 const MANAGER: LeaveRights = {
@@ -131,6 +132,13 @@ describe("Keluar and Masuk on a card", () => {
     expect(card).toContain(
       "<span>Penghuni Contoh</span><span>14 Okt 2026, 16.12</span></figcaption>",
     );
+  });
+
+  it("are not shown to a role that reviews the requests but does not see leave", () => {
+    const card = shown(CARD, { ...NONE, photos: false });
+
+    expect(card).not.toContain(">Keluar</b>");
+    expect(card).not.toContain("/asrama/izin/foto");
   });
 
   it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {

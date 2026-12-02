@@ -9,6 +9,7 @@ import { withTestDatabase } from "@/db/test-database";
 import { addTestRoom, placeTestResident } from "@/dorms/test-records";
 import type { LeaveFilters } from "./leave-address";
 import { readLeaveBoard } from "./leave-list";
+import { leaveAttachmentReach, leaveBoardReach } from "./leave-reach";
 import { addTestActivity } from "./test-activities";
 import { addTestResidents } from "./test-leave";
 import { addTestActor, EVERYONE } from "./test-records";
@@ -244,6 +245,64 @@ describe("readLeaveBoard", () => {
       expect(outside.counts.waiting).toBe(0);
       expect(outside.list.cards).toEqual([]);
       expect(inside.list.cards).toHaveLength(1);
+    });
+  });
+
+  it("shows BAM - KI every request as staff see them, with Lampiran only on those that wait", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, manager } = await addRecords(db);
+      const picture = (key: string) => ({
+        fileKey: key,
+        fileName: "bukti.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: 1000,
+      });
+      await addLeave(
+        db,
+        ani.studentId,
+        "2880-10-13T09:00",
+        "2880-10-13T12:00",
+        {
+          ...picture("leave-attachments/uji-daftar-1"),
+        },
+      );
+      await addLeave(
+        db,
+        bea.studentId,
+        "2880-10-14T09:00",
+        "2880-10-14T12:00",
+        {
+          ...picture("leave-attachments/uji-daftar-2"),
+          status: "approved",
+          decidedBy: manager.id,
+          decidedAt: NOW,
+        },
+      );
+      const compliance = {
+        id: "ki",
+        roles: ["bam_compliance" as const],
+        studyProgramId: null,
+        studentId: null,
+      };
+      const reach = leaveBoardReach(compliance);
+      if (reach === null) throw new Error("BAM - KI reaches no request.");
+
+      const board = await readLeaveBoard(
+        db,
+        reach,
+        { ...WAITING, status: "all" },
+        1,
+        NOW,
+        leaveAttachmentReach(compliance),
+      );
+
+      expect(board.counts.waiting).toBe(1);
+      expect(
+        board.list.cards.map((card) => [card.status, card.attachment !== null]),
+      ).toEqual([
+        ["approved", false],
+        ["submitted", true],
+      ]);
     });
   });
 

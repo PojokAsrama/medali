@@ -16,6 +16,20 @@ export const DECIDE_NOT_ALLOWED = {
   error: "Anda tidak berhak menyetujui atau menolak izin asrama.",
 } as const;
 
+/** What a review answers to a role without the right to review that request. */
+export const REVIEW_NOT_ALLOWED = {
+  ok: false,
+  error: "Anda tidak berhak memeriksa izin asrama ini.",
+} as const;
+
+/** What a review answers once the reviewer's role recommended the request. */
+export const ALREADY_RECOMMENDED: StaleRefusal = {
+  ok: false,
+  error:
+    "Izin ini sudah direkomendasikan peran Anda, jadi pemeriksaan Anda tidak disimpan. Muat ulang halaman.",
+  stale: true,
+};
+
 /** What asking answers to a student who lives in no dorm today. */
 export const NOT_A_RESIDENT = {
   ok: false,
