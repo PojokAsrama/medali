@@ -65,7 +65,6 @@ function board(
   view: ActivitiesView,
   form: FormParts | null = null,
   mayViewCommanders = false,
-  mayChangeCommanders = false,
 ): string {
   return renderToStaticMarkup(
     <ActivityBoard
@@ -75,7 +74,6 @@ function board(
       now={NOW}
       form={form}
       ownStudentId={null}
-      mayChangeCommanders={mayChangeCommanders}
     />,
   );
 }
@@ -356,6 +354,11 @@ describe("Komandan lantai", () => {
     view: "komandan",
     day: NOW.day,
     floors,
+    changeable: [],
+  } satisfies ActivitiesView;
+  const ALL_CHANGEABLE = {
+    ...COMMANDERS,
+    changeable: ["dana_rakca", "cipta_bakti"],
   } satisfies ActivitiesView;
 
   it("shows the day with its steps, and per dorm each floor's commander room, a dash for a floor with no residents", () => {
@@ -373,13 +376,28 @@ describe("Komandan lantai", () => {
   });
 
   it("offers Ganti on each floor with residents to an account that may change them, from today on", () => {
-    const html = board(COMMANDERS, null, true, true);
+    const html = board(ALL_CHANGEABLE, null, true);
 
     expect(html.match(/>Ganti</g)).toHaveLength(12);
     expect(html).toContain('aria-label="Ganti kamar komandan lantai 2"');
     expect(board(COMMANDERS, null, true)).not.toContain(">Ganti<");
-    const past = { ...COMMANDERS, day: "2026-10-13" };
-    expect(board(past, null, true, true)).not.toContain(">Ganti<");
+    const past = { ...ALL_CHANGEABLE, day: "2026-10-13" };
+    expect(board(past, null, true)).not.toContain(">Ganti<");
+  });
+
+  it("offers Ganti only on the floors of the dorm BAM - Kordum lives in, and shows the other dorm without it", () => {
+    const html = board(
+      { ...COMMANDERS, changeable: ["dana_rakca"] },
+      null,
+      true,
+    );
+    const cipta = html.indexOf("Cipta Bakti");
+    const dana = html.indexOf("Dana Rakca");
+
+    expect(cipta).toBeLessThan(dana);
+    expect(html.slice(cipta, dana)).not.toContain(">Ganti<");
+    expect(html.slice(cipta, dana).match(/Lantai [2-8] ·/g)).toHaveLength(7);
+    expect(html.slice(dana).match(/>Ganti</g)).toHaveLength(6);
   });
 
   it("is offered in the switch only to an account that may see the commander rooms", () => {
