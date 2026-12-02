@@ -686,3 +686,80 @@ describe("Riwayat of a resident Tidak hadir at an activity the floor commanders 
     });
   });
 });
+
+/**
+ * A BAM - Kordum who lives in a floor 1 room of `dorm`, or in no room for
+ * null.
+ */
+async function addKordum(
+  db: Database,
+  nim: string,
+  dorm: "dana_rakca" | "cipta_bakti" | null,
+): Promise<TestActor> {
+  const program = await addTestProgram(db, `Prodi Uji Kordum ${nim}`);
+  const studentId = await addTestStudent(db, program, {
+    nim,
+    name: `Kordum Uji ${nim}`,
+    sex: dorm === "cipta_bakti" ? "female" : "male",
+    cohortYear: 7492,
+  });
+  if (dorm !== null) {
+    const number = dorm === "dana_rakca" ? "191" : "192";
+    const roomId = await addTestRoom(db, { dorm, floor: 1, number });
+    await db.insert(dormRoomPlaces).values({ studentId, roomId });
+  }
+  return addTestActor(db, "Kordum Uji", ["student", "bam_kordum"], studentId);
+}
+
+describe("saveFloorAttendance by BAM - Kordum", () => {
+  it("lets Kordum fill a floor of the dorm they live in, announced at once, with who saved it, and logs a later change", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020050", "dana_rakca");
+      const upstairs = { dorm: "dana_rakca", floor: 4 } as const;
+
+      const saved = await saveFloorAttendance(
+        db,
+        kordum,
+        floorOf(records, { floor: upstairs, presentIds: [records.upstairs] }),
+        MOMENT,
+      );
+      const changed = await saveFloorAttendance(
+        db,
+        kordum,
+        floorOf(records, { floor: upstairs, version: 1, presentIds: [] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual({ ok: true, value: 1 });
+      expect(changed).toEqual({ ok: true, value: 2 });
+      const kept = await readStoredCount(db, records.activityId, DAY);
+      expect(kept?.announcedBy).toBe("Kordum Uji");
+      expect(await logOf(db, kept?.id ?? "")).toHaveLength(1);
+    });
+  });
+
+  it("refuses a hand-made save by Kordum for a floor of the other dorm", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020051", "cipta_bakti");
+
+      expect(
+        await saveFloorAttendance(db, kordum, floorOf(records), MOMENT),
+      ).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
+  it("refuses a save by Kordum who has no room in Cipta Bakti or Dana Rakca that day", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020052", null);
+
+      expect(
+        await saveFloorAttendance(db, kordum, floorOf(records), MOMENT),
+      ).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+});
