@@ -1,3 +1,4 @@
+import type { LeaveReviewer, SpecialReason } from "./leave-ids";
 import type { LeaveRow } from "./leave-row";
 import { fitsKind, startPassedWords } from "./leave-rules";
 import { KIND_SHORT_WORDS } from "./leave-words";
@@ -12,6 +13,15 @@ import type { Timeliness } from "./return-rules";
 /** Who decided a request and what they noted. */
 export interface DecisionWords {
   by: string;
+  note: string;
+}
+
+/** A recommendation of BAM - KI or BAM - Kesehatan as a card says it. */
+export interface RecommendationWords {
+  reviewer: LeaveReviewer;
+  by: string;
+  /** When, such as 14 Okt 2026, 16.20. */
+  at: string;
   note: string;
 }
 
@@ -35,6 +45,10 @@ export interface LeaveCard extends LeaveRow {
   isLate: boolean;
   /** The actual return of leave that is Selesai; null before it. */
   returned: ReturnWords | null;
+  /** Jenis keperluan of Izin khusus; null for the other kinds. */
+  specialReason: SpecialReason | null;
+  /** Its recommendations, the first first. */
+  recommendations: RecommendationWords[];
 }
 
 /** The actual return of a leave as its card says it. */

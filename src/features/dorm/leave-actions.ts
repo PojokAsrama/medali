@@ -34,6 +34,7 @@ import {
   RETURN_PHOTO_FILE_NAME,
   RETURN_PHOTO_RULE,
 } from "./return-photo";
+import { reviewersOf, reviewLeave } from "./review-leave";
 import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
 
@@ -142,6 +143,41 @@ export async function decideLeaveAction(
   if (!decided.ok) return refusedDecision(decided);
   showDecision();
   return keptDecision(DECIDED_WORDS[decided.value] ?? null);
+}
+
+/** The signed-in account when it may review requests that wait. */
+async function reviewer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || reviewersOf(account.roles).length === 0) forbidden();
+  return account;
+}
+
+const REVIEWED_WORDS: Record<string, string> = {
+  rejected: "Izin ditolak.",
+  recommended: "Izin direkomendasikan.",
+};
+
+/**
+ * "Rekomendasikan" and "Tolak" of BAM - KI on a card. Who reviewed is
+ * the signed-in account, never a field. A refusal stays on its card,
+ * which a reload would take away.
+ */
+export async function reviewLeaveAction(
+  id: string,
+  review: string,
+  note: string,
+): Promise<DecisionAnswer> {
+  const actor = await reviewer();
+  const reviewed = await reviewLeave(
+    database(),
+    actor,
+    String(id),
+    String(review),
+    String(note),
+  );
+  if (!reviewed.ok) return refusedDecision(reviewed);
+  showDecision();
+  return keptDecision(REVIEWED_WORDS[reviewed.value] ?? null);
 }
 
 /** The signed-in account when it may verify reports of a return. */

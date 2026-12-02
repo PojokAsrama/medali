@@ -19,6 +19,7 @@ import {
   ResidentLeavePart,
   ResidentLeaveScreen,
 } from "@/features/dorm/resident-leave-screen";
+import { reviewersOf } from "@/features/dorm/review-leave";
 import { StaffLeaveScreen } from "@/features/dorm/staff-leave-screen";
 import type { SearchParams } from "@/ui/search-params";
 
@@ -85,6 +86,7 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
           validate: may(account.roles, "validate_dorm_return"),
           record: may(account.roles, "record_dorm_return"),
           photos: may(account.roles, "view_dorm_leave"),
+          reviewers: reviewersOf(account.roles),
         }}
         ownPart={part === null ? null : <ResidentLeavePart {...part} />}
         ownStudentId={account.studentId}

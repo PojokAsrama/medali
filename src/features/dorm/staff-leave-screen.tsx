@@ -34,7 +34,9 @@ export function noLeaveWords(filters: LeaveFilters): string {
 
 /** Whether an account may only see the cards, and change nothing. */
 function onlySees(rights: LeaveRights): boolean {
-  return !rights.decide && !rights.verify && !rights.validate && !rights.record;
+  const changesNothing =
+    !rights.decide && !rights.verify && !rights.validate && !rights.record;
+  return changesNothing && rights.reviewers.length === 0;
 }
 
 /**
@@ -43,7 +45,8 @@ function onlySees(rights: LeaveRights): boolean {
  * terakhir, the search with the status and kind choices, and one
  * page of request cards. Pengelola Asrama approves and rejects there,
  * BAM - BPHK verifies reports of a return and Pengelola validates them,
- * and both record a return directly; every other role only reads.
+ * and both record a return directly, BAM - KI rejects or recommends a
+ * request that waits; every other role only reads.
  * `ownPart` is the resident part of an account that also lives in the
  * dorm, shown above the numbers.
  */

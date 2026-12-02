@@ -9,6 +9,7 @@ import type { DepartureCard, ReportCard } from "./return-card";
 
 vi.mock("./leave-actions", () => ({
   decideLeaveAction: vi.fn(),
+  reviewLeaveAction: vi.fn(),
   verifyReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
 }));
@@ -56,6 +57,8 @@ const CARD: LeaveCard = {
   isOut: false,
   isLate: false,
   returned: null,
+  specialReason: null,
+  recommendations: [],
 };
 
 const NONE: LeaveRights = {
@@ -64,6 +67,7 @@ const NONE: LeaveRights = {
   validate: false,
   record: false,
   photos: true,
+  reviewers: [],
 };
 const BAM: LeaveRights = { ...NONE, verify: true, record: true };
 const MANAGER: LeaveRights = {
@@ -71,6 +75,12 @@ const MANAGER: LeaveRights = {
   decide: true,
   validate: true,
   record: true,
+};
+
+const COMPLIANCE: LeaveRights = {
+  ...NONE,
+  photos: false,
+  reviewers: ["compliance"],
 };
 
 const NOTHING_DONE = { leave: null, report: null, recorded: false };
@@ -347,6 +357,53 @@ describe("the own card of a resident who is also BAM - BPHK", () => {
   });
 });
 
+describe("the review of BAM - KI on a card", () => {
+  const WAITING: LeaveCard = {
+    ...CARD,
+    status: "submitted",
+    decision: null,
+    departure: null,
+    report: null,
+  };
+
+  it("offers Catatan, Rekomendasikan and Tolak on a request that waits", () => {
+    const card = shown(WAITING, COMPLIANCE);
+
+    expect(card).toContain('aria-label="Catatan"');
+    expect(card).toContain(">Rekomendasikan</button>");
+    expect(card).toContain(">Tolak</button>");
+    expect(card).not.toContain(">Setujui</button>");
+  });
+
+  it("offers nothing once BAM - KI recommended it, nor on a request that no longer waits", () => {
+    const recommended = {
+      ...WAITING,
+      recommendations: [
+        {
+          reviewer: "compliance" as const,
+          by: "BAM Contoh",
+          at: "13 Okt 2026, 10.00",
+          note: "",
+        },
+      ],
+    };
+
+    for (const card of [
+      recommended,
+      { ...WAITING, status: "rejected" as const },
+    ]) {
+      expect(shown(card, COMPLIANCE)).not.toContain("<button");
+    }
+  });
+
+  it("shows the line in place of the buttons on the reviewer's own request", () => {
+    const card = shown(WAITING, COMPLIANCE, ANI);
+
+    expect(card).toContain(OWN_RECORD_NOTE);
+    expect(card).not.toContain("Rekomendasikan");
+  });
+});
+
 describe("the labels of a card", () => {
   it("shows Di luar asrama in place of Disetujui while the resident is out", () => {
     const card = shown(OUT, NONE);
@@ -371,6 +428,13 @@ describe("cardAfter", () => {
 
     expect(after.status).toBe("completed");
     expect(after.report?.status).toBe("validated");
+  });
+
+  it("keeps a request Diajukan once it is recommended here", () => {
+    const waiting: LeaveCard = { ...CARD, status: "submitted" };
+    const after = cardAfter(waiting, { ...NOTHING_DONE, leave: "recommended" });
+
+    expect(after.status).toBe("submitted");
   });
 
   it("keeps the leave as it is after a rejected report", () => {

@@ -35,12 +35,18 @@ import {
   type LeaveFilters,
   type StatusChoice,
 } from "./leave-address";
-import { type LeaveCard, type ReturnWords, warningsOf } from "./leave-card";
+import {
+  type LeaveCard,
+  type RecommendationWords,
+  type ReturnWords,
+  warningsOf,
+} from "./leave-card";
 import { coveredActivities } from "./leave-cover";
 import { APPROVED_STATUSES } from "./leave-ids";
 import { rowOfLeave } from "./leave-row";
 import { readActivityRows } from "./leave-store";
 import { campusTimeOf } from "./leave-time";
+import { readRecommendations } from "./recommendation-store";
 import { departureCardOf, type ReportCard, reportCardOf } from "./return-card";
 import { lateAt, outAt, REPORT_WAITING } from "./return-conditions";
 import { returnNoteLine } from "./return-note";
@@ -261,6 +267,7 @@ function returnedOf(row: PageRow): ReturnWords | null {
 interface PageReports {
   returns: Map<string, LatestStoredReport>;
   departures: Map<string, StoredDeparture>;
+  recommendations: Map<string, RecommendationWords[]>;
 }
 
 function cardOf(
@@ -298,6 +305,8 @@ function cardOf(
     isOut: isOut(leave, waiting !== undefined, now),
     isLate: isLateReturn(leave, waiting?.report ?? null, now),
     returned: returnedOf(row),
+    specialReason: leave.specialReason,
+    recommendations: reports.recommendations.get(leave.id) ?? [],
   };
 }
 
@@ -308,7 +317,7 @@ function cardOf(
  * cards that match the filters, each with where the student lives today,
  * for ITMK the activities of their dorm it covers, and for the other
  * kinds the report of leaving and the latest report of a return with
- * who checked it. A fixed number
+ * who checked it, and its recommendations. A fixed number
  * of reads, however many requests there are. Whether the account may
  * read them is checked by the caller. A card shows Lampiran only for the
  * requests `attachments` holds, when it is given.
@@ -338,12 +347,13 @@ export async function readLeaveBoard(
     attachments,
   );
   const ids = rows.map((row) => row.leave.id);
-  const [activities, returns, departures] = await Promise.all([
+  const [activities, returns, departures, recommendations] = await Promise.all([
     readRowsFor(db, rows),
     readLatestReports(db, ids),
     readDepartures(db, ids),
+    readRecommendations(db, ids),
   ]);
-  const reports = { returns, departures };
+  const reports = { returns, departures, recommendations };
   return {
     counts,
     list: {
