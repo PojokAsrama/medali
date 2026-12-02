@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { cohortAssignments } from "@/db/schema";
+import type { DraftKey } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
-import { formAssignment } from "./form-assignment";
+import { type GroupToSave, replaceDraft } from "./replace-draft";
 import {
   type DraftGroup,
   readAssignment,
@@ -17,6 +18,54 @@ import {
   type TestActor,
 } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
+import { readWaitingStudents, type WaitingStudent } from "./waiting-students";
+
+const TEST_GROUP_SIZE = 30;
+
+function placeOf(student: WaitingStudent): string {
+  return `${student.entryPath} ${student.studyProgramId}`;
+}
+
+/**
+ * The waiting students of each program studi and jalur, by NIM, cut into
+ * groups of 30 at most, numbered from 1 there and shown by their code.
+ */
+function testGroupsByNim(waiting: WaitingStudent[]): GroupToSave[] {
+  const groups: GroupToSave[] = [];
+  const open = new Map<string, GroupToSave>();
+  for (const student of waiting) {
+    const place = placeOf(student);
+    let group = open.get(place);
+    if (!group || group.studentIds.length === TEST_GROUP_SIZE) {
+      group = {
+        studyProgramId: student.studyProgramId,
+        entryPath: student.entryPath,
+        number: (group?.number ?? 0) + 1,
+        name: null,
+        studentIds: [],
+      };
+      open.set(place, group);
+      groups.push(group);
+    }
+    group.studentIds.push(student.id);
+  }
+  return groups;
+}
+
+/**
+ * Forms the draft of an angkatan from every student who waits for a
+ * group, by NIM in groups of 30 at most, as a file of groups would.
+ */
+export function formTestDraft(
+  db: Database,
+  actor: TestActor,
+  key: DraftKey,
+): ReturnType<typeof replaceDraft> {
+  return replaceDraft(db, actor, key, async (tx) => {
+    const waiting = await readWaitingStudents(tx, EVERY_ROW, key.cohortYear);
+    return { ok: true, value: testGroupsByNim(waiting) };
+  });
+}
 
 /** A made-up draft for the checks of the changes to a draft. */
 export interface TestDraft {
@@ -46,12 +95,7 @@ export async function addTestDraft(
   await addTestStudents(db, large, 60, firstNim, { cohortYear });
   await addTestStudents(db, small, 20, firstNim + 100, { cohortYear });
   const actor = await addTestActor(db, ["upk_staff"], `Pegawai ${tag}`);
-  const formed = await formAssignment(db, actor, {
-    cohortYear,
-    targetSize: 30,
-    method: "by_nim",
-    version: 0,
-  });
+  const formed = await formTestDraft(db, actor, { cohortYear, version: 0 });
   if (!formed.ok) throw new Error(formed.error);
   return { actor, large, small };
 }

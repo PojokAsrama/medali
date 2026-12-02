@@ -13,7 +13,7 @@ const SEX_WORDS: Record<DraftMember["sex"], string> = {
   female: "putri",
 };
 
-/** What stands under the name of a member: what the three methods read. */
+/** What stands under the name of a member. */
 function memberFacts(member: DraftMember): string {
   const facts = [
     member.nim,

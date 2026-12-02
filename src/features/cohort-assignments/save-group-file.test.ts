@@ -1,12 +1,14 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { cohortAssignments } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import type { SentFile } from "@/files/file-check";
 import { checkOfGroups } from "./draft-check";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
-import { DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
+import { ALREADY_FIXED, DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
 import { saveGroupFile } from "./save-group-file";
 import { readAssignment } from "./stored-assignment";
 import { testDraftOf } from "./test-drafts";
@@ -185,6 +187,33 @@ describe("saveGroupFile", () => {
       const draft = await testDraftOf(db, YEAR);
       expect(draft.version).toBe(1);
       expect(draft.groups.flatMap((group) => group.members)).toHaveLength(5);
+    });
+  });
+
+  it("refuses a fixed angkatan, and changes nothing", async () => {
+    await inTestDatabase(async (db) => {
+      await addIntake(db);
+      const actor = await addTestActor(db, ["upk_staff"]);
+      await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
+      await db
+        .update(cohortAssignments)
+        .set({
+          status: "fixed",
+          decreeNumber: "KEP-BERKAS/2048",
+          effectiveOn: "2048-09-01",
+        })
+        .where(eq(cohortAssignments.cohortYear, YEAR));
+
+      const again = await saveGroupFile(
+        db,
+        actor,
+        { cohortYear: YEAR, version: 1 },
+        THREE_IN_TWO_GROUPS,
+      );
+
+      expect(again).toEqual(ALREADY_FIXED);
+      const draft = await testDraftOf(db, YEAR);
+      expect(draft).toMatchObject({ status: "fixed", version: 1 });
     });
   });
 

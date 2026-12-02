@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { chooseMentor } from "./choose-mentor";
-import { formAssignment } from "./form-assignment";
-import type { Forming } from "./forming-input";
 import { DRAFT_CHANGED } from "./refusals";
-import { addTestDraft, testDraftOf } from "./test-drafts";
+import { addTestDraft, formTestDraft, testDraftOf } from "./test-drafts";
 import {
   addTestActor,
   addTestMentor,
@@ -74,15 +72,10 @@ describe("two people who change one draft at the same moment", () => {
   it("forms the groups again once: a choice sent at the same moment waits and is told the draft changed", async () => {
     const year = 2058;
     const made = await addDraftAndMentors(own.db, year, 9958000001, "UJIULANG");
-    const forming: Forming = {
-      cohortYear: year,
-      targetSize: 25,
-      method: "by_nim",
-      version: 1,
-    };
+    const forming = { cohortYear: year, version: 1 };
 
     const both = await own.atOnce<{ ok: boolean }>(
-      (db) => formAssignment(db, made.actor, forming),
+      (db) => formTestDraft(db, made.actor, forming),
       (db) =>
         chooseMentor(db, made.other, {
           cohortYear: year,
@@ -113,16 +106,11 @@ describe("two people who form the groups of one angkatan at the same moment", ()
     });
     const staff = await addTestActor(own.db, ["upk_staff"], "Pegawai Mulai");
     const head = await addTestActor(own.db, ["head_of_unit"], "Kepala Mulai");
-    const forming: Forming = {
-      cohortYear: year,
-      targetSize: 30,
-      method: "by_nim",
-      version: 0,
-    };
+    const forming = { cohortYear: year, version: 0 };
 
     const both = await own.atOnce(
-      (db) => formAssignment(db, staff, forming),
-      (db) => formAssignment(db, head, forming),
+      (db) => formTestDraft(db, staff, forming),
+      (db) => formTestDraft(db, head, forming),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: 1 });

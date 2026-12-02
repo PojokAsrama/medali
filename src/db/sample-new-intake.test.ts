@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { jurusanOf } from "@/features/cohort-assignments/jurusan";
-import {
-  DEFAULT_TARGET_SIZE,
-  groupCount,
-} from "@/features/cohort-assignments/target-size";
 import { isUsualSize } from "@/ui/group-size";
 import { SAMPLE_ACCOUNTS, SAMPLE_STUDENTS } from "./sample-data";
 import { sampleFirstYears } from "./sample-dorms";
@@ -20,11 +16,15 @@ import {
 const YEAR = 2026;
 const newIntake = sampleNewIntake(YEAR);
 
-/** How many groups "Bentuk kelompok" makes of a program at the starting size. */
-function groupSizes(program: string) {
-  const students = newIntake.filter((s) => s.studyProgram === program).length;
-  return { groups: groupCount(students, DEFAULT_TARGET_SIZE), students };
+function studentsOf(program: string): number {
+  return newIntake.filter((s) => s.studyProgram === program).length;
 }
+
+/**
+ * The groups a groups file of the sample would make: two in D3 Pajak, to
+ * move a member between, and one in D3 Akuntansi.
+ */
+const SAMPLE_FILE_GROUPS = 3;
 
 describe("the sample new angkatan", () => {
   it("is about 60 students of one angkatan in two program studi, all Reguler", () => {
@@ -41,9 +41,9 @@ describe("the sample new angkatan", () => {
     }
   });
 
-  it("forms two usual groups in one program studi, to move a member between, and a small one in the other", () => {
-    expect(groupSizes("D3 Pajak")).toEqual({ groups: 2, students: 51 });
-    expect(groupSizes("D3 Akuntansi")).toEqual({ groups: 1, students: 17 });
+  it("fills two usual groups in one program studi, to move a member between, and a small one in the other", () => {
+    expect(studentsOf("D3 Pajak")).toBe(51);
+    expect(studentsOf("D3 Akuntansi")).toBe(17);
     expect(isUsualSize(51 / 2)).toBe(true);
     expect(isUsualSize(17)).toBe(false);
   });
@@ -56,16 +56,14 @@ describe("the sample new angkatan", () => {
   });
 
   it("has a mentor to choose for every group that is formed", () => {
-    const groups =
-      groupSizes("D3 Pajak").groups + groupSizes("D3 Akuntansi").groups;
     const toChoose = [
       ...SAMPLE_MENTORS_WITHOUT_GROUP,
       SAMPLE_MENTOR_OF_NEWEST_ONLY.name,
     ];
-    expect(new Set(toChoose).size).toBe(groups);
+    expect(new Set(toChoose).size).toBe(SAMPLE_FILE_GROUPS);
   });
 
-  it("gives every student what the three methods read", () => {
+  it("gives every student what the list of members shows", () => {
     const sexes = new Set(newIntake.map((student) => student.sex));
     expect([...sexes].sort()).toEqual(["female", "male"]);
     for (const student of newIntake) {

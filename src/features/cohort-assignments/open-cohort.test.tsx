@@ -9,8 +9,6 @@ const FIXED: StoredAssignment = {
   id: "44444444-4444-4444-8444-444444444444",
   cohortYear: 2026,
   status: "fixed",
-  targetSize: 30,
-  method: "by_nim",
   decreeNumber: "KEP-12/UJI/2026",
   effectiveOn: "2026-09-01",
   version: 3,

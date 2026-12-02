@@ -25,8 +25,7 @@ import {
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
-import { formAssignment } from "./form-assignment";
-import { cohortYearOf, parseForming } from "./forming-input";
+import { cohortYearOf } from "./forming-input";
 import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
 import { checkSentGroupFile } from "./group-file-check";
 import { NOT_UNDERSTOOD } from "./refusals";
@@ -43,31 +42,6 @@ async function preparer(): Promise<Account> {
   if (!account || !may(account.roles, "prepare_cohort_assignments"))
     forbidden();
   return account;
-}
-
-/** "Bentuk kelompok" and "Bentuk ulang". */
-export async function formGroupsAction(
-  _before: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const actor = await preparer();
-  const parsed = parseForming({
-    cohortYear: text(form, "cohortYear"),
-    targetSize: text(form, "targetSize"),
-    method: text(form, "method"),
-    version: text(form, "version"),
-  });
-  if (!parsed.ok) return { error: parsed.error, done: null };
-
-  const formed = await formAssignment(database(), actor, parsed.value);
-  // Also after a refusal: one made from an older draft is shown the latest.
-  revalidatePath(ASSIGNMENT_ADDRESS);
-  if (!formed.ok) return { error: formed.error, done: null };
-  const { cohortYear } = parsed.value;
-  return {
-    error: null,
-    done: `${formed.value} kelompok dibentuk untuk angkatan ${cohortYear}.`,
-  };
 }
 
 /** "2. Bentuk kelompok": what a picked file would make. Saves nothing. */

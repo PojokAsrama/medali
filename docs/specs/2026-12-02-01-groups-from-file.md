@@ -56,4 +56,4 @@ None.
    place of "Ukuran target" and "Metode pembagian".
 3. [x] Save the file as the draft, asking first when a draft exists, with
    a check.
-4. [ ] Remove the old automatic split.
+4. [x] Remove the old automatic split.
