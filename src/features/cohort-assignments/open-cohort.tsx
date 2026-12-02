@@ -5,6 +5,7 @@ import { CancelButton } from "./cancel-button";
 import styles from "./cohort-assignments.module.css";
 import { checkOfGroups, type DraftCheck } from "./draft-check";
 import { DraftGroupsPanel } from "./draft-groups-panel";
+import { studentsOutside } from "./draft-students";
 import { droppedWords } from "./dropped-members";
 import { FixingPanel } from "./fixing-panel";
 import { FormingPanel } from "./forming-panel";
@@ -36,7 +37,10 @@ function PrepareSteps({
         summary={intakeSummary(waiting)}
         status={assignment?.status ?? null}
       />
-      <FormingPanel cohortYear={cohortYear} />
+      <FormingPanel
+        cohortYear={cohortYear}
+        version={assignment?.version ?? 0}
+      />
     </>
   );
 }
@@ -48,10 +52,12 @@ function PrepareSteps({
 async function MentorStep({
   assignment,
   check,
+  outside,
   openGroupId,
 }: {
   assignment: StoredAssignment;
   check: DraftCheck;
+  outside: WaitingStudent[];
   openGroupId: string | null;
 }) {
   const db = database();
@@ -65,6 +71,7 @@ async function MentorStep({
       check={check}
       pool={pool}
       places={groupPlaces(assignment.groups, liveNumbers)}
+      outside={outside}
       openGroupId={openGroupId}
     />
   );
@@ -125,6 +132,7 @@ function DraftSteps({
       <MentorStep
         assignment={assignment}
         check={check}
+        outside={studentsOutside(assignment.groups, waiting)}
         openGroupId={openGroupId}
       />
       <FixingPanel

@@ -53,8 +53,6 @@ describe("formAssignment", () => {
       const draft = await draftOf(db);
       expect(draft).toMatchObject({
         status: "draft",
-        targetSize: 30,
-        method: "balanced",
         version: 1,
         savedBy: "Pegawai Uji Bentuk",
       });
@@ -143,12 +141,7 @@ describe("formAssignment", () => {
 
       expect(again).toEqual({ ok: true, value: 2 });
       const draft = await draftOf(db);
-      expect(draft).toMatchObject({
-        status: "draft",
-        targetSize: 25,
-        method: "by_nim",
-        version: 2,
-      });
+      expect(draft).toMatchObject({ status: "draft", version: 2 });
       expect(draft.groups).toHaveLength(2);
       expect(draft.groups.flatMap((group) => group.members)).toHaveLength(60);
       expect(draft.log.map((line) => line.action)).toEqual([
@@ -170,10 +163,7 @@ describe("formAssignment", () => {
       });
 
       expect(stale.ok).toBe(false);
-      expect(await draftOf(db)).toMatchObject({
-        method: "balanced",
-        version: 1,
-      });
+      expect(await draftOf(db)).toMatchObject({ version: 1 });
     });
   });
 

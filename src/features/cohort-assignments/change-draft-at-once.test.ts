@@ -95,7 +95,7 @@ describe("two people who change one draft at the same moment", () => {
     expect(both.sooner.ok).toBe(true);
     expect(both.later).toEqual(DRAFT_CHANGED);
     const draft = await testDraftOf(own.db, year);
-    expect(draft).toMatchObject({ version: 2, targetSize: 25 });
+    expect(draft).toMatchObject({ version: 2 });
     expect(draft.groups.map((group) => group.mentor)).toEqual([
       null,
       null,

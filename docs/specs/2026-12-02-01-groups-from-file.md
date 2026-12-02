@@ -54,6 +54,6 @@ None.
    with a check.
 2. [x] Show the summary and the sample file on "2. Bentuk kelompok", in
    place of "Ukuran target" and "Metode pembagian".
-3. [ ] Save the file as the draft, asking first when a draft exists, with
+3. [x] Save the file as the draft, asking first when a draft exists, with
    a check.
 4. [ ] Remove the old automatic split.

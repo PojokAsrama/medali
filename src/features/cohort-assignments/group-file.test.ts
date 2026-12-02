@@ -8,6 +8,7 @@ import {
   groupFilePreviewOf,
   MIXED_GROUP,
   notNewStudent,
+  numberFileGroups,
   REPEATED_NIM,
   readGroupFile,
   UNKNOWN_NIM,
@@ -249,5 +250,28 @@ describe("groupFilePreviewOf", () => {
       notInFile: 2,
       skipped: [{ row: 5, nim: "7777", reason: UNKNOWN_NIM }],
     });
+  });
+});
+
+describe("numberFileGroups", () => {
+  it("numbers the groups from 1 within each program studi and jalur, in the file's order", () => {
+    const group = (name: string, studyProgramId: number) => ({
+      name,
+      studyProgramId,
+      entryPath: "regular" as const,
+      studentIds: [],
+    });
+
+    const numbered = numberFileGroups([
+      group("A", 1),
+      group("B", 2),
+      group("C", 1),
+    ]);
+
+    expect(numbered.map(({ name, number }) => [name, number])).toEqual([
+      ["A", 1],
+      ["B", 1],
+      ["C", 2],
+    ]);
   });
 });

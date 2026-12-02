@@ -31,6 +31,7 @@ import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
 import { checkSentGroupFile } from "./group-file-check";
 import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
+import { saveGroupFile } from "./save-group-file";
 
 /**
  * The signed-in account when it may prepare a penetapan. Any other is
@@ -81,6 +82,29 @@ export async function previewGroupFileAction(
   const rows = await checkSentGroupFile(database(), cohortYear, file.value);
   if (!rows.ok) return rows;
   return { ok: true, value: groupFilePreviewOf(rows.value) };
+}
+
+/**
+ * "Simpan" of a groups file: the file is read and checked again by the
+ * server, and its groups replace the draft shown.
+ */
+export async function saveGroupFileAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const key = parseDraftKey(draftKey(form));
+  if (!key.ok) return { error: key.error, done: null };
+  const file = await sentCsvFile(form);
+  if (!file.ok) return { error: file.error, done: null };
+  const saved = await saveGroupFile(database(), actor, key.value, file.value);
+  const { cohortYear } = key.value;
+  return changeAnswer(
+    saved,
+    saved.ok
+      ? `${saved.value} kelompok dari berkas disimpan sebagai draf angkatan ${cohortYear}.`
+      : null,
+  );
 }
 
 function draftKey(form: FormData): SentDraftKey {

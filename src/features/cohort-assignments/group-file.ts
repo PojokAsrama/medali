@@ -245,3 +245,16 @@ export function groupFilePreviewOf(rows: GroupFileRows): GroupFilePreview {
     skipped: rows.skipped,
   };
 }
+
+/** A group of the file with its number, from 1 within its program studi and jalur. */
+export type NumberedFileGroup = FileGroup & { number: number };
+
+export function numberFileGroups(groups: FileGroup[]): NumberedFileGroup[] {
+  const counts = new Map<string, number>();
+  return groups.map((group) => {
+    const place = `${group.entryPath} ${group.studyProgramId}`;
+    const number = (counts.get(place) ?? 0) + 1;
+    counts.set(place, number);
+    return { ...group, number };
+  });
+}

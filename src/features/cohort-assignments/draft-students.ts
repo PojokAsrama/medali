@@ -74,3 +74,12 @@ export function countDraftStudents(
   }
   return counts;
 }
+
+/** The waiting students that no group of the draft holds, in their order. */
+export function studentsOutside<S extends PlacedStudent>(
+  groups: PlacedGroup[],
+  waiting: S[],
+): S[] {
+  const placeOf = placeOfEachMember(groups);
+  return waiting.filter((student) => !placeOf.has(student.id));
+}

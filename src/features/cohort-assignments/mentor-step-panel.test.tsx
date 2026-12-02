@@ -92,6 +92,7 @@ function step(openGroupId: string | null): string {
         check={checkOfGroups(GROUPS, WAITING)}
         pool={POOL}
         places={groupPlaces(GROUPS, [])}
+        outside={[]}
         openGroupId={openGroupId}
       />
     </OneSaveAtATime>,
@@ -174,6 +175,7 @@ describe("MentorStepPanel", () => {
           check={checkOfGroups([mixed], [])}
           pool={POOL}
           places={[]}
+          outside={[]}
           openGroupId={null}
         />
       </OneSaveAtATime>,
@@ -191,6 +193,7 @@ describe("MentorStepPanel", () => {
           check={checkOfGroups(only, [])}
           pool={POOL}
           places={[]}
+          outside={[]}
           openGroupId={FIRST}
         />
       </OneSaveAtATime>,
@@ -217,6 +220,7 @@ describe("MentorStepPanel", () => {
           check={check}
           pool={POOL}
           places={[]}
+          outside={[]}
           openGroupId={null}
         />
       </OneSaveAtATime>,

@@ -5,14 +5,18 @@ import { checkFileShape, MAX_FILE_ROWS } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
 import styles from "@/ui/file-upload.module.css";
-import { previewGroupFileAction } from "./actions";
+import { FormMessage } from "@/ui/form-message";
+import { previewGroupFileAction, saveGroupFileAction } from "./actions";
 import {
   GROUP_TEMPLATE_FILE_NAME,
   type GroupFilePreview,
   groupTemplateCsv,
 } from "./group-file";
 import { GROUP_NAME_MAX } from "./group-name";
-import { useOneSave } from "./one-save";
+import { useChangeAnswer, useOneSave } from "./one-save";
+
+const ASK_BEFORE_REPLACING =
+  "Ganti draf dengan isi berkas ini? Susunan dan pengasuh pada draf akan diganti.";
 
 const TEMPLATE_LINK = `data:text/csv;charset=utf-8,${encodeURIComponent(groupTemplateCsv())}`;
 
@@ -83,10 +87,20 @@ function SkippedRows({ preview }: { preview: GroupFilePreview }) {
 /**
  * "2. Bentuk kelompok": what the file takes, the sample file, and the
  * place to pick or drop one. A picked file is checked by the server and
- * shown before anything is saved.
+ * shown before anything is saved. "Simpan" sends it again, with the
+ * version of the draft shown, and asks first when that draft would be
+ * replaced.
  */
-export function GroupFileUpload({ cohortYear }: { cohortYear: number }) {
-  const { isSaving } = useOneSave();
+export function GroupFileUpload({
+  cohortYear,
+  version,
+}: {
+  cohortYear: number;
+  /** The version of the draft shown, or 0 for an angkatan without one. */
+  version: number;
+}) {
+  const { isSaving, save } = useOneSave();
+  const [state, sendChange] = useChangeAnswer(saveGroupFileAction);
   const [checked, setChecked] = useState<Checked | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reading, startReading] = useTransition();
@@ -107,6 +121,18 @@ export function GroupFileUpload({ cohortYear }: { cohortYear: number }) {
       if (!preview.ok) return refuse(preview.error);
       setError(null);
       setChecked({ file, preview: preview.value });
+    });
+  }
+
+  function saveFile(file: File) {
+    if (version > 0 && !window.confirm(ASK_BEFORE_REPLACING)) return;
+    const form = new FormData();
+    form.set("cohortYear", String(cohortYear));
+    form.set("version", String(version));
+    form.set("file", file);
+    save(async () => {
+      await sendChange(form);
+      setChecked(null);
     });
   }
 
@@ -141,8 +167,29 @@ export function GroupFileUpload({ cohortYear }: { cohortYear: number }) {
             preview={checked.preview}
           />
           <SkippedRows preview={checked.preview} />
+          {checked.preview.groups > 0 && (
+            <div className={shared.actions}>
+              <button
+                type="button"
+                className={shared.button}
+                disabled={isSaving}
+                onClick={() => saveFile(checked.file)}
+              >
+                {isSaving ? "Menyimpan…" : "Simpan"}
+              </button>
+              <button
+                type="button"
+                className={shared.quiet}
+                disabled={isSaving}
+                onClick={() => setChecked(null)}
+              >
+                Batal
+              </button>
+            </div>
+          )}
         </>
       )}
+      <FormMessage state={state} />
     </>
   );
 }
