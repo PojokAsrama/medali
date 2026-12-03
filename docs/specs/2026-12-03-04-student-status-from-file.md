@@ -50,5 +50,5 @@ None.
    mahasiswa.
 2. [x] Count a different Status as "akan diperbarui" in the summary,
    reading Aktif, Non Aktif and Cuti without minding capitals or spaces.
-3. [ ] Save the new status with the same follow-on effects as the form, and
+3. [x] Save the new status with the same follow-on effects as the form, and
    show it in the final message.

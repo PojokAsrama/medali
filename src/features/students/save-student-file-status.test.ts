@@ -1,0 +1,225 @@
+// Sample NIMs of this file: 9936010000 to 9936010099.
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import type { Database } from "@/db/connect";
+import {
+  dormCompanions,
+  dormResidentChoices,
+  dormRooms,
+  students,
+} from "@/db/schema";
+import { withTestDatabase } from "@/db/test-database";
+import { memoryStore } from "@/files/memory-store";
+import { savedMessage, saveStudentFile } from "./save-student-file";
+import type { UploadedFile } from "./student-file-check";
+import { FILE_COLUMNS } from "./student-file-columns";
+import { cohortChoices, type InputContext } from "./student-input";
+import {
+  addTestActor,
+  addTestProgram,
+  addTestStudent,
+  type TestActor,
+} from "./test-records";
+
+const inTestDatabase = withTestDatabase();
+
+const PROGRAM = "Prodi Uji Status Berkas";
+
+/**
+ * A file of rows for made-up students, each with the data they are
+ * registered with but for its Status and Kelas.
+ */
+function csvFile(
+  ...rows: { nim: string; status: string; kelas?: string }[]
+): UploadedFile {
+  const titles = FILE_COLUMNS.map((column) => column.title).join(",");
+  const lines = rows.map(
+    (row) =>
+      `${row.nim},Status Uji,${PROGRAM},Reguler,P,2024,${row.kelas ?? ""},,,,,,${row.status},,Islam,08/17/2005,Kota Contoh`,
+  );
+  const text = [titles, ...lines].join("\n");
+  return { name: "status.csv", bytes: new TextEncoder().encode(text) };
+}
+
+interface TestRows {
+  context: InputContext;
+  actor: TestActor;
+  program: number;
+}
+
+async function prepare(db: Database): Promise<TestRows> {
+  const program = await addTestProgram(db, PROGRAM);
+  const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+  const context = {
+    programs: [{ id: program, name: PROGRAM }],
+    cohortYears: cohortChoices(2026),
+    campusEnding: "@kampus.example",
+    today: "2026-11-10",
+  };
+  return { context, actor, program };
+}
+
+function addRegistered(
+  db: Database,
+  program: number,
+  nim: string,
+  status: "active" | "on_leave" | "inactive" = "active",
+): Promise<string> {
+  return addTestStudent(db, program, {
+    nim,
+    name: "Status Uji",
+    cohortYear: 2024,
+    religion: "islam",
+    birthDate: "2005-08-17",
+    birthPlace: "Kota Contoh",
+    status,
+  });
+}
+
+async function statusOf(db: Database, nim: string) {
+  const [found] = await db
+    .select({ status: students.status })
+    .from(students)
+    .where(eq(students.nim, nim));
+  return found?.status;
+}
+
+/** Makes a student kakak pendamping of Cipta Bakti, in a room. */
+async function makeCompanion(db: Database, studentId: string): Promise<void> {
+  const [room] = await db
+    .insert(dormRooms)
+    .values({ dorm: "cipta_bakti", floor: 1, number: "KB101", capacity: 4 })
+    .returning({ id: dormRooms.id });
+  if (!room) throw new Error("The room was not added.");
+  await db
+    .insert(dormCompanions)
+    .values({ studentId, dorm: "cipta_bakti", roomId: room.id });
+}
+
+async function dutyOf(db: Database, studentId: string) {
+  const [duty] = await db
+    .select({
+      isActive: dormCompanions.isActive,
+      roomId: dormCompanions.roomId,
+    })
+    .from(dormCompanions)
+    .where(eq(dormCompanions.studentId, studentId));
+  return duty;
+}
+
+async function chosenDormOf(db: Database, studentId: string) {
+  const [chosen] = await db
+    .select({ dorm: dormResidentChoices.dorm })
+    .from(dormResidentChoices)
+    .where(eq(dormResidentChoices.studentId, studentId));
+  return chosen;
+}
+
+const ENDED = { isActive: false, roomId: null };
+
+describe("saveStudentFile, for the Status of registered students", () => {
+  it("saves a new status, keeps one with an empty cell, and counts the changes in the message", async () => {
+    await inTestDatabase(async (db) => {
+      const { context, actor, program } = await prepare(db);
+      await addRegistered(db, program, "9936010001");
+      await addRegistered(db, program, "9936010002", "on_leave");
+      await addRegistered(db, program, "9936010003", "inactive");
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(
+          { nim: "9936010001", status: " NON AKTIF " },
+          { nim: "9936010002", status: "", kelas: "1-01" },
+          { nim: "9936010003", status: "aktif" },
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({ saved: 0, updated: 3 });
+      expect(await statusOf(db, "9936010001")).toBe("inactive");
+      expect(await statusOf(db, "9936010002")).toBe("on_leave");
+      expect(await statusOf(db, "9936010003")).toBe("active");
+      expect(saved.ok && savedMessage("status.csv", saved.value)).toBe(
+        "3 baris dari status.csv tersimpan: 0 mahasiswa ditambahkan, 3 diperbarui, 2 di antaranya berubah status.",
+      );
+    });
+  });
+
+  it.each(["Cuti", "Non Aktif"])(
+    "ends the duty of a kakak pendamping, who leaves the room, and the dorm chosen by hand when the status becomes %s",
+    async (status) => {
+      await inTestDatabase(async (db) => {
+        const { context, actor, program } = await prepare(db);
+        const id = await addRegistered(db, program, "9936010011");
+        await makeCompanion(db, id);
+        await db.insert(dormResidentChoices).values({
+          studentId: id,
+          dorm: "cipta_bakti",
+          setBy: actor.id,
+          setAt: new Date(),
+        });
+
+        const saved = await saveStudentFile(
+          db,
+          memoryStore(),
+          actor,
+          csvFile({ nim: "9936010011", status }),
+          context,
+        );
+
+        expect(saved.ok).toBe(true);
+        expect(await dutyOf(db, id)).toEqual(ENDED);
+        expect(await chosenDormOf(db, id)).toBeUndefined();
+      });
+    },
+  );
+
+  it("leaves the duty ended when the status becomes Aktif again, as the form does", async () => {
+    await inTestDatabase(async (db) => {
+      const { context, actor, program } = await prepare(db);
+      const id = await addRegistered(db, program, "9936010021");
+      await makeCompanion(db, id);
+      await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({ nim: "9936010021", status: "Cuti" }),
+        context,
+      );
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({ nim: "9936010021", status: "Aktif" }),
+        context,
+      );
+
+      expect(saved.ok).toBe(true);
+      expect(await statusOf(db, "9936010021")).toBe("active");
+      expect(await dutyOf(db, id)).toEqual(ENDED);
+    });
+  });
+
+  it("keeps the duty of a kakak pendamping whose status stays Aktif", async () => {
+    await inTestDatabase(async (db) => {
+      const { context, actor, program } = await prepare(db);
+      const id = await addRegistered(db, program, "9936010031");
+      await makeCompanion(db, id);
+      const before = await dutyOf(db, id);
+
+      await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({ nim: "9936010031", status: "Aktif", kelas: "3-01" }),
+        context,
+      );
+
+      expect(await dutyOf(db, id)).toEqual(before);
+      expect(before?.isActive).toBe(true);
+    });
+  });
+});

@@ -80,7 +80,12 @@ function skippedPreview(broken: number, registered: number): FilePreview {
 
 describe("savedMessage", () => {
   it("says how many rows of which file were saved", () => {
-    const result = { saved: 1200, updated: 34, preview: skippedPreview(0, 0) };
+    const result = {
+      saved: 1200,
+      updated: 34,
+      statusChanged: 0,
+      preview: skippedPreview(0, 0),
+    };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
       "1.234 baris dari mahasiswa.csv tersimpan: 1.200 mahasiswa ditambahkan, 34 diperbarui.",
@@ -89,10 +94,19 @@ describe("savedMessage", () => {
 
   it("says how many rows were skipped, whatever the reason", () => {
     const preview = { ...skippedPreview(2, 5), unchanged: 1 };
-    const result = { saved: 3, updated: 0, preview };
+    const result = { saved: 3, updated: 0, statusChanged: 0, preview };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
       "3 baris dari mahasiswa.csv tersimpan: 3 mahasiswa ditambahkan, 0 diperbarui. 8 baris dilewati.",
+    );
+  });
+
+  it("says how many of the updated students have a new status", () => {
+    const preview = skippedPreview(1, 0);
+    const result = { saved: 0, updated: 1500, statusChanged: 1200, preview };
+
+    expect(savedMessage("mahasiswa.csv", result)).toBe(
+      "1.500 baris dari mahasiswa.csv tersimpan: 0 mahasiswa ditambahkan, 1.500 diperbarui, 1.200 di antaranya berubah status. 1 baris dilewati.",
     );
   });
 });
