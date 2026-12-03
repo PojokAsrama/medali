@@ -1,6 +1,6 @@
 // Sample NIMs of this file: 9900001600 to 9900001699, and 9900300000 to 9900301099.
 import { describe, expect, it } from "vitest";
-import { MAX_FILE_ROWS } from "@/files/csv-file";
+import { MAX_FILE_BYTES } from "@/files/csv-file";
 import {
   readStudentFile,
   skipRegistered,
@@ -497,20 +497,23 @@ describe("readStudentFile", () => {
     });
   });
 
-  it("reads a file with the most rows allowed, and refuses one row more", () => {
-    const rows = Array.from({ length: MAX_FILE_ROWS + 1 }, (_, index) =>
-      row(String(9900300000 + index)),
-    );
-    const full = [TITLES, ...rows.slice(0, MAX_FILE_ROWS)].join("\n");
-    const tooLong = [TITLES, ...rows].join("\n");
+  it("reads a file of more than 1.000 rows, as many as fit in 1 MB, in a few seconds at most", () => {
+    const lines = [TITLES];
+    let size = TITLES.length;
+    for (let index = 0; ; index += 1) {
+      const line = row(String(9900300000 + index));
+      if (size + line.length + 1 > MAX_FILE_BYTES) break;
+      lines.push(line);
+      size += line.length + 1;
+    }
+    const rows = lines.length - 1;
 
-    const read = readStudentFile(full, context);
-    expect(read.ok && read.value.ready).toHaveLength(MAX_FILE_ROWS);
-    expect(readStudentFile(tooLong, context)).toEqual({
-      ok: false,
-      error:
-        "Berkas berisi 1.001 baris mahasiswa, paling banyak 1.000. Bagi menjadi beberapa berkas, lalu unggah satu per satu.",
-    });
+    const started = performance.now();
+    const read = readStudentFile(lines.join("\n"), context);
+
+    expect(performance.now() - started).toBeLessThan(3000);
+    expect(rows).toBeGreaterThan(1000);
+    expect(read.ok && read.value.ready).toHaveLength(rows);
   });
 });
 

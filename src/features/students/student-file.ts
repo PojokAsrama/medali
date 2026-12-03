@@ -91,6 +91,8 @@ const STUDENT_FILE: TitledFile = {
   optional: OPTIONAL_COLUMNS,
   startsRecord: isNim,
   noun: "mahasiswa",
+  // One file may hold a whole angkatan, so only its size of 1 MB limits it.
+  maxRows: Number.POSITIVE_INFINITY,
 };
 
 /** The cells of a row, which are in the order of the template. */
