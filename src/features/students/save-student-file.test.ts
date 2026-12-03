@@ -1,4 +1,5 @@
-// Sample NIMs of this file: 9900000800 to 9900000899.
+// Sample NIMs of this file: 9900000800 to 9900000899, and 9940000000 to
+// 9940004999 for one large file.
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { accountsInRoleOrder } from "@/auth/accounts";
@@ -330,6 +331,36 @@ describe("saveStudentFile", () => {
       ]);
     });
   });
+
+  it("saves every row of a file of more than 1.000 students", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const rows = Array.from(
+        { length: 5000 },
+        (_, index): [string, string] => [
+          String(9940000000 + index),
+          "Simpan Uji Banyak",
+        ],
+      );
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile("banyak.csv", ...rows),
+        context,
+      );
+
+      expect(saved.ok && saved.value.saved).toBe(5000);
+      const added = await db
+        .select({ nim: students.nim })
+        .from(students)
+        .innerJoin(accounts, eq(accounts.studentId, students.id))
+        .where(eq(students.name, "Simpan Uji Banyak"));
+      expect(added).toHaveLength(5000);
+    });
+  }, 60_000);
 
   it("refuses a file with no row to save, and saves nothing", async () => {
     await inTestDatabase(async (db) => {
