@@ -35,5 +35,5 @@ None.
 
 ## Steps
 
-1. [ ] Raise the Kelas akademik limit to 50 characters for the student form
+1. [x] Raise the Kelas akademik limit to 50 characters for the student form
    and the student file, and update the checks that expect 20.

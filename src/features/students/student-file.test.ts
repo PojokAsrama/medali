@@ -199,8 +199,8 @@ describe("readStudentFile", () => {
     ],
     [
       "a kelas that is too long",
-      { 6: "x".repeat(21) },
-      "Kelas akademik paling banyak 20 karakter.",
+      { 6: "x".repeat(51) },
+      "Kelas akademik paling banyak 50 karakter.",
     ],
     [
       "an unknown provinsi",
