@@ -1,10 +1,15 @@
 import { sql } from "drizzle-orm";
 import { toSnakeCase } from "drizzle-orm/casing";
+import { settleCompanionDuties } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { emailChanges, sessions } from "@/db/schema";
+import { settleChosenDorms } from "@/dorms/chosen-dorm";
 import { addStudentAccounts } from "./add-student";
 import { emailChangeOf } from "./email-change";
 import type { UpdateRow } from "./student-file";
+import type { StudentInput } from "./student-input";
+
+type Sex = StudentInput["sex"];
 
 /** The rows saved at once: a file may hold thousands. */
 const ROWS_PER_SAVE = 1000;
@@ -20,22 +25,23 @@ function columnsOf(fields: UpdateRow["update"]["fields"]) {
  * Saves these rows over their students in one request, each only while
  * its student is as the check found them, and raises the version of the
  * record. A field the row does not fill keeps what the student has.
- * Gives the ids of the students saved.
+ * Gives the jenis kelamin of each student saved, by id.
  */
 async function saveFields(
   db: Database,
   rows: UpdateRow[],
-): Promise<Set<string>> {
+): Promise<Map<string, Sex>> {
   const sent = rows.map(({ student, update }) => ({
     id: student.id,
     version: student.version,
     fields: columnsOf(update.fields),
   }));
-  const saved = await db.execute<{ id: string }>(sql`
+  const saved = await db.execute<{ id: string; sex: Sex }>(sql`
     update students as s
-    set (religion, birth_date, birth_place, class_name, province, origin_agency) = (
+    set (religion, birth_date, birth_place, class_name, province, origin_agency,
+        status) = (
         select r.religion, r.birth_date, r.birth_place, r.class_name,
-          r.province, r.origin_agency
+          r.province, r.origin_agency, r.status
         from jsonb_populate_record(s, e.row -> 'fields') as r
       ),
       version = s.version + 1
@@ -43,8 +49,32 @@ async function saveFields(
     where s.id = (e.row ->> 'id')::uuid
       and s.version = (e.row ->> 'version')::int
       and s.deleted_at is null
-    returning s.id`);
-  return new Set(saved.map(({ id }) => id));
+    returning s.id, s.sex`);
+  return new Map(saved.map(({ id, sex }) => [id, sex]));
+}
+
+/**
+ * What follows a change of status on the form follows it here too: a
+ * kakak pendamping duty that no longer fits ends, and so does a dorm
+ * chosen by hand. Only the status of all that a file changes matters to
+ * them, so only students whose status changed are settled, all at once.
+ */
+async function settleStatusChanges(
+  db: Database,
+  rows: UpdateRow[],
+  sexes: ReadonlyMap<string, Sex>,
+): Promise<void> {
+  const changed = rows.flatMap(({ student, update }) => {
+    const { status } = update.fields;
+    const sex = sexes.get(student.id);
+    if (status === undefined || sex === undefined) return [];
+    return [{ id: student.id, status, sex }];
+  });
+  await settleCompanionDuties(
+    db,
+    changed.map(({ id }) => id),
+  );
+  await settleChosenDorms(db, changed);
 }
 
 /**
@@ -116,6 +146,7 @@ async function completePart(
 ): Promise<string[]> {
   const saved = await saveFields(db, rows);
   const kept = rows.filter(({ student }) => saved.has(student.id));
+  await settleStatusChanges(db, kept, saved);
   await putEmailsOn(
     db,
     kept.flatMap(({ student, update }) =>

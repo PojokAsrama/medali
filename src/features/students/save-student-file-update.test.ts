@@ -33,18 +33,19 @@ interface Row {
   agama?: string;
   tanggal?: string;
   tempat?: string;
+  status?: string;
 }
 
 /**
  * A file of rows for made-up students. Nama, Jalur, Jenis kelamin,
- * Angkatan, Status and the ya/tidak columns differ from what the
- * registered students of this file have.
+ * Angkatan and the ya/tidak columns differ from what the registered
+ * students of this file have. Status is empty unless given.
  */
 function csvFile(...rows: Row[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = rows.map(
     (row) =>
-      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,Cuti,${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"}`,
+      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,${row.status ?? ""},${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"}`,
   );
   const text = [titles, ...lines].join("\n");
   return { name: "lengkapi.csv", bytes: new TextEncoder().encode(text) };

@@ -159,6 +159,23 @@ describe("readStudentFile", () => {
     });
   });
 
+  it.each([
+    ["nonaktif", "inactive"],
+    ["NON AKTIF", "inactive"],
+    ["  non   aktif ", "inactive"],
+    [" Cuti ", "on_leave"],
+    ["C U T I", "on_leave"],
+    ["AKTIF", "active"],
+    [" a ktif ", "active"],
+  ])(
+    "reads the Status %j without minding capitals or spaces",
+    (cell, status) => {
+      const line = row("9900001604", { 12: cell });
+
+      expect(read(TITLES, line).ready[0]?.student.status).toBe(status);
+    },
+  );
+
   it("takes an empty jalur as Reguler and an empty status as Aktif", () => {
     const line = row("9900001603", { 3: "", 4: "pria", 12: "cuti" });
 
@@ -578,11 +595,62 @@ function registered(
     className: null,
     province: null,
     originAgency: null,
+    status: "active",
     ...changed,
   };
 }
 
 describe("sortRegistered", () => {
+  it("updates a registered student whose only new data is the Status", () => {
+    const rows = read(TITLES, row("9900001665", { 12: "Cuti" }));
+    const found = new Map([["9900001665", registered("9900001665")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.unchanged).toEqual([]);
+    expect(sorted.updated).toEqual([
+      {
+        row: 2,
+        student: found.get("9900001665"),
+        update: { fields: { status: "on_leave" }, email: null },
+      },
+    ]);
+  });
+
+  it("keeps the status of a registered student where the Status cell is empty", () => {
+    const rows = read(
+      TITLES,
+      row("9900001666", { 12: " " }),
+      row("9900001667", { 6: "1-01", 13: "" }),
+    );
+    const onLeave = { status: "on_leave" } as const;
+    const found = new Map([
+      ["9900001666", registered("9900001666", onLeave)],
+      ["9900001667", registered("9900001667", onLeave)],
+    ]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.unchanged).toEqual([
+      { row: 2, nim: "9900001666", reason: "Datanya sudah sama." },
+    ]);
+    expect(sorted.updated.map(({ update }) => update)).toEqual([
+      { fields: { className: "1-01" }, email: null },
+    ]);
+  });
+
+  it("skips a registered student's row whose Status is unknown, as today", () => {
+    const rows = read(TITLES, row("9900001668", { 12: "Lulus" }));
+    const found = new Map([["9900001668", registered("9900001668")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([]);
+    expect(sorted.skipped.map(({ reason }) => reason)).toEqual([
+      "Status harus Aktif, Cuti, atau Non Aktif.",
+    ]);
+  });
+
   it("sorts the rows of registered students into updated, unchanged and removed", () => {
     const rows = read(
       TITLES,

@@ -59,6 +59,7 @@ async function registeredAmong(
       className: students.className,
       province: students.province,
       originAgency: students.originAgency,
+      status: students.status,
     })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))

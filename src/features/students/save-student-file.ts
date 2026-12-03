@@ -31,6 +31,8 @@ export interface SavedFile {
   saved: number;
   /** How many registered students had their data saved. */
   updated: number;
+  /** How many of the updated students have a new status. */
+  statusChanged: number;
   /** The file as it was at the save, for the rows that were skipped. */
   preview: FilePreview;
 }
@@ -39,10 +41,17 @@ function shown(amount: number): string {
   return amount.toLocaleString("id-ID");
 }
 
+/** The part of the message on new statuses, said only when there are some. */
+function statusChangedWords(statusChanged: number): string {
+  if (statusChanged === 0) return "";
+  return `, ${shown(statusChanged)} di antaranya berubah status`;
+}
+
 /** What the screen says after a file is saved. */
 export function savedMessage(fileName: string, result: SavedFile): string {
   const rows = shown(result.saved + result.updated);
-  const saved = `${rows} baris dari ${sourceName(fileName)} tersimpan: ${shown(result.saved)} mahasiswa ditambahkan, ${shown(result.updated)} diperbarui.`;
+  const changed = statusChangedWords(result.statusChanged);
+  const saved = `${rows} baris dari ${sourceName(fileName)} tersimpan: ${shown(result.saved)} mahasiswa ditambahkan, ${shown(result.updated)} diperbarui${changed}.`;
   const { broken, registered, unchanged } = result.preview;
   const skipped = broken + registered + unchanged;
   if (skipped === 0) return saved;
@@ -108,6 +117,9 @@ export async function saveStudentFile(
     value: {
       saved: added.length,
       updated: completed.length,
+      statusChanged: result.updated.filter(
+        ({ update }) => update.fields.status !== undefined,
+      ).length,
       preview: previewOf(result, context.programs),
     },
   };
