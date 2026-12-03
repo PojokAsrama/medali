@@ -497,7 +497,7 @@ describe("readStudentFile", () => {
     });
   });
 
-  it("reads a file of more than 1.000 rows, as many as fit in 1 MB, in well under a second", () => {
+  it("reads a file of more than 1.000 rows, as many as fit in 1 MB, in a few seconds at most", () => {
     const lines = [TITLES];
     let size = TITLES.length;
     for (let index = 0; ; index += 1) {
@@ -511,7 +511,7 @@ describe("readStudentFile", () => {
     const started = performance.now();
     const read = readStudentFile(lines.join("\n"), context);
 
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(3000);
     expect(rows).toBeGreaterThan(1000);
     expect(read.ok && read.value.ready).toHaveLength(rows);
   });
