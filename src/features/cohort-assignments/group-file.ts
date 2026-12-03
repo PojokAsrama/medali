@@ -154,10 +154,11 @@ function repeatedNims(lines: readonly GroupLine[]): Set<string> {
 function checkLine(
   line: GroupLine,
   facts: FileFacts,
+  waitingByNim: ReadonlyMap<string, FileStudent>,
   repeated: ReadonlySet<string>,
 ): Parsed<FileStudent> {
   if (repeated.has(line.nim)) return { ok: false, error: REPEATED_NIM };
-  const student = facts.waiting.find((one) => one.nim === line.nim);
+  const student = waitingByNim.get(line.nim);
   if (!student) {
     const known = facts.knownNims.has(line.nim);
     const error = known ? notNewStudent(facts.cohortYear) : UNKNOWN_NIM;
@@ -172,7 +173,9 @@ function byName(lines: KeptLine[]): Map<string, KeptLine[]> {
   const groups = new Map<string, KeptLine[]>();
   for (const line of lines) {
     const key = nameKey(line.name);
-    groups.set(key, [...(groups.get(key) ?? []), line]);
+    const group = groups.get(key);
+    if (group) group.push(line);
+    else groups.set(key, [line]);
   }
   return groups;
 }
@@ -226,10 +229,11 @@ export function checkGroupFile(
   facts: FileFacts,
 ): GroupFileRows {
   const repeated = repeatedNims(lines);
+  const waitingByNim = new Map(facts.waiting.map((one) => [one.nim, one]));
   const kept: KeptLine[] = [];
   const skipped: SkippedGroupRow[] = [];
   for (const line of lines) {
-    const checked = checkLine(line, facts, repeated);
+    const checked = checkLine(line, facts, waitingByNim, repeated);
     if (checked.ok) kept.push({ ...line, student: checked.value });
     else skipped.push(skippedRow(line, checked.error));
   }

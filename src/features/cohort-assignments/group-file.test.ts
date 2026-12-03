@@ -98,6 +98,25 @@ describe("fileNims", () => {
 });
 
 describe("checkGroupFile", () => {
+  it("checks as many rows as fit in 1 MB in well under a second", () => {
+    const nims = Array.from({ length: 75_000 }, (_, index) =>
+      String(9_900_000_000 + index),
+    );
+    const waiting = nims.map((nim) => student(nim));
+    const facts: FileFacts = {
+      ...FACTS,
+      waiting,
+      knownNims: new Set(nims),
+    };
+    const lines = nims.map((nim, index) => line(index + 2, nim, "K"));
+
+    const started = performance.now();
+    const checked = checkGroupFile(lines, facts);
+
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(checked.groups[0]?.studentIds).toHaveLength(75_000);
+  });
+
   it("makes one group per Nama Kelompok with its members, in the file's order", () => {
     const checked = checkGroupFile(
       [
