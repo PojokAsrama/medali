@@ -176,6 +176,67 @@ describe("saveStudentFile, for the Status of registered students", () => {
     },
   );
 
+  it("settles many students of one file at once, each as the form would", async () => {
+    await inTestDatabase(async (db) => {
+      const { context, actor, program } = await prepare(db);
+      const nims = Array.from({ length: 6 }, (_, index) =>
+        String(9936010041 + index),
+      );
+      const ids = [];
+      for (const nim of nims) ids.push(await addRegistered(db, program, nim));
+      const [room] = await db
+        .insert(dormRooms)
+        .values({ dorm: "cipta_bakti", floor: 1, number: "KB102", capacity: 6 })
+        .returning({ id: dormRooms.id });
+      if (!room) throw new Error("The room was not added.");
+      await db.insert(dormCompanions).values(
+        ids.map((studentId) => ({
+          studentId,
+          dorm: "cipta_bakti" as const,
+          roomId: room.id,
+        })),
+      );
+      await db.insert(dormResidentChoices).values(
+        ids.map((studentId) => ({
+          studentId,
+          dorm: "cipta_bakti" as const,
+          setBy: actor.id,
+          setAt: new Date(),
+        })),
+      );
+      const statuses = ["Cuti", "Non Aktif", "Cuti", "Aktif", "", "Aktif"];
+      const kept = [ids[3], ids[4], ids[5]];
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(
+          ...nims.map((nim, index) => ({
+            nim,
+            status: statuses[index] ?? "",
+            kelas: "4-01",
+          })),
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        updated: 6,
+        statusChanged: 3,
+      });
+      for (const id of ids) {
+        const stays = kept.includes(id);
+        expect(await dutyOf(db, id)).toEqual(
+          stays ? { isActive: true, roomId: room.id } : ENDED,
+        );
+        expect(await chosenDormOf(db, id)).toEqual(
+          stays ? { dorm: "cipta_bakti" } : undefined,
+        );
+      }
+    });
+  });
+
   it("leaves the duty ended when the status becomes Aktif again, as the form does", async () => {
     await inTestDatabase(async (db) => {
       const { context, actor, program } = await prepare(db);

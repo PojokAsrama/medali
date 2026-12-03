@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { toSnakeCase } from "drizzle-orm/casing";
-import { settleCompanionDuty } from "@/db/companion-duty";
+import { settleCompanionDuties } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { emailChanges, sessions } from "@/db/schema";
-import { settleChosenDorm } from "@/dorms/chosen-dorm";
+import { settleChosenDorms } from "@/dorms/chosen-dorm";
 import { addStudentAccounts } from "./add-student";
 import { emailChangeOf } from "./email-change";
 import type { UpdateRow } from "./student-file";
@@ -57,20 +57,24 @@ async function saveFields(
  * What follows a change of status on the form follows it here too: a
  * kakak pendamping duty that no longer fits ends, and so does a dorm
  * chosen by hand. Only the status of all that a file changes matters to
- * them, so only students whose status changed are settled.
+ * them, so only students whose status changed are settled, all at once.
  */
 async function settleStatusChanges(
   db: Database,
   rows: UpdateRow[],
   sexes: ReadonlyMap<string, Sex>,
 ): Promise<void> {
-  for (const { student, update } of rows) {
+  const changed = rows.flatMap(({ student, update }) => {
     const { status } = update.fields;
     const sex = sexes.get(student.id);
-    if (status === undefined || sex === undefined) continue;
-    await settleCompanionDuty(db, student.id);
-    await settleChosenDorm(db, student.id, { status, sex });
-  }
+    if (status === undefined || sex === undefined) return [];
+    return [{ id: student.id, status, sex }];
+  });
+  await settleCompanionDuties(
+    db,
+    changed.map(({ id }) => id),
+  );
+  await settleChosenDorms(db, changed);
 }
 
 /**
