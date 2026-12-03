@@ -30,6 +30,11 @@ import {
 export interface ReadyRow {
   row: number;
   student: StudentInput;
+  /**
+   * Set when the Status cell is empty: a new student is then Aktif, and a
+   * registered one keeps their status.
+   */
+  emptyStatus?: true;
 }
 
 export interface SkippedRow {
@@ -170,13 +175,23 @@ function readAsRegistered(
       religion: empty.religion ? null : student.religion,
       birthDate: empty.birthDate ? null : student.birthDate,
       birthPlace: empty.birthPlace ? null : student.birthPlace,
+      status: isEmpty(cells.status) ? null : student.status,
     },
   };
 }
 
+function isEmpty(cell: string): boolean {
+  return cell.trim() === "";
+}
+
 function hasEmptyKeptCell(cells: FileCells): boolean {
   const kept = [cells.agama, cells.tanggal_lahir, cells.tempat_lahir];
-  return kept.some((cell) => cell.trim() === "");
+  return kept.some(isEmpty);
+}
+
+function readyRow(row: number, student: StudentInput, cells: FileCells) {
+  if (!isEmpty(cells.status)) return { row, student };
+  return { row, student, emptyStatus: true } as const;
 }
 
 function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
@@ -188,7 +203,7 @@ function checkRows(rows: NumberedRow[], context: InputContext): FileRows {
     const fields = rowFields(cells, context.programs);
     const parsed = parseStudent(fields, context);
     if (parsed.ok) {
-      ready.push({ row: row.row, student: parsed.value });
+      ready.push(readyRow(row.row, parsed.value, cells));
       continue;
     }
     const nim = cells.nim.slice(0, SHOWN_NIM_LENGTH);
@@ -283,12 +298,13 @@ export function sortRegistered(
     if (!earlier || earlier.row < row) toUpdate.set(input.nim, { row, input });
   }
 
-  for (const { row, student: input } of rows.ready) {
+  for (const readyRow of rows.ready) {
+    const { row, student: input, emptyStatus } = readyRow;
     const student = found.get(input.nim);
-    if (!student) ready.push({ row, student: input });
+    if (!student) ready.push(readyRow);
     else if (student.removed)
       registered.push({ row, nim: input.nim, reason: REGISTERED });
-    else keepLast(row, input);
+    else keepLast(row, emptyStatus ? { ...input, status: null } : input);
   }
   for (const { row, nim, reason, asRegistered } of rows.incomplete) {
     const student = found.get(nim);

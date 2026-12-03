@@ -8,21 +8,24 @@ const FILLED_BY_FILE = [
   "className",
   "province",
   "originAgency",
+  "status",
 ] as const;
 
 type FilledField = (typeof FILLED_BY_FILE)[number];
 
 /**
  * A file row as read for a registered student: an empty Agama, Tanggal
- * lahir or Tempat lahir cell is null, and keeps what the student has.
+ * lahir, Tempat lahir or Status cell is null, and keeps what the student
+ * has.
  */
 export type RowStudent = Omit<
   StudentInput,
-  "religion" | "birthDate" | "birthPlace"
+  "religion" | "birthDate" | "birthPlace" | "status"
 > & {
   religion: StudentInput["religion"] | null;
   birthDate: string | null;
   birthPlace: string | null;
+  status: StudentInput["status"] | null;
 };
 
 /** A student found by the NIM of a file row, as stored now. */

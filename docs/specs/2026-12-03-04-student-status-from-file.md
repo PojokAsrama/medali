@@ -48,7 +48,7 @@ None.
 
 1. [x] Rename the menu, the page and the lasting documents to Pengguna
    mahasiswa.
-2. [ ] Count a different Status as "akan diperbarui" in the summary,
+2. [x] Count a different Status as "akan diperbarui" in the summary,
    reading Aktif, Non Aktif and Cuti without minding capitals or spaces.
 3. [ ] Save the new status with the same follow-on effects as the form, and
    show it in the final message.
