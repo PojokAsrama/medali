@@ -228,8 +228,8 @@ describe("parseStudent", () => {
     ],
     [
       "a class that is too long",
-      { className: "1".repeat(21) },
-      "Kelas akademik paling banyak 20 karakter.",
+      { className: "1".repeat(51) },
+      "Kelas akademik paling banyak 50 karakter.",
     ],
     [
       "an unknown province",
@@ -256,5 +256,11 @@ describe("parseStudent", () => {
       ok: false,
       error,
     });
+  });
+
+  it("accepts a class of 50 characters", () => {
+    const className = "1".repeat(50);
+    const result = parseStudent({ ...valid, className }, context);
+    expect(result.ok && result.value.className).toBe(className);
   });
 });
