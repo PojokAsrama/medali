@@ -39,5 +39,5 @@ None.
 1. [x] Let the student file hold more than 1.000 rows, keeping the 1 MB
    limit, with a check; a file of nearly 1 MB is still checked and saved
    quickly.
-2. [ ] Remove the row limit from the note under the file picker on
+2. [x] Remove the row limit from the note under the file picker on
    "Unggah berkas".
