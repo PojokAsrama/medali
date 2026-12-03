@@ -98,6 +98,27 @@ describe("saveGroupFile", () => {
     });
   });
 
+  it("saves every group and member of a file of more than 1.000 rows", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "UJIBANYAK");
+      await addTestStudents(db, program, 1200, 9948200001, {
+        cohortYear: YEAR,
+      });
+      const actor = await addTestActor(db, ["upk_staff"], "Pegawai Berkas");
+      const rows = Array.from({ length: 1200 }, (_, index) => [
+        String(9948200001 + index),
+        `Kelompok ${(index % 40) + 1}`,
+      ]);
+
+      const saved = await saveGroupFile(db, actor, FIRST, csv(rows));
+
+      expect(saved).toEqual({ ok: true, value: 40 });
+      const draft = await testDraftOf(db, YEAR);
+      const members = draft.groups.flatMap((group) => group.members);
+      expect(members).toHaveLength(1200);
+    });
+  });
+
   it("leaves the new students the file does not name without a group, held back from the penetapan", async () => {
     await inTestDatabase(async (db) => {
       await addIntake(db);

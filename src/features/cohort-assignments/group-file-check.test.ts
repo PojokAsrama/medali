@@ -85,6 +85,21 @@ describe("checkSentGroupFile", () => {
     });
   });
 
+  it("checks a file of as many rows as fit in 1 MB", async () => {
+    await inTestDatabase(async (db) => {
+      const rows = Array.from(
+        { length: 75_000 },
+        (_, index) => `${9_900_000_000 + index},K`,
+      );
+      const file = csv(["NIM,Nama Kelompok", ...rows].join("\n"));
+      expect(file.bytes.length).toBeLessThan(1024 * 1024);
+
+      const checked = await checkSentGroupFile(db, YEAR, file);
+
+      expect(checked.ok && checked.value.skipped).toHaveLength(75_000);
+    });
+  });
+
   it("refuses a file that is not CSV", async () => {
     await inTestDatabase(async (db) => {
       const checked = await checkSentGroupFile(db, YEAR, {

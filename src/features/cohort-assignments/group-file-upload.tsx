@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { checkFileShape, MAX_FILE_ROWS } from "@/files/csv-file";
+import { checkFileShape } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
 import { FileSummary, SkippedRows } from "@/ui/file-preview-parts";
@@ -36,8 +36,8 @@ function ColumnNotes() {
     <p className={styles.uploadNote}>
       Satu baris per mahasiswa. Kolom: <b>NIM</b>, <b>Nama Kelompok</b>. Satu
       kelompok hanya berisi mahasiswa dari satu program studi dan jalur. Nama
-      kelompok paling banyak {GROUP_NAME_MAX} karakter. Satu berkas paling
-      banyak {shown(MAX_FILE_ROWS)} baris dan 1 MB.
+      kelompok paling banyak {GROUP_NAME_MAX} karakter. Satu berkas paling besar
+      1 MB.
     </p>
   );
 }

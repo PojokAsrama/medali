@@ -73,6 +73,16 @@ describe("readGroupFile", () => {
 
     expect(read.ok).toBe(false);
   });
+
+  it("reads a file of more than 1.000 rows, with no limit on their number", () => {
+    const rows = Array.from(
+      { length: 5000 },
+      (_, index) => `${1000 + index},Kelompok A`,
+    );
+    const read = readGroupFile(["NIM,Nama Kelompok", ...rows].join("\n"));
+
+    expect(read.ok && read.value).toHaveLength(5000);
+  });
 });
 
 describe("fileNims", () => {
@@ -88,6 +98,25 @@ describe("fileNims", () => {
 });
 
 describe("checkGroupFile", () => {
+  it("checks as many rows as fit in 1 MB in well under a second", () => {
+    const nims = Array.from({ length: 75_000 }, (_, index) =>
+      String(9_900_000_000 + index),
+    );
+    const waiting = nims.map((nim) => student(nim));
+    const facts: FileFacts = {
+      ...FACTS,
+      waiting,
+      knownNims: new Set(nims),
+    };
+    const lines = nims.map((nim, index) => line(index + 2, nim, "K"));
+
+    const started = performance.now();
+    const checked = checkGroupFile(lines, facts);
+
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(checked.groups[0]?.studentIds).toHaveLength(75_000);
+  });
+
   it("makes one group per Nama Kelompok with its members, in the file's order", () => {
     const checked = checkGroupFile(
       [
