@@ -73,6 +73,16 @@ describe("readGroupFile", () => {
 
     expect(read.ok).toBe(false);
   });
+
+  it("reads a file of more than 1.000 rows, with no limit on their number", () => {
+    const rows = Array.from(
+      { length: 5000 },
+      (_, index) => `${1000 + index},Kelompok A`,
+    );
+    const read = readGroupFile(["NIM,Nama Kelompok", ...rows].join("\n"));
+
+    expect(read.ok && read.value).toHaveLength(5000);
+  });
 });
 
 describe("fileNims", () => {

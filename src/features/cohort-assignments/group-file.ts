@@ -66,6 +66,8 @@ const GROUP_FILE: TitledFile = {
   optional: [],
   startsRecord: (firstCell) => DIGITS.test(firstCell),
   noun: "mahasiswa",
+  // One file forms the whole draft, so only its size of 1 MB limits it.
+  maxRows: Number.POSITIVE_INFINITY,
 };
 
 /** A filled row of a group file. `row` is its number in the file, from 1. */

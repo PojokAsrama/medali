@@ -35,7 +35,7 @@ None.
 
 ## Steps
 
-1. [ ] Let the groups file hold more than 1.000 rows, keeping the 1 MB
+1. [x] Let the groups file hold more than 1.000 rows, keeping the 1 MB
    limit, with a check.
 2. [ ] Remove the row limit from the note under the file picker on
    "2. Bentuk kelompok".

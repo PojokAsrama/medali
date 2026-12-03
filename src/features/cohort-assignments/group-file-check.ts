@@ -1,4 +1,4 @@
-import { and, inArray } from "drizzle-orm";
+import { and, sql } from "drizzle-orm";
 import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
@@ -16,6 +16,14 @@ import { readTakenNames } from "./taken-names";
 import { EVERY_ROW } from "./visible-assignments";
 import { readWaitingStudents } from "./waiting-students";
 
+/**
+ * Whether a student's NIM is one of these. They go as one list, since a
+ * file may name more NIMs than PostgreSQL takes values in one statement.
+ */
+function oneOf(nims: string[]) {
+  return sql`${students.nim} = any(${sql.param(nims)}::text[])`;
+}
+
 /** Of these NIMs, those of students in the data. A removed one is not. */
 async function readKnownNims(
   db: Database,
@@ -25,7 +33,7 @@ async function readKnownNims(
   const rows = await db
     .select({ nim: students.nim })
     .from(students)
-    .where(and(inArray(students.nim, nims), NOT_REMOVED));
+    .where(and(oneOf(nims), NOT_REMOVED));
   return new Set(rows.map((row) => row.nim));
 }
 
