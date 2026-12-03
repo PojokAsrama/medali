@@ -46,7 +46,7 @@ None.
 
 ## Steps
 
-1. [ ] Rename the menu, the page and the lasting documents to Pengguna
+1. [x] Rename the menu, the page and the lasting documents to Pengguna
    mahasiswa.
 2. [ ] Count a different Status as "akan diperbarui" in the summary,
    reading Aktif, Non Aktif and Cuti without minding capitals or spaces.

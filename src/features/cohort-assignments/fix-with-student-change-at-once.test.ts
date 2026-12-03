@@ -39,7 +39,7 @@ function decreeOf(cohortYear: number) {
 
 /**
  * A complete draft with its Kepala Unit, whose student with the first
- * NIM is one put in through Pengguna baru mahasiswa, with their account:
+ * NIM is one put in through Pengguna mahasiswa, with their account:
  * only such a student is changed or removed there.
  */
 async function addDraftWithAddedStudent(
