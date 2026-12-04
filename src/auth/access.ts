@@ -23,6 +23,29 @@ export function may(roles: readonly RoleId[], action: Action): boolean {
   return roles.some((role) => ROLES[role].actions.includes(action));
 }
 
+/**
+ * In which dorms an account may do an action on the floors: every dorm,
+ * only the one its own student lives in, or none. Any role of the
+ * account that allows the action without that limit gives every dorm.
+ */
+export type DormReach = "every_dorm" | "own_dorm" | "none";
+
+function limitsToOwnDorm(role: RoleId, action: Action): boolean {
+  return ROLES[role].ownDormActions?.includes(action) ?? false;
+}
+
+export function dormReachForAction(
+  roles: readonly RoleId[],
+  action: Action,
+): DormReach {
+  const allowing = roles.filter((role) => ROLES[role].actions.includes(action));
+  if (allowing.length === 0) return "none";
+  if (allowing.every((role) => limitsToOwnDorm(role, action))) {
+    return "own_dorm";
+  }
+  return "every_dorm";
+}
+
 export function mayOpenPage(roles: readonly RoleId[], page: PageId): boolean {
   return roles.some((role) => ROLES[role].pages.includes(page));
 }

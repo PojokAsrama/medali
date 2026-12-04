@@ -1,5 +1,5 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
-import type { FloorCommander } from "@/dorms/floor-commanders";
+import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import { dayWords } from "./activity-words";
@@ -11,21 +11,21 @@ import { DaySwitch } from "./day-switch";
  * "Komandan lantai": the day with the steps around it, and for Cipta
  * Bakti and Dana Rakca the commander room of each floor that day, one
  * row a floor. An account that may change them has "Ganti" on each floor
- * with rooms with residents, from today on.
+ * with rooms with residents of the dorms it may change, from today on.
  */
 export function CommanderPanel({
   day,
   floors,
   now,
-  mayChange,
+  changeable,
 }: {
   day: string;
   floors: FloorCommander[];
   now: CampusMoment;
-  /** Whether the account may change the commander rooms. */
-  mayChange: boolean;
+  /** The dorms whose commander rooms the account may change that day. */
+  changeable: readonly CommanderDorm[];
 }) {
-  const isChangeable = mayChange && day >= now.day;
+  const isChangeable = day >= now.day;
   return (
     <section className={shared.panel}>
       <div className={styles.head}>
@@ -49,14 +49,16 @@ export function CommanderPanel({
             {ofDorm.map((floor) => (
               <li key={floor.floor.floor} className={styles.countRow}>
                 <span className={styles.countWho}>{commanderWords(floor)}</span>
-                {isChangeable && floor.rooms.length > 0 && (
-                  <CommanderChange
-                    // Made anew for each day, so it offers that day's rooms.
-                    key={day}
-                    commander={floor}
-                    day={day}
-                  />
-                )}
+                {isChangeable &&
+                  changeable.includes(dorm) &&
+                  floor.rooms.length > 0 && (
+                    <CommanderChange
+                      // Made anew for each day, so it offers that day's rooms.
+                      key={day}
+                      commander={floor}
+                      day={day}
+                    />
+                  )}
               </li>
             ))}
           </ul>

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PAGES } from "@/auth/pages";
 import { ROLE_IDS, type RoleId } from "@/auth/role-ids";
 import { ACTION_TITLES, ROLES } from "@/auth/roles";
-import { AccessMatrix } from "./access-matrix";
+import { AccessMatrix, OWN_DORM_WORDS } from "./access-matrix";
 
 const ROW = /<tr>(<td[\s\S]*?)<\/tr>/g;
 const CELL = /<td[^>]*data-title="([^"]+)"[^>]*>([\s\S]*?)<\/td>/g;
@@ -32,7 +32,12 @@ function rowOf(role: RoleId): Row {
 }
 
 function rightTitles(role: RoleId): string[] {
-  return ROLES[role].actions.map((action) => ACTION_TITLES[action]);
+  const limited = ROLES[role].ownDormActions ?? [];
+  return ROLES[role].actions.map((action) =>
+    limited.includes(action)
+      ? `${ACTION_TITLES[action]}${OWN_DORM_WORDS}`
+      : ACTION_TITLES[action],
+  );
 }
 
 function menuTitles(role: RoleId): string[] {
@@ -73,6 +78,20 @@ describe("AccessMatrix", () => {
   it.each(withRights)("reads the rights of %s as one sentence", (role) => {
     expect(words(rowOf(role).Tindakan ?? "")).toBe(
       rightTitles(role).join(", "),
+    );
+  });
+
+  it("says that BAM - Kordum changes commander rooms and fills floors only in the dorm they live in", () => {
+    const rights = words(rowOf("bam_kordum").Tindakan ?? "");
+
+    expect(rights).toContain(
+      "Mengganti kamar komandan lantai (asrama tempat tinggalnya)",
+    );
+    expect(rights).toContain(
+      "Mengisi presensi lantai mana pun (asrama tempat tinggalnya)",
+    );
+    expect(words(rowOf("bam_kabid_sisfo").Tindakan ?? "")).not.toContain(
+      OWN_DORM_WORDS,
     );
   });
 

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."role" ADD VALUE 'bam_kordum' BEFORE 'bam_compliance';

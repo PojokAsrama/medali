@@ -1,9 +1,10 @@
 // Sample Tahun akademik of this file: those of the app's sample data.
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
+import { readLivedInRoom } from "@/features/dorm/own-room";
 import { readStudentDorm } from "@/features/dorm/student-dorm";
 import {
   SAMPLE_ACCOUNTS,
@@ -22,11 +23,13 @@ import {
 import {
   academicPeriodChanges,
   academicPeriods,
+  accountRoles,
   accounts,
   dormCompanions,
   dormRoomPlaces,
   dormRooms,
   ppksActivities,
+  roleChanges,
   students,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
@@ -104,6 +107,41 @@ describe("fillWithSampleData", { timeout: 20_000 }, () => {
       expect(named).toEqual(
         sample.sort((one, other) => one.nim.localeCompare(other.nim)),
       );
+    });
+  });
+
+  it("gives BAM - Kordum to one resident of each dorm with floor commanders, who lives in a room of that dorm, in the log as given by the sample Kepala Unit", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const held = await db
+        .select({ accountId: accounts.id, studentId: accounts.studentId })
+        .from(accountRoles)
+        .innerJoin(accounts, eq(accounts.id, accountRoles.accountId))
+        .where(eq(accountRoles.role, "bam_kordum"));
+      const dorms: string[] = [];
+      for (const { studentId } of held) {
+        const room = await readLivedInRoom(db, studentId, campusDay());
+        dorms.push(room?.dorm ?? "none");
+      }
+      expect(dorms.sort()).toEqual([...COMMANDER_DORMS].sort());
+
+      const logged = await db
+        .select({ after: roleChanges.rolesAfter, by: accounts.name })
+        .from(roleChanges)
+        .innerJoin(accounts, eq(accounts.id, roleChanges.changedBy))
+        .where(
+          inArray(
+            roleChanges.accountId,
+            held.map((one) => one.accountId),
+          ),
+        );
+      const given = logged.filter((line) => line.after.includes("bam_kordum"));
+      expect(given).toHaveLength(2);
+      for (const line of given) {
+        expect(line.after).toEqual(["student", "bam_kordum"]);
+        expect(line.by).toBe(SAMPLE_ACCOUNTS[0]?.name);
+      }
     });
   });
 

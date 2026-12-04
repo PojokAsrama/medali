@@ -4,6 +4,7 @@ import type { RoleId } from "./role-ids";
 export const BAM_ROLES = [
   "bam_bphk",
   "bam_kabid_sisfo",
+  "bam_kordum",
   "bam_compliance",
   "bam_household",
   "bam_spiritual",
