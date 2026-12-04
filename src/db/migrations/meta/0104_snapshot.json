@@ -1,5 +1,5 @@
 {
-  "id": "7ab6742c-6974-4496-b1ab-ba9b859ae3fa",
+  "id": "08cc765d-8049-460d-a732-cc554ecf9608",
   "prevId": "bdb56cab-3c8f-4e16-8437-cd26b061c79e",
   "version": "7",
   "dialect": "postgresql",
@@ -6385,91 +6385,6 @@
         "dorm_health_statuses_removal_is_whole": {
           "name": "dorm_health_statuses_removal_is_whole",
           "value": "(\"dorm_health_statuses\".\"removed_by\" is null) = (\"dorm_health_statuses\".\"removed_at\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.dorm_leave_recommendations": {
-      "name": "dorm_leave_recommendations",
-      "schema": "",
-      "columns": {
-        "leave_id": {
-          "name": "leave_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reviewer": {
-          "name": "reviewer",
-          "type": "dorm_leave_reviewer",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recommended_by": {
-          "name": "recommended_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recommended_at": {
-          "name": "recommended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "dorm_leave_recommendations_leave_id_dorm_leaves_id_fk": {
-          "name": "dorm_leave_recommendations_leave_id_dorm_leaves_id_fk",
-          "tableFrom": "dorm_leave_recommendations",
-          "tableTo": "dorm_leaves",
-          "columnsFrom": [
-            "leave_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "dorm_leave_recommendations_recommended_by_accounts_id_fk": {
-          "name": "dorm_leave_recommendations_recommended_by_accounts_id_fk",
-          "tableFrom": "dorm_leave_recommendations",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "recommended_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "dorm_leave_recommendations_leave_id_reviewer_pk": {
-          "name": "dorm_leave_recommendations_leave_id_reviewer_pk",
-          "columns": [
-            "leave_id",
-            "reviewer"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dorm_leave_recommendations_note_length": {
-          "name": "dorm_leave_recommendations_note_length",
-          "value": "char_length(\"dorm_leave_recommendations\".\"note\") <= 500"
         }
       },
       "isRLSEnabled": false
@@ -15127,14 +15042,6 @@
         "other"
       ]
     },
-    "public.dorm_leave_reviewer": {
-      "name": "dorm_leave_reviewer",
-      "schema": "public",
-      "values": [
-        "compliance",
-        "health"
-      ]
-    },
     "public.dorm_leave_special_reason": {
       "name": "dorm_leave_special_reason",
       "schema": "public",
@@ -15363,6 +15270,7 @@
         "dorm_manager",
         "bam_bphk",
         "bam_kabid_sisfo",
+        "bam_kordum",
         "bam_compliance",
         "bam_household",
         "bam_spiritual",

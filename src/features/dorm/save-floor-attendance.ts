@@ -10,6 +10,7 @@ import {
 } from "@/dorms/floor-commanders";
 import type { Parsed } from "@/parsed";
 import { readCommandedFloor } from "./commanded-floor";
+import { readCommanderDormsReached } from "./commander-dorms";
 import { NOT_A_PARTICIPANT, NOT_HELD_THAT_DAY } from "./count-messages";
 import { readParticipants } from "./count-participants";
 import { lockActivity, readStoredCount } from "./count-store";
@@ -38,7 +39,8 @@ function sameFloor(a: CommandedFloor | null, b: CommandedFloor): boolean {
 
 /**
  * Whether the actor may fill this floor on the day: a floor with floor
- * commanders only, any of them or the one it commands.
+ * commanders only, any of those of the dorms it may fill every floor of,
+ * or the one it commands.
  */
 async function mayFill(
   tx: Database,
@@ -47,7 +49,13 @@ async function mayFill(
   day: string,
 ): Promise<boolean> {
   if (commanderFloorOf(floor) === null) return false;
-  if (may(actor.roles, "fill_any_floor")) return true;
+  const dorms = await readCommanderDormsReached(
+    tx,
+    actor,
+    "fill_any_floor",
+    day,
+  );
+  if (dorms.includes(floor.dorm)) return true;
   return sameFloor(await readCommandedFloor(tx, actor, day), floor);
 }
 
@@ -98,7 +106,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * activity whose attendance the floor commanders count, as the work of
  * the actor, announced at once. Those ticked are Hadir and every other
  * participant who lives on the floor Tidak hadir. Staff who may fill any floor
- * fill any one by the same rules. Refused for any other account that
+ * fill any one by the same rules; BAM - Kordum any one of the dorm they
+ * live in on the day. Refused for any other account that
  * does not live in the commander room of that floor of that dorm on the
  * day, the other BAM roles among them; for an activity that does not
  * take place that day or whose attendance BAM counts; on any day but the activity's, or before it

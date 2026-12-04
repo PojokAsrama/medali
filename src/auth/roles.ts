@@ -361,6 +361,11 @@ export interface Role {
   residentPages?: readonly PageId[];
   tabs: RoleTabs;
   actions: readonly Action[];
+  /**
+   * Of its actions on the floors of the dorms, those the role may do only
+   * in the dorm of the room its own student lives in on the day.
+   */
+  ownDormActions?: readonly Action[];
   rows: RowRule;
 }
 
@@ -772,6 +777,19 @@ export const ROLES: Record<RoleId, Role> = {
       "change_floor_commanders",
       "erase_dorm_activities",
     ],
+    rows: "all",
+  },
+  bam_kordum: {
+    title: "BAM - Kordum",
+    initials: "BD",
+    pages: ["dorm"],
+    tabs: { dorm: ["overview", "activities"] },
+    actions: [
+      ...BAM_DORM_ACTIVITY_ACTIONS,
+      "change_floor_commanders",
+      "fill_any_floor",
+    ],
+    ownDormActions: ["change_floor_commanders", "fill_any_floor"],
     rows: "all",
   },
   bam_compliance: {

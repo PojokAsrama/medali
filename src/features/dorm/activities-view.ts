@@ -1,12 +1,14 @@
 import type { SQL } from "drizzle-orm";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
+import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
-import type { FloorCommander } from "@/dorms/floor-commanders";
+import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
 import type { ActivitiesParams } from "./activities-address";
 import type { ResidentGroup } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
 import type { DayAttendance } from "./announced-attendance";
+import { readCommanderDormsReached } from "./commander-dorms";
 import { readFloorCommanders } from "./commander-rooms";
 import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
@@ -45,10 +47,14 @@ export type ActivitiesView =
       day: string;
       /** The commander room of each floor on the day. */
       floors: FloorCommander[];
+      /** The dorms whose commander rooms the account may change that day. */
+      changeable: readonly CommanderDorm[];
     };
 
 /** Who reads the screen, and when. */
 export interface Reader {
+  /** The account that reads, whose roles and own room decide what it may change. */
+  actor: Pick<Account, "roles" | "studentId">;
   /** The students the account may see; the Peserta are counted among them. */
   visible: SQL;
   /** Whether the account may count the attendance. */
@@ -73,6 +79,21 @@ function countableOf(
   return activities.filter((activity) => activity.byFloorCommanders);
 }
 
+/** The floor picked, and the dorms whose floors the account may fill on the day. */
+async function fillableFloors(
+  db: Database,
+  reader: Reader,
+  params: ActivitiesParams,
+) {
+  const dorms = await readCommanderDormsReached(
+    db,
+    reader.actor,
+    "fill_any_floor",
+    params.day,
+  );
+  return { floor: params.floor, dorms };
+}
+
 /**
  * Reads the list the address asks for: one day of Jadwal harian, every
  * repeating activity, one page of the one-off ones, or the commander
@@ -92,8 +113,16 @@ export async function loadActivitiesView(
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
   }
   if (params.view === "komandan") {
-    const floors = await readFloorCommanders(db, params.day);
-    return { view: "komandan", day: params.day, floors };
+    const [floors, changeable] = await Promise.all([
+      readFloorCommanders(db, params.day),
+      readCommanderDormsReached(
+        db,
+        reader.actor,
+        "change_floor_commanders",
+        params.day,
+      ),
+    ]);
+    return { view: "komandan", day: params.day, floors, changeable };
   }
   const { attendanceVisible } = reader;
   const [activities, groups, attendance] = await Promise.all([
@@ -104,6 +133,9 @@ export async function loadActivitiesView(
       : readDayAttendance(db, params.day, attendanceVisible),
   ]);
   const countable = countableOf(activities, reader);
+  const floors = reader.mayFillFloors
+    ? await fillableFloors(db, reader, params)
+    : null;
   const count =
     reader.mayCount || reader.mayFillFloors
       ? await loadCountPanel(
@@ -112,7 +144,7 @@ export async function loadActivitiesView(
           params.day,
           params.counted,
           reader.now,
-          reader.mayFillFloors ? { floor: params.floor } : null,
+          floors,
         )
       : null;
   const { day } = params;

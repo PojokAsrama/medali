@@ -25,6 +25,7 @@ import {
 import {
   roomAfter,
   SAMPLE_COMPANIONS,
+  SAMPLE_KORDUM_ROOM,
   SAMPLE_ROOMS,
   sampleCommanderPlaces,
   sampleCommanderRooms,
@@ -81,6 +82,13 @@ describe("the sample account of BAM - Kabid Sisfo", () => {
       a.roles.includes("bam_kabid_sisfo"),
     );
     expect(sisfo.map((a) => a.roles)).toEqual([["bam_kabid_sisfo"]]);
+  });
+});
+
+describe("the sample room of BAM - Kordum", () => {
+  it("is a room of every dorm that holds a resident, so each dorm with floor commanders has a Kordum", () => {
+    const room = SAMPLE_ROOMS.find((one) => one.number === SAMPLE_KORDUM_ROOM);
+    expect(room?.placed).toBeGreaterThan(0);
   });
 });
 
