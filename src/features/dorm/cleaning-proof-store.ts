@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   dormCleaningDuties,
@@ -8,7 +8,7 @@ import {
   dormRoomPlaces,
   students,
 } from "@/db/schema";
-import type { CleaningPhotoSide } from "./cleaning-ids";
+import { type DutyProof, NO_PROOF } from "./cleaning-photo";
 import type { ProofDuty } from "./cleaning-proof-rules";
 import { DUTY_SHOWN, PLACE_OF_DUTY } from "./cleaning-schedule";
 
@@ -85,27 +85,10 @@ export async function readRoomResidents(
   return residents.map((resident) => resident.id);
 }
 
-/** One photo of a proof as the screens show it. */
-export interface ProofPhoto {
-  id: string;
-  /** When the server received it. */
-  sentAt: Date;
-  senderName: string;
-  /** Whether its file is still kept and may be served. */
-  hasPhoto: boolean;
-  fileRemovedAt: Date | null;
-  /** The names of the residents ticked; none for a photo before. */
-  ticked: string[];
-}
-
-/** The proof of one duty: its photo before and its selfie after, each null until sent. */
-export type DutyProof = Record<CleaningPhotoSide, ProofPhoto | null>;
-
-export const NO_PROOF: DutyProof = { before: null, after: null };
-
 async function readTicks(
   db: Database,
   photoIds: string[],
+  visible: SQL | undefined,
 ): Promise<Map<string, string[]>> {
   const ticks = new Map<string, string[]>();
   if (photoIds.length === 0) return ticks;
@@ -113,7 +96,7 @@ async function readTicks(
     .select({ photoId: dormCleaningPhotoTicks.photoId, name: students.name })
     .from(dormCleaningPhotoTicks)
     .innerJoin(students, eq(students.id, dormCleaningPhotoTicks.studentId))
-    .where(inArray(dormCleaningPhotoTicks.photoId, photoIds))
+    .where(and(inArray(dormCleaningPhotoTicks.photoId, photoIds), visible))
     .orderBy(asc(students.name));
   for (const row of rows) {
     ticks.set(row.photoId, [...(ticks.get(row.photoId) ?? []), row.name]);
@@ -121,10 +104,15 @@ async function readTicks(
   return ticks;
 }
 
-/** The proof of each of these duties that has a photo, by the id of its duty. Two reads. */
+/**
+ * The proof of each of these duties that has a photo, by the id of its
+ * duty. Two reads. With `visible`, only the photos of the senders it
+ * holds, and only the ticked students it holds, are read.
+ */
 export async function readProofs(
   db: Database,
   dutyIds: string[],
+  visible?: SQL,
 ): Promise<Map<string, DutyProof>> {
   const proofs = new Map<string, DutyProof>();
   if (dutyIds.length === 0) return proofs;
@@ -140,10 +128,11 @@ export async function readProofs(
     })
     .from(dormCleaningPhotos)
     .innerJoin(students, eq(students.id, dormCleaningPhotos.sentBy))
-    .where(inArray(dormCleaningPhotos.dutyId, dutyIds));
+    .where(and(inArray(dormCleaningPhotos.dutyId, dutyIds), visible));
   const ticks = await readTicks(
     db,
     photos.map((photo) => photo.id),
+    visible,
   );
   for (const { dutyId, side, photoKey, ...photo } of photos) {
     const proof = proofs.get(dutyId) ?? { ...NO_PROOF };

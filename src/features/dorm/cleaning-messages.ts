@@ -240,3 +240,14 @@ export function proofSentWords(
   const photo = side === "before" ? "Foto sebelum" : "Selfie sesudah";
   return `${photo} terkirim ${sentAt}.`;
 }
+
+export const PROOF_NOT_OPEN = {
+  ok: false,
+  error: "Kirim bukti pembersihan dibuka pukul 05.00 WIB.",
+} as const;
+
+export const PROOF_CLOSED = {
+  ok: false,
+  error:
+    "Kirim bukti pembersihan sudah ditutup pukul 09.00 WIB, jadi tidak ada yang tersimpan.",
+} as const;

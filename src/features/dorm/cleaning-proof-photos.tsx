@@ -1,8 +1,10 @@
 import { shownMoment } from "@/ui/day";
 import { removedFileWords } from "@/ui/removed-file";
+import { toneBadge } from "@/ui/tone-badge";
 import styles from "./cleaning.module.css";
+import type { DutyProof, ProofPhoto } from "./cleaning-photo";
 import { cleaningPhotoAddress } from "./cleaning-photo";
-import type { DutyProof, ProofPhoto } from "./cleaning-proof-store";
+import { proofTimeliness, TIMELINESS_WORDS } from "./cleaning-proof-rules";
 import leave from "./leave.module.css";
 import { PhotoSide, type ShownPhoto } from "./report-photos";
 import { NO_RETURN_PHOTO_HERE } from "./return-card";
@@ -15,6 +17,20 @@ function shownPhoto(photo: ProofPhoto | null, alt: string): ShownPhoto | null {
     sentAt: shownMoment(photo.sentAt),
     alt,
   };
+}
+
+/**
+ * Whether the proof of a duty came on time, by its selfie after:
+ * "Terkirim · tepat waktu" up to 06.00, "Terkirim · terlambat" later;
+ * nothing while no selfie was sent.
+ */
+export function ProofTimelinessBadge({ proof }: { proof: DutyProof }) {
+  if (proof.after === null) return null;
+  const timeliness = proofTimeliness(proof.after.sentAt);
+  const tone = timeliness === "on_time" ? "good" : "warning";
+  return (
+    <span className={toneBadge(tone)}>{TIMELINESS_WORDS[timeliness]}</span>
+  );
 }
 
 /**

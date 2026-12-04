@@ -30,3 +30,21 @@ export function cleaningSendFault(error: unknown, form: FormData): string {
   if (isRefusedForSize(error, form)) return RETURN_PHOTO_FAULTS["too-large"];
   return "Foto tidak terkirim. Periksa koneksi internet, lalu tekan Kirim lagi.";
 }
+
+/** One photo of a proof as the screens show it. */
+export interface ProofPhoto {
+  id: string;
+  /** When the server received it. */
+  sentAt: Date;
+  senderName: string;
+  /** Whether its file is still kept and may be served. */
+  hasPhoto: boolean;
+  fileRemovedAt: Date | null;
+  /** The names of the residents ticked; none for a photo before. */
+  ticked: string[];
+}
+
+/** The proof of one duty: its photo before and its selfie after, each null until sent. */
+export type DutyProof = Record<CleaningPhotoSide, ProofPhoto | null>;
+
+export const NO_PROOF: DutyProof = { before: null, after: null };

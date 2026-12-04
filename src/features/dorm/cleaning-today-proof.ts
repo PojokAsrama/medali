@@ -4,9 +4,8 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { dormCleaningDuties, dormCleaningPlaces, dormRooms } from "@/db/schema";
 import type { CleaningStatus } from "./cleaning-ids";
+import { type DutyProof, NO_PROOF } from "./cleaning-photo";
 import {
-  type DutyProof,
-  NO_PROOF,
   type RoomResident,
   readProofs,
   readRoomResidentNames,

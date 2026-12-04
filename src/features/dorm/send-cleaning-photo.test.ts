@@ -8,9 +8,11 @@ import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import {
   BEFORE_PHOTO_FIRST,
+  PROOF_CLOSED,
   PROOF_DUTY_NOT_FOUND,
   PROOF_JUDGED,
   PROOF_NOT_ALLOWED,
+  PROOF_NOT_OPEN,
   PROOF_NOT_TODAY,
   proofSentWords,
   TICK_NOT_RESIDENT,
@@ -227,6 +229,27 @@ describe("sendCleaningPhoto", () => {
       );
 
       expect(sent).toEqual(PROOF_NOT_TODAY);
+    });
+  });
+
+  it("takes a proof from 05.00 to 09.00 only, and keeps no file outside it", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, dutyId } = await setUp(db);
+      const store = memoryStore();
+      const send = (time: string) =>
+        sendCleaningPhoto(
+          db,
+          store,
+          ani,
+          sentOf(dutyId, "before"),
+          testCleaningPhoto(),
+          campusAt(`${DAY}T${time}`),
+        );
+
+      expect(await send("04:59")).toEqual(PROOF_NOT_OPEN);
+      expect(await send("09:01")).toEqual(PROOF_CLOSED);
+      expect(store.files.size).toBe(0);
+      expect((await send("09:00")).ok).toBe(true);
     });
   });
 

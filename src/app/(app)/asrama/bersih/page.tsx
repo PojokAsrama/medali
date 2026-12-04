@@ -29,7 +29,11 @@ async function residentPartOf(account: Account, today: string) {
   return (
     <>
       {proofs !== null && account.studentId !== null && (
-        <CleaningProofPanel proofs={proofs} senderId={account.studentId} />
+        <CleaningProofPanel
+          proofs={proofs}
+          senderId={account.studentId}
+          now={new Date()}
+        />
       )}
       <CleaningResidentView own={own} />
     </>
