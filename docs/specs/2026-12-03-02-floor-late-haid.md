@@ -72,8 +72,10 @@ Decided while building, because the spec did not say:
 7. A prayer activity is one of Kategori Ibadah. Ibadah pagi is such an
    activity for Islam whose name holds "pagi" or "Subuh"; no activity of
    the sample data is named so.
-8. On the preview, Sholat Maghrib berjamaah has "Boleh Haid", and today's
-   Sholat Dhuhur berjamaah has both boxes, so Mandi wajib can be tried.
+8. On the preview, Sholat Maghrib berjamaah and today's Sholat Dhuhur
+   berjamaah have both boxes, so Haid and Mandi wajib can be tried. The
+   three days before today have a filled Sholat Maghrib with a few Telat,
+   Haid and Mandi wajib, entered as BAM - BPHK.
 9. "Hadir semua" turns those Tidak hadir in the room into Hadir and keeps
    Telat, Haid and Mandi wajib; "Kosongkan" shows once nobody in the room
    is Tidak hadir and makes them all Tidak hadir.
@@ -96,4 +98,4 @@ Decided while building, because the spec did not say:
 - [x] 3. Haid and Mandi wajib, with the monthly limit, and its checks.
 - [x] 4. The real reason is sent only to those allowed, and others get
   "Izin", with its checks.
-- [ ] 5. Telat, Haid, Mandi wajib and Izin shown in Rincian and Riwayat.
+- [x] 5. Telat, Haid, Mandi wajib and Izin shown in Rincian and Riwayat.

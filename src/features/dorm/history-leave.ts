@@ -76,7 +76,8 @@ export function historyWithLeave(
   return history.map((entry) => {
     const cover = covered.get(heldKey(entry));
     if (!cover || entry.status === "not_announced") return entry;
-    if (cover.mark === "leave") return { ...entry, status: "leave" };
-    return { ...entry, status: "present", note: itmkNote(entry.note) };
+    const { reason: _reason, ...held } = entry;
+    if (cover.mark === "leave") return { ...held, status: "leave" };
+    return { ...held, status: "present", note: itmkNote(entry.note) };
   });
 }

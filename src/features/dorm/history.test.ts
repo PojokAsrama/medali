@@ -3,6 +3,7 @@ import {
   type HeldActivity,
   type HistoryReach,
   historyOf,
+  historyStatusWords,
   marksOver,
   type OwnMark,
   pastOccurrences,
@@ -157,6 +158,29 @@ describe("tallyOf with the choices of a floor commander", () => {
         { ...mark, isAbsent: true },
       ]),
     ).toEqual({ present: 1, absent: 1 });
+  });
+});
+
+describe("historyOf with a reason", () => {
+  it("keeps the resident's own Telat, Haid and Mandi wajib, and names them so", () => {
+    const mark: OwnMark = { ...MORNING, isAbsent: false, note: "" };
+    const announced = new Set(["2026-10-14 a"]);
+
+    const [entry] = historyOf(
+      [MORNING],
+      [{ ...mark, reason: "ghusl" }],
+      announced,
+      lastOnly(25),
+    );
+
+    expect(entry).toMatchObject({ status: "leave", reason: "ghusl" });
+    expect(historyStatusWords({ status: "leave", reason: "ghusl" })).toBe(
+      "Mandi wajib",
+    );
+    expect(historyStatusWords({ status: "present", reason: "late" })).toBe(
+      "Telat",
+    );
+    expect(historyStatusWords({ status: "leave" })).toBe("Izin");
   });
 });
 

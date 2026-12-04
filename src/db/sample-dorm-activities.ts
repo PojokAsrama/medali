@@ -250,6 +250,7 @@ function routines(day: string): SampleDormActivity[] {
       religions: ["islam"],
       byFloorCommanders: true,
       allowsMenstruation: true,
+      allowsGhusl: true,
       rundown: [],
     }),
     routine(day, {

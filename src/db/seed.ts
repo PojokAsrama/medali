@@ -37,7 +37,7 @@ import { addSampleDisciplinePenalties } from "./seed-discipline-penalties";
 import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
-import { addSampleDormCounts } from "./seed-dorm-counts";
+import { addSampleDormCounts, addSampleFloorCounts } from "./seed-dorm-counts";
 import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
 import { addSampleDormLeaves } from "./seed-dorm-leaves";
 import { addSampleDormViolations } from "./seed-dorm-violations";
@@ -274,6 +274,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
       running,
       today,
     );
+    await addSampleFloorCounts(tx, dormActivities, running, today);
     await addSampleDormLeaves(tx, running, today);
     await addSampleDormCleaning(tx, today);
     await addSampleDormViolations(tx, running);

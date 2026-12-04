@@ -5,6 +5,7 @@ import {
   type KeptSampleActivity,
   type SampleResident,
   sampleDormCounts,
+  sampleFloorCounts,
 } from "./sample-dorm-counts";
 
 const DAY = "2026-10-14";
@@ -106,5 +107,35 @@ describe("sampleDormCounts", () => {
     if (!corrected?.firstMarks) throw new Error("No corrected count.");
 
     expect(absentIn(corrected.firstMarks)).toBe(absentIn(corrected.marks) + 1);
+  });
+});
+
+describe("sampleFloorCounts", () => {
+  const floors = sampleFloorCounts(DAY, activities, residents);
+  const marks = floors.flatMap((count) => Object.entries(count.marks));
+
+  it("fills the three days before the day, announced, for the activities the floor commanders fill only", () => {
+    const days = [...new Set(floors.map((count) => count.day))].sort();
+    expect(days).toEqual(["2026-10-11", "2026-10-12", "2026-10-13"]);
+    for (const count of floors) {
+      expect(count.stage).toBe("announced");
+      const activity = activities.find(({ id }) => id === count.activityId);
+      expect(activity?.sample.versions[0]?.byFloorCommanders).toBe(true);
+    }
+  });
+
+  it("has Telat, Haid only in Cipta Bakti and Mandi wajib only in Dana Rakca, once each", () => {
+    const reasonOf = (reason: string) =>
+      marks.filter(([, mark]) => mark.reason === reason);
+
+    expect(reasonOf("late").length).toBeGreaterThan(0);
+    const haid = reasonOf("menstruation");
+    const ghusl = reasonOf("ghusl");
+    expect(haid.length).toBeGreaterThan(0);
+    expect(ghusl.length).toBeGreaterThan(0);
+    expect(haid.every(([id]) => id.startsWith("cipta_bakti"))).toBe(true);
+    expect(ghusl.every(([id]) => id.startsWith("dana_rakca"))).toBe(true);
+    const ghuslIds = ghusl.map(([id]) => id);
+    expect(new Set(ghuslIds).size).toBe(ghuslIds.length);
   });
 });

@@ -68,6 +68,24 @@ describe("Rincian of an activity", () => {
     expect(detail(ANNOUNCED)).toMatch(/<b>Cici Manurung<\/b>.*>Izin<\/span>/);
   });
 
+  it("names Telat, and Haid or Mandi wajib where the server sent which, else Izin", () => {
+    const row = { name: "Dewi Lestari", nim: "9937780004", note: "" };
+    const shown = detail({
+      ...ANNOUNCED,
+      marked: [
+        { ...row, studentId: "a", status: "present", reason: "late" },
+        { ...row, studentId: "b", status: "leave", reason: "menstruation" },
+        { ...row, studentId: "c", status: "leave", reason: "ghusl" },
+        { ...row, studentId: "d", status: "leave" },
+      ],
+    });
+
+    expect(shown).toContain(">Telat</span>");
+    expect(shown).toContain(">Haid</span>");
+    expect(shown).toContain(">Mandi wajib</span>");
+    expect(shown).toContain(">Izin</span>");
+  });
+
   it("says so when everyone was present without a note", () => {
     expect(detail({ ...ANNOUNCED, marked: [] })).toContain(
       "Semua peserta hadir tanpa catatan.",

@@ -4,7 +4,7 @@ import { type Occurrence, takingPlaceOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { activityState } from "./activity-state";
 import type { MarkReason } from "./count-ids";
-import { isExcused } from "./floor-choices";
+import { FLOOR_CHOICE_WORDS, isExcused } from "./floor-choices";
 
 /*
  * Riwayat: the activities of a resident that are over, with what was
@@ -93,6 +93,16 @@ function ownStatus(mark: OwnMark): HistoryStatus {
 export interface HistoryEntry extends HeldActivity {
   status: HistoryStatus;
   note: string;
+  /** Telat, Haid or Mandi wajib, as the resident's own mark holds it. */
+  reason?: MarkReason;
+}
+
+/** What Riwayat names a status: Telat, Haid or Mandi wajib where kept. */
+export function historyStatusWords(
+  entry: Pick<HistoryEntry, "status" | "reason">,
+): string {
+  if (entry.reason !== undefined) return FLOOR_CHOICE_WORDS[entry.reason];
+  return HISTORY_STATUS_WORDS[entry.status];
 }
 
 /** The key of an activity on a day. */
@@ -167,7 +177,7 @@ export function historyOf(
   const marked = new Set<string>();
   for (const mark of marks) {
     marked.add(heldKey(mark));
-    const { isAbsent: _isAbsent, reason: _reason, ...held } = mark;
+    const { isAbsent: _isAbsent, ...held } = mark;
     entries.push({ ...held, status: ownStatus(mark) });
   }
   for (const activity of held) {

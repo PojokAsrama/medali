@@ -79,6 +79,19 @@ describe("coveredOwnMarks of Haid and Mandi wajib", () => {
   });
 });
 
+describe("historyWithLeave of a Telat", () => {
+  it("drops Telat once approved leave makes it Izin", () => {
+    const late = { ...mark("2026-10-11", false), reason: "late" as const };
+    const covered = coveredOwnMarks([late], LEAVES, "ani", NOW);
+    const { endTime: _endTime, isAbsent: _isAbsent, ...held } = late;
+
+    const [entry] = historyWithLeave([{ ...held, status: "present" }], covered);
+
+    expect(entry?.status).toBe("leave");
+    expect(entry?.reason).toBeUndefined();
+  });
+});
+
 describe("tallyWithLeave", () => {
   it("leaves Izin out of both, and counts ITMK as Hadir", () => {
     const covered = coveredOwnMarks(MARKS, LEAVES, "ani", NOW);
