@@ -8,6 +8,9 @@ import {
   dormRoomPlaces,
   students,
 } from "@/db/schema";
+import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import type { DormId } from "@/dorms/dorms";
+import { takesRoomIn } from "@/dorms/resident-condition";
 import type { FileStore } from "@/files/file-store";
 import { type DutyProof, NO_PROOF } from "./cleaning-photo";
 import type { ProofDuty } from "./cleaning-proof-rules";
@@ -65,25 +68,44 @@ export interface RoomResident {
   name: string;
 }
 
-/** The students with a place in a room, by name. */
+/** A room of a dorm, as its residents are read. */
+export interface DormRoom {
+  id: string;
+  dorm: DormId;
+}
+
+/**
+ * The residents of a room on `day`, by name: those with a place in it
+ * who live in its dorm then, as Ploting kamar counts them. A place left
+ * behind by someone who no longer lives there does not count.
+ */
 export async function readRoomResidentNames(
   db: Database,
-  roomId: string,
+  room: DormRoom,
+  day: string,
 ): Promise<RoomResident[]> {
+  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
   return db
     .select({ id: students.id, name: students.name })
     .from(dormRoomPlaces)
     .innerJoin(students, eq(students.id, dormRoomPlaces.studentId))
-    .where(and(eq(dormRoomPlaces.roomId, roomId), isNull(students.deletedAt)))
+    .where(
+      and(
+        eq(dormRoomPlaces.roomId, room.id),
+        isNull(students.deletedAt),
+        takesRoomIn(room.dorm, dormCohorts),
+      ),
+    )
     .orderBy(asc(students.name));
 }
 
-/** The ids of the students with a place in a room. */
+/** The ids of the residents of a room on `day`, as `readRoomResidentNames` reads them. */
 export async function readRoomResidents(
   db: Database,
-  roomId: string,
+  room: DormRoom,
+  day: string,
 ): Promise<string[]> {
-  const residents = await readRoomResidentNames(db, roomId);
+  const residents = await readRoomResidentNames(db, room, day);
   return residents.map((resident) => resident.id);
 }
 

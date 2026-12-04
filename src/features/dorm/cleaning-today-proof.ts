@@ -84,7 +84,7 @@ export async function readTodayProofs(
       db,
       duties.map((duty) => duty.id),
     ),
-    readRoomResidentNames(db, room.id),
+    readRoomResidentNames(db, { id: room.id, dorm }, today),
   ]);
   return {
     duties: duties.map((duty) => ({

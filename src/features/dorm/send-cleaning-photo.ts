@@ -208,7 +208,12 @@ export async function sendCleaningPhoto(
   if (side === "after" && !(await hasBeforePhoto(db, duty.id))) {
     return BEFORE_PHOTO_FIRST;
   }
-  const ticked = tickedOf(sent, side, await readRoomResidents(db, room.id));
+  const residents = await readRoomResidents(
+    db,
+    { id: room.id, dorm },
+    campusDay(at),
+  );
+  const ticked = tickedOf(sent, side, residents);
   if (ticked === null) return TICK_NOT_RESIDENT;
   if (store === null) return NO_RETURN_PHOTO_STORAGE;
 

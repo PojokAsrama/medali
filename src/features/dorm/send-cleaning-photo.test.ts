@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { dormCleaningDuties } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import {
+  addTestProgram,
+  addTestStudent,
+  placeTestResident,
+} from "@/dorms/test-records";
 import { memoryStore } from "@/files/memory-store";
 import {
   BEFORE_PHOTO_FIRST,
@@ -212,6 +217,40 @@ describe("sendCleaningPhoto", () => {
 
       expect(sent).toEqual(TICK_NOT_RESIDENT);
       expect(await photosOfDuty(db, dutyId)).toHaveLength(1);
+    });
+  });
+
+  it("refuses a tick of someone whose old place in the room is left behind", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, roomId, dutyId } = await setUp(db);
+      const program = await addTestProgram(db, "Prodi Uji Bukti Lama 7710");
+      // Angkatan 7700 no longer lives in the dorm in 7710.
+      const former = await addTestStudent(db, program, {
+        nim: "9977200004",
+        name: "Mantan Penghuni Uji Bukti",
+        cohortYear: 7700,
+      });
+      await placeTestResident(db, roomId, former);
+      const store = memoryStore();
+      await sendCleaningPhoto(
+        db,
+        store,
+        ani,
+        sentOf(dutyId, "before"),
+        testCleaningPhoto(),
+        MORNING,
+      );
+
+      const sent = await sendCleaningPhoto(
+        db,
+        store,
+        ani,
+        sentOf(dutyId, "after", [ani.studentId, former]),
+        testCleaningPhoto("after"),
+        MORNING,
+      );
+
+      expect(sent).toEqual(TICK_NOT_RESIDENT);
     });
   });
 
