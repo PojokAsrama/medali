@@ -31,7 +31,7 @@ const OTHER_FIRST_NIM = 9969000001;
 const KEY = { cohortYear: YEAR, version: 3 };
 
 /**
- * A fixed penetapan whose groups were changed on Pengguna baru mahasiswa
+ * A fixed penetapan whose groups were changed on Pengguna mahasiswa
  * since: a late student was put into the first group, a student of the
  * first group was moved to the second, and one was taken out of it.
  */
@@ -73,7 +73,7 @@ async function liveMembers(db: Database) {
   return members;
 }
 
-describe("cancelAssignment after students were placed on Pengguna baru mahasiswa", () => {
+describe("cancelAssignment after students were placed on Pengguna mahasiswa", () => {
   it("leaves a draft that holds each group with the members it had at that moment", async () => {
     await inTestDatabase(async (db) => {
       const changed = await addChangedSinceFixed(db);

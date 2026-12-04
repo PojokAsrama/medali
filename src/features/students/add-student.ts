@@ -24,6 +24,12 @@ export interface AddedStudent {
   nim: string;
 }
 
+/**
+ * The most students written in one request: each takes about 20 values,
+ * and PostgreSQL takes at most 65.535 in one request.
+ */
+const STUDENTS_PER_INSERT = 1000;
+
 function recordOf({ email: _onTheAccount, ...record }: NewStudent) {
   return record satisfies StudentRecord;
 }
@@ -117,7 +123,8 @@ export async function addStudentAccounts(
  * as the work of the account `by`.
  *
  * Every student is added whole or not at all, in at most five requests
- * to the database however many students there are.
+ * to the database for each 1.000 students: PostgreSQL takes a limited
+ * number of values in one request.
  */
 export async function addStudents(
   db: Database,
@@ -126,31 +133,49 @@ export async function addStudents(
 ): Promise<AddedStudent[]> {
   if (newStudents.length === 0) return [];
   return db.transaction(async (tx) => {
-    const records = await tx
-      .insert(students)
-      .values(newStudents.map(recordOf))
-      .onConflictDoNothing({ target: students.nim })
-      .returning({ id: students.id, name: students.name, nim: students.nim });
-    if (records.length === 0) return [];
+    const added: AddedStudent[] = [];
+    for (
+      let start = 0;
+      start < newStudents.length;
+      start += STUDENTS_PER_INSERT
+    ) {
+      const part = newStudents.slice(start, start + STUDENTS_PER_INSERT);
+      added.push(...(await addStudentPart(tx, part, by)));
+    }
+    return added;
+  });
+}
 
-    const emails = emailsByNim(newStudents);
-    const added = await addStudentAccounts(
-      tx,
-      records.map(({ id, name, nim }) => ({
-        id,
-        name,
-        email: emails.get(nim) ?? null,
-      })),
-      by,
-    );
-    const nims = new Map(records.map(({ id, nim }) => [id, nim]));
-    return added.map(({ accountId, studentId }) => {
-      const nim = studentId ? nims.get(studentId) : undefined;
-      if (!studentId || !nim) {
-        throw new Error("A student account has no student.");
-      }
-      return { accountId, studentId, nim };
-    });
+/** Adds these students and their accounts, in one go of five requests. */
+async function addStudentPart(
+  db: Database,
+  newStudents: NewStudent[],
+  by: string,
+): Promise<AddedStudent[]> {
+  const records = await db
+    .insert(students)
+    .values(newStudents.map(recordOf))
+    .onConflictDoNothing({ target: students.nim })
+    .returning({ id: students.id, name: students.name, nim: students.nim });
+  if (records.length === 0) return [];
+
+  const emails = emailsByNim(newStudents);
+  const added = await addStudentAccounts(
+    db,
+    records.map(({ id, name, nim }) => ({
+      id,
+      name,
+      email: emails.get(nim) ?? null,
+    })),
+    by,
+  );
+  const nims = new Map(records.map(({ id, nim }) => [id, nim]));
+  return added.map(({ accountId, studentId }) => {
+    const nim = studentId ? nims.get(studentId) : undefined;
+    if (!studentId || !nim) {
+      throw new Error("A student account has no student.");
+    }
+    return { accountId, studentId, nim };
   });
 }
 

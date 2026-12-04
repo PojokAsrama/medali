@@ -574,7 +574,7 @@ export const activityClarificationReason = pgEnum(
 );
 
 /**
- * How a student was put in through Pengguna baru mahasiswa: by the form,
+ * How a student was put in through Pengguna mahasiswa: by the form,
  * or from a file, kept with the name of that file.
  */
 export type StudentInputSource = "form" | `upload:${string}`;
@@ -611,12 +611,12 @@ export const students = pgTable("students", {
   isBlended: boolean().notNull().default(false),
   status: studentStatus().notNull().default("active"),
   /**
-   * Goes up with every change made on Pengguna baru mahasiswa, so a change
+   * Goes up with every change made on Pengguna mahasiswa, so a change
    * made from an older one is caught.
    */
   version: integer().notNull().default(1),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  /** Set only for a student put in through Pengguna baru mahasiswa. */
+  /** Set only for a student put in through Pengguna mahasiswa. */
   inputAt: timestamp({ withTimezone: true }),
   inputBy: uuid().references((): AnyPgColumn => accounts.id),
   inputSource: text().$type<StudentInputSource>(),
@@ -2218,7 +2218,7 @@ export const mentorGroupPastMembers = pgTable(
 );
 
 /**
- * Every placement made on Pengguna baru mahasiswa: a student who joins a
+ * Every placement made on Pengguna mahasiswa: a student who joins a
  * group has none before, one who goes back to no group or is removed has
  * none after, and one who moves has both. Rows here cannot be changed or
  * deleted; the database refuses it.

@@ -69,7 +69,7 @@ async function changeAccountOf(
 }
 
 /**
- * Changes a student put in through Pengguna baru mahasiswa, found by NIM.
+ * Changes a student put in through Pengguna mahasiswa, found by NIM.
  * The NIM itself stays, and so does who put the student in, when and how.
  * The address goes on the student's account; one that another account
  * holds is refused, and nothing is changed.
@@ -145,7 +145,7 @@ async function removeAccountOf(
 }
 
 /**
- * Marks a student put in through Pengguna baru mahasiswa as removed, and
+ * Marks a student put in through Pengguna mahasiswa as removed, and
  * their account with them. Nothing is erased. Gives the student's name.
  * A removed student stops being kakak pendamping, and leaves their
  * kelompok pengasuhan for good; the log keeps which group they left.

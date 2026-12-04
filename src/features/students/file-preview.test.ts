@@ -205,6 +205,7 @@ describe("previewOf", () => {
         birthPlace: "Kota Contoh",
         province: "Riau",
         originAgency: "Direktorat Jenderal Pajak",
+        status: "inactive",
       },
       email: null,
     };
@@ -214,7 +215,7 @@ describe("previewOf", () => {
     };
 
     expect(previewOf(file, programs).firstUpdated[0]?.changes).toBe(
-      "Tempat lahir: Kota Contoh; Provinsi: Riau; Instansi asal: Direktorat Jenderal Pajak",
+      "Tempat lahir: Kota Contoh; Provinsi: Riau; Instansi asal: Direktorat Jenderal Pajak; Status: Non Aktif",
     );
   });
 });
@@ -235,5 +236,6 @@ function registered(nim: string, name: string): RegisteredStudent {
     className: null,
     province: null,
     originAgency: null,
+    status: "active",
   };
 }

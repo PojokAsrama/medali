@@ -233,6 +233,7 @@ function registered(
     className: null,
     province: null,
     originAgency: null,
+    status: "active",
   };
 }
 

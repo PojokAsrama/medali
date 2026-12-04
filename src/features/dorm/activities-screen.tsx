@@ -3,6 +3,7 @@ import type { SQL } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
+import type { Account } from "@/auth/accounts";
 import { database } from "@/db/database";
 import { listStudyPrograms } from "@/db/study-programs";
 import type { SearchParams } from "@/ui/search-params";
@@ -33,11 +34,10 @@ export async function ActivitiesScreen({
   mayErase,
   mayCount,
   mayViewCommanders,
-  mayChangeCommanders,
   mayFillFloors,
   attendanceVisible,
   ownPart,
-  ownStudentId,
+  actor,
 }: {
   tabs: TabLinksProps;
   searchParams: SearchParams;
@@ -52,16 +52,14 @@ export async function ActivitiesScreen({
   mayCount: boolean;
   /** Whether the account may see the floor commander rooms. */
   mayViewCommanders: boolean;
-  /** Whether it may also change them. */
-  mayChangeCommanders: boolean;
   /** Whether it may fill the attendance of any floor. */
   mayFillFloors: boolean;
   /** The students whose attendance it may see; null for none. */
   attendanceVisible: SQL | null;
   /** The account's own resident part; null when it has none. */
   ownPart: ReactNode;
-  /** The student the account belongs to, or null. */
-  ownStudentId: string | null;
+  /** The account, with the student it belongs to or null. */
+  actor: Pick<Account, "roles" | "studentId">;
 }) {
   // The server's clock in campus time, so every browser sees one state.
   const moment = new Date();
@@ -73,6 +71,7 @@ export async function ActivitiesScreen({
   );
   const [view, programs, countedDays] = await Promise.all([
     loadActivitiesView(database(), params, {
+      actor,
       visible,
       mayCount,
       mayFillFloors,
@@ -102,8 +101,7 @@ export async function ActivitiesScreen({
             ? { newActivityId: randomUUID(), mayManage, programs, countedDays }
             : null
         }
-        ownStudentId={ownStudentId}
-        mayChangeCommanders={mayChangeCommanders}
+        ownStudentId={actor.studentId}
       />
     </>
   );

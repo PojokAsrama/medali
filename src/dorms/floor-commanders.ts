@@ -1,4 +1,5 @@
 import { daysBetween } from "@/academic-periods/days-between";
+import type { DormReach } from "@/auth/access";
 import type { DormId } from "./dorms";
 
 /*
@@ -58,6 +59,21 @@ export function floorOfRoom(number: string): number | null {
 
 export function commanderDormOf(dorm: string): CommanderDorm | null {
   return COMMANDER_DORMS.find((each) => each === dorm) ?? null;
+}
+
+/**
+ * The dorms with floor commanders an account may act on the floors of:
+ * both, only `livedIn`, the dorm its own student lives in on the day,
+ * when that is one of them, or none.
+ */
+export function commanderDormsReached(
+  reach: DormReach,
+  livedIn: DormId | null,
+): readonly CommanderDorm[] {
+  if (reach === "every_dorm") return COMMANDER_DORMS;
+  if (reach === "none" || livedIn === null) return [];
+  const dorm = commanderDormOf(livedIn);
+  return dorm === null ? [] : [dorm];
 }
 
 function isCommanderFloor(floor: number): boolean {

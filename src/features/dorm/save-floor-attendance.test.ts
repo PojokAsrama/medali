@@ -22,6 +22,7 @@ import {
   addTestRoom,
   addTestStudent,
 } from "@/dorms/test-records";
+import { loadActivitiesView } from "./activities-view";
 import type { Religion } from "./activity-ids";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { loadCountPanel } from "./count-panel-view";
@@ -360,7 +361,10 @@ describe("saveFloorAttendance", () => {
 async function staffPanel(db: Database, floor: CommandedFloor, moment: Date) {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const activities = await readDailyActivities(db, DAY);
-  return loadCountPanel(db, activities, DAY, null, now, { floor });
+  return loadCountPanel(db, activities, DAY, null, now, {
+    floor,
+    dorms: ["dana_rakca", "cipta_bakti"],
+  });
 }
 
 describe("saveFloorAttendance by staff who may fill any floor", () => {
@@ -682,6 +686,115 @@ describe("Riwayat of a resident Tidak hadir at an activity the floor commanders 
       expect(entry).toMatchObject({
         status: "absent",
         clarification: { action: null },
+      });
+    });
+  });
+});
+
+/**
+ * A BAM - Kordum who lives in a floor 1 room of `dorm`, or in no room for
+ * null.
+ */
+async function addKordum(
+  db: Database,
+  nim: string,
+  dorm: "dana_rakca" | "cipta_bakti" | null,
+): Promise<TestActor> {
+  const program = await addTestProgram(db, `Prodi Uji Kordum ${nim}`);
+  const studentId = await addTestStudent(db, program, {
+    nim,
+    name: `Kordum Uji ${nim}`,
+    sex: dorm === "cipta_bakti" ? "female" : "male",
+    cohortYear: 7492,
+  });
+  if (dorm !== null) {
+    const number = dorm === "dana_rakca" ? "191" : "192";
+    const roomId = await addTestRoom(db, { dorm, floor: 1, number });
+    await db.insert(dormRoomPlaces).values({ studentId, roomId });
+  }
+  return addTestActor(db, "Kordum Uji", ["student", "bam_kordum"], studentId);
+}
+
+describe("saveFloorAttendance by BAM - Kordum", () => {
+  it("lets Kordum fill a floor of the dorm they live in, announced at once, with who saved it, and logs a later change", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020050", "dana_rakca");
+      const upstairs = { dorm: "dana_rakca", floor: 4 } as const;
+
+      const saved = await saveFloorAttendance(
+        db,
+        kordum,
+        floorOf(records, { floor: upstairs, presentIds: [records.upstairs] }),
+        MOMENT,
+      );
+      const changed = await saveFloorAttendance(
+        db,
+        kordum,
+        floorOf(records, { floor: upstairs, version: 1, presentIds: [] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual({ ok: true, value: 1 });
+      expect(changed).toEqual({ ok: true, value: 2 });
+      const kept = await readStoredCount(db, records.activityId, DAY);
+      expect(kept?.announcedBy).toBe("Kordum Uji");
+      expect(await logOf(db, kept?.id ?? "")).toHaveLength(1);
+    });
+  });
+
+  it("refuses a hand-made save by Kordum for a floor of the other dorm", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020051", "cipta_bakti");
+
+      expect(
+        await saveFloorAttendance(db, kordum, floorOf(records), MOMENT),
+      ).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
+  it("refuses a save by Kordum who has no room in Cipta Bakti or Dana Rakca that day", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020052", null);
+
+      expect(
+        await saveFloorAttendance(db, kordum, floorOf(records), MOMENT),
+      ).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
+  it("offers Kordum in Penghitungan kehadiran only the floors of the dorm they live in, even when another floor is asked for", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const kordum = await addKordum(db, "9990020053", "cipta_bakti");
+      const now = { day: campusDay(MOMENT), time: campusTime(MOMENT) };
+
+      const view = await loadActivitiesView(
+        db,
+        {
+          view: "harian",
+          day: DAY,
+          page: 1,
+          counted: records.activityId,
+          floor: { dorm: "dana_rakca", floor: 3 },
+        },
+        {
+          actor: kordum,
+          visible: EVERYONE,
+          mayCount: true,
+          mayFillFloors: true,
+          attendanceVisible: null,
+          now,
+        },
+      );
+
+      expect(view).toMatchObject({
+        view: "harian",
+        count: { kind: "floors", dorms: ["cipta_bakti"], floor: null },
       });
     });
   });

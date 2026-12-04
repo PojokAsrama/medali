@@ -39,7 +39,7 @@ function decreeOf(cohortYear: number) {
 
 /**
  * A complete draft with its Kepala Unit, whose student with the first
- * NIM is one put in through Pengguna baru mahasiswa, with their account:
+ * NIM is one put in through Pengguna mahasiswa, with their account:
  * only such a student is changed or removed there.
  */
 async function addDraftWithAddedStudent(
@@ -118,7 +118,7 @@ describe("a penetapan fixed while one of its students is given a group", () => {
     expect(both.later).toEqual({
       ok: false,
       error:
-        "1 mahasiswa pada draf sudah punya kelompok pengasuhan atau sudah pindah angkatan. Bentuk ulang kelompok, lalu tetapkan lagi.",
+        "1 mahasiswa pada draf sudah punya kelompok pengasuhan atau sudah pindah angkatan. Unggah berkas kelompok lagi, lalu tetapkan lagi.",
     });
     expect(await groupsHolding(own.db, made.student.id)).toEqual([chosen]);
     const live = await testLiveGroupsOf(own.db, year);

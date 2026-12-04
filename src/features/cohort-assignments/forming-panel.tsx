@@ -1,23 +1,33 @@
 import shared from "@/ui/data-screen.module.css";
+import type { AssignmentStatus } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
-import { FormingForm, type FormingStart } from "./forming-form";
+import { GroupFileUpload } from "./group-file-upload";
 
 /** "2. Bentuk kelompok". */
 export function FormingPanel({
   cohortYear,
-  start,
+  version,
+  status,
 }: {
   cohortYear: number;
-  start: FormingStart;
+  /** The version of the draft shown, or 0 for an angkatan without one. */
+  version: number;
+  /** Null for an angkatan without a penetapan. */
+  status: AssignmentStatus | null;
 }) {
   return (
     <section className={shared.panel}>
       <h2 className={shared.heading}>2. Bentuk kelompok</h2>
-      {/* Made anew for each angkatan, so it shows that angkatan's choices. */}
-      <FormingForm key={cohortYear} cohortYear={cohortYear} start={start} />
+      {/* Made anew for each angkatan, so no file of another shows here. */}
+      <GroupFileUpload
+        key={cohortYear}
+        cohortYear={cohortYear}
+        version={version}
+        status={status}
+      />
       <p className={styles.hint}>
-        Kelompok dibentuk per program studi dan jalur. Metode seimbang menyebar
-        putra, putri, dan asal provinsi secara merata.
+        Mahasiswa baru yang tidak masuk kelompok mana pun dari berkas tetap
+        belum punya kelompok dan bisa ditambahkan dengan "Tambah anggota".
       </p>
     </section>
   );

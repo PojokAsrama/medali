@@ -1,5 +1,5 @@
 {
-  "id": "157fd9dd-a24f-4a68-b576-25ea551bbc7f",
+  "id": "08cc765d-8049-460d-a732-cc554ecf9608",
   "prevId": "bdb56cab-3c8f-4e16-8437-cd26b061c79e",
   "version": "7",
   "dialect": "postgresql",
@@ -4420,13 +4420,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "other_hours": {
-          "name": "other_hours",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'"
-        },
         "organiser": {
           "name": "organiser",
           "type": "dorm_activity_organiser",
@@ -4569,10 +4562,6 @@
         "dorm_activity_versions_study_programs_without_empty": {
           "name": "dorm_activity_versions_study_programs_without_empty",
           "value": "array_position(\"dorm_activity_versions\".\"study_program_ids\", null) is null"
-        },
-        "dorm_activity_versions_other_hours_daily_or_weekly": {
-          "name": "dorm_activity_versions_other_hours_daily_or_weekly",
-          "value": "jsonb_typeof(\"dorm_activity_versions\".\"other_hours\") = 'array' and (\"dorm_activity_versions\".\"pattern\" in ('daily', 'weekly') or \"dorm_activity_versions\".\"other_hours\" = '[]'::jsonb)"
         },
         "dorm_activity_versions_month_day_in_range": {
           "name": "dorm_activity_versions_month_day_in_range",
@@ -15281,6 +15270,7 @@
         "dorm_manager",
         "bam_bphk",
         "bam_kabid_sisfo",
+        "bam_kordum",
         "bam_compliance",
         "bam_household",
         "bam_spiritual",
