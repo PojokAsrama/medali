@@ -26,7 +26,7 @@ export async function addTestAccount(
 }
 
 /**
- * A made-up student with their account, as Pengguna baru mahasiswa makes
+ * A made-up student with their account, as Pengguna mahasiswa makes
  * one. `email` is the address on the account, or null for none.
  */
 export async function addTestStudentAccount(

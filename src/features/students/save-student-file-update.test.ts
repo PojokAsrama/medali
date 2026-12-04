@@ -1,5 +1,6 @@
-// Sample NIMs of this file: 9900004100 to 9900004199.
-import { asc, eq, inArray } from "drizzle-orm";
+// Sample NIMs of this file: 9900004100 to 9900004199, and 9942000000 to
+// 9942002999 for one large file.
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import {
@@ -32,18 +33,19 @@ interface Row {
   agama?: string;
   tanggal?: string;
   tempat?: string;
+  status?: string;
 }
 
 /**
  * A file of rows for made-up students. Nama, Jalur, Jenis kelamin,
- * Angkatan, Status and the ya/tidak columns differ from what the
- * registered students of this file have.
+ * Angkatan and the ya/tidak columns differ from what the registered
+ * students of this file have. Status is empty unless given.
  */
 function csvFile(...rows: Row[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = rows.map(
     (row) =>
-      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,Cuti,${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"}`,
+      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,${row.status ?? ""},${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"}`,
   );
   const text = [titles, ...lines].join("\n");
   return { name: "lengkapi.csv", bytes: new TextEncoder().encode(text) };
@@ -93,6 +95,53 @@ async function addWithAccount(
 }
 
 describe("saveStudentFile, for the rows of registered students", () => {
+  it("saves every row of a file that updates more than 1.000 students, with their addresses", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const nims = Array.from({ length: 3000 }, (_, index) =>
+        String(9942000000 + index),
+      );
+      const first = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(...nims.map((nim) => ({ nim }))),
+        context,
+      );
+      expect(first.ok && first.value.saved).toBe(3000);
+
+      const again = csvFile(
+        ...nims.map((nim) => ({
+          nim,
+          kelas: "2-01",
+          email: `${nim}@kampus.example`,
+        })),
+      );
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        again,
+        context,
+      );
+
+      expect(saved.ok && saved.value.updated).toBe(3000);
+      const updated = await db
+        .select({ nim: students.nim })
+        .from(students)
+        .innerJoin(accounts, eq(accounts.studentId, students.id))
+        .where(
+          and(
+            inArray(students.nim, nims),
+            eq(students.className, "2-01"),
+            eq(accounts.email, sql`${students.nim} || '@kampus.example'`),
+          ),
+        );
+      expect(updated).toHaveLength(3000);
+    });
+  }, 60_000);
+
   it("fills in and replaces their data, keeps their other columns, and adds the new students", async () => {
     await inTestDatabase(async (db) => {
       const context = await contextWithProgram(db);

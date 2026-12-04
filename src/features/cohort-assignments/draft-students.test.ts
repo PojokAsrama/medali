@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { countDraftStudents, type PlacedStudent } from "./draft-students";
+import {
+  countDraftStudents,
+  type PlacedStudent,
+  studentsOutside,
+} from "./draft-students";
 
 function student(id: string, more: Partial<PlacedStudent> = {}): PlacedStudent {
   return { id, studyProgramId: 1, entryPath: "regular", ...more };
@@ -86,5 +90,16 @@ describe("countDraftStudents", () => {
       outsideDraft: 0,
       inWrongGroup: 0,
     });
+  });
+});
+
+describe("studentsOutside", () => {
+  it("gives the waiting students that no group of the draft holds, in their order", () => {
+    const waiting = [student("s4"), ...WAITING, student("s0")];
+
+    expect(studentsOutside(GROUPS, waiting).map((one) => one.id)).toEqual([
+      "s4",
+      "s0",
+    ]);
   });
 });

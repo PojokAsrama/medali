@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState, useTransition } from "react";
-import { checkFileShape, MAX_FILE_ROWS } from "@/files/csv-file";
+import { checkFileShape } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
 import styles from "@/ui/file-upload.module.css";
@@ -56,8 +56,7 @@ function ColumnNotes({ cohortYears }: { cohortYears: number[] }) {
       kabupaten, paling banyak {BIRTH_PLACE_MAX_LENGTH} karakter. Angkatan:{" "}
       {yearRange(cohortYears)}. Kolom kategori diisi ya atau tidak. Status:
       Aktif, Cuti, atau Non Aktif. Email: alamat email kampus mahasiswa, boleh
-      dikosongkan. Satu berkas paling banyak{" "}
-      {MAX_FILE_ROWS.toLocaleString("id-ID")} baris dan 1 MB.
+      dikosongkan. Satu berkas paling besar 1 MB.
     </p>
   );
 }

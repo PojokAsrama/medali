@@ -20,7 +20,7 @@ export const NOT_ALLOWED = {
 } as const;
 
 /**
- * Adds a student through Pengguna baru mahasiswa, with their account. A
+ * Adds a student through Pengguna mahasiswa, with their account. A
  * NIM stays taken after its student is removed, because the record is
  * kept. An address another account holds is refused, and nobody is added.
  * `mentorGroupId` is the kelompok pengasuhan chosen for the student, or

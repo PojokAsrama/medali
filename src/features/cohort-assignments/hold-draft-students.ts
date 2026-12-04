@@ -9,7 +9,7 @@ import {
 /**
  * Holds the record of every student the stored groups of a draft name,
  * until the transaction ends. A save or a removal of one of them on
- * Pengguna baru mahasiswa holds the same record, so it waits for the
+ * Pengguna mahasiswa holds the same record, so it waits for the
  * penetapan, or the penetapan waits for it and then reads what it left.
  * A removed student is held like the others: their removal may be the
  * save that has not ended yet.

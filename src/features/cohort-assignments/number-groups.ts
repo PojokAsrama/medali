@@ -1,15 +1,18 @@
 import { and, eq, isNull, max } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { mentorGroups } from "@/db/schema";
-import type { FormedGroup } from "./form-groups";
+import type { GroupToSave } from "./replace-draft";
+
+/** Where a group stands among the others and its number there. */
+type GroupNumber = Pick<GroupToSave, "studyProgramId" | "entryPath" | "number">;
 
 /** The highest number among the groups in force of one program and jalur. */
 export interface HighestNumber
-  extends Pick<FormedGroup, "studyProgramId" | "entryPath"> {
+  extends Pick<GroupToSave, "studyProgramId" | "entryPath"> {
   highest: number;
 }
 
-function highestFor(group: FormedGroup, live: HighestNumber[]): number {
+function highestFor(group: GroupNumber, live: HighestNumber[]): number {
   const found = live.find(
     (one) =>
       one.studyProgramId === group.studyProgramId &&
@@ -23,10 +26,10 @@ function highestFor(group: FormedGroup, live: HighestNumber[]): number {
  * program studi and jalur, so that fixing them never asks for a number
  * that is taken. Without such a group the numbers stay from 1.
  */
-export function numberAfterLive(
-  groups: FormedGroup[],
+export function numberAfterLive<G extends GroupNumber>(
+  groups: G[],
   live: HighestNumber[],
-): FormedGroup[] {
+): G[] {
   return groups.map((group) => ({
     ...group,
     number: group.number + highestFor(group, live),
