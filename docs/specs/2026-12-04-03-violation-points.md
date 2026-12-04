@@ -67,7 +67,7 @@ of 7 and 12 counted violations.
 
 ## Steps
 
-- [ ] 1. The list "Jenis pelanggaran", filled with the BAM list and
+- [x] 1. The list "Jenis pelanggaran", filled with the BAM list and
   managed by KI and Kabid Sisfo, with its checks.
 - [ ] 2. Recording a violation by choosing its type, with its points
   kept, and picking the type of old violations, with its checks.

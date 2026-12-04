@@ -103,6 +103,7 @@ function screen(board = BOARD, reduces = false, search = ""): string {
       ownStudentId={OWN_STUDENT}
       reduces={reduces}
       callProcess={null}
+      types={null}
       ownRecord={
         <OwnRecord
           own={OWN}

@@ -54,6 +54,7 @@ export const ACTIONS = [
   "handle_dorm_discipline_proposals",
   "reduce_dorm_violations",
   "view_dorm_violation_reductions",
+  "manage_dorm_violation_types",
   "view_dorm_dashboard",
   "view_dorm_dashboard_names",
   "view_dorm_dashboard_physical",
@@ -211,6 +212,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengurangi pelanggaran asrama dan membatalkan pengurangannya",
   view_dorm_violation_reductions:
     "Melihat riwayat pengurangan pelanggaran asrama",
+  manage_dorm_violation_types:
+    "Mengelola jenis pelanggaran asrama beserta poinnya, dan memilih jenis pelanggaran yang belum berjenis",
   view_dorm_dashboard: "Melihat dashboard asrama",
   view_dorm_dashboard_names:
     "Melihat nama, tujuan, dan kamar penghuni yang sedang di luar asrama di dashboard asrama",
@@ -770,6 +773,7 @@ export const ROLES: Record<RoleId, Role> = {
       ...BPHK_ACTIONS,
       "change_floor_commanders",
       "erase_dorm_activities",
+      "manage_dorm_violation_types",
     ],
     rows: "all",
   },
@@ -796,6 +800,7 @@ export const ROLES: Record<RoleId, Role> = {
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
       "decide_dorm_violation_appeals",
+      "manage_dorm_violation_types",
     ],
     rows: "all",
   },

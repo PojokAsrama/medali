@@ -110,6 +110,14 @@ import {
   VIOLATION_CHANGE_ACTIONS,
 } from "@/features/dorm/violation-ids";
 import {
+  type LoggedViolationType,
+  TYPE_CHANGE_ACTIONS,
+  TYPE_POINTS_MAX,
+  TYPE_POINTS_MIN,
+  VIOLATION_FOLLOW_UPS,
+  VIOLATION_LEVELS,
+} from "@/features/dorm/violation-type-ids";
+import {
   PLACE_MAX_LENGTH as CALL_PLACE_MAX_LENGTH,
   PLACE_MIN_LENGTH as CALL_PLACE_MIN_LENGTH,
   HANDLING_NOTE_MAX_LENGTH,
@@ -354,6 +362,21 @@ export const dormViolationPunishment = pgEnum(
 export const dormViolationChangeAction = pgEnum(
   "dorm_violation_change_action",
   VIOLATION_CHANGE_ACTIONS,
+);
+
+export const dormViolationLevel = pgEnum(
+  "dorm_violation_level",
+  VIOLATION_LEVELS,
+);
+
+export const dormViolationFollowUp = pgEnum(
+  "dorm_violation_follow_up",
+  VIOLATION_FOLLOW_UPS,
+);
+
+export const dormViolationTypeChangeAction = pgEnum(
+  "dorm_violation_type_change_action",
+  TYPE_CHANGE_ACTIONS,
 );
 
 export const dormViolationAppealStatus = pgEnum(
@@ -1836,6 +1859,64 @@ export const dormCleaningChanges = pgTable(
     note: text().notNull(),
   },
   (table) => [index("dorm_cleaning_changes_duty").on(table.dutyId)],
+);
+
+/**
+ * A type of "Jenis pelanggaran", the list a dorm violation is chosen
+ * from: its name, level, points and follow-up. The list starts as the
+ * BAM list, added to every database by its table change, and BAM - KI
+ * and BAM - Kabid Sisfo add, change and switch off types. A type is never
+ * deleted: one switched off is no longer offered, and the violations
+ * recorded with it keep it. The list is shown by level, then in the
+ * order the types were added. `changedAt` is the version of the row.
+ */
+export const dormViolationTypes = pgTable(
+  "dorm_violation_types",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull().unique(),
+    level: dormViolationLevel().notNull(),
+    points: integer().notNull(),
+    followUp: dormViolationFollowUp().notNull(),
+    position: integer().notNull().generatedAlwaysAsIdentity(),
+    active: boolean().notNull().default(true),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "dorm_violation_types_name_length",
+      sql`char_length(${table.name}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violation_types_points_in_range",
+      sql`${table.points} between ${sql.raw(String(TYPE_POINTS_MIN))} and ${sql.raw(String(TYPE_POINTS_MAX))}`,
+    ),
+  ],
+);
+
+/**
+ * Every adding, change, switching off and switching on of a type of
+ * "Jenis pelanggaran": who, when, and the type before and after. Adding
+ * has nothing before. The starting list came with the table change and
+ * has no line. Rows here cannot be changed or deleted; the database
+ * refuses it.
+ */
+export const dormViolationTypeChanges = pgTable(
+  "dorm_violation_type_changes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    typeId: uuid()
+      .notNull()
+      .references(() => dormViolationTypes.id),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    action: dormViolationTypeChangeAction().notNull(),
+    before: jsonb().$type<LoggedViolationType>(),
+    after: jsonb().$type<LoggedViolationType>().notNull(),
+  },
+  (table) => [index("dorm_violation_type_changes_type").on(table.typeId)],
 );
 
 /**

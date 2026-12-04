@@ -29,6 +29,8 @@ import {
 import { ViolationForm } from "@/features/dorm/violation-form";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
+import { readViolationTypes } from "@/features/dorm/violation-types";
+import { ViolationTypesPanel } from "@/features/dorm/violation-types-panel";
 import { readWarningCalls } from "@/features/dorm/warning-calls";
 import { readWarningProcess } from "@/features/dorm/warning-process";
 import { WarningProcessDialog } from "@/features/dorm/warning-process-dialog";
@@ -71,6 +73,12 @@ async function ownRecordOf(
       }
     />
   );
+}
+
+/** "Jenis pelanggaran" for BAM - KI and BAM - Kabid Sisfo; null for any other account. */
+async function typesOf(account: Account) {
+  if (!may(account.roles, "manage_dorm_violation_types")) return null;
+  return <ViolationTypesPanel types={await readViolationTypes(database())} />;
 }
 
 /**
@@ -220,6 +228,7 @@ async function StaffScreen({
       reduces={may(account.roles, "reduce_dorm_violations")}
       callProcess={await callProcessOf(account, params, now)}
       ownRecord={await ownRecordOf(account, params, now)}
+      types={await typesOf(account)}
     />
   );
 }

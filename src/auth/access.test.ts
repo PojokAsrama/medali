@@ -2662,6 +2662,33 @@ describe("may", () => {
     }
   });
 
+  const typeManagers: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+
+  it.each(typeManagers)(
+    "lets %s manage Jenis pelanggaran and pick the type of an old violation",
+    (role) => {
+      expect(may([role], "manage_dorm_violation_types")).toBe(true);
+      expect(may([role], "record_dorm_violations")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "violations")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to manage Jenis pelanggaran, BAM - BPHK, Pengelola Asrama, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !typeManagers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_spiritual",
+        "dorm_manager",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "manage_dorm_violation_types")).toBe(false);
+    }
+  });
+
   it("lets only Mahasiswa appeal a violation of their own", () => {
     expect(may(["student"], "appeal_own_dorm_violation")).toBe(true);
     for (const role of ROLE_IDS.filter((each) => each !== "student")) {
