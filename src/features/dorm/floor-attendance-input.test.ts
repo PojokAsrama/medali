@@ -18,6 +18,7 @@ const SENT: SentFloorAttendance = {
   lateIds: [],
   menstruationIds: [],
   ghuslIds: [],
+  excusedIds: [],
 };
 
 const CICI = "00000000-0000-4000-8000-0000000fa003";
@@ -35,6 +36,7 @@ describe("parseFloorAttendance", () => {
         lateIds: [],
         menstruationIds: [],
         ghuslIds: [],
+        excusedIds: [],
       },
     });
   });
@@ -79,6 +81,7 @@ describe("parseFloorAttendance", () => {
     ["one chosen both Hadir and Haid", { menstruationIds: [ANI] }],
     ["one chosen both Hadir and Mandi wajib", { ghuslIds: [BUDI] }],
     ["one chosen Haid who is not a key", { menstruationIds: ["x"] }],
+    ["one left at Izin and chosen Hadir", { excusedIds: [ANI] }],
   ])("refuses %s", (_what, wrong) => {
     expect(parseFloorAttendance({ ...SENT, ...wrong })).toEqual(
       COUNT_INCOMPLETE,

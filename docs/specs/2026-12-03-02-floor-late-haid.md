@@ -81,6 +81,11 @@ Decided while building, because the spec did not say:
     floor saved again does not count its own Mandi wajib twice.
 11. Approved leave over an activity where a resident is already Haid or
     Mandi wajib changes nothing: they stay Izin.
+12. BAM - BPHK fills floors as before, but a kept Haid or Mandi wajib
+    shows to them as "Izin", which they may leave as it is; they cannot
+    choose Haid or Mandi wajib. Anyone who sees the real reason may also
+    choose it, on the floors where they see it.
+13. Telat is not hidden: it shows to everyone who sees Rincian.
 
 ## Steps
 
@@ -89,6 +94,6 @@ Decided while building, because the spec did not say:
 - [x] 2. The choice Hadir, Telat or Tidak hadir on Presensi lantai, with
   how each counts.
 - [x] 3. Haid and Mandi wajib, with the monthly limit, and its checks.
-- [ ] 4. The real reason is sent only to those allowed, and others get
+- [x] 4. The real reason is sent only to those allowed, and others get
   "Izin", with its checks.
 - [ ] 5. Telat, Haid, Mandi wajib and Izin shown in Rincian and Riwayat.

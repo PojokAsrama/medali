@@ -42,6 +42,8 @@ import {
   REASON_NOT_ALLOWED,
 } from "./floor-attendance-messages";
 import { readFloorPanel, readFloorPanels } from "./floor-attendance-panel";
+import { NO_SIGHT, type ReasonSight } from "./floor-choices";
+import { readReasonSight } from "./reason-sight";
 import { readOwnAttendance } from "./resident-attendance";
 import { saveFloorAttendance } from "./save-floor-attendance";
 import { addTestActivity } from "./test-activities";
@@ -165,6 +167,7 @@ function floorOf(
     lateIds: [],
     menstruationIds: [],
     ghuslIds: [],
+    excusedIds: [],
     ...more,
   };
 }
@@ -410,12 +413,18 @@ describe("saveFloorAttendance", () => {
 });
 
 /** "Penghitungan kehadiran" of DAY for staff who may fill any floor, on `floor`. */
-async function staffPanel(db: Database, floor: CommandedFloor, moment: Date) {
+async function staffPanel(
+  db: Database,
+  floor: CommandedFloor,
+  moment: Date,
+  sight: ReasonSight = NO_SIGHT,
+) {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const activities = await readDailyActivities(db, DAY);
   return loadCountPanel(db, activities, DAY, null, now, {
     floor,
     dorms: ["dana_rakca", "cipta_bakti"],
+    sight,
   });
 }
 
@@ -569,7 +578,14 @@ describe("a repeating activity whose Berlaku mulai is an earlier day", () => {
       const activity = activities.find((one) => one.id === activityId);
       if (!activity) throw new Error("The activity is not held that day.");
 
-      const panel = await readFloorPanel(db, activity, upstairs, DAY, now);
+      const panel = await readFloorPanel(
+        db,
+        activity,
+        upstairs,
+        DAY,
+        now,
+        NO_SIGHT,
+      );
 
       expect(panel).toMatchObject({ kind: "open", day: DAY });
       const day = panel.kind === "open" ? panel.day : "";
@@ -1043,6 +1059,132 @@ describe("saveFloorAttendance with Haid and Mandi wajib", () => {
 
       expect(saved).toEqual(NOT_FLOOR_COMMANDER);
       expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+});
+
+describe("Haid and Mandi wajib only for those who may see them", () => {
+  /** The records, with Budi kept Mandi wajib by the commander of floor 3. */
+  async function withGhusl(db: Database): Promise<Records> {
+    const records = await addRecords(db, BOTH_REASONS);
+    await saveFloorAttendance(
+      db,
+      records.commander,
+      floorOf(records, { ghuslIds: [records.budi] }),
+      MOMENT,
+    );
+    return records;
+  }
+
+  async function budiIn(db: Database, records: Records, sight: ReasonSight) {
+    const day = await readDayAttendance(db, DAY, EVERYONE, sight);
+    const marked = day[records.activityId]?.marked ?? [];
+    return marked.find((row) => row.studentId === records.budi);
+  }
+
+  it.each<[string, RoleId[]]>([
+    ["BAM - Kabid Sisfo", ["bam_kabid_sisfo"]],
+    ["Pengelola Asrama", ["dorm_manager"]],
+    ["BAM - Kesehatan", ["bam_health"]],
+  ])("sends %s Mandi wajib as it is in Rincian", async (_who, roles) => {
+    await inTestDatabase(async (db) => {
+      const records = await withGhusl(db);
+      const staff = await addTestActor(db, "Staf Uji", roles);
+
+      const sight = await readReasonSight(db, staff, DAY);
+
+      expect(await budiIn(db, records, sight)).toMatchObject({
+        status: "leave",
+        reason: "ghusl",
+      });
+    });
+  });
+
+  it("sends the commander of that floor and Kordum of that dorm Mandi wajib as it is", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await withGhusl(db);
+      const kordum = await addKordum(db, "9990020070", "dana_rakca");
+
+      for (const viewer of [records.commander, kordum]) {
+        const sight = await readReasonSight(db, viewer, DAY);
+        expect(await budiIn(db, records, sight)).toMatchObject({
+          reason: "ghusl",
+        });
+      }
+    });
+  });
+
+  it("never sends BAM - BPHK, Kordum of the other dorm or a resident of another floor which it was, only Izin", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await withGhusl(db);
+      const bphk = await addTestActor(db, "BPHK Uji", ["bam_bphk"]);
+      const kordum = await addKordum(db, "9990020071", "cipta_bakti");
+      const upstairs = await addTestActor(
+        db,
+        "Penghuni Uji",
+        ["student"],
+        records.upstairs,
+      );
+
+      for (const viewer of [bphk, kordum, upstairs]) {
+        const sight = await readReasonSight(db, viewer, DAY);
+        const day = await readDayAttendance(db, DAY, EVERYONE, sight);
+        const row = await budiIn(db, records, sight);
+        expect(row).toMatchObject({ status: "leave" });
+        expect(row?.reason).toBeUndefined();
+        expect(JSON.stringify(day)).not.toContain("ghusl");
+      }
+    });
+  });
+
+  it("shows BAM - BPHK the kept Mandi wajib as Izin in Penghitungan kehadiran, and Kabid Sisfo as it is", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await withGhusl(db);
+      const floor = { dorm: "dana_rakca", floor: 3 } as const;
+      const kabid = await addTestActor(db, "Kabid Uji", ["bam_kabid_sisfo"]);
+
+      const hidden = await staffPanel(db, floor, MOMENT);
+      const seen = await staffPanel(
+        db,
+        floor,
+        MOMENT,
+        await readReasonSight(db, kabid, DAY),
+      );
+
+      expect(hidden).toMatchObject({
+        floor: { seesReasons: false, choices: { [records.budi]: "excused" } },
+      });
+      expect(JSON.stringify(hidden)).not.toContain("ghusl");
+      expect(seen).toMatchObject({
+        floor: { seesReasons: true, choices: { [records.budi]: "ghusl" } },
+      });
+    });
+  });
+
+  it("lets BAM - BPHK keep a kept Mandi wajib as Izin, but refuses them a new one or Izin for anyone else", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await withGhusl(db);
+      const bphk = await addTestActor(db, "BPHK Uji", ["bam_bphk"]);
+      const kept = (more: Partial<FloorAttendanceInput>) =>
+        saveFloorAttendance(
+          db,
+          bphk,
+          floorOf(records, { version: 1, ...more }),
+          MOMENT,
+        );
+
+      expect(await kept({ ghuslIds: [records.budi] })).toEqual(
+        REASON_NOT_ALLOWED,
+      );
+      expect(await kept({ presentIds: [], excusedIds: [records.ani] })).toEqual(
+        REASON_NOT_ALLOWED,
+      );
+      expect(await kept({ excusedIds: [records.budi] })).toEqual({
+        ok: true,
+        value: 2,
+      });
+      const count = await readStoredCount(db, records.activityId, DAY);
+      expect(count?.marks[records.budi]?.reason).toBe("ghusl");
     });
   });
 });

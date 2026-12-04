@@ -163,6 +163,7 @@ describe("Penghitungan kehadiran", () => {
         day: activity.startsOn,
         residents: [PARTICIPANTS[0]].flatMap((one) => (one ? [one] : [])),
         choices: {},
+        seesReasons: false,
         ghuslUsedUp: [],
         kept: {
           version: 2,

@@ -25,6 +25,7 @@ import { hourAndMinute } from "@/db/stored-time";
 import {
   type CoveredParticipant,
   type DayAttendance,
+  shownMark,
   withLeave,
 } from "./announced-attendance";
 import {
@@ -32,8 +33,10 @@ import {
   attendanceWithClarifications,
 } from "./clarification-effect";
 import { NOT_EXCUSED } from "./excused-marks";
+import { isExcused, NO_SIGHT, type ReasonSight } from "./floor-choices";
 import { type ApprovedLeave, type HeldTimes, leaveMarkOf } from "./leave-marks";
 import { readApprovedLeaves, spanOfDay } from "./leave-store";
+import { readSeenStudents } from "./reason-sight";
 
 /**
  * The announced counts of a day, with who announced them and the hours
@@ -114,6 +117,7 @@ function readMarks(
       nim: students.nim,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
+      reason: dormAttendanceMarks.reason,
     })
     .from(dormAttendanceMarks)
     .innerJoin(students, eq(students.id, dormAttendanceMarks.studentId))
@@ -121,9 +125,10 @@ function readMarks(
     .orderBy(asc(students.name), asc(students.nim));
 }
 
-const ABSENT_OR_NOTED = or(
+const ABSENT_NOTED_OR_WITH_REASON = or(
   dormAttendanceMarks.isAbsent,
   sql`${dormAttendanceMarks.note} <> ''`,
+  isNotNull(dormAttendanceMarks.reason),
 );
 
 type Total = Awaited<ReturnType<typeof readTotals>>[number];
@@ -173,7 +178,7 @@ function coveredAt(
   held: HeldTimes,
 ): CoveredParticipant[] {
   const covered: CoveredParticipant[] = [];
-  for (const { countId: _countId, ...mark } of marks) {
+  for (const { countId: _countId, reason: _reason, ...mark } of marks) {
     const leaveMark = leaveMarkOf(leaves, mark.studentId, held);
     if (leaveMark !== null) covered.push({ ...mark, mark: leaveMark });
   }
@@ -232,22 +237,30 @@ async function readAccepted(
  * removed later. Approved leave that covers an activity decides how its
  * students count, also leave approved after the announcement: Izin is
  * neither Hadir nor Tidak hadir, and ITMK is Hadir. Where no leave covers
- * a student, an accepted clarification makes them Hadir or Izin.
+ * a student, an accepted clarification makes them Hadir or Izin. Haid and
+ * Mandi wajib are Izin, named only where `sight` takes in the student on
+ * the day; Telat is Hadir, named for all.
  */
 export async function readDayAttendance(
   db: Database,
   day: string,
   visible: SQL,
+  sight: ReasonSight = NO_SIGHT,
 ): Promise<DayAttendance> {
   const announced = await readAnnounced(db, day);
   if (announced.length === 0) return {};
   const countIds = announced.map((counted) => counted.id);
   const [totals, marked, covered, accepted] = await Promise.all([
     readTotals(db, countIds, visible),
-    readMarks(db, countIds, visible, ABSENT_OR_NOTED),
+    readMarks(db, countIds, visible, ABSENT_NOTED_OR_WITH_REASON),
     readCovered(db, announced, day, visible),
     readAccepted(db, countIds, visible),
   ]);
+
+  const excusedIds = marked
+    .filter((row) => row.reason !== null && isExcused(row.reason))
+    .map((row) => row.studentId);
+  const seen = await readSeenStudents(db, sight, excusedIds, day);
 
   const attendance: DayAttendance = {};
   for (const counted of announced) {
@@ -259,9 +272,9 @@ export async function readDayAttendance(
       absent: totalOf(totals, counted.id, true),
       marked: marked
         .filter((row) => row.countId === counted.id)
-        .map(({ countId: _countId, isAbsent, ...row }) => ({
+        .map(({ countId: _countId, isAbsent, reason, ...row }) => ({
           ...row,
-          status: isAbsent ? ("absent" as const) : ("present" as const),
+          ...shownMark({ isAbsent, reason }, seen.has(row.studentId)),
         })),
     };
     const coveredHere = covered.get(counted.id) ?? [];

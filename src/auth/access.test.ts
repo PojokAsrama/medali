@@ -701,6 +701,37 @@ describe("may", () => {
     }
   });
 
+  const reasonSeers: RoleId[] = [
+    "bam_health",
+    "bam_kabid_sisfo",
+    "bam_kordum",
+    "dorm_manager",
+  ];
+
+  it.each(reasonSeers)(
+    "lets %s see and choose Haid and Mandi wajib on Presensi lantai",
+    (role) => {
+      expect(may([role], "see_floor_reasons")).toBe(true);
+    },
+  );
+
+  it("refuses every other role Haid and Mandi wajib on any floor, BAM - BPHK and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !reasonSeers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_bphk", "bam_compliance", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "see_floor_reasons")).toBe(false);
+    }
+  });
+
+  it("lets a student see Haid and Mandi wajib only of the floor they command, and no other role that way", () => {
+    expect(may(["student"], "see_own_floor_reasons")).toBe(true);
+    for (const role of ROLE_IDS.filter((one) => one !== "student")) {
+      expect(may([role], "see_own_floor_reasons")).toBe(false);
+    }
+  });
+
   it("refuses every other role the floor commander rooms, Kepala Unit and Mahasiswa among them", () => {
     const others = ROLE_IDS.filter((role) => !commanderViewers.includes(role));
     expect(others).toEqual(expect.arrayContaining(["head_of_unit", "student"]));
@@ -3933,6 +3964,7 @@ describe("may", () => {
       "view_own_dorm_activities",
       "view_own_dorm_attendance",
       "fill_floor_attendance",
+      "see_own_floor_reasons",
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",
@@ -5131,7 +5163,11 @@ describe("BAM - Kordum", () => {
 });
 
 describe("dormReachForAction", () => {
-  const dormActions = ["change_floor_commanders", "fill_any_floor"] as const;
+  const dormActions = [
+    "change_floor_commanders",
+    "fill_any_floor",
+    "see_floor_reasons",
+  ] as const;
 
   it.each(dormActions)(
     "keeps BAM - Kordum to the dorm they live in for %s",
@@ -5175,10 +5211,19 @@ describe("dormReachForAction", () => {
     );
   });
 
+  it("lets BAM - Kesehatan see Haid and Mandi wajib in every dorm", () => {
+    expect(dormReachForAction(["bam_health"], "see_floor_reasons")).toBe(
+      "every_dorm",
+    );
+  });
+
   it.each(["bam_health", "student", "head_of_unit"] satisfies RoleId[])(
     "gives %s no dorm to change or fill",
     (role) => {
-      for (const action of dormActions) {
+      for (const action of [
+        "change_floor_commanders",
+        "fill_any_floor",
+      ] as const) {
         expect(dormReachForAction([role], action)).toBe("none");
       }
     },

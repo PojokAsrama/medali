@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { FloorAttendancePanel } from "./floor-attendance-form";
 import type { FloorPanelView } from "./floor-attendance-view";
+import type { FloorChoices } from "./floor-choices";
 import { TEST_ONE_OFF } from "./test-activities";
 
 vi.mock("./floor-attendance-actions", () => ({
@@ -65,6 +66,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [ANI, BUDI],
       choices: { [BUDI.id]: "present" },
+      seesReasons: true,
       ghuslUsedUp: [],
       kept: {
         version: 2,
@@ -99,6 +101,7 @@ describe("Presensi lantai", () => {
       day: "2026-10-14",
       residents: [ANI],
       choices: {},
+      seesReasons: true,
       ghuslUsedUp: [],
       kept: null,
     });
@@ -115,6 +118,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [BUDI, ANI, CICI],
       choices: { [ANI.id]: "present", [BUDI.id]: "late" },
+      seesReasons: true,
       ghuslUsedUp: [],
       kept: null,
     });
@@ -139,6 +143,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [ANI, CICI, BUDI],
       choices: { [BUDI.id]: "present" },
+      seesReasons: true,
       ghuslUsedUp: [],
       kept: null,
     });
@@ -162,6 +167,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [],
       choices: {},
+      seesReasons: true,
       ghuslUsedUp: [],
       kept: null,
     });
@@ -178,6 +184,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [ANI],
       choices: {},
+      seesReasons: true,
       ghuslUsedUp: [],
       kept: null,
     });
@@ -210,6 +217,7 @@ describe("Haid and Mandi wajib on Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [resident],
       choices: {},
+      seesReasons: true,
       ghuslUsedUp,
       kept: null,
     });
@@ -229,5 +237,34 @@ describe("Haid and Mandi wajib on Presensi lantai", () => {
     expect(open(both, ANI)).toContain(">Mandi wajib<");
     expect(open(both, ANI)).not.toContain(">Haid<");
     expect(open(both, ANI, [ANI.id])).not.toContain(">Mandi wajib<");
+  });
+});
+
+describe("Presensi lantai for one who may not see Haid and Mandi wajib", () => {
+  function shown(choices: FloorChoices): string {
+    return panel({
+      kind: "open",
+      activity: { ...ACTIVITY, allowsMenstruation: true, allowsGhusl: true },
+      floor: FLOOR,
+      day: ACTIVITY.startsOn,
+      residents: [ANI],
+      choices,
+      seesReasons: false,
+      ghuslUsedUp: [],
+      kept: null,
+    });
+  }
+
+  it("offers neither Haid nor Mandi wajib", () => {
+    const form = shown({});
+    expect(form).not.toContain(">Haid<");
+    expect(form).not.toContain(">Mandi wajib<");
+  });
+
+  it("shows a kept one as Izin, sent as it is, with no word of which", () => {
+    const form = shown({ [ANI.id]: "excused" });
+    expect(form).toContain('<option value="excused" selected="">Izin</option>');
+    expect(form).toContain(`name="excused" value="${ANI.id}"`);
+    expect(form).not.toContain("Mandi wajib");
   });
 });

@@ -8,6 +8,7 @@ import {
   choiceOfMark,
   countsAsPresent,
   type FloorChoices,
+  type KeptChoices,
   markOfChoice,
 } from "./floor-choices";
 
@@ -40,6 +41,8 @@ export type FloorPanelView =
       residents: Participant[];
       /** What the count keeps of each resident. */
       choices: FloorChoices;
+      /** Whether the account sees and may choose Haid and Mandi wajib here. */
+      seesReasons: boolean;
       /** The residents who had Mandi wajib twice this month in other counts. */
       ghuslUsedUp: string[];
       kept: KeptFloor | null;
@@ -122,7 +125,7 @@ export function roomButtonWords(
 /** The mark of each resident by their choice; one without is Tidak hadir. */
 export function floorMarks(
   residents: Participant[],
-  choices: FloorChoices,
+  choices: KeptChoices,
 ): CountMarks {
   const marks: CountMarks = {};
   for (const { id } of residents) {
@@ -135,8 +138,8 @@ export function floorMarks(
 export function choicesIn(
   marks: CountMarks,
   residents: Participant[],
-): FloorChoices {
-  const choices: FloorChoices = {};
+): KeptChoices {
+  const choices: KeptChoices = {};
   for (const { id } of residents) {
     const mark = marks[id];
     if (mark) choices[id] = choiceOfMark(mark);

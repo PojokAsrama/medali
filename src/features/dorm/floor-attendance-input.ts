@@ -29,6 +29,8 @@ export interface SentFloorAttendance {
   /** The residents chosen Haid and Mandi wajib. */
   menstruationIds: string[];
   ghuslIds: string[];
+  /** The residents left at Izin: a kept Haid or Mandi wajib not shown as which. */
+  excusedIds: string[];
 }
 
 export interface FloorAttendanceInput {
@@ -41,13 +43,14 @@ export interface FloorAttendanceInput {
    */
   version: number;
   /**
-   * Those chosen Hadir, Telat, Haid and Mandi wajib, each once in all;
-   * every other resident of the floor is Tidak hadir.
+   * Those chosen Hadir, Telat, Haid, Mandi wajib and Izin, each once in
+   * all; every other resident of the floor is Tidak hadir.
    */
   presentIds: string[];
   lateIds: string[];
   menstruationIds: string[];
   ghuslIds: string[];
+  excusedIds: string[];
 }
 
 /** A floor with floor commanders, from 2 to 8, of a dorm that has them. */
@@ -75,6 +78,7 @@ export function parseFloorAttendance(
     ...sent.lateIds,
     ...sent.menstruationIds,
     ...sent.ghuslIds,
+    ...sent.excusedIds,
   ]);
   const isWhole =
     isUuid(sent.activityId) &&
@@ -95,6 +99,7 @@ export function parseFloorAttendance(
       lateIds: [...sent.lateIds],
       menstruationIds: [...sent.menstruationIds],
       ghuslIds: [...sent.ghuslIds],
+      excusedIds: [...sent.excusedIds],
     },
   };
 }
@@ -103,7 +108,7 @@ export function parseFloorAttendance(
 export function choicesSent(
   input: Pick<
     FloorAttendanceInput,
-    "presentIds" | "lateIds" | "menstruationIds" | "ghuslIds"
+    "presentIds" | "lateIds" | "menstruationIds" | "ghuslIds" | "excusedIds"
   >,
 ): FloorChoices {
   const choices: FloorChoices = {};
@@ -111,5 +116,6 @@ export function choicesSent(
   for (const id of input.lateIds) choices[id] = "late";
   for (const id of input.menstruationIds) choices[id] = "menstruation";
   for (const id of input.ghuslIds) choices[id] = "ghusl";
+  for (const id of input.excusedIds) choices[id] = "excused";
   return choices;
 }

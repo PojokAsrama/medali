@@ -38,6 +38,12 @@ import {
 type Choose = (id: string, choice: FloorChoice) => void;
 type TickRoom = (residents: Participant[]) => void;
 
+/** An activity as one who may not see Haid and Mandi wajib fills it. */
+const NO_REASONS: AllowedReasons = {
+  allowsMenstruation: false,
+  allowsGhusl: false,
+};
+
 /** What a resident's row needs to know of the activity and the month. */
 interface RowLimits {
   activity: AllowedReasons;
@@ -62,6 +68,8 @@ function ResidentRow({
 }) {
   const ghuslLeft = !limits.ghuslUsedUp.has(resident.id) || choice === "ghusl";
   const offered = choicesFor(resident.dorm, limits.activity, ghuslLeft);
+  // A kept Haid or Mandi wajib shown as Izin can only be left as it is.
+  if (choice === "excused") offered.push("excused");
   return (
     <li className={styles.roomRow}>
       <span className={styles.countWho}>
@@ -190,7 +198,7 @@ function FloorForm({
   const { activity, floor, day, residents, kept } = view;
   const [choices, setChoices] = useState(view.choices);
   const limits = {
-    activity,
+    activity: view.seesReasons ? activity : NO_REASONS,
     ghuslUsedUp: new Set(view.ghuslUsedUp),
   };
   const onChoose: Choose = (id, choice) => {
