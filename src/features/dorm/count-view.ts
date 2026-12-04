@@ -1,5 +1,6 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { DormId } from "@/dorms/dorms";
+import type { CommanderDorm } from "@/dorms/floor-commanders";
 import type { ActivityRow } from "./activity-row";
 import { activityState, type Held } from "./activity-state";
 import type { CountMark, CountMarks } from "./count-ids";
@@ -45,9 +46,15 @@ export type CountPanelView =
   | { kind: "by_commanders"; activity: ActivityRow }
   /**
    * One whose attendance the floor commanders fill, for staff who may
-   * fill any floor: the floor picked, or null before one is.
+   * fill any floor: the dorms whose floors they may fill, and the floor
+   * picked, or null before one of those is.
    */
-  | { kind: "floors"; activity: ActivityRow; floor: FloorPanelView | null }
+  | {
+      kind: "floors";
+      activity: ActivityRow;
+      dorms: readonly CommanderDorm[];
+      floor: FloorPanelView | null;
+    }
   | {
       kind: "open";
       activity: ActivityRow;

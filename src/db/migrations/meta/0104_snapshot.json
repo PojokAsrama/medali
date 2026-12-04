@@ -1,5 +1,5 @@
 {
-  "id": "ffeff136-a66a-4b51-ab79-e478ff08d333",
+  "id": "08cc765d-8049-460d-a732-cc554ecf9608",
   "prevId": "bdb56cab-3c8f-4e16-8437-cd26b061c79e",
   "version": "7",
   "dialect": "postgresql",
@@ -5726,179 +5726,6 @@
           "value": "char_length(\"dorm_cleaning_duties\".\"sent_back_reason\") <= 200"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.dorm_cleaning_photo_ticks": {
-      "name": "dorm_cleaning_photo_ticks",
-      "schema": "",
-      "columns": {
-        "photo_id": {
-          "name": "photo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "student_id": {
-          "name": "student_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "dorm_cleaning_photo_ticks_photo_id_dorm_cleaning_photos_id_fk": {
-          "name": "dorm_cleaning_photo_ticks_photo_id_dorm_cleaning_photos_id_fk",
-          "tableFrom": "dorm_cleaning_photo_ticks",
-          "tableTo": "dorm_cleaning_photos",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dorm_cleaning_photo_ticks_student_id_students_id_fk": {
-          "name": "dorm_cleaning_photo_ticks_student_id_students_id_fk",
-          "tableFrom": "dorm_cleaning_photo_ticks",
-          "tableTo": "students",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "dorm_cleaning_photo_ticks_photo_id_student_id_pk": {
-          "name": "dorm_cleaning_photo_ticks_photo_id_student_id_pk",
-          "columns": [
-            "photo_id",
-            "student_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.dorm_cleaning_photos": {
-      "name": "dorm_cleaning_photos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "duty_id": {
-          "name": "duty_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "side": {
-          "name": "side",
-          "type": "dorm_cleaning_photo_side",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_by": {
-          "name": "sent_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "photo_key": {
-          "name": "photo_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_removed_at": {
-          "name": "file_removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "dorm_cleaning_photos_one_per_side": {
-          "name": "dorm_cleaning_photos_one_per_side",
-          "columns": [
-            {
-              "expression": "duty_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "side",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dorm_cleaning_photos_duty_id_dorm_cleaning_duties_id_fk": {
-          "name": "dorm_cleaning_photos_duty_id_dorm_cleaning_duties_id_fk",
-          "tableFrom": "dorm_cleaning_photos",
-          "tableTo": "dorm_cleaning_duties",
-          "columnsFrom": [
-            "duty_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dorm_cleaning_photos_sent_by_students_id_fk": {
-          "name": "dorm_cleaning_photos_sent_by_students_id_fk",
-          "tableFrom": "dorm_cleaning_photos",
-          "tableTo": "students",
-          "columnsFrom": [
-            "sent_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "dorm_cleaning_photos_photoKey_unique": {
-          "name": "dorm_cleaning_photos_photoKey_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "photo_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.dorm_cleaning_places": {
@@ -11880,13 +11707,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "cleaning_photos": {
-          "name": "cleaning_photos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         }
       },
       "indexes": {},
@@ -15165,14 +14985,6 @@
         "closed"
       ]
     },
-    "public.dorm_cleaning_photo_side": {
-      "name": "dorm_cleaning_photo_side",
-      "schema": "public",
-      "values": [
-        "before",
-        "after"
-      ]
-    },
     "public.dorm_cleaning_result": {
       "name": "dorm_cleaning_result",
       "schema": "public",
@@ -15458,6 +15270,7 @@
         "dorm_manager",
         "bam_bphk",
         "bam_kabid_sisfo",
+        "bam_kordum",
         "bam_compliance",
         "bam_household",
         "bam_spiritual",

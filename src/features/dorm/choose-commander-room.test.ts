@@ -19,6 +19,7 @@ import { chooseCommanderRoom } from "./choose-commander-room";
 import {
   NOT_A_FLOOR_ROOM,
   NOT_COMMANDER_CHANGER,
+  NOT_OWN_DORM_COMMANDERS,
   PAST_DAY,
 } from "./commander-messages";
 import { readFloorCommander } from "./commander-rooms";
@@ -148,6 +149,92 @@ describe("chooseCommanderRoom", () => {
         ),
       ).toEqual(NOT_A_FLOOR_ROOM);
       expect(await db.select().from(dormFloorCommanderChoices)).toEqual([]);
+    });
+  });
+});
+
+/**
+ * A BAM - Kordum, with `more` roles, who lives in a floor 1 room of
+ * `dorm`, or in no room for null.
+ */
+async function addKordum(
+  db: Database,
+  nim: string,
+  dorm: "dana_rakca" | "cipta_bakti" | null,
+  more: RoleId[] = [],
+) {
+  const program = await addTestProgram(db, `Prodi Uji Kordum ${nim}`);
+  const studentId = await addTestStudent(db, program, {
+    nim,
+    name: `Kordum Uji ${nim}`,
+    sex: dorm === "cipta_bakti" ? "female" : "male",
+    cohortYear: 7498,
+  });
+  if (dorm !== null) {
+    const number = dorm === "dana_rakca" ? "171" : "172";
+    const roomId = await addTestRoom(db, { dorm, floor: 1, number });
+    await db.insert(dormRoomPlaces).values({ studentId, roomId });
+  }
+  return addTestActor(
+    db,
+    `Kordum Uji ${nim}`,
+    ["student", "bam_kordum", ...more],
+    studentId,
+  );
+}
+
+describe("chooseCommanderRoom by BAM - Kordum", () => {
+  it("lets Kordum change a commander room of the dorm they live in, kept with who chose it", async () => {
+    await inTestDatabase(async (db) => {
+      await addFloor(db);
+      const kordum = await addKordum(db, "9990070010", "dana_rakca");
+
+      expect(
+        await chooseCommanderRoom(db, kordum, choice("572"), MOMENT),
+      ).toEqual({ ok: true, value: null });
+
+      expect((await readFloorCommander(db, FLOOR, TODAY)).room).toBe("572");
+      const kept = await db.select().from(dormFloorCommanderChoices);
+      expect(kept).toEqual([
+        expect.objectContaining({ ...FLOOR, room: "572", chosenBy: kordum.id }),
+      ]);
+    });
+  });
+
+  it("refuses a hand-made change by Kordum for the other dorm", async () => {
+    await inTestDatabase(async (db) => {
+      await addFloor(db);
+      const kordum = await addKordum(db, "9990070011", "cipta_bakti");
+
+      expect(
+        await chooseCommanderRoom(db, kordum, choice("571"), MOMENT),
+      ).toEqual(NOT_OWN_DORM_COMMANDERS);
+      expect(await db.select().from(dormFloorCommanderChoices)).toEqual([]);
+    });
+  });
+
+  it("refuses a change by Kordum who has no room in Cipta Bakti or Dana Rakca on that date", async () => {
+    await inTestDatabase(async (db) => {
+      await addFloor(db);
+      const kordum = await addKordum(db, "9990070012", null);
+
+      expect(
+        await chooseCommanderRoom(db, kordum, choice("571"), MOMENT),
+      ).toEqual(NOT_OWN_DORM_COMMANDERS);
+      expect(await db.select().from(dormFloorCommanderChoices)).toEqual([]);
+    });
+  });
+
+  it("lets Kordum who is also BAM - Kabid Sisfo change a commander room of the other dorm", async () => {
+    await inTestDatabase(async (db) => {
+      await addFloor(db);
+      const kordum = await addKordum(db, "9990070013", "cipta_bakti", [
+        "bam_kabid_sisfo",
+      ]);
+
+      expect(
+        await chooseCommanderRoom(db, kordum, choice("571"), MOMENT),
+      ).toEqual({ ok: true, value: null });
     });
   });
 });

@@ -11,6 +11,7 @@ export const ROLE_IDS = [
   "dorm_manager",
   "bam_bphk",
   "bam_kabid_sisfo",
+  "bam_kordum",
   "bam_compliance",
   "bam_household",
   "bam_spiritual",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type AccountForAccess,
+  dormReachForAction,
   firstPageFor,
   may,
   mayOpenPage,
@@ -656,7 +657,11 @@ describe("may", () => {
     },
   );
 
-  const commanderChangers: RoleId[] = ["bam_kabid_sisfo", "dorm_manager"];
+  const commanderChangers: RoleId[] = [
+    "bam_kabid_sisfo",
+    "bam_kordum",
+    "dorm_manager",
+  ];
 
   it.each(commanderChangers)(
     "lets %s change the commander room of a floor",
@@ -698,6 +703,7 @@ describe("may", () => {
   const anyFloorFillers: RoleId[] = [
     "bam_bphk",
     "bam_kabid_sisfo",
+    "bam_kordum",
     "dorm_manager",
   ];
 
@@ -5113,4 +5119,106 @@ describe("BAM - Kabid Sisfo", () => {
     expect(sisfo.tabs).toEqual(ROLES.bam_bphk.tabs);
     expect(sisfo.rows).toBe("all");
   });
+});
+
+describe("BAM - Kordum", () => {
+  const kordum = ROLES.bam_kordum;
+
+  it("is a BAM role of its own, given like any other", () => {
+    expect(isBamRole("bam_kordum")).toBe(true);
+    expect(kordum.title).toBe("BAM - Kordum");
+  });
+
+  it("may do what every other BAM role may do with the dorm activities", () => {
+    const others = BAM_ROLES.filter((role) => role !== "bam_kordum");
+    const shared = ACTIONS.filter((action) =>
+      others.every((role) => ROLES[role].actions.includes(action)),
+    );
+    expect(shared).toEqual(
+      expect.arrayContaining(["view_dorm_activities", "view_floor_commanders"]),
+    );
+    for (const action of shared) {
+      expect(may(["bam_kordum"], action)).toBe(true);
+    }
+  });
+
+  it("may not add, change or remove dorm activities", () => {
+    for (const action of [
+      "edit_dorm_activities",
+      "manage_dorm_activities",
+      "erase_dorm_activities",
+    ] as const) {
+      expect(may(["bam_kordum"], action)).toBe(false);
+    }
+  });
+
+  it("opens Dashboard asrama and Kegiatan asrama only, and sees every row", () => {
+    expect(kordum.pages).toEqual(["dorm"]);
+    expect(kordum.tabs).toEqual({ dorm: ["overview", "activities"] });
+    expect(kordum.rows).toBe("all");
+  });
+});
+
+describe("dormReachForAction", () => {
+  const dormActions = ["change_floor_commanders", "fill_any_floor"] as const;
+
+  it.each(dormActions)(
+    "keeps BAM - Kordum to the dorm they live in for %s",
+    (action) => {
+      expect(dormReachForAction(["bam_kordum"], action)).toBe("own_dorm");
+      expect(dormReachForAction(["student", "bam_kordum"], action)).toBe(
+        "own_dorm",
+      );
+    },
+  );
+
+  it.each([
+    ["bam_kabid_sisfo", "change_floor_commanders"],
+    ["dorm_manager", "change_floor_commanders"],
+    ["bam_kabid_sisfo", "fill_any_floor"],
+    ["dorm_manager", "fill_any_floor"],
+    ["bam_bphk", "fill_any_floor"],
+  ] satisfies [RoleId, Action][])(
+    "lets %s %s in every dorm",
+    (role, action) => {
+      expect(dormReachForAction([role], action)).toBe("every_dorm");
+    },
+  );
+
+  it.each(["bam_kabid_sisfo", "dorm_manager"] satisfies RoleId[])(
+    "lets someone who is both Kordum and %s change and fill in every dorm",
+    (role) => {
+      for (const action of dormActions) {
+        expect(dormReachForAction(["bam_kordum", role], action)).toBe(
+          "every_dorm",
+        );
+      }
+    },
+  );
+
+  it("lets someone who is both Kordum and BPHK fill in every dorm, but change commander rooms only in their own", () => {
+    const both: RoleId[] = ["bam_bphk", "bam_kordum"];
+    expect(dormReachForAction(both, "fill_any_floor")).toBe("every_dorm");
+    expect(dormReachForAction(both, "change_floor_commanders")).toBe(
+      "own_dorm",
+    );
+  });
+
+  it.each(["bam_health", "student", "head_of_unit"] satisfies RoleId[])(
+    "gives %s no dorm to change or fill",
+    (role) => {
+      for (const action of dormActions) {
+        expect(dormReachForAction([role], action)).toBe("none");
+      }
+    },
+  );
+
+  it.each(ROLE_IDS)(
+    "limits %s to its own dorm only in actions it may do",
+    (role) => {
+      for (const action of ROLES[role].ownDormActions ?? []) {
+        expect(ROLES[role].actions).toContain(action);
+      }
+    },
+  );
 });

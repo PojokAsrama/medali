@@ -48,6 +48,7 @@ import {
   addSampleDormHealthNotes,
   addSampleHealthNotes,
 } from "./seed-health-notes";
+import { addSampleKordums } from "./seed-kordums";
 import { addSampleMentalHealthMarks } from "./seed-mental-health-marks";
 import { addSampleMentalHealthScreenings } from "./seed-mental-health-screenings";
 import { addSampleMentorEvaluations } from "./seed-mentor-evaluations";
@@ -169,7 +170,8 @@ async function addSampleFirstYears(
 /**
  * Fills a freshly built database with the sample data, among it the
  * students in their first year of the running period, the dorm rooms
- * with some of the residents in them, the dorm activities that repeat
+ * with some of the residents in them, one of whom holds BAM - Kordum in
+ * each dorm with floor commanders, the dorm activities that repeat
  * and the one-off ones with the counts BAM made of them in the week
  * before today and the residents' clarifications of their absences in
  * every status, the residents' leave requests around today in every
@@ -260,6 +262,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleClarifications(tx, schedules, SAMPLE_STUDENTS, today);
     await addSampleFirstYears(tx, running, programIds, sampleActor);
     await addSampleDorms(tx, running);
+    await addSampleKordums(tx, sampleActor);
     const dormActivities = await addSampleDormActivities(
       tx,
       today,

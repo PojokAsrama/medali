@@ -3,6 +3,7 @@ import { DORM_SHORT_NAMES } from "@/dorms/dorms";
 import {
   COMMANDER_FLOORS,
   type CommandedFloor,
+  type CommanderDorm,
 } from "@/dorms/floor-commanders";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
@@ -51,23 +52,25 @@ function ActivityChips({
 }
 
 /**
- * A chip for each floor with floor commanders, by dorm, the one picked
- * marked, for staff who may fill any floor.
+ * A chip for each floor with floor commanders of the dorms given, by
+ * dorm, the one picked marked, for staff who may fill any floor.
  */
 function FloorChips({
   activityId,
+  dorms,
   picked,
   params,
   today,
 }: {
   activityId: string;
+  dorms: readonly CommanderDorm[];
   picked: CommandedFloor | null;
   params: ActivitiesParams;
   today: string;
 }) {
   return (
     <>
-      {SHOWN_DORMS.map((dorm) => (
+      {SHOWN_DORMS.filter((dorm) => dorms.includes(dorm)).map((dorm) => (
         <nav key={dorm} aria-label={`Lantai ${DORM_SHORT_NAMES[dorm]}`}>
           <p className={styles.quietLine}>{DORM_SHORT_NAMES[dorm]}</p>
           <ul className={styles.chips}>
@@ -112,7 +115,7 @@ function FloorsPart({
   params: ActivitiesParams;
   today: string;
 }) {
-  const { activity, floor } = view;
+  const { activity, dorms, floor } = view;
   return (
     <>
       <p className={styles.note}>
@@ -121,6 +124,7 @@ function FloorsPart({
       </p>
       <FloorChips
         activityId={activity.id}
+        dorms={dorms}
         picked={floor?.floor ?? null}
         params={params}
         today={today}

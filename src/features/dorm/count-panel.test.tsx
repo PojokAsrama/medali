@@ -118,7 +118,12 @@ describe("Penghitungan kehadiran", () => {
 
   it("lets staff who may fill any floor pick a dorm and a floor of an activity the floor commanders fill", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
-    const shown = panel({ kind: "floors", activity, floor: null });
+    const shown = panel({
+      kind: "floors",
+      activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
+      floor: null,
+    });
 
     expect(shown).toContain("Presensi diisi oleh komandan lantai");
     expect(shown.indexOf("Cipta Bakti")).toBeLessThan(
@@ -129,12 +134,28 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).not.toContain('type="checkbox"');
   });
 
+  it("offers BAM - Kordum only the floors of the dorm they live in", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = panel({
+      kind: "floors",
+      activity,
+      dorms: ["dana_rakca"],
+      floor: null,
+    });
+
+    expect(shown).toContain("lantai=dana_rakca-2");
+    expect(shown).toContain("lantai=dana_rakca-8");
+    expect(shown).not.toContain("lantai=cipta_bakti");
+    expect(shown).not.toContain("Cipta Bakti");
+  });
+
   it("shows staff the picked floor's residents with Hadir and Simpan, and who saved it last", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const floor = { dorm: "dana_rakca", floor: 1 } as const;
     const shown = panel({
       kind: "floors",
       activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
       floor: {
         kind: "open",
         activity,
@@ -164,6 +185,7 @@ describe("Penghitungan kehadiran", () => {
       panel({
         kind: "floors",
         activity,
+        dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_started", activity, floor },
       }),
     ).toContain("Presensi lantai dibuka setelah kegiatan dimulai.");
@@ -171,6 +193,7 @@ describe("Penghitungan kehadiran", () => {
       panel({
         kind: "floors",
         activity,
+        dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_its_day", activity, floor },
       }),
     ).toContain("Presensi lantai hanya dapat diisi pada tanggal kegiatan.");
