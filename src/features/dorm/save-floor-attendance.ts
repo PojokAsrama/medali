@@ -14,7 +14,7 @@ import { readCommanderDormsReached } from "./commander-dorms";
 import { NOT_A_PARTICIPANT, NOT_HELD_THAT_DAY } from "./count-messages";
 import { readParticipants } from "./count-participants";
 import { lockActivity, readStoredCount } from "./count-store";
-import { hasStarted, NOT_COUNTED_YET } from "./count-view";
+import { hasStarted, NOT_COUNTED_YET, type Participant } from "./count-view";
 import { readActivityOn } from "./daily-activities";
 import {
   choicesSent,
@@ -23,12 +23,25 @@ import {
 import {
   FLOOR_CHANGED,
   FLOOR_NOT_STARTED,
+  GHUSL_USED_UP,
   NOT_BY_COMMANDERS,
   NOT_FLOOR_COMMANDER,
   NOT_ITS_DAY,
+  REASON_NOT_ALLOWED,
 } from "./floor-attendance-messages";
-import { readKeptFloor, writeFloor } from "./floor-attendance-store";
+import {
+  readGhuslUsed,
+  readKeptFloor,
+  writeFloor,
+} from "./floor-attendance-store";
 import { floorMarks, floorResidents } from "./floor-attendance-view";
+import {
+  type AllowedReasons,
+  choicesFor,
+  type FloorChoices,
+  GHUSL_MONTHLY_LIMIT,
+  isExcused,
+} from "./floor-choices";
 
 type Commander = Pick<Account, "id" | "roles" | "studentId">;
 
@@ -62,6 +75,34 @@ async function mayFill(
   return sameFloor(await readCommandedFloor(tx, actor, day), floor);
 }
 
+/**
+ * Why the Haid and Mandi wajib chosen may not be kept, or null when they
+ * may: each needs the activity's box and a resident of its dorm, and
+ * Mandi wajib a resident who has not used up the month's limit in other
+ * counts.
+ */
+async function wrongReasons(
+  tx: Database,
+  residents: Participant[],
+  choices: FloorChoices,
+  held: AllowedReasons & { day: string; countId: string | null },
+): Promise<Parsed<never> | null> {
+  const ghuslIds: string[] = [];
+  for (const resident of residents) {
+    const choice = choices[resident.id];
+    if (!isExcused(choice) || choice === undefined) continue;
+    if (!choicesFor(resident.dorm, held, true).includes(choice)) {
+      return REASON_NOT_ALLOWED;
+    }
+    if (choice === "ghusl") ghuslIds.push(resident.id);
+  }
+  const used = await readGhuslUsed(tx, ghuslIds, held.day, held.countId);
+  const isUsedUp = ghuslIds.some(
+    (id) => (used.get(id) ?? 0) >= GHUSL_MONTHLY_LIMIT,
+  );
+  return isUsedUp ? GHUSL_USED_UP : null;
+}
+
 async function saveIn(
   tx: Database,
   actor: Commander,
@@ -93,6 +134,13 @@ async function saveIn(
     return NOT_A_PARTICIPANT;
   }
 
+  const where = { day: sent.day, countId: keptCount?.id ?? null };
+  const wrong = await wrongReasons(tx, residents, choices, {
+    ...held,
+    ...where,
+  });
+  if (wrong !== null) return wrong;
+
   const marks = floorMarks(residents, choices);
   const save = { ...sent, marks };
   const version = await writeFloor(tx, actor.id, save, keptCount, keptFloor);
@@ -111,7 +159,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * "Simpan" of "Presensi lantai": keeps the attendance of a floor at an
  * activity whose attendance the floor commanders count, as the work of
  * the actor, announced at once. Those chosen Hadir are Hadir, those chosen
- * Telat are Hadir with the reason Telat, and every other
+ * Telat are Hadir with the reason Telat, those chosen Haid or Mandi wajib
+ * Izin with that reason, and every other
  * participant who lives on the floor Tidak hadir. Staff who may fill any floor
  * fill any one by the same rules; BAM - Kordum any one of the dorm they
  * live in on the day. Refused for any other account that
@@ -119,7 +168,9 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * day, the other BAM roles among them; for an activity that does not
  * take place that day or whose attendance BAM counts; on any day but the activity's, or before it
  * starts; for a form opened on another save of the floor than the one
- * kept now; and for a choice of someone who does not live on the floor.
+ * kept now; for a choice of someone who does not live on the floor; for
+ * Haid or Mandi wajib the activity or the resident's dorm does not allow;
+ * and for Mandi wajib of a resident who had it twice this month already.
  * Two saves of one activity at once are taken one after the other.
  * Gives the version of the floor kept now.
  */

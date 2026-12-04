@@ -1,5 +1,6 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import { activityState } from "./activity-state";
+import { isExcused } from "./floor-choices";
 import {
   type HistoryEntry,
   heldKey,
@@ -30,7 +31,8 @@ export type CoveredOwnMarks = Map<string, CoveredOwnMark>;
 
 /**
  * Those of the student's own marks whose activity is over at a moment
- * and whose time an approved leave of theirs covers.
+ * and whose time an approved leave of theirs covers. One already Izin by
+ * Haid or Mandi wajib stays so.
  */
 export function coveredOwnMarks(
   marks: TimedMark[],
@@ -41,6 +43,7 @@ export function coveredOwnMarks(
   const covered: CoveredOwnMarks = new Map();
   for (const mark of marks) {
     if (activityState(mark, now) !== "over") continue;
+    if (isExcused(mark.reason)) continue;
     const leaveMark = leaveMarkOf(leaves, studentId, mark);
     if (leaveMark === null) continue;
     covered.set(heldKey(mark), { isAbsent: mark.isAbsent, mark: leaveMark });

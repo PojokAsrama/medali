@@ -74,6 +74,13 @@ Decided while building, because the spec did not say:
    the sample data is named so.
 8. On the preview, Sholat Maghrib berjamaah has "Boleh Haid", and today's
    Sholat Dhuhur berjamaah has both boxes, so Mandi wajib can be tried.
+9. "Hadir semua" turns those Tidak hadir in the room into Hadir and keeps
+   Telat, Haid and Mandi wajib; "Kosongkan" shows once nobody in the room
+   is Tidak hadir and makes them all Tidak hadir.
+10. The month of the Mandi wajib limit is that of the activity's date. A
+    floor saved again does not count its own Mandi wajib twice.
+11. Approved leave over an activity where a resident is already Haid or
+    Mandi wajib changes nothing: they stay Izin.
 
 ## Steps
 
@@ -81,7 +88,7 @@ Decided while building, because the spec did not say:
   form, with existing prayer activities filled.
 - [x] 2. The choice Hadir, Telat or Tidak hadir on Presensi lantai, with
   how each counts.
-- [ ] 3. Haid and Mandi wajib, with the monthly limit, and its checks.
+- [x] 3. Haid and Mandi wajib, with the monthly limit, and its checks.
 - [ ] 4. The real reason is sent only to those allowed, and others get
   "Izin", with its checks.
 - [ ] 5. Telat, Haid, Mandi wajib and Izin shown in Rincian and Riwayat.

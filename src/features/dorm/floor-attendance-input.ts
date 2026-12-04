@@ -26,6 +26,9 @@ export interface SentFloorAttendance {
   presentIds: string[];
   /** The residents chosen Telat. */
   lateIds: string[];
+  /** The residents chosen Haid and Mandi wajib. */
+  menstruationIds: string[];
+  ghuslIds: string[];
 }
 
 export interface FloorAttendanceInput {
@@ -38,11 +41,13 @@ export interface FloorAttendanceInput {
    */
   version: number;
   /**
-   * Those chosen Hadir and those chosen Telat, each once in all; every
-   * other resident of the floor is Tidak hadir.
+   * Those chosen Hadir, Telat, Haid and Mandi wajib, each once in all;
+   * every other resident of the floor is Tidak hadir.
    */
   presentIds: string[];
   lateIds: string[];
+  menstruationIds: string[];
+  ghuslIds: string[];
 }
 
 /** A floor with floor commanders, from 2 to 8, of a dorm that has them. */
@@ -55,8 +60,9 @@ function floorOf(sent: SentFloorAttendance): CommandedFloor | null {
 
 /**
  * Checks "Presensi lantai" as sent: the activity, the day, the floor and
- * the version are what the form holds, and each one chosen Hadir or
- * Telat is a key, once in all. Whether the floor is the sender's own, and whether each one
+ * the version are what the form holds, and each one chosen Hadir, Telat,
+ * Haid or Mandi wajib is a key, once in all. Whether the activity and the
+ * resident allow Haid or Mandi wajib is decided where it is saved. Whether the floor is the sender's own, and whether each one
  * ticked lives on it, is decided where it is saved.
  */
 export function parseFloorAttendance(
@@ -64,7 +70,12 @@ export function parseFloorAttendance(
 ): Parsed<FloorAttendanceInput> {
   const floor = floorOf(sent);
   const present = distinctIds(sent.presentIds);
-  const chosen = distinctIds([...sent.presentIds, ...sent.lateIds]);
+  const chosen = distinctIds([
+    ...sent.presentIds,
+    ...sent.lateIds,
+    ...sent.menstruationIds,
+    ...sent.ghuslIds,
+  ]);
   const isWhole =
     isUuid(sent.activityId) &&
     isDay(sent.day) &&
@@ -82,16 +93,23 @@ export function parseFloorAttendance(
       version: Number(sent.version),
       presentIds: [...present],
       lateIds: [...sent.lateIds],
+      menstruationIds: [...sent.menstruationIds],
+      ghuslIds: [...sent.ghuslIds],
     },
   };
 }
 
 /** The choice of each resident the form sent one for. */
 export function choicesSent(
-  input: Pick<FloorAttendanceInput, "presentIds" | "lateIds">,
+  input: Pick<
+    FloorAttendanceInput,
+    "presentIds" | "lateIds" | "menstruationIds" | "ghuslIds"
+  >,
 ): FloorChoices {
   const choices: FloorChoices = {};
   for (const id of input.presentIds) choices[id] = "present";
   for (const id of input.lateIds) choices[id] = "late";
+  for (const id of input.menstruationIds) choices[id] = "menstruation";
+  for (const id of input.ghuslIds) choices[id] = "ghusl";
   return choices;
 }

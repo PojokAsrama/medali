@@ -31,6 +31,7 @@ import {
   type AcceptedParticipant,
   attendanceWithClarifications,
 } from "./clarification-effect";
+import { NOT_EXCUSED } from "./excused-marks";
 import { type ApprovedLeave, type HeldTimes, leaveMarkOf } from "./leave-marks";
 import { readApprovedLeaves, spanOfDay } from "./leave-store";
 
@@ -79,7 +80,10 @@ async function readAnnounced(db: Database, day: string) {
 
 type Announced = Awaited<ReturnType<typeof readAnnounced>>[number];
 
-/** How many of the visible students were present and absent, by count. */
+/**
+ * How many of the visible students were present and absent, by count:
+ * Haid and Mandi wajib count as neither.
+ */
 function readTotals(db: Database, countIds: string[], visible: SQL) {
   return db
     .select({
@@ -89,7 +93,9 @@ function readTotals(db: Database, countIds: string[], visible: SQL) {
     })
     .from(dormAttendanceMarks)
     .innerJoin(students, eq(students.id, dormAttendanceMarks.studentId))
-    .where(and(inArray(dormAttendanceMarks.countId, countIds), visible))
+    .where(
+      and(inArray(dormAttendanceMarks.countId, countIds), visible, NOT_EXCUSED),
+    )
     .groupBy(dormAttendanceMarks.countId, dormAttendanceMarks.isAbsent);
 }
 
@@ -133,7 +139,8 @@ function totalOf(totals: Total[], countId: string, isAbsent: boolean): number {
 /**
  * The visible participants of each count whose approved leave covers its
  * activity, by the id of the count. Only the students with approved
- * leave on the day are read.
+ * leave on the day are read; one already Izin by Haid or Mandi wajib is
+ * left as such.
  */
 async function readCovered(
   db: Database,
@@ -150,7 +157,7 @@ async function readCovered(
     db,
     countIds,
     visible,
-    inArray(students.id, ids),
+    and(inArray(students.id, ids), NOT_EXCUSED),
   );
   for (const counted of announced) {
     const held = { day, ...counted };

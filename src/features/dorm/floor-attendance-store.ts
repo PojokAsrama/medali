@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   accounts,
@@ -167,4 +167,40 @@ export async function writeFloor(
     marksAfter: loggedMarks(save.marks),
   });
   return version;
+}
+
+/**
+ * How many times each of the students was marked Mandi wajib in the
+ * calendar month of `day`, in any count but the one of `exceptCountId`.
+ * A student without one is left out.
+ */
+export async function readGhuslUsed(
+  db: Database,
+  studentIds: string[],
+  day: string,
+  exceptCountId: string | null,
+): Promise<Map<string, number>> {
+  const used = new Map<string, number>();
+  if (studentIds.length === 0) return used;
+  const month = day.slice(0, 7);
+  const rows = await db
+    .select({ studentId: dormAttendanceMarks.studentId, times: count() })
+    .from(dormAttendanceMarks)
+    .innerJoin(
+      dormAttendanceCounts,
+      eq(dormAttendanceCounts.id, dormAttendanceMarks.countId),
+    )
+    .where(
+      and(
+        inArray(dormAttendanceMarks.studentId, studentIds),
+        eq(dormAttendanceMarks.reason, "ghusl"),
+        sql`to_char(${dormAttendanceCounts.day}, 'YYYY-MM') = ${month}`,
+        exceptCountId === null
+          ? undefined
+          : ne(dormAttendanceCounts.id, exceptCountId),
+      ),
+    )
+    .groupBy(dormAttendanceMarks.studentId);
+  for (const row of rows) used.set(row.studentId, row.times);
+  return used;
 }

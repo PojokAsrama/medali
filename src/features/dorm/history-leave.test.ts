@@ -68,6 +68,17 @@ describe("coveredOwnMarks", () => {
   });
 });
 
+describe("coveredOwnMarks of Haid and Mandi wajib", () => {
+  it("leaves out a mark already Izin by Haid or Mandi wajib", () => {
+    const haid = {
+      ...mark("2026-10-11", false),
+      reason: "menstruation" as const,
+    };
+
+    expect(coveredOwnMarks([haid], LEAVES, "ani", NOW).size).toBe(0);
+  });
+});
+
 describe("tallyWithLeave", () => {
   it("leaves Izin out of both, and counts ITMK as Hadir", () => {
     const covered = coveredOwnMarks(MARKS, LEAVES, "ani", NOW);

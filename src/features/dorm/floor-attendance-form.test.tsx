@@ -65,6 +65,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [ANI, BUDI],
       choices: { [BUDI.id]: "present" },
+      ghuslUsedUp: [],
       kept: {
         version: 2,
         savedAt: new Date("2026-11-26T05:10:00Z"),
@@ -98,6 +99,7 @@ describe("Presensi lantai", () => {
       day: "2026-10-14",
       residents: [ANI],
       choices: {},
+      ghuslUsedUp: [],
       kept: null,
     });
 
@@ -113,6 +115,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [BUDI, ANI, CICI],
       choices: { [ANI.id]: "present", [BUDI.id]: "late" },
+      ghuslUsedUp: [],
       kept: null,
     });
 
@@ -136,6 +139,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [ANI, CICI, BUDI],
       choices: { [BUDI.id]: "present" },
+      ghuslUsedUp: [],
       kept: null,
     });
 
@@ -158,6 +162,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [],
       choices: {},
+      ghuslUsedUp: [],
       kept: null,
     });
 
@@ -173,6 +178,7 @@ describe("Presensi lantai", () => {
       day: ACTIVITY.startsOn,
       residents: [ANI],
       choices: {},
+      ghuslUsedUp: [],
       kept: null,
     });
 
@@ -180,5 +186,48 @@ describe("Presensi lantai", () => {
     expect(shown).toContain('<option value="absent" selected="">');
     expect(shown).toContain('name="version" value="0"');
     expect(shown).toContain("Belum diisi.");
+  });
+});
+
+describe("Haid and Mandi wajib on Presensi lantai", () => {
+  const PUTRI = {
+    ...ANI,
+    id: "00000000-0000-4000-8000-0000000fb004",
+    name: "Dewi Uji",
+    dorm: "cipta_bakti",
+    room: "312",
+  } as const;
+
+  function open(
+    allows: { allowsMenstruation: boolean; allowsGhusl: boolean },
+    resident: typeof ANI | typeof PUTRI,
+    ghuslUsedUp: string[] = [],
+  ): string {
+    return panel({
+      kind: "open",
+      activity: { ...ACTIVITY, ...allows },
+      floor: { dorm: resident.dorm, floor: 3 },
+      day: ACTIVITY.startsOn,
+      residents: [resident],
+      choices: {},
+      ghuslUsedUp,
+      kept: null,
+    });
+  }
+
+  it("offers Haid to a resident of Cipta Bakti on an activity with Boleh Haid only", () => {
+    const both = { allowsMenstruation: true, allowsGhusl: true };
+    expect(open(both, PUTRI)).toContain(">Haid<");
+    expect(open(both, PUTRI)).not.toContain(">Mandi wajib<");
+    expect(
+      open({ allowsMenstruation: false, allowsGhusl: true }, PUTRI),
+    ).not.toContain(">Haid<");
+  });
+
+  it("offers Mandi wajib to a resident of Dana Rakca on an activity with Boleh Mandi wajib, and switches it off once used up", () => {
+    const both = { allowsMenstruation: true, allowsGhusl: true };
+    expect(open(both, ANI)).toContain(">Mandi wajib<");
+    expect(open(both, ANI)).not.toContain(">Haid<");
+    expect(open(both, ANI, [ANI.id])).not.toContain(">Mandi wajib<");
   });
 });

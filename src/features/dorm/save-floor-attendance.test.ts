@@ -9,6 +9,8 @@ import type { Database } from "@/db/connect";
 import {
   academicPeriods,
   dormAttendanceChanges,
+  dormAttendanceCounts,
+  dormAttendanceMarks,
   dormFloorAttendances,
   dormFloorCommanderChoices,
   dormRoomPlaces,
@@ -33,9 +35,11 @@ import type { FloorAttendanceInput } from "./floor-attendance-input";
 import {
   FLOOR_CHANGED,
   FLOOR_NOT_STARTED,
+  GHUSL_USED_UP,
   NOT_BY_COMMANDERS,
   NOT_FLOOR_COMMANDER,
   NOT_ITS_DAY,
+  REASON_NOT_ALLOWED,
 } from "./floor-attendance-messages";
 import { readFloorPanel, readFloorPanels } from "./floor-attendance-panel";
 import { readOwnAttendance } from "./resident-attendance";
@@ -83,7 +87,13 @@ interface Records {
 
 type Resident = Partial<typeof students.$inferInsert>;
 
-async function addRecords(db: Database): Promise<Records> {
+/** What the activity of the records allows beyond Hadir, Telat and Tidak hadir. */
+const NO_REASONS = { allowsMenstruation: false, allowsGhusl: false };
+
+async function addRecords(
+  db: Database,
+  allows: typeof NO_REASONS = NO_REASONS,
+): Promise<Records> {
   await db.insert(academicPeriods).values(ODD_7492);
   const program = await addTestProgram(db, "Prodi Uji Presensi Lantai");
   const rooms = new Map<string, string>();
@@ -137,7 +147,7 @@ async function addRecords(db: Database): Promise<Records> {
     other: await resident("9990020004", "301", { religion: "catholic" }),
     upstairs: await resident("9990020005", "401"),
     activityId: await addTestActivity(db, commander.id, {
-      versions: [{ ...ONE_OFF, religions: RELIGIONS }],
+      versions: [{ ...ONE_OFF, religions: RELIGIONS, ...allows }],
     }),
   };
 }
@@ -153,6 +163,8 @@ function floorOf(
     version: 0,
     presentIds: [records.ani],
     lateIds: [],
+    menstruationIds: [],
+    ghuslIds: [],
     ...more,
   };
 }
@@ -836,6 +848,201 @@ describe("saveFloorAttendance by BAM - Kordum", () => {
         view: "harian",
         count: { kind: "floors", dorms: ["cipta_bakti"], floor: null },
       });
+    });
+  });
+});
+
+const BOTH_REASONS = { allowsMenstruation: true, allowsGhusl: true };
+
+/** A Muslim resident of Cipta Bakti room 312, on floor 3. */
+async function addPutri(db: Database, nim: string): Promise<string> {
+  const program = await addTestProgram(db, `Prodi Uji Putri ${nim}`);
+  const studentId = await addTestStudent(db, program, {
+    nim,
+    name: `Penghuni Putri Uji ${nim}`,
+    sex: "female",
+    cohortYear: 7492,
+    religion: "islam",
+  });
+  const roomId = await addTestRoom(db, {
+    dorm: "cipta_bakti",
+    floor: 3,
+    number: "312",
+  });
+  await db.insert(dormRoomPlaces).values({ studentId, roomId });
+  return studentId;
+}
+
+/** A Mandi wajib of the student in an announced count of another activity on `day`. */
+async function addEarlierGhusl(
+  db: Database,
+  records: Records,
+  studentId: string,
+  day: string,
+): Promise<void> {
+  const activityId = await addTestActivity(db, records.commander.id, {
+    versions: [{ ...ONE_OFF, startsOn: day, endsOn: day, ...BOTH_REASONS }],
+  });
+  const saved = {
+    savedBy: records.commander.id,
+    savedAt: new Date(),
+    announcedBy: records.commander.id,
+    announcedAt: new Date(),
+  };
+  const [count] = await db
+    .insert(dormAttendanceCounts)
+    .values({ activityId, day, ...saved })
+    .returning({ id: dormAttendanceCounts.id });
+  await db.insert(dormAttendanceMarks).values({
+    countId: count?.id ?? "",
+    studentId,
+    isAbsent: false,
+    note: "",
+    reason: "ghusl",
+  });
+}
+
+describe("saveFloorAttendance with Haid and Mandi wajib", () => {
+  it("keeps Mandi wajib of a resident of Dana Rakca as Izin, neither Hadir nor Tidak hadir", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db, BOTH_REASONS);
+
+      const saved = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { ghuslIds: [records.budi] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual({ ok: true, value: 1 });
+      const kept = await readStoredCount(db, records.activityId, DAY);
+      expect(kept?.marks[records.budi]).toEqual({
+        isAbsent: false,
+        note: "",
+        reason: "ghusl",
+      });
+      const day = await readDayAttendance(db, DAY, EVERYONE);
+      expect(day[records.activityId]).toMatchObject({ present: 1, absent: 1 });
+    });
+  });
+
+  it("refuses Mandi wajib on an activity without Boleh Mandi wajib, and keeps nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db, {
+        allowsMenstruation: true,
+        allowsGhusl: false,
+      });
+
+      const saved = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { ghuslIds: [records.budi] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(REASON_NOT_ALLOWED);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
+    });
+  });
+
+  it("refuses Haid for a resident of Dana Rakca, even on an activity with Boleh Haid", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db, BOTH_REASONS);
+
+      const saved = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { menstruationIds: [records.budi] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(REASON_NOT_ALLOWED);
+    });
+  });
+
+  it("keeps Haid of a resident of Cipta Bakti, filled by Kordum of Cipta Bakti", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db, BOTH_REASONS);
+      const putri = await addPutri(db, "9990020060");
+      const kordum = await addKordum(db, "9990020061", "cipta_bakti");
+
+      const saved = await saveFloorAttendance(
+        db,
+        kordum,
+        floorOf(records, {
+          floor: { dorm: "cipta_bakti", floor: 3 },
+          presentIds: [],
+          menstruationIds: [putri],
+        }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual({ ok: true, value: 1 });
+      const kept = await readStoredCount(db, records.activityId, DAY);
+      expect(kept?.marks[putri]).toEqual({
+        isAbsent: false,
+        note: "",
+        reason: "menstruation",
+      });
+    });
+  });
+
+  it("refuses a third Mandi wajib of a resident in one calendar month, and counts none of another month or of the count saved again", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db, BOTH_REASONS);
+      await addEarlierGhusl(db, records, records.budi, "7492-10-01");
+      await addEarlierGhusl(db, records, records.ani, "7492-09-30");
+      await addEarlierGhusl(db, records, records.ani, "7492-10-02");
+
+      const once = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { presentIds: [], ghuslIds: [records.budi] }),
+        MOMENT,
+      );
+      const again = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, {
+          version: 1,
+          presentIds: [],
+          ghuslIds: [records.budi, records.ani],
+        }),
+        MOMENT,
+      );
+      await addEarlierGhusl(db, records, records.budi, "7492-10-03");
+      const third = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { version: 2, ghuslIds: [records.budi] }),
+        MOMENT,
+      );
+
+      expect(once).toEqual({ ok: true, value: 1 });
+      expect(again).toEqual({ ok: true, value: 2 });
+      expect(third).toEqual(GHUSL_USED_UP);
+      const kept = await readStoredCount(db, records.activityId, DAY);
+      expect(kept?.marks[records.ani]?.reason).toBe("ghusl");
+    });
+  });
+
+  it.each<[string, RoleId[]]>([
+    ["a resident outside the commander room", ["student"]],
+    ["BAM - Kesehatan", ["student", "bam_health"]],
+  ])("refuses a hand-made Haid or Mandi wajib from %s", async (_who, roles) => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db, BOTH_REASONS);
+      const sender = await addTestActor(db, "Pengirim Uji", roles);
+
+      const saved = await saveFloorAttendance(
+        db,
+        sender,
+        floorOf(records, { ghuslIds: [records.budi] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
     });
   });
 });

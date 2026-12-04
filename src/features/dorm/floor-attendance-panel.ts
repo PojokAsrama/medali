@@ -9,12 +9,27 @@ import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { hasStarted, type Participant } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
-import { readKeptFloor } from "./floor-attendance-store";
+import { readGhuslUsed, readKeptFloor } from "./floor-attendance-store";
 import {
   choicesIn,
   type FloorPanelView,
   floorResidents,
 } from "./floor-attendance-view";
+import { GHUSL_MONTHLY_LIMIT } from "./floor-choices";
+
+/** Those of the residents who had Mandi wajib up to the limit this month in other counts. */
+async function readGhuslUsedUp(
+  db: Database,
+  activity: ActivityRow,
+  residents: Participant[],
+  day: string,
+  countId: string | null,
+): Promise<string[]> {
+  if (!activity.allowsGhusl) return [];
+  const ids = residents.map((resident) => resident.id);
+  const used = await readGhuslUsed(db, ids, day, countId);
+  return ids.filter((id) => (used.get(id) ?? 0) >= GHUSL_MONTHLY_LIMIT);
+}
 
 async function panelOf(
   db: Database,
@@ -28,7 +43,24 @@ async function panelOf(
   // A floor not filled yet starts with everybody Tidak hadir.
   const choices =
     kept === null ? {} : choicesIn(stored?.marks ?? {}, residents);
-  return { kind: "open", activity, floor, day, residents, choices, kept };
+  const countId = stored?.id ?? null;
+  const ghuslUsedUp = await readGhuslUsedUp(
+    db,
+    activity,
+    residents,
+    day,
+    countId,
+  );
+  return {
+    kind: "open",
+    activity,
+    floor,
+    day,
+    residents,
+    choices,
+    ghuslUsedUp,
+    kept,
+  };
 }
 
 /**

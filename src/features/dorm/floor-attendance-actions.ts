@@ -66,6 +66,8 @@ async function saveAs(
     version: text(form, "version"),
     presentIds: texts(form, "present"),
     lateIds: texts(form, "late"),
+    menstruationIds: texts(form, "menstruation"),
+    ghuslIds: texts(form, "ghusl"),
   });
   if (!parsed.ok) return { ...before, error: parsed.error, done: null };
 

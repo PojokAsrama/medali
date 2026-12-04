@@ -40,6 +40,8 @@ export type FloorPanelView =
       residents: Participant[];
       /** What the count keeps of each resident. */
       choices: FloorChoices;
+      /** The residents who had Mandi wajib twice this month in other counts. */
+      ghuslUsedUp: string[];
       kept: KeptFloor | null;
     };
 

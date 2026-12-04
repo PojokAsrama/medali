@@ -28,6 +28,8 @@ import {
   withRoomTicked,
 } from "./floor-attendance-view";
 import {
+  type AllowedReasons,
+  choicesFor,
   FLOOR_CHOICE_WORDS,
   type FloorChoice,
   type FloorChoices,
@@ -36,26 +38,30 @@ import {
 type Choose = (id: string, choice: FloorChoice) => void;
 type TickRoom = (residents: Participant[]) => void;
 
-/** The choices a resident is offered. */
-const CHOICES: FloorChoice[] = ["present", "late", "absent"];
-
-function isChoice(value: string): value is FloorChoice {
-  return CHOICES.includes(value as FloorChoice);
+/** What a resident's row needs to know of the activity and the month. */
+interface RowLimits {
+  activity: AllowedReasons;
+  ghuslUsedUp: ReadonlySet<string>;
 }
 
 /**
- * One resident: name, NIM and the choice of Hadir, Telat or Tidak hadir.
+ * One resident: name, NIM and the choice of Hadir, Telat or Tidak hadir,
+ * with Haid or Mandi wajib where the activity and their dorm allow it.
  * The choice is sent under its own name; Tidak hadir is sent as nothing.
  */
 function ResidentRow({
   resident,
   choice,
+  limits,
   onChoose,
 }: {
   resident: Participant;
   choice: FloorChoice;
+  limits: RowLimits;
   onChoose: Choose;
 }) {
+  const ghuslLeft = !limits.ghuslUsedUp.has(resident.id) || choice === "ghusl";
+  const offered = choicesFor(resident.dorm, limits.activity, ghuslLeft);
   return (
     <li className={styles.roomRow}>
       <span className={styles.countWho}>
@@ -66,12 +72,12 @@ function ResidentRow({
         className={shared.input}
         value={choice}
         onChange={(event) => {
-          const picked = event.target.value;
-          if (isChoice(picked)) onChoose(resident.id, picked);
+          const picked = offered.find((each) => each === event.target.value);
+          if (picked !== undefined) onChoose(resident.id, picked);
         }}
         aria-label={`Kehadiran ${resident.name}`}
       >
-        {CHOICES.map((each) => (
+        {offered.map((each) => (
           <option key={each} value={each}>
             {FLOOR_CHOICE_WORDS[each]}
           </option>
@@ -88,11 +94,13 @@ function ResidentRow({
 function RoomBox({
   room,
   choices,
+  limits,
   onChoose,
   onRoom,
 }: {
   room: FloorRoom;
   choices: FloorChoices;
+  limits: RowLimits;
   onChoose: Choose;
   onRoom: TickRoom;
 }) {
@@ -119,6 +127,7 @@ function RoomBox({
             key={resident.id}
             resident={resident}
             choice={choices[resident.id] ?? "absent"}
+            limits={limits}
             onChoose={onChoose}
           />
         ))}
@@ -131,11 +140,13 @@ function RoomBox({
 function FloorRooms({
   residents,
   choices,
+  limits,
   onChoose,
   onRoom,
 }: {
   residents: Participant[];
   choices: FloorChoices;
+  limits: RowLimits;
   onChoose: Choose;
   onRoom: TickRoom;
 }) {
@@ -153,6 +164,7 @@ function FloorRooms({
             key={room.room}
             room={room}
             choices={choices}
+            limits={limits}
             onChoose={onChoose}
             onRoom={onRoom}
           />
@@ -177,6 +189,10 @@ function FloorForm({
 }) {
   const { activity, floor, day, residents, kept } = view;
   const [choices, setChoices] = useState(view.choices);
+  const limits = {
+    activity,
+    ghuslUsedUp: new Set(view.ghuslUsedUp),
+  };
   const onChoose: Choose = (id, choice) => {
     setChoices({ ...choices, [id]: choice });
   };
@@ -203,6 +219,7 @@ function FloorForm({
       <FloorRooms
         residents={residents}
         choices={choices}
+        limits={limits}
         onChoose={onChoose}
         onRoom={onRoom}
       />

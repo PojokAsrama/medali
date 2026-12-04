@@ -16,6 +16,8 @@ const SENT: SentFloorAttendance = {
   version: "0",
   presentIds: [ANI, BUDI],
   lateIds: [],
+  menstruationIds: [],
+  ghuslIds: [],
 };
 
 const CICI = "00000000-0000-4000-8000-0000000fa003";
@@ -31,8 +33,21 @@ describe("parseFloorAttendance", () => {
         version: 0,
         presentIds: [ANI, BUDI],
         lateIds: [],
+        menstruationIds: [],
+        ghuslIds: [],
       },
     });
+  });
+
+  it("keeps those chosen Haid and Mandi wajib apart", () => {
+    const parsed = parseFloorAttendance({
+      ...SENT,
+      presentIds: [],
+      menstruationIds: [ANI],
+      ghuslIds: [BUDI],
+    });
+    expect(parsed.ok && parsed.value.menstruationIds).toEqual([ANI]);
+    expect(parsed.ok && parsed.value.ghuslIds).toEqual([BUDI]);
   });
 
   it("keeps those chosen Telat apart from those chosen Hadir", () => {
@@ -61,6 +76,9 @@ describe("parseFloorAttendance", () => {
     ["one ticked who is not a key", { presentIds: ["ani"] }],
     ["one chosen Telat who is not a key", { lateIds: ["ani"] }],
     ["one chosen both Hadir and Telat", { lateIds: [ANI] }],
+    ["one chosen both Hadir and Haid", { menstruationIds: [ANI] }],
+    ["one chosen both Hadir and Mandi wajib", { ghuslIds: [BUDI] }],
+    ["one chosen Haid who is not a key", { menstruationIds: ["x"] }],
   ])("refuses %s", (_what, wrong) => {
     expect(parseFloorAttendance({ ...SENT, ...wrong })).toEqual(
       COUNT_INCOMPLETE,
