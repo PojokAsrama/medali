@@ -45,6 +45,7 @@ function stored(changed: Partial<RegisteredStudent> = {}): RegisteredStudent {
     className: null,
     province: null,
     originAgency: null,
+    status: "active",
     ...changed,
   };
 }
@@ -136,20 +137,38 @@ describe("updateOf", () => {
     expect(updateOf(filled, row)).toBeNull();
   });
 
-  it("never changes Nama, Prodi, Jalur, Jenis kelamin, Angkatan, Status or a category", () => {
+  it("never changes Nama, Prodi, Jalur, Jenis kelamin, Angkatan or a category", () => {
     const row = input({
       name: "Nama Lain",
       studyProgramId: 9,
       entryPath: "transfer",
       sex: "female",
       cohortYear: 2025,
-      status: "on_leave",
       isAffirmation: true,
       isSeedling: true,
       isInternational: true,
     });
 
     expect(updateOf(stored(), row)).toBeNull();
+  });
+
+  it("changes the status, even when nothing else is new", () => {
+    const row = input({ status: "on_leave" });
+
+    expect(updateOf(stored(), row)).toEqual({
+      fields: { status: "on_leave" },
+      email: null,
+    });
+    expect(updateOf(stored({ status: "inactive" }), input())).toEqual({
+      fields: { status: "active" },
+      email: null,
+    });
+  });
+
+  it("keeps the status where the row has none", () => {
+    const onLeave = stored({ status: "on_leave" });
+
+    expect(updateOf(onLeave, { ...input(), status: null })).toBeNull();
   });
 
   it("keeps Agama, Tanggal lahir and Tempat lahir where the row has none", () => {

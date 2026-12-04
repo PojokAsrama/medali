@@ -59,7 +59,7 @@ async function readWhatStops(
  * whole or not at all, and of two sent at once the second is refused.
  * It holds the record of each student of the draft before it reads who
  * still waits for a group, so a student given a group or removed on
- * Pengguna baru mahasiswa at the same moment is read as that save left
+ * Pengguna mahasiswa at the same moment is read as that save left
  * them.
  *
  * Refused without a decree number or a day, for a draft that is not

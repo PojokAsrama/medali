@@ -58,8 +58,9 @@ function listed(list: readonly string[], text: string): string {
   return list.find((entry) => plain(entry) === plain(text)) ?? text;
 }
 
+/** A Status is read without its spaces, so "nonaktif" is Non Aktif. */
 function status(text: string): string {
-  const named = plain(text);
+  const named = plain(text).replaceAll(" ", "");
   if (named === "" || named === "aktif") return "active";
   if (named === "cuti") return "on_leave";
   return named.includes("non") ? "inactive" : NOT_A_CHOICE;

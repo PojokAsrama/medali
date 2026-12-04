@@ -15,33 +15,43 @@ import {
   addLogLine,
   lockAssignment,
 } from "./assignment-writes";
-import { type FormedGroup, formGroups } from "./form-groups";
-import type { Forming } from "./forming-input";
+import type { DraftKey } from "./draft-change-input";
 import { numberAfterLive, readHighestNumbers } from "./number-groups";
 import { ALREADY_FIXED, DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
-import { EVERY_ROW } from "./visible-assignments";
-import { readWaitingStudents } from "./waiting-students";
-
-const NOBODY_WAITS = {
-  ok: false,
-  error:
-    "Angkatan ini tidak punya mahasiswa aktif yang belum masuk kelompok pengasuhan.",
-} as const;
 
 type Actor = Pick<Account, "id" | "roles">;
+
+/** A group as a draft is formed with: who is in it, and no mentor. */
+export interface GroupToSave {
+  studyProgramId: number;
+  entryPath: typeof cohortAssignmentGroups.$inferSelect.entryPath;
+  /** From 1 within the program studi and jalur. */
+  number: number;
+  /** Null for a group shown by its code. */
+  name: string | null;
+  studentIds: string[];
+}
+
+/** Makes the groups of a draft, read in the same transaction, or refuses. */
+export type MakeGroups = (tx: Database) => Promise<Parsed<GroupToSave[]>>;
+
+/**
+ * The size and method of the automatic split, which is gone. The table
+ * still asks for both, so a new penetapan is given what it started with.
+ */
+const SPLIT_NO_LONGER_USED = { targetSize: 30, method: "balanced" } as const;
 
 /** Starts the penetapan of an angkatan. Null when another one just did. */
 async function startDraft(
   tx: Database,
   actorId: string,
-  forming: Forming,
+  cohortYear: number,
 ): Promise<string | null> {
   const [started] = await tx
     .insert(cohortAssignments)
     .values({
-      cohortYear: forming.cohortYear,
-      targetSize: forming.targetSize,
-      method: forming.method,
+      cohortYear,
+      ...SPLIT_NO_LONGER_USED,
       savedAt: WRITTEN_NOW,
       savedBy: actorId,
     })
@@ -50,19 +60,16 @@ async function startDraft(
   return started?.id ?? null;
 }
 
-/** Makes a stored penetapan a draft again, formed with what was asked now. */
+/** Makes a stored penetapan a draft again. */
 async function restartDraft(
   tx: Database,
   actorId: string,
   stored: AssignmentRow,
-  forming: Forming,
 ): Promise<string> {
   await tx
     .update(cohortAssignments)
     .set({
       status: "draft",
-      targetSize: forming.targetSize,
-      method: forming.method,
       version: stored.version + 1,
       savedAt: WRITTEN_NOW,
       savedBy: actorId,
@@ -87,7 +94,7 @@ async function removeGroups(tx: Database, assignmentId: string): Promise<void> {
 async function addGroup(
   tx: Database,
   assignmentId: string,
-  group: FormedGroup,
+  group: GroupToSave,
 ): Promise<void> {
   const { studentIds, ...place } = group;
   const [added] = await tx
@@ -104,56 +111,56 @@ async function addGroup(
 }
 
 /**
- * A waiting student who is still named by a group of another penetapan
- * could not be placed here: a student is in one such group at most. It
- * happens only to a student whose angkatan was changed after their old
- * angkatan was formed, and the old place is given up.
+ * A student who is still named by a group of another penetapan could not
+ * be placed here: a student is in one such group at most. It happens
+ * only to a student whose angkatan was changed after their old angkatan
+ * was formed, and the old place is given up.
  */
-async function freeFromOtherDrafts(
+export async function freeFromOtherDrafts(
   tx: Database,
   studentIds: string[],
 ): Promise<void> {
+  if (studentIds.length === 0) return;
   await tx
     .delete(cohortAssignmentMembers)
     .where(inArray(cohortAssignmentMembers.studentId, studentIds));
 }
 
 /**
- * "Bentuk kelompok" and "Bentuk ulang": forms the groups of an angkatan
- * from its students who wait for one, read here and never taken from the
- * browser, and saves them as the draft of the angkatan in place of what
- * it held. Adds a line to "Riwayat proses". Refused for a fixed angkatan,
- * and for a form that was shown with an older draft. Gives back how many
- * groups were formed.
+ * Forms the draft of an angkatan anew: the groups `make` gives, numbered
+ * after the groups in force, take the place of every group the draft
+ * held, mentors included. Adds a line to "Riwayat proses". Refused for a
+ * fixed angkatan, and for a key that was shown with an older draft. Gives
+ * back how many groups were formed.
  */
-export async function formAssignment(
+export async function replaceDraft(
   db: Database,
   actor: Actor,
-  forming: Forming,
+  key: DraftKey,
+  make: MakeGroups,
 ): Promise<Parsed<number>> {
   if (!may(actor.roles, STEP_ACTIONS.form)) return NOT_ALLOWED;
-  const { cohortYear } = forming;
+  const { cohortYear } = key;
 
   return db.transaction(async (tx) => {
     const stored = await lockAssignment(tx, cohortYear);
     const status = stored?.status ?? null;
     if (statusAfter(status, "form") === null) return ALREADY_FIXED;
-    if ((stored?.version ?? 0) !== forming.version) return DRAFT_CHANGED;
+    if ((stored?.version ?? 0) !== key.version) return DRAFT_CHANGED;
 
-    const waiting = await readWaitingStudents(tx, EVERY_ROW, cohortYear);
-    if (waiting.length === 0) return NOBODY_WAITS;
-    const formed = formGroups(waiting, forming.targetSize, forming.method);
+    const made = await make(tx);
+    if (!made.ok) return made;
     const highest = await readHighestNumbers(tx, cohortYear);
-    const groups = numberAfterLive(formed, highest);
+    const groups = numberAfterLive(made.value, highest);
 
     const assignmentId = stored
-      ? await restartDraft(tx, actor.id, stored, forming)
-      : await startDraft(tx, actor.id, forming);
+      ? await restartDraft(tx, actor.id, stored)
+      : await startDraft(tx, actor.id, cohortYear);
     if (assignmentId === null) return DRAFT_CHANGED;
     await removeGroups(tx, assignmentId);
     await freeFromOtherDrafts(
       tx,
-      waiting.map((student) => student.id),
+      groups.flatMap((group) => group.studentIds),
     );
     for (const group of groups) await addGroup(tx, assignmentId, group);
     await addLogLine(

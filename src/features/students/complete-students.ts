@@ -1,24 +1,117 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import { toSnakeCase } from "drizzle-orm/casing";
+import { settleCompanionDuties } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
-import { accounts, students } from "@/db/schema";
-import { recordEmailChange } from "./account-email-change";
-import { addStudentAccounts, type StudentOwner } from "./add-student";
+import { emailChanges, sessions } from "@/db/schema";
+import { settleChosenDorms } from "@/dorms/chosen-dorm";
+import { addStudentAccounts } from "./add-student";
+import { emailChangeOf } from "./email-change";
 import type { UpdateRow } from "./student-file";
+import type { StudentInput } from "./student-input";
 
-/** Puts an address on a student's account, and logs the change. */
-async function putEmailOn(
+type Sex = StudentInput["sex"];
+
+/** The rows saved at once: a file may hold thousands. */
+const ROWS_PER_SAVE = 1000;
+
+/** The fields of a row, named as the columns of the students table. */
+function columnsOf(fields: UpdateRow["update"]["fields"]) {
+  return Object.fromEntries(
+    Object.entries(fields).map(([field, value]) => [toSnakeCase(field), value]),
+  );
+}
+
+/**
+ * Saves these rows over their students in one request, each only while
+ * its student is as the check found them, and raises the version of the
+ * record. A field the row does not fill keeps what the student has.
+ * Gives the jenis kelamin of each student saved, by id.
+ */
+async function saveFields(
   db: Database,
-  accountId: string,
-  email: string,
+  rows: UpdateRow[],
+): Promise<Map<string, Sex>> {
+  const sent = rows.map(({ student, update }) => ({
+    id: student.id,
+    version: student.version,
+    fields: columnsOf(update.fields),
+  }));
+  const saved = await db.execute<{ id: string; sex: Sex }>(sql`
+    update students as s
+    set (religion, birth_date, birth_place, class_name, province, origin_agency,
+        status) = (
+        select r.religion, r.birth_date, r.birth_place, r.class_name,
+          r.province, r.origin_agency, r.status
+        from jsonb_populate_record(s, e.row -> 'fields') as r
+      ),
+      version = s.version + 1
+    from jsonb_array_elements(${JSON.stringify(sent)}::jsonb) as e(row)
+    where s.id = (e.row ->> 'id')::uuid
+      and s.version = (e.row ->> 'version')::int
+      and s.deleted_at is null
+    returning s.id, s.sex`);
+  return new Map(saved.map(({ id, sex }) => [id, sex]));
+}
+
+/**
+ * What follows a change of status on the form follows it here too: a
+ * kakak pendamping duty that no longer fits ends, and so does a dorm
+ * chosen by hand. Only the status of all that a file changes matters to
+ * them, so only students whose status changed are settled, all at once.
+ */
+async function settleStatusChanges(
+  db: Database,
+  rows: UpdateRow[],
+  sexes: ReadonlyMap<string, Sex>,
+): Promise<void> {
+  const changed = rows.flatMap(({ student, update }) => {
+    const { status } = update.fields;
+    const sex = sexes.get(student.id);
+    if (status === undefined || sex === undefined) return [];
+    return [{ id: student.id, status, sex }];
+  });
+  await settleCompanionDuties(
+    db,
+    changed.map(({ id }) => id),
+  );
+  await settleChosenDorms(db, changed);
+}
+
+/**
+ * Puts each address on its account in one request, logs each change as
+ * the work of the account `by`, and ends the open sign-ins of an account
+ * whose address was changed or taken away, as one change on the form does.
+ */
+async function putEmailsOn(
+  db: Database,
+  emails: { accountId: string; email: string }[],
   by: string,
 ): Promise<void> {
-  const [before] = await db
-    .select({ email: accounts.email })
-    .from(accounts)
-    .where(eq(accounts.id, accountId));
-  if (!before) throw new Error("A student account is not there.");
-  await db.update(accounts).set({ email }).where(eq(accounts.id, accountId));
-  await recordEmailChange(db, accountId, before.email, email, by);
+  if (emails.length === 0) return;
+  const before = await db.execute<{ id: string; email: string | null }>(sql`
+    update accounts as a
+    set email = e.email
+    from jsonb_to_recordset(${JSON.stringify(emails)}::jsonb)
+      as e("accountId" uuid, email text),
+      accounts as old
+    where a.id = e."accountId" and old.id = a.id
+    returning a.id, old.email`);
+  const emailBefore = new Map(before.map(({ id, email }) => [id, email]));
+  const changes = emails.flatMap(({ accountId, email }) => {
+    if (!emailBefore.has(accountId)) {
+      throw new Error("A student account is not there.");
+    }
+    const change = emailChangeOf(emailBefore.get(accountId) ?? null, email);
+    return change ? [{ accountId, changedBy: by, ...change }] : [];
+  });
+  if (changes.length > 0) await db.insert(emailChanges).values(changes);
+  const signedOut = changes
+    .filter(({ action }) => action !== "added")
+    .map(({ accountId }) => accountId);
+  if (signedOut.length === 0) return;
+  await db.execute(
+    sql`delete from ${sessions} where ${sessions.accountId} = any(${sql.param(signedOut)}::uuid[])`,
+  );
 }
 
 /**
@@ -29,6 +122,9 @@ async function putEmailOn(
  * student's account, and a student with no account gets one with it.
  * Each address is logged as the work of the account `by`. Gives the NIMs
  * of the students saved.
+ *
+ * The rows are saved a thousand at a time, in a few requests each, so a
+ * file of thousands of students does not wait on the database for each.
  */
 export async function completeStudents(
   db: Database,
@@ -36,28 +132,38 @@ export async function completeStudents(
   by: string,
 ): Promise<string[]> {
   const completed: string[] = [];
-  const owners: StudentOwner[] = [];
-  for (const { student, update } of rows) {
-    const [saved] = await db
-      .update(students)
-      .set({ ...update.fields, version: student.version + 1 })
-      .where(
-        and(
-          eq(students.id, student.id),
-          eq(students.version, student.version),
-          isNull(students.deletedAt),
-        ),
-      )
-      .returning({ id: students.id });
-    if (!saved) continue;
-    completed.push(student.nim);
-    if (update.email === null) continue;
-    if (student.accountId === null) {
-      owners.push({ id: student.id, name: student.name, email: update.email });
-    } else {
-      await putEmailOn(db, student.accountId, update.email, by);
-    }
+  for (let start = 0; start < rows.length; start += ROWS_PER_SAVE) {
+    const part = rows.slice(start, start + ROWS_PER_SAVE);
+    completed.push(...(await completePart(db, part, by)));
   }
-  await addStudentAccounts(db, owners, by);
   return completed;
+}
+
+async function completePart(
+  db: Database,
+  rows: UpdateRow[],
+  by: string,
+): Promise<string[]> {
+  const saved = await saveFields(db, rows);
+  const kept = rows.filter(({ student }) => saved.has(student.id));
+  await settleStatusChanges(db, kept, saved);
+  await putEmailsOn(
+    db,
+    kept.flatMap(({ student, update }) =>
+      student.accountId !== null && update.email !== null
+        ? [{ accountId: student.accountId, email: update.email }]
+        : [],
+    ),
+    by,
+  );
+  await addStudentAccounts(
+    db,
+    kept.flatMap(({ student, update }) =>
+      student.accountId === null && update.email !== null
+        ? [{ id: student.id, name: student.name, email: update.email }]
+        : [],
+    ),
+    by,
+  );
+  return kept.map(({ student }) => student.nim);
 }

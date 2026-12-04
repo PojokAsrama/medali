@@ -1,6 +1,6 @@
 // Sample NIMs of this file: 9900001600 to 9900001699, and 9900300000 to 9900301099.
 import { describe, expect, it } from "vitest";
-import { MAX_FILE_ROWS } from "@/files/csv-file";
+import { MAX_FILE_BYTES } from "@/files/csv-file";
 import {
   readStudentFile,
   skipRegistered,
@@ -159,6 +159,23 @@ describe("readStudentFile", () => {
     });
   });
 
+  it.each([
+    ["nonaktif", "inactive"],
+    ["NON AKTIF", "inactive"],
+    ["  non   aktif ", "inactive"],
+    [" Cuti ", "on_leave"],
+    ["C U T I", "on_leave"],
+    ["AKTIF", "active"],
+    [" a ktif ", "active"],
+  ])(
+    "reads the Status %j without minding capitals or spaces",
+    (cell, status) => {
+      const line = row("9900001604", { 12: cell });
+
+      expect(read(TITLES, line).ready[0]?.student.status).toBe(status);
+    },
+  );
+
   it("takes an empty jalur as Reguler and an empty status as Aktif", () => {
     const line = row("9900001603", { 3: "", 4: "pria", 12: "cuti" });
 
@@ -199,8 +216,8 @@ describe("readStudentFile", () => {
     ],
     [
       "a kelas that is too long",
-      { 6: "x".repeat(21) },
-      "Kelas akademik paling banyak 20 karakter.",
+      { 6: "x".repeat(51) },
+      "Kelas akademik paling banyak 50 karakter.",
     ],
     [
       "an unknown provinsi",
@@ -497,20 +514,23 @@ describe("readStudentFile", () => {
     });
   });
 
-  it("reads a file with the most rows allowed, and refuses one row more", () => {
-    const rows = Array.from({ length: MAX_FILE_ROWS + 1 }, (_, index) =>
-      row(String(9900300000 + index)),
-    );
-    const full = [TITLES, ...rows.slice(0, MAX_FILE_ROWS)].join("\n");
-    const tooLong = [TITLES, ...rows].join("\n");
+  it("reads a file of more than 1.000 rows, as many as fit in 1 MB, in a few seconds at most", () => {
+    const lines = [TITLES];
+    let size = TITLES.length;
+    for (let index = 0; ; index += 1) {
+      const line = row(String(9900300000 + index));
+      if (size + line.length + 1 > MAX_FILE_BYTES) break;
+      lines.push(line);
+      size += line.length + 1;
+    }
+    const rows = lines.length - 1;
 
-    const read = readStudentFile(full, context);
-    expect(read.ok && read.value.ready).toHaveLength(MAX_FILE_ROWS);
-    expect(readStudentFile(tooLong, context)).toEqual({
-      ok: false,
-      error:
-        "Berkas berisi 1.001 baris mahasiswa, paling banyak 1.000. Bagi menjadi beberapa berkas, lalu unggah satu per satu.",
-    });
+    const started = performance.now();
+    const read = readStudentFile(lines.join("\n"), context);
+
+    expect(performance.now() - started).toBeLessThan(3000);
+    expect(rows).toBeGreaterThan(1000);
+    expect(read.ok && read.value.ready).toHaveLength(rows);
   });
 });
 
@@ -575,11 +595,62 @@ function registered(
     className: null,
     province: null,
     originAgency: null,
+    status: "active",
     ...changed,
   };
 }
 
 describe("sortRegistered", () => {
+  it("updates a registered student whose only new data is the Status", () => {
+    const rows = read(TITLES, row("9900001665", { 12: "Cuti" }));
+    const found = new Map([["9900001665", registered("9900001665")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.unchanged).toEqual([]);
+    expect(sorted.updated).toEqual([
+      {
+        row: 2,
+        student: found.get("9900001665"),
+        update: { fields: { status: "on_leave" }, email: null },
+      },
+    ]);
+  });
+
+  it("keeps the status of a registered student where the Status cell is empty", () => {
+    const rows = read(
+      TITLES,
+      row("9900001666", { 12: " " }),
+      row("9900001667", { 6: "1-01", 13: "" }),
+    );
+    const onLeave = { status: "on_leave" } as const;
+    const found = new Map([
+      ["9900001666", registered("9900001666", onLeave)],
+      ["9900001667", registered("9900001667", onLeave)],
+    ]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.unchanged).toEqual([
+      { row: 2, nim: "9900001666", reason: "Datanya sudah sama." },
+    ]);
+    expect(sorted.updated.map(({ update }) => update)).toEqual([
+      { fields: { className: "1-01" }, email: null },
+    ]);
+  });
+
+  it("skips a registered student's row whose Status is unknown, as today", () => {
+    const rows = read(TITLES, row("9900001668", { 12: "Lulus" }));
+    const found = new Map([["9900001668", registered("9900001668")]]);
+
+    const sorted = sortRegistered(rows, found);
+
+    expect(sorted.updated).toEqual([]);
+    expect(sorted.skipped.map(({ reason }) => reason)).toEqual([
+      "Status harus Aktif, Cuti, atau Non Aktif.",
+    ]);
+  });
+
   it("sorts the rows of registered students into updated, unchanged and removed", () => {
     const rows = read(
       TITLES,
