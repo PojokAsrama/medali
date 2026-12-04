@@ -70,7 +70,7 @@ export function CleaningJudgeForm({
       </button>
       {!offered.includes("met") && (
         <p className={styles.quiet}>
-          Belum ada selfie sesudah: hanya dapat dinilai Tidak memenuhi.
+          Tanpa selfie sesudah, tugas ini hanya dapat dinilai Tidak memenuhi.
         </p>
       )}
       <FormMessage state={{ error, done: null }} />
