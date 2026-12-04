@@ -29,6 +29,10 @@ buttons, and "Hapus" sits directly on each row.
   everything the row used to show (Kategori, Penanggung jawab, Peserta,
   Status, Pola, Berlaku, Hari tanpa kegiatan, Jam lain, and Hadir and
   Kehadiran for those who may see them). "Tutup" or Esc closes it.
+- When Pengelola Asrama, BAM - BPHK or BAM - Kabid Sisfo opens Rincian of
+  a repeating activity on Jadwal harian, then "Tiada kegiatan" for that
+  date is there, no longer on the row. "Hapus beserta riwayat" stays in
+  Rincian for BAM - Kabid Sisfo.
 - When a role that may add presses "Tambah kegiatan", then a window opens
   with the form, which starts with a choice of "Rutin" or "Non rutin";
   the day fields change with the choice. Saving closes the window and
@@ -53,22 +57,10 @@ buttons, and "Hapus" sits directly on each row.
 - Replacing a routine activity on one date (a later spec, after BAM -
   Kordum).
 
-## Open questions
-
-1. Status (Akan datang, Berlangsung, Selesai) on Jadwal harian: move it
-   into Rincian too? Suggestion: yes, as agreed (only name, time, place).
-2. "Tiada kegiatan" (no activity on one date): keep it on the row or put
-   it in Rincian? Suggestion: in Rincian, so the row's "Hapus" is not
-   mixed up with it.
-3. "Hapus beserta riwayat" (BAM - Kabid Sisfo): suggestion: stays in
-   Rincian, as now.
-4. This changes the same form as PR 49. Suggestion: build after PR 49 is
-   merged.
-
 ## Steps
 
 - [ ] 1. Rincian opens in a window in all three lists, holding what the
-  row shows now.
+  row shows now, with "Tiada kegiatan" and "Hapus beserta riwayat".
 - [ ] 2. The rows of the three lists show only the name, the time and
   the place.
 - [ ] 3. The Tambah and Ubah forms open in a window, under one "Tambah
