@@ -71,7 +71,7 @@ export async function testLiveIdOf(
 }
 
 /**
- * Puts a student where Pengguna baru mahasiswa would: in a kelompok
+ * Puts a student where Pengguna mahasiswa would: in a kelompok
  * pengasuhan in force, or in none for null.
  */
 export async function placeTestMember(

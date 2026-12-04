@@ -82,11 +82,13 @@ const CHANGED_FIELDS: readonly (readonly [ChangedField, string])[] = [
   ["className", "Kelas"],
   ["province", "Provinsi"],
   ["originAgency", "Instansi asal"],
+  ["status", "Status"],
 ];
 
 function shownValue(field: ChangedField, update: StudentUpdate): string {
-  const { religion, birthDate } = update.fields;
+  const { religion, birthDate, status } = update.fields;
   if (field === "religion" && religion) return RELIGION_LABELS[religion];
+  if (field === "status" && status) return STATUS_LABELS[status];
   if (field === "birthDate" && birthDate) return shownBirthDate(birthDate);
   return update.fields[field] ?? NOT_FILLED;
 }

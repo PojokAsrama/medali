@@ -1,10 +1,12 @@
-import type { NewStudent } from "./form-groups";
+import type { students } from "@/db/schema";
+
+type Student = typeof students.$inferSelect;
 
 /** Where a student belongs and a group stands: the program studi and jalur. */
-type Place = Pick<NewStudent, "studyProgramId" | "entryPath">;
+type Place = Pick<Student, "studyProgramId" | "entryPath">;
 
 /** What the count reads of a student who waits for a group. */
-export type PlacedStudent = Place & Pick<NewStudent, "id">;
+export type PlacedStudent = Place & Pick<Student, "id">;
 
 /** What the count reads of a member of a group of a draft. */
 interface PlacedMember {
@@ -73,4 +75,13 @@ export function countDraftStudents(
     if (!isInPlace(student, place)) counts.inWrongGroup += 1;
   }
   return counts;
+}
+
+/** The waiting students that no group of the draft holds, in their order. */
+export function studentsOutside<S extends PlacedStudent>(
+  groups: PlacedGroup[],
+  waiting: S[],
+): S[] {
+  const placeOf = placeOfEachMember(groups);
+  return waiting.filter((student) => !placeOf.has(student.id));
 }

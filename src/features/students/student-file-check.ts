@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accounts, students } from "@/db/schema";
@@ -15,6 +15,17 @@ import {
 } from "./student-file";
 import type { InputContext } from "./student-input";
 import type { RegisteredStudent } from "./student-update";
+
+/**
+ * Whether a text column is one of these values. They go as one list, since
+ * a file may hold more rows than PostgreSQL takes values in one request.
+ */
+function oneOf(
+  column: typeof students.nim | typeof accounts.email,
+  values: string[],
+) {
+  return sql`${column} = any(${sql.param([...new Set(values)])}::text[])`;
+}
 
 /** A file as the browser sends it: nothing in it is trusted. */
 export interface UploadedFile {
@@ -48,10 +59,11 @@ async function registeredAmong(
       className: students.className,
       province: students.province,
       originAgency: students.originAgency,
+      status: students.status,
     })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
-    .where(inArray(students.nim, nims));
+    .where(oneOf(students.nim, nims));
   return new Map(
     found.map(({ deletedAt, ...student }) => [
       student.nim,
@@ -72,7 +84,7 @@ async function emailsInUseAmong(
   const found = await db
     .select({ email: accounts.email })
     .from(accounts)
-    .where(and(inArray(accounts.email, emails), isNull(accounts.deletedAt)));
+    .where(and(oneOf(accounts.email, emails), isNull(accounts.deletedAt)));
   return new Set(found.flatMap(({ email }) => (email === null ? [] : [email])));
 }
 

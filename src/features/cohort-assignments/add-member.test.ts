@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { memberChoices, placedByHand } from "./add-member";
+import { memberChoices, OUTSIDE_TITLE, placedByHand } from "./add-member";
 import type { Place } from "./stored-assignment";
 
 const PAJAK = { studyProgramId: 1, entryPath: "regular" } as const;
@@ -43,6 +43,24 @@ describe("memberChoices", () => {
         groupName: "Kelompok B",
         students: [{ id: "2", label: "Uji 2 · 992" }],
       },
+    ]);
+  });
+
+  it("offers first the new students who are in no group of the draft", () => {
+    const choices = memberChoices(
+      GROUPS.map((group) => ({ ...group, shownName: group.name })),
+      "a",
+      [member("9")],
+    );
+
+    expect(choices[0]).toEqual({
+      groupName: OUTSIDE_TITLE,
+      students: [{ id: "9", label: "Uji 9 · 999" }],
+    });
+    expect(choices.map((choice) => choice.groupName)).toEqual([
+      OUTSIDE_TITLE,
+      "Kelompok B",
+      "Kelompok C",
     ]);
   });
 });

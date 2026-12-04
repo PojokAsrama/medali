@@ -18,7 +18,7 @@ import {
   testGroupsOf,
 } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor } from "./test-records";
+import { addTestActor, addTestStudents } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 import { readWaitingStudents } from "./waiting-students";
 
@@ -151,6 +151,58 @@ describe("addDraftMember", () => {
       const check = await checkNow(db);
       expect(check.membersInWrongGroup).toBe(1);
       expect(check.isComplete).toBe(false);
+    });
+  });
+
+  it("adds a new student of the angkatan who is in no group of the draft", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, akuntansi } = await addDraft(db);
+      const [newcomer] = await addTestStudents(
+        db,
+        akuntansi.studyProgramId,
+        1,
+        FIRST_NIM + 500,
+        { cohortYear: YEAR },
+      );
+      if (!newcomer) throw new Error("The student was not added.");
+      expect((await checkNow(db)).studentsOutside).toBe(1);
+
+      const added = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId: newcomer,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(added).toEqual({ ok: true, value: null });
+      const to = await groupOf(db, akuntansi.id);
+      expect(to.members.map((member) => member.id)).toContain(newcomer);
+      expect(
+        to.members.find((member) => member.id === newcomer)?.placedIn,
+      ).toBeNull();
+      expect((await checkNow(db)).studentsOutside).toBe(0);
+    });
+  });
+
+  it("refuses a student in no group who is not a new student of the angkatan", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, akuntansi } = await addDraft(db);
+      const [other] = await addTestStudents(
+        db,
+        akuntansi.studyProgramId,
+        1,
+        FIRST_NIM + 501,
+        { cohortYear: YEAR - 1 },
+      );
+      if (!other) throw new Error("The student was not added.");
+
+      const added = await addDraftMember(db, actor, {
+        ...KEY,
+        studentId: other,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(added.ok).toBe(false);
+      expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
     });
   });
 

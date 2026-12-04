@@ -1,4 +1,6 @@
-import type { FormedGroup } from "./form-groups";
+import type { GroupToSave } from "./replace-draft";
+
+type FormedGroup = Omit<GroupToSave, "name">;
 
 /** A group of a complete draft, as its penetapan reads it. */
 export interface GroupToFix extends FormedGroup {
@@ -22,7 +24,7 @@ export interface FixFacts {
   liveNumbers: GroupNumber[];
 }
 
-const FORM_AGAIN = "Bentuk ulang kelompok, lalu tetapkan lagi.";
+const FORM_AGAIN = "Unggah berkas kelompok lagi, lalu tetapkan lagi.";
 
 function membersNotWaiting(facts: FixFacts): number {
   const waiting = new Set(facts.waitingIds);
