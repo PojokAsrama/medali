@@ -9,6 +9,7 @@ import { dormCleaningPhotos, studyPrograms } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram } from "@/dorms/test-records";
 import { memoryStore } from "@/files/memory-store";
+import { readProofs } from "./cleaning-proof-store";
 import { openCleaningPhoto } from "./open-cleaning-photo";
 import { sendCleaningPhoto } from "./send-cleaning-photo";
 import { addProofSetting, testCleaningPhoto } from "./test-cleaning-proofs";
@@ -155,6 +156,25 @@ describe("openCleaningPhoto", () => {
       expect(await open(otherProgram)).toEqual({
         ok: false,
         refusal: "not-found",
+      });
+    });
+  });
+
+  it("tells Ketua Program Studi of another program that a proof was sent, without the sender's name or picture", async () => {
+    await inTestDatabase(async (db) => {
+      const { dutyId } = await addRecords(db);
+      const otherProgram = await addTestProgram(db, "UJIBERSIHLAIN2");
+      const head = accountOf(crypto.randomUUID(), ["head_of_program"], {
+        studyProgramId: otherProgram,
+      });
+
+      const proofs = await readProofs(db, [dutyId], seenBy(head));
+
+      expect(proofs.get(dutyId)?.before).toMatchObject({
+        senderName: "",
+        hasPhoto: false,
+        isVisible: false,
+        sentAt: campusAt(`${DAY}T05:30`),
       });
     });
   });

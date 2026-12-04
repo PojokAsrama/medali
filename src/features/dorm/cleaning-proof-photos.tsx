@@ -9,11 +9,19 @@ import leave from "./leave.module.css";
 import { PhotoSide, type ShownPhoto } from "./report-photos";
 import { NO_RETURN_PHOTO_HERE } from "./return-card";
 
+/** Said where a photo was sent by a student the reader may not see. */
+const NOT_OPENED_HERE = "Terkirim, foto tidak dapat dibuka.";
+
+function missingWords(photo: ProofPhoto): string {
+  if (!photo.isVisible) return NOT_OPENED_HERE;
+  return removedFileWords(photo.fileRemovedAt) ?? NO_RETURN_PHOTO_HERE;
+}
+
 function shownPhoto(photo: ProofPhoto | null, alt: string): ShownPhoto | null {
   if (photo === null) return null;
   return {
     address: photo.hasPhoto ? cleaningPhotoAddress(photo.id) : null,
-    missing: removedFileWords(photo.fileRemovedAt) ?? NO_RETURN_PHOTO_HERE,
+    missing: missingWords(photo),
     sentAt: shownMoment(photo.sentAt),
     alt,
   };

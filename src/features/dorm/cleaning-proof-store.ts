@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   dormCleaningDuties,
@@ -130,8 +130,9 @@ async function readTicks(
 
 /**
  * The proof of each of these duties that has a photo, by the id of its
- * duty. Two reads. With `visible`, only the photos of the senders it
- * holds, and only the ticked students it holds, are read.
+ * duty. Two reads. Every photo sent is read, so it shows that it was
+ * sent and when; with `visible`, only the senders it holds are named and
+ * their pictures offered, and only the ticked students it holds named.
  */
 export async function readProofs(
   db: Database,
@@ -149,10 +150,12 @@ export async function readProofs(
       senderName: students.name,
       photoKey: dormCleaningPhotos.photoKey,
       fileRemovedAt: dormCleaningPhotos.fileRemovedAt,
+      isVisible:
+        visible === undefined ? sql<boolean>`true` : sql<boolean>`(${visible})`,
     })
     .from(dormCleaningPhotos)
     .innerJoin(students, eq(students.id, dormCleaningPhotos.sentBy))
-    .where(and(inArray(dormCleaningPhotos.dutyId, dutyIds), visible));
+    .where(inArray(dormCleaningPhotos.dutyId, dutyIds));
   const ticks = await readTicks(
     db,
     photos.map((photo) => photo.id),
@@ -160,9 +163,11 @@ export async function readProofs(
   );
   for (const { dutyId, side, photoKey, ...photo } of photos) {
     const proof = proofs.get(dutyId) ?? { ...NO_PROOF };
+    const isKept = photoKey !== null && photo.fileRemovedAt === null;
     proof[side] = {
       ...photo,
-      hasPhoto: photoKey !== null && photo.fileRemovedAt === null,
+      senderName: photo.isVisible ? photo.senderName : "",
+      hasPhoto: isKept && photo.isVisible,
       ticked: ticks.get(photo.id) ?? [],
     };
     proofs.set(dutyId, proof);

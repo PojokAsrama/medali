@@ -37,8 +37,13 @@ export interface ProofPhoto {
   /** When the server received it. */
   sentAt: Date;
   senderName: string;
-  /** Whether its file is still kept and may be served. */
+  /** Whether its file is still kept and may be served to the one who reads it. */
   hasPhoto: boolean;
+  /**
+   * Whether the one who reads it may see who sent it: false shows only
+   * that it was sent, and when, with no name and no picture.
+   */
+  isVisible: boolean;
   fileRemovedAt: Date | null;
   /** The names of the residents ticked; none for a photo before. */
   ticked: string[];
