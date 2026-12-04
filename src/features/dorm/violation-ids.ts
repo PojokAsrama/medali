@@ -15,8 +15,9 @@ export type Punishment = (typeof PUNISHMENTS)[number];
 
 /**
  * What a line of the log of a violation records: its entry, its cancel,
- * the appeal of its resident and the decision on that appeal, and its
- * reduction by Pengelola Asrama and the undoing of that.
+ * the appeal of its resident and the decision on that appeal, its
+ * reduction by Pengelola Asrama and the undoing of that, and the type
+ * picked for a violation recorded before "Jenis pelanggaran" existed.
  */
 export const VIOLATION_CHANGE_ACTIONS = [
   "entered",
@@ -26,6 +27,7 @@ export const VIOLATION_CHANGE_ACTIONS = [
   "appeal_rejected",
   "reduced",
   "reduction_undone",
+  "typed",
 ] as const;
 
 /**
@@ -38,7 +40,11 @@ export const REDUCTION_REASON_MAX_LENGTH = 500;
 /** The most violations one press of "Kurangi" reduces. */
 export const REDUCTIONS_PER_SEND_MAX = 50;
 
-/** The reasons the form offers; any other reason may be typed. */
+/**
+ * Reasons as they were typed before "Jenis pelanggaran" existed, when any
+ * reason could be typed. Sample data gives them to its old violations,
+ * which are "Belum berjenis".
+ */
 export const VIOLATION_REASONS = [
   "Terlambat apel pagi",
   "Tidak mengikuti kegiatan asrama tanpa keterangan",

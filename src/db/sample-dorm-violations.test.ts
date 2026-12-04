@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
+import { VIOLATION_REASONS } from "@/features/dorm/violation-ids";
 import { appealEndOf, violationStatus } from "@/features/dorm/violation-status";
 import {
   nextAnnouncement,
+  SAMPLE_TYPE_NAMES,
   SAMPLE_VIOLATION_RESIDENTS,
   sampleDormViolations,
 } from "./sample-dorm-violations";
@@ -34,6 +36,22 @@ describe("sampleDormViolations", () => {
       "escalated",
       "scheduled",
     ]);
+  });
+
+  it("gives each violation of the last 7 days a type of the list, and the older ones a typed reason and no type", () => {
+    // Seven days before 14 October 2026 is 7 October.
+    const all = sampleDormViolations(MORNING);
+    const old = all.filter((violation) => violation.day < "2026-10-07");
+
+    expect(old.length).toBeGreaterThan(0);
+    for (const violation of all) {
+      const isOld = violation.day < "2026-10-07";
+      expect(violation.isTyped).toBe(!isOld);
+      const names: readonly string[] = isOld
+        ? VIOLATION_REASONS
+        : SAMPLE_TYPE_NAMES;
+      expect(names).toContain(violation.reason);
+    }
   });
 
   it("cancels only a violation that waits for its announcement", () => {

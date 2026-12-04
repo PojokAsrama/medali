@@ -70,11 +70,23 @@ async function setUp(db: Database): Promise<Setting> {
     if (!saved.ok) throw new Error(saved.error);
     return key;
   }
-  await save("3157-01-30", [sentRow(ani), sentRow(ani), sentRow(bea)]);
-  await save("3157-02-02", [sentRow(ani)]);
-  await save("3157-02-03", [sentRow(ani), sentRow(cici)], "20:00");
-  await save("3157-02-03", [sentRow(setting.otherDorm)], "23:00");
-  const cancelled = await save("3157-02-01", [sentRow(bea)]);
+  await save("3157-01-30", [
+    sentRow(ani, setting.typeId),
+    sentRow(ani, setting.typeId),
+    sentRow(bea, setting.typeId),
+  ]);
+  await save("3157-02-02", [sentRow(ani, setting.typeId)]);
+  await save(
+    "3157-02-03",
+    [sentRow(ani, setting.typeId), sentRow(cici, setting.typeId)],
+    "20:00",
+  );
+  await save(
+    "3157-02-03",
+    [sentRow(setting.otherDorm, setting.typeId)],
+    "23:00",
+  );
+  const cancelled = await save("3157-02-01", [sentRow(bea, setting.typeId)]);
   const [row] = await violationsUnder(db, cancelled);
   const undone = await cancelViolation(
     db,

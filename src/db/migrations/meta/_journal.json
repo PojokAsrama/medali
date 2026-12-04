@@ -743,6 +743,13 @@
       "when": 1796407772529,
       "tag": "0105_violation-types",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796408300962,
+      "tag": "0106_violation-type-of-violation",
+      "breakpoints": true
     }
   ]
 }

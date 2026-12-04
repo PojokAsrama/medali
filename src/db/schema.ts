@@ -1942,7 +1942,15 @@ export const dormViolations = pgTable(
     dorm: dorm().notNull(),
     /** Tanggal pelanggaran. */
     day: date().notNull(),
+    /**
+     * Alasan pelanggaran: the name of its type when it was recorded, or
+     * the words typed for one recorded before the list existed.
+     */
     reason: text().notNull(),
+    /** Its type of "Jenis pelanggaran"; none for one recorded before the list, "Belum berjenis". */
+    typeId: uuid().references(() => dormViolationTypes.id),
+    /** The points of its type when it was recorded or typed; 0 while it has none. */
+    points: integer().notNull().default(0),
     punishment: dormViolationPunishment().notNull(),
     /** What Hukuman lainnya is; empty for every other punishment. */
     otherPunishment: text().notNull().default(""),
@@ -1968,6 +1976,10 @@ export const dormViolations = pgTable(
     index("dorm_violations_announced")
       .on(table.announcedAt)
       .where(sql`${table.cancelledAt} is null`),
+    check(
+      "dorm_violations_points_of_type",
+      sql`(${table.typeId} is null and ${table.points} = 0) or (${table.typeId} is not null and ${table.points} between ${sql.raw(String(TYPE_POINTS_MIN))} and ${sql.raw(String(TYPE_POINTS_MAX))})`,
+    ),
     check(
       "dorm_violations_reason_length",
       sql`char_length(${table.reason}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
@@ -2034,8 +2046,17 @@ export const dormViolationChanges = pgTable(
     action: dormViolationChangeAction().notNull(),
     /** Dasar pengurangan of a reduction or its undoing; empty for every other line. */
     reductionReason: text().notNull().default(""),
+    /** The type picked, with its points, on a line that types an old violation; none on every other line. */
+    typeId: uuid().references(() => dormViolationTypes.id),
+    points: integer(),
   },
-  (table) => [index("dorm_violation_changes_violation").on(table.violationId)],
+  (table) => [
+    index("dorm_violation_changes_violation").on(table.violationId),
+    check(
+      "dorm_violation_changes_type_only_when_typed",
+      sql`(${table.action}::text = 'typed') = (${table.typeId} is not null) and (${table.typeId} is null) = (${table.points} is null)`,
+    ),
+  ],
 );
 
 /**

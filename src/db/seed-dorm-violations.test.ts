@@ -8,6 +8,7 @@ import {
   dormViolationAppeals,
   dormViolationChanges,
   dormViolations,
+  dormViolationTypes,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
 import { withTestDatabase } from "./test-database";
@@ -47,6 +48,26 @@ describe("the sample dorm violations", { timeout: 20_000 }, () => {
           now.getTime(),
         );
       }
+    });
+  });
+
+  it("keep the type of each new one with its points, and leave the old ones Belum berjenis with 0 points", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const kept = await db.select().from(dormViolations);
+      const types = await db.select().from(dormViolationTypes);
+
+      const typed = kept.filter((each) => each.typeId !== null);
+      const old = kept.filter((each) => each.typeId === null);
+      expect(typed.length).toBeGreaterThan(0);
+      expect(old.length).toBeGreaterThan(0);
+      for (const violation of typed) {
+        const type = types.find((each) => each.id === violation.typeId);
+        expect(violation.reason).toBe(type?.name);
+        expect(violation.points).toBe(type?.points);
+      }
+      for (const violation of old) expect(violation.points).toBe(0);
     });
   });
 

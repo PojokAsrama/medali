@@ -13,6 +13,7 @@ import {
   changeViolationType,
   switchViolationType,
 } from "./save-violation-type";
+import { setViolationType } from "./set-violation-type";
 import { VIOLATIONS_ADDRESS } from "./violation-address";
 import type { SentViolationType } from "./violation-type-input";
 
@@ -82,4 +83,25 @@ export async function switchViolationTypeAction(
   revalidatePath(VIOLATIONS_ADDRESS);
   const state = active === true ? "diaktifkan" : "dinonaktifkan";
   return { error: null, done: `Jenis "${switched.value.name}" ${state}.` };
+}
+
+/** "Simpan jenis" on a violation that is "Belum berjenis". */
+export async function setViolationTypeAction(
+  violationId: string,
+  typeId: string,
+): Promise<FormState> {
+  const actor = await typeManager();
+  const typed = await setViolationType(
+    database(),
+    actor,
+    String(violationId),
+    String(typeId),
+  );
+  if (!typed.ok) return { error: typed.error, done: null };
+  revalidatePath(VIOLATIONS_ADDRESS);
+  const { typeName, points } = typed.value;
+  return {
+    error: null,
+    done: `Jenis "${typeName}" dipilih; pelanggaran ini kini ${points} poin.`,
+  };
 }

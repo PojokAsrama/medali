@@ -16,6 +16,8 @@ export interface AnnouncedViolation {
   nim: string;
   dorm: DormId;
   reason: string;
+  /** The points it keeps, or null while it is "Belum berjenis". */
+  points: number | null;
   punishment: Punishment;
   otherPunishment: string;
   announcedAt: Date;
@@ -63,6 +65,9 @@ export const ANNOUNCED_FIELDS = {
   nim: students.nim,
   dorm: dormViolations.dorm,
   reason: dormViolations.reason,
+  points: sql<
+    number | null
+  >`case when ${dormViolations.typeId} is null then null else ${dormViolations.points} end`,
   punishment: dormViolations.punishment,
   otherPunishment: dormViolations.otherPunishment,
   announcedAt: dormViolations.announcedAt,

@@ -27,6 +27,7 @@ describe("readStaffViolationParams", () => {
       callPage: 1,
       callStudentId: null,
       reductionPage: 1,
+      untypedPage: 1,
     });
   });
 
@@ -48,6 +49,7 @@ describe("readStaffViolationParams", () => {
         panggilan: "8",
         proses: KEY,
         kurang: "9",
+        jenis: "11",
       }),
     ).toEqual({
       appealPage: 6,
@@ -65,6 +67,7 @@ describe("readStaffViolationParams", () => {
       callPage: 8,
       callStudentId: KEY,
       reductionPage: 9,
+      untypedPage: 11,
     });
   });
 
@@ -113,6 +116,7 @@ describe("staffViolationsAddress", () => {
       panggilan: "3",
       proses: KEY,
       kurang: "4",
+      jenis: "5",
     });
     const address = staffViolationsAddress(params);
     const search = Object.fromEntries(

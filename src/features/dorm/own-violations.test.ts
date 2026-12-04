@@ -60,7 +60,7 @@ async function setUp(db: Database) {
   async function save(day: string, ids: string[], time = "21:00") {
     const list = sentList(
       day,
-      ids.map((id) => sentRow(id)),
+      ids.map((id) => sentRow(id, setting.typeId)),
       {
         announceTime: time,
       },

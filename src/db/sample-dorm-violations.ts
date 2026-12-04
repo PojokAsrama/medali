@@ -4,6 +4,7 @@ import type { AppealStatus } from "@/features/dorm/appeal-ids";
 import {
   ANNOUNCEMENT_TIME,
   type Punishment,
+  VIOLATION_REASONS,
 } from "@/features/dorm/violation-ids";
 
 /*
@@ -27,7 +28,13 @@ export interface SampleViolation {
   /** Which of the sample residents it is of, by place in their list. */
   resident: number;
   day: string;
+  /**
+   * The name of its type of "Jenis pelanggaran", or the reason as it was
+   * typed for an old one that has no type.
+   */
   reason: string;
+  /** Whether it was recorded with a type, rather than before the list existed. */
+  isTyped: boolean;
   punishment: Punishment;
   otherPunishment: string;
   announcedAt: Date;
@@ -44,15 +51,28 @@ const PAST_DAYS = 10;
 
 const HOUR_MS = 60 * 60 * 1000;
 
-const REASONS = [
-  "Terlambat apel pagi",
-  "Tidak mengikuti kegiatan asrama tanpa keterangan",
-  "Kamar tidak rapi saat pemeriksaan",
-  "Membuat kegaduhan pada jam istirahat",
-  "Tidak berpakaian sesuai ketentuan",
+/** Types of the starting list of "Jenis pelanggaran" the sample violations take. */
+export const SAMPLE_TYPE_NAMES = [
+  "Terlambat apel dan/atau pengecekan",
+  "Tidak mengikuti apel dan/atau pengecekan",
+  "Tidak menjaga kerapian kamar & isinya",
+  "Berada di dalam kamar saat jam produktif",
+  "Tidak mengikuti kegiatan pembersihan atau tidak memenuhi kriteria",
 ];
 
+/**
+ * Violations of more days back than this were recorded before "Jenis
+ * pelanggaran" existed, with a typed reason, and are "Belum berjenis".
+ */
+const LAST_TYPED_DAY_BACK = 7;
+
 const PUNISHMENTS: Punishment[] = ["warning", "direct_action", "tks"];
+
+/** How many days `day` is before `today`. */
+function daysBetween(day: string, today: string): number {
+  const dayMs = 24 * HOUR_MS;
+  return Math.round((Date.parse(today) - Date.parse(day)) / dayMs);
+}
 
 /** A moment on campus, as a day and an hour such as 21:00. */
 function campusMoment(day: string, time: string): Date {
@@ -68,7 +88,8 @@ function violation(
   return {
     resident: resident % SAMPLE_VIOLATION_RESIDENTS,
     day,
-    reason: REASONS[place % REASONS.length] ?? "Terlambat apel pagi",
+    reason: SAMPLE_TYPE_NAMES[place % SAMPLE_TYPE_NAMES.length] ?? "",
+    isTyped: true,
     punishment: PUNISHMENTS[place % PUNISHMENTS.length] ?? "warning",
     otherPunishment: "",
     announcedAt,
@@ -112,11 +133,18 @@ function pastAppeal(back: number, announcedAt: Date): SampleAppeal | null {
   return { ...appeal, sentAt: new Date(announcedAt.getTime() + HOUR_MS) };
 }
 
+/** An old violation, recorded with a typed reason and no type. */
+function untyped(made: SampleViolation, place: number): SampleViolation {
+  const reason = VIOLATION_REASONS[place % VIOLATION_REASONS.length] ?? "";
+  return { ...made, reason, isTyped: false };
+}
+
 /**
  * Two violations on each of the days before today, announced at 21:00 of
  * their day, and a third for the first resident on every third day, so
  * that one resident has several, with an appeal in each status. One of
- * them has Hukuman lainnya.
+ * them has Hukuman lainnya. Those of more than 7 days back are old ones,
+ * "Belum berjenis".
  */
 function pastViolations(today: string): SampleViolation[] {
   const past: SampleViolation[] = [];
@@ -129,6 +157,10 @@ function pastViolations(today: string): SampleViolation[] {
     const ofFirst = violation(0, day, announcedAt, back + 2);
     ofFirst.appeal = pastAppeal(back, announcedAt);
     past.push(ofFirst);
+  }
+  for (const [place, made] of past.entries()) {
+    const back = daysBetween(made.day, today);
+    if (back > LAST_TYPED_DAY_BACK) past[place] = untyped(made, place);
   }
   const [first] = past;
   if (first) {

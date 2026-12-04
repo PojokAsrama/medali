@@ -79,6 +79,7 @@ function counted(day: string): AnnouncedViolation {
     nim: PROCESS.student.nim,
     dorm: "dana_rakca",
     reason: "Terlambat apel pagi",
+    points: 1,
     punishment: "warning",
     otherPunishment: "",
     announcedAt: new Date(`${day}T21:00:00+07:00`),

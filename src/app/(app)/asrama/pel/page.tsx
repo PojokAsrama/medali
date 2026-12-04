@@ -20,6 +20,8 @@ import { ProposalsPanel } from "@/features/dorm/proposals-panel";
 import { residentHeader } from "@/features/dorm/resident-header";
 import { readStaffViolations } from "@/features/dorm/staff-violations";
 import { StaffViolationsScreen } from "@/features/dorm/staff-violations-screen";
+import { readUntypedViolations } from "@/features/dorm/untyped-violations";
+import { UntypedViolationsPanel } from "@/features/dorm/untyped-violations-panel";
 import {
   readOwnViolationParams,
   readStaffViolationParams,
@@ -75,10 +77,30 @@ async function ownRecordOf(
   );
 }
 
-/** "Jenis pelanggaran" for BAM - KI and BAM - Kabid Sisfo; null for any other account. */
-async function typesOf(account: Account) {
+/**
+ * "Jenis pelanggaran" and "Pelanggaran belum berjenis" for BAM - KI and
+ * BAM - Kabid Sisfo; null for any other account.
+ */
+async function typesOf(account: Account, params: StaffViolationParams) {
   if (!may(account.roles, "manage_dorm_violation_types")) return null;
-  return <ViolationTypesPanel types={await readViolationTypes(database())} />;
+  const db = database();
+  const types = await readViolationTypes(db);
+  const untyped = await readUntypedViolations(
+    db,
+    visibleTo(rowLimitForAction(account, "manage_dorm_violation_types")),
+    params.untypedPage,
+  );
+  return (
+    <>
+      <UntypedViolationsPanel
+        untyped={untyped}
+        types={types.filter((type) => type.active)}
+        params={params}
+        ownStudentId={account.studentId}
+      />
+      <ViolationTypesPanel types={types} />
+    </>
+  );
 }
 
 /**
@@ -193,6 +215,7 @@ async function StaffScreen({
       newListId={crypto.randomUUID()}
       today={campusDay(now)}
       ownStudentId={account.studentId}
+      types={await readViolationTypes(db, true)}
     />
   ) : null;
   const decides = may(account.roles, "decide_dorm_violation_appeals");
@@ -228,7 +251,7 @@ async function StaffScreen({
       reduces={may(account.roles, "reduce_dorm_violations")}
       callProcess={await callProcessOf(account, params, now)}
       ownRecord={await ownRecordOf(account, params, now)}
-      types={await typesOf(account)}
+      types={await typesOf(account, params)}
     />
   );
 }

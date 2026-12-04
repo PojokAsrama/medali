@@ -2,9 +2,14 @@ import type { DormId } from "@/dorms/dorms";
 import type { Parsed } from "@/parsed";
 import { momentOf } from "./leave-time";
 import type { Punishment } from "./violation-ids";
-import { NEEDS_STUDENT, parseViolationRow } from "./violation-input";
+import {
+  NEEDS_STUDENT,
+  NEEDS_TYPE,
+  parseViolationRow,
+} from "./violation-input";
 import type { ViolationPick } from "./violation-residents";
 import { appealEndOf } from "./violation-status";
+import type { ViolationTypeRow } from "./violation-type-row";
 import { shownHour } from "./violation-words";
 
 /*
@@ -20,29 +25,37 @@ export interface DraftRow {
   name: string;
   nim: string;
   dorm: DormId;
+  typeId: string;
+  /** The name of the type, as Alasan pelanggaran. */
   reason: string;
+  points: number;
   punishment: Punishment;
   otherPunishment: string;
 }
 
-/** What is typed for the next row. */
+/** What is picked and typed for the next row. */
 export interface TypedRow {
-  reason: string;
+  typeId: string;
   punishment: string;
   otherPunishment: string;
 }
+
+/** A type the form offers. */
+export type OfferedType = Pick<ViolationTypeRow, "id" | "name" | "points">;
 
 export const ANNOUNCED_ON_SAVE =
   "Jam pengumuman sudah lewat: pelanggaran langsung diumumkan saat disimpan.";
 
 /**
  * "Tambahkan ke daftar": the list with the picked student's row after the
- * others, or why it is refused, by the same rules the server keeps.
+ * others, with the name and points of the type picked from `types`, or
+ * why it is refused, by the same rules the server keeps.
  */
 export function withDraftRow(
   rows: readonly DraftRow[],
   picked: ViolationPick | null,
   typed: TypedRow,
+  types: readonly OfferedType[],
   ownStudentId: string | null,
   key: string,
 ): Parsed<DraftRow[]> {
@@ -52,11 +65,19 @@ export function withDraftRow(
     ownStudentId,
   );
   if (!parsed.ok) return parsed;
+  const type = types.find((each) => each.id === parsed.value.typeId);
+  if (type === undefined) return { ok: false, error: NEEDS_TYPE };
   const { name, nim, dorm } = picked;
-  return {
-    ok: true,
-    value: [...rows, { ...parsed.value, key, name, nim, dorm }],
+  const row = {
+    ...parsed.value,
+    key,
+    name,
+    nim,
+    dorm,
+    reason: type.name,
+    points: type.points,
   };
+  return { ok: true, value: [...rows, row] };
 }
 
 /** "Hapus": the list without one row. */

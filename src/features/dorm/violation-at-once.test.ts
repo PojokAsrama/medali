@@ -40,14 +40,14 @@ async function residents(): Promise<ViolationSetting> {
 
 describe("Simpan dan jadwalkan publikasi pressed twice at the same moment", () => {
   it("keeps the list once: the second waits, then answers the same", async () => {
-    const { residents: ids } = await residents();
+    const { residents: ids, typeId } = await residents();
     const actor = await addViolationActor(own.db, "BAM Uji Sekaligus", [
       "bam_bphk",
     ]);
     const key = crypto.randomUUID();
     const list = sentList(TODAY, [
-      sentRow(ids[0] ?? ""),
-      sentRow(ids[1] ?? ""),
+      sentRow(ids[0] ?? "", typeId),
+      sentRow(ids[1] ?? "", typeId),
     ]);
 
     const both = await own.atOnce(
@@ -67,7 +67,7 @@ describe("Simpan dan jadwalkan publikasi pressed twice at the same moment", () =
 
 describe("two cancels of one violation at the same moment", () => {
   it("lets the first win whole: the second waits, then is refused, and the log has one cancel", async () => {
-    const { residents: ids } = await residents();
+    const { residents: ids, typeId } = await residents();
     const recorder = await addViolationActor(own.db, "BAM Uji Batal A", [
       "bam_bphk",
     ]);
@@ -75,7 +75,7 @@ describe("two cancels of one violation at the same moment", () => {
       "bam_compliance",
     ]);
     const key = crypto.randomUUID();
-    const list = sentList(TODAY, [sentRow(ids[2] ?? "")]);
+    const list = sentList(TODAY, [sentRow(ids[2] ?? "", typeId)]);
     const saved = await saveViolations(own.db, recorder, key, list, MOMENT);
     if (!saved.ok) throw new Error(saved.error);
     const [violation] = await violationsUnder(own.db, key);

@@ -39,7 +39,7 @@ async function waiting(db: Database) {
   const recorder = await addViolationActor(db, "BAM Uji Catat", ["bam_bphk"]);
   const key = crypto.randomUUID();
   const studentId = setting.residents[0] ?? "";
-  const list = sentList("3154-10-12", [sentRow(studentId)]);
+  const list = sentList("3154-10-12", [sentRow(studentId, setting.typeId)]);
   const saved = await saveViolations(db, recorder, key, list, MOMENT);
   if (!saved.ok) throw new Error(saved.error);
   const [violation] = await violationsUnder(db, key);

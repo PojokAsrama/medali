@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { PDF } from "@/files/file-kinds";
 import type { Database } from "./connect";
 import {
@@ -7,6 +7,7 @@ import {
 } from "./sample-clarification-paper";
 import type { SamplePeriod } from "./sample-data";
 import {
+  SAMPLE_TYPE_NAMES,
   SAMPLE_VIOLATION_RESIDENTS,
   type SampleAppeal,
   type SampleViolation,
@@ -17,6 +18,7 @@ import {
   dormViolationAppeals,
   dormViolationChanges,
   dormViolations,
+  dormViolationTypes,
 } from "./schema";
 import { sampleResidents } from "./seed-dorm-counts";
 import { sampleAccount } from "./seed-dorm-leaves";
@@ -51,6 +53,48 @@ interface AppealedViolation {
 }
 
 const HOUR_MS = 60 * MINUTE_MS;
+
+/** A type of the starting list of "Jenis pelanggaran", as a violation keeps it. */
+interface KeptType {
+  typeId: string;
+  points: number;
+}
+
+/**
+ * The types of the starting list by name, which every database gets with
+ * its tables, for the sample violations that name them.
+ */
+export async function sampleTypesByName(
+  db: Database,
+  names: readonly string[],
+): Promise<Map<string, KeptType>> {
+  const found = await db
+    .select({
+      name: dormViolationTypes.name,
+      typeId: dormViolationTypes.id,
+      points: dormViolationTypes.points,
+    })
+    .from(dormViolationTypes)
+    .where(inArray(dormViolationTypes.name, [...names]));
+  const types = new Map(found.map(({ name, ...type }) => [name, type]));
+  for (const name of names) {
+    if (!types.has(name))
+      throw new Error("A sample violation type is missing.");
+  }
+  return types;
+}
+
+/** The type and points a sample violation keeps: none for an old one. */
+export function keptTypeOf(
+  types: Map<string, KeptType>,
+  violation: { reason: string; isTyped: boolean },
+): KeptType | Record<string, never> {
+  if (!violation.isTyped) return {};
+  const type = types.get(violation.reason);
+  if (type === undefined)
+    throw new Error("A sample violation type is missing.");
+  return type;
+}
 
 async function accountOfStudent(
   db: Database,
@@ -120,7 +164,8 @@ async function addSampleAppeals(
 /**
  * Adds the sample dorm violations around now, of the first residents by
  * name of the running sample period, in the dorm each lives in, with
- * their appeals. The sample BAM - BPHK records those announced on even
+ * their appeals. Each keeps its type of the starting list with its
+ * points, but the old ones, which are "Belum berjenis". The sample BAM - BPHK records those announced on even
  * days and the sample BAM - KI the others; every entry, the one cancel,
  * and every appeal and decision have their line in the log.
  */
@@ -137,6 +182,7 @@ export async function addSampleDormViolations(
     await sampleAccount(db, "bam_bphk"),
     await sampleAccount(db, "bam_compliance"),
   ];
+  const types = await sampleTypesByName(db, SAMPLE_TYPE_NAMES);
   const keys = new Map<number, string>();
   const rows: (typeof dormViolations.$inferInsert)[] = [];
   const lines: (typeof dormViolationChanges.$inferInsert)[] = [];
@@ -157,6 +203,7 @@ export async function addSampleDormViolations(
       dorm: resident.dorm,
       day: violation.day,
       reason: violation.reason,
+      ...keptTypeOf(types, violation),
       punishment: violation.punishment,
       otherPunishment: violation.otherPunishment,
       announcedAt: violation.announcedAt,

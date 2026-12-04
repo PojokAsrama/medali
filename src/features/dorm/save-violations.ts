@@ -1,9 +1,13 @@
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import { dormViolationChanges, dormViolations } from "@/db/schema";
+import {
+  dormViolationChanges,
+  dormViolations,
+  dormViolationTypes,
+} from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import {
@@ -16,6 +20,7 @@ import {
   LIST_ALREADY_SENT,
   NOT_ALLOWED_TO_RECORD,
   NOT_RESIDENTS,
+  TYPES_NOT_OFFERED,
 } from "./violation-messages";
 import { readResidentDorms } from "./violation-residents";
 
@@ -40,13 +45,52 @@ async function lockListKey(tx: Database, key: string): Promise<void> {
   );
 }
 
-function rowKey(row: ViolationRowInput): string {
+interface KeyedRow {
+  studentId: string;
+  typeId: string | null;
+  punishment: string;
+  otherPunishment: string;
+}
+
+function rowKey(row: KeyedRow): string {
   return JSON.stringify([
     row.studentId,
-    row.reason,
+    row.typeId,
     row.punishment,
     row.otherPunishment,
   ]);
+}
+
+/** A type of the list as a violation keeps it: its name and its points now. */
+interface KeptType {
+  name: string;
+  points: number;
+}
+
+/**
+ * The types the rows picked, by key, read in the transaction that keeps
+ * them. Only types that are on; none when one picked is off or not there.
+ */
+async function offeredTypes(
+  tx: Database,
+  rows: ViolationRowInput[],
+): Promise<Map<string, KeptType> | null> {
+  const ids = [...new Set(rows.map((row) => row.typeId))];
+  const found = await tx
+    .select({
+      id: dormViolationTypes.id,
+      name: dormViolationTypes.name,
+      points: dormViolationTypes.points,
+    })
+    .from(dormViolationTypes)
+    .where(
+      and(
+        inArray(dormViolationTypes.id, ids),
+        eq(dormViolationTypes.active, true),
+      ),
+    );
+  if (found.length !== ids.length) return null;
+  return new Map(found.map(({ id, ...type }) => [id, type]));
 }
 
 /**
@@ -117,6 +161,8 @@ async function save(
       ? answerOf(kept)
       : LIST_ALREADY_SENT;
   }
+  const types = await offeredTypes(tx, input.rows);
+  if (types === null) return TYPES_NOT_OFFERED;
   const dorms = await readResidentDorms(
     tx,
     input.rows.map((row) => row.studentId),
@@ -126,8 +172,12 @@ async function save(
   for (const row of input.rows) {
     const dorm = dorms.get(row.studentId);
     if (dorm === undefined) return NOT_RESIDENTS;
+    const type = types.get(row.typeId);
+    if (type === undefined) return TYPES_NOT_OFFERED;
     values.push({
       ...row,
+      reason: type.name,
+      points: type.points,
       batchId: key,
       dorm,
       day: input.day,
@@ -153,12 +203,15 @@ async function save(
 
 /**
  * "Simpan dan jadwalkan publikasi": keeps the list of violations, each
- * for a resident of a dorm today, in the dorm they live in, as the work
- * of the actor, with a line in the log for each. Refused, with nothing
- * kept, for a role without the right, for what the form rules refuse,
- * and for a student who does not live in a dorm. `key` is the key its
- * form made: a list sent twice is kept once, and the second press is
- * answered as the first.
+ * for a resident of a dorm today, in the dorm they live in, with the
+ * type picked from the list, its name as Alasan pelanggaran and its
+ * points of this moment, which a later change of the type leaves as they
+ * are. Each is the work of the actor, with a line in the log. Refused,
+ * with nothing kept, for a role without the right, for what the form
+ * rules refuse, for a student who does not live in a dorm, and for a
+ * type that is off or not in the list. `key` is the key its form made: a
+ * list sent twice is kept once, and the second press is answered as the
+ * first.
  */
 export async function saveViolations(
   db: Database,
