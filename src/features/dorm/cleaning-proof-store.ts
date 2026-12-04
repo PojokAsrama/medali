@@ -175,11 +175,21 @@ export async function readProofs(
   return proofs;
 }
 
-/** Where the photos of the duties `which` holds are kept, read before they are removed. */
+/**
+ * Where the photos of the duties `which` holds are kept, read before they
+ * are removed, inside the transaction that removes them. The duties are
+ * held first, so a photo sent for one at the same moment is saved before
+ * this read and found by it, or waits and then finds its duty gone.
+ */
 export async function readPhotoKeysOf(
   db: Database,
   which: SQL | undefined,
 ): Promise<string[]> {
+  await db
+    .select({ id: dormCleaningDuties.id })
+    .from(dormCleaningDuties)
+    .where(which)
+    .for("update");
   const rows = await db
     .select({ photoKey: dormCleaningPhotos.photoKey })
     .from(dormCleaningPhotos)
