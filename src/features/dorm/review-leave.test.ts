@@ -238,3 +238,85 @@ describe("reviewLeave by any other role", () => {
     },
   );
 });
+
+describe("reviewLeave by BAM - Kesehatan", () => {
+  async function addSick(db: Database, studentId: string) {
+    const id = crypto.randomUUID();
+    const saved = await askLeave(
+      db,
+      memoryStore(),
+      { roles: ["student"], studentId },
+      id,
+      sentOuting("2923-10-14", {
+        kind: "special",
+        specialReason: "sick",
+        purpose: "Berobat ke dokter gigi",
+      }),
+      MOMENT,
+    );
+    if (!saved.ok) throw new Error(saved.error);
+    return id;
+  }
+
+  it("rejects and recommends Izin khusus for Sakit atau berobat", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea } = await addRecords(db);
+      const health = await reviewerOf(db, "BAM Kesehatan Uji", ["bam_health"]);
+      const toRecommend = await addSick(db, bea.studentId);
+      const toReject = await addSick(db, ani.studentId);
+
+      expect(
+        await reviewLeave(db, health, toRecommend, "recommend", "Sesuai."),
+      ).toEqual({ ok: true, value: "recommended" });
+      expect(
+        await reviewLeave(
+          db,
+          health,
+          toReject,
+          "reject",
+          "Tanpa surat dokter.",
+        ),
+      ).toEqual({ ok: true, value: "rejected" });
+
+      const [kept] = await recommendationsOf(db, toRecommend);
+      expect(kept).toMatchObject({ reviewer: "health", note: "Sesuai." });
+      expect(await leaveById(db, toReject)).toMatchObject({
+        status: "rejected",
+        decidedBy: health.id,
+      });
+    });
+  });
+
+  it("refuses any other kind of request as one that is not there", async () => {
+    await inTestDatabase(async (db) => {
+      const { id } = await addRecords(db);
+      const health = await reviewerOf(db, "BAM Kesehatan Uji", ["bam_health"]);
+
+      for (const review of ["recommend", "reject"]) {
+        expect(await reviewLeave(db, health, id, review, "Catatan.")).toEqual(
+          LEAVE_NOT_FOUND,
+        );
+      }
+      expect((await leaveById(db, id))?.status).toBe("submitted");
+      expect(await recommendationsOf(db, id)).toHaveLength(0);
+    });
+  });
+
+  it("keeps the recommendations of BAM - Kesehatan and BAM - KI side by side", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea, compliance } = await addRecords(db);
+      const health = await reviewerOf(db, "BAM Kesehatan Uji", ["bam_health"]);
+      const id = await addSick(db, bea.studentId);
+
+      await reviewLeave(db, health, id, "recommend", "");
+      expect(await reviewLeave(db, compliance, id, "recommend", "")).toEqual({
+        ok: true,
+        value: "recommended",
+      });
+      expect(await reviewLeave(db, health, id, "reject", "Salah.")).toEqual(
+        ALREADY_RECOMMENDED,
+      );
+      expect(await recommendationsOf(db, id)).toHaveLength(2);
+    });
+  });
+});

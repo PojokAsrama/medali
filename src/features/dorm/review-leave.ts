@@ -35,17 +35,16 @@ export const NO_REVIEW = {
 } as const;
 
 /** The right each reviewer reviews through. */
-const REVIEW_RIGHTS: Record<LeaveReviewer, Action | null> = {
+const REVIEW_RIGHTS: Record<LeaveReviewer, Action> = {
   compliance: "review_dorm_leave",
-  health: null,
+  health: "review_sick_dorm_leave",
 };
 
 /** The reviewers the roles of an account act as. */
 export function reviewersOf(roles: readonly RoleId[]): LeaveReviewer[] {
-  return LEAVE_REVIEWERS.filter((reviewer) => {
-    const right = REVIEW_RIGHTS[reviewer];
-    return right !== null && may(roles, right);
-  });
+  return LEAVE_REVIEWERS.filter((reviewer) =>
+    may(roles, REVIEW_RIGHTS[reviewer]),
+  );
 }
 
 function checked(
@@ -65,10 +64,9 @@ function reviewReach(
   actor: AccountForAccess,
   reviewers: readonly LeaveReviewer[],
 ): SQL | undefined {
-  const reaches = reviewers.map((reviewer) => {
-    const right = REVIEW_RIGHTS[reviewer];
-    return right === null ? undefined : reachThrough(actor, right);
-  });
+  const reaches = reviewers.map((reviewer) =>
+    reachThrough(actor, REVIEW_RIGHTS[reviewer]),
+  );
   return or(...reaches);
 }
 
@@ -110,7 +108,9 @@ async function hasRecommended(
 }
 
 /**
- * "Tolak" and "Rekomendasikan" of BAM - KI on a request that waits. A
+ * "Tolak" and "Rekomendasikan" of BAM - KI on a request that waits, and
+ * of BAM - Kesehatan on Izin khusus for "Sakit atau berobat", any other
+ * request being answered to it as one that is not there. A
  * rejection makes it Ditolak with who, when and the note, which it
  * needs, as one of Pengelola Asrama does. A recommendation keeps who,
  * when and the note, and the request stays Diajukan. Refused for a role

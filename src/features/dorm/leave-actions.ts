@@ -160,7 +160,7 @@ const REVIEWED_WORDS: Record<string, string> = {
 };
 
 /**
- * "Rekomendasikan" and "Tolak" of BAM - KI on a card. Who reviewed is
+ * "Rekomendasikan" and "Tolak" of BAM - KI or BAM - Kesehatan on a card. Who reviewed is
  * the signed-in account, never a field. A refusal stays on its card,
  * which a reload would take away.
  */

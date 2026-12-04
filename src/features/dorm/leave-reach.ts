@@ -18,17 +18,25 @@ export function reachThrough(
   return and(visibleTo(rowLimitForAction(account, action)), narrower);
 }
 
+/** Izin khusus for "Sakit atau berobat", the only leave BAM - Kesehatan reads. */
+const SICK_LEAVE = and(
+  eq(dormLeaves.kind, "special"),
+  eq(dormLeaves.specialReason, "sick"),
+);
+
 /**
  * The requests an account reads on the staff screen of Perizinan
  * asrama: those of the students it may see through the right to see
- * leave, and every request through the right of BAM - KI to review.
- * Null for an account with neither.
+ * leave, every request through the right of BAM - KI to review, and sick
+ * leave in every status through that of BAM - Kesehatan. Null for an
+ * account with none of them.
  */
 export function leaveBoardReach(account: AccountForAccess): SQL | null {
   return (
     or(
       reachThrough(account, "view_dorm_leave"),
       reachThrough(account, "review_dorm_leave"),
+      reachThrough(account, "review_sick_dorm_leave", SICK_LEAVE),
     ) ?? null
   );
 }
@@ -47,6 +55,7 @@ export function leaveAttachmentReach(account: AccountForAccess): SQL | null {
         "review_dorm_leave",
         eq(dormLeaves.status, "submitted"),
       ),
+      reachThrough(account, "review_sick_dorm_leave", SICK_LEAVE),
     ) ?? null
   );
 }

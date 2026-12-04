@@ -767,6 +767,21 @@ describe("may", () => {
     }
   });
 
+  it("lets BAM - Kesehatan read and review the sick leave requests on Perizinan asrama", () => {
+    expect(may(["bam_health"], "review_sick_dorm_leave")).toBe(true);
+    expect(mayOpenTab(["bam_health"], "dorm", "leave")).toBe(true);
+  });
+
+  it("refuses every other role the review of sick leave alone, BAM - KI and Pengelola Asrama among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "bam_health");
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_compliance", "dorm_manager", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "review_sick_dorm_leave")).toBe(false);
+    }
+  });
+
   it("opens Tugas saya to Pengelola Asrama", () => {
     expect(mayOpenPage(["dorm_manager"], "tasks")).toBe(true);
   });
@@ -2420,6 +2435,7 @@ describe("may", () => {
       const sees =
         may([role], "view_dorm_leave") ||
         may([role], "review_dorm_leave") ||
+        may([role], "review_sick_dorm_leave") ||
         may([role], "ask_dorm_leave");
 
       expect(sees).toBe(mayOpenTab([role], "dorm", "leave"));

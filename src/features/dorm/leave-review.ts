@@ -12,12 +12,16 @@ export interface ReviewedKind {
   specialReason: SpecialReason | null;
 }
 
-/** Whether a reviewer checks requests of this kind. */
+/**
+ * Whether a reviewer checks requests of this kind: BAM - KI every
+ * request, BAM - Kesehatan only Izin khusus for "Sakit atau berobat".
+ */
 export function reviewsKind(
   reviewer: LeaveReviewer,
-  _leave: ReviewedKind,
+  leave: ReviewedKind,
 ): boolean {
-  return reviewer === "compliance";
+  if (reviewer === "compliance") return true;
+  return leave.kind === "special" && leave.specialReason === "sick";
 }
 
 /**

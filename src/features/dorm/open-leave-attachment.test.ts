@@ -272,3 +272,31 @@ describe("openLeaveAttachment for BAM - KI", () => {
     });
   });
 });
+
+describe("openLeaveAttachment for BAM - Kesehatan", () => {
+  const health = accountOf("kesehatan", ["bam_health"]);
+
+  it("gives the picture of Izin khusus for Sakit atau berobat, also once it no longer waits", async () => {
+    await inTestDatabase(async (db) => {
+      const { leaveId, store } = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ specialReason: "sick" })
+        .where(eq(dormLeaves.id, leaveId));
+
+      expect(
+        await openLeaveAttachment(db, store, health, seenBy(health), leaveId),
+      ).toEqual(OPENED);
+    });
+  });
+
+  it("answers the picture of any other request as if there were none", async () => {
+    await inTestDatabase(async (db) => {
+      const { leaveId, store } = await addRecords(db);
+
+      expect(
+        await openLeaveAttachment(db, store, health, seenBy(health), leaveId),
+      ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+});

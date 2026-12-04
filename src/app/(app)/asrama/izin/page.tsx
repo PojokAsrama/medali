@@ -52,8 +52,9 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
   const { account } = opened;
   const tabs = { pagePath: "asrama", tabs: opened.tabs, open: "izin" };
   const searchParams = await props.searchParams;
-  const staffList = leaveScreensOf(account.roles).staff
-    ? readLeaveListParams(searchParams)
+  const screens = leaveScreensOf(account.roles);
+  const staffList = screens.staff
+    ? readLeaveListParams(searchParams, screens.kinds)
     : null;
   const leave = await ownLeaveOf(account, searchParams);
   const part =
@@ -90,6 +91,7 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
         }}
         ownPart={part === null ? null : <ResidentLeavePart {...part} />}
         ownStudentId={account.studentId}
+        showsKinds={screens.kinds}
       />
     );
   }

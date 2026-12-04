@@ -407,6 +407,35 @@ describe("the review of BAM - KI on a card", () => {
     expect(card).toContain(OWN_RECORD_NOTE);
     expect(card).not.toContain("Rekomendasikan");
   });
+
+  it("offers the review of BAM - Kesehatan on sick leave only, until it recommended it", () => {
+    const health: LeaveRights = { ...COMPLIANCE, reviewers: ["health"] };
+    const sick: LeaveCard = {
+      ...WAITING,
+      kind: "special",
+      specialReason: "sick",
+    };
+    const byKi = {
+      reviewer: "compliance" as const,
+      by: "BAM KI Contoh",
+      at: "13 Okt 2026, 10.00",
+      note: "",
+    };
+
+    expect(shown(sick, health)).toContain(">Rekomendasikan</button>");
+    expect(shown({ ...sick, recommendations: [byKi] }, health)).toContain(
+      ">Rekomendasikan</button>",
+    );
+    expect(
+      shown(
+        { ...sick, recommendations: [{ ...byKi, reviewer: "health" }] },
+        health,
+      ),
+    ).not.toContain("<button");
+    expect(shown({ ...sick, specialReason: "family" }, health)).not.toContain(
+      "<button",
+    );
+  });
 });
 
 describe("the recommendations on a card", () => {

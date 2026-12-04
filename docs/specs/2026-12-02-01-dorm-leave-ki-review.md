@@ -86,5 +86,5 @@ None.
 - [x] 3. BAM - KI rejects with a note and recommends.
 - [x] 4. Pengelola Asrama sees recommended requests first, in a frame
   coloured by who recommended them, and staff see the labels.
-- [ ] 5. BAM - Kesehatan reads, rejects and recommends sick leave
+- [x] 5. BAM - Kesehatan reads, rejects and recommends sick leave
   requests only, with checks.

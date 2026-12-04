@@ -331,6 +331,87 @@ describe("readLeaveBoard", () => {
     });
   });
 
+  it("shows BAM - Kesehatan only Izin khusus for Sakit atau berobat, in every status, with Lampiran, and counts only those", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, cici, manager } = await addRecords(db);
+      const special = (reason: "sick" | "family", key: string) => ({
+        kind: "special" as const,
+        specialReason: reason,
+        fileKey: key,
+        fileName: "surat.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: 1000,
+      });
+      await addLeave(
+        db,
+        ani.studentId,
+        "2880-10-13T09:00",
+        "2880-10-13T12:00",
+        {
+          ...special("sick", "leave-attachments/uji-sakit-1"),
+        },
+      );
+      await addLeave(
+        db,
+        bea.studentId,
+        "2880-10-14T09:00",
+        "2880-10-14T12:00",
+        {
+          ...special("sick", "leave-attachments/uji-sakit-2"),
+          status: "rejected",
+          decidedBy: manager.id,
+          decidedAt: NOW,
+          decisionNote: "Tanpa surat dokter.",
+        },
+      );
+      await addLeave(
+        db,
+        cici.studentId,
+        "2880-10-15T09:00",
+        "2880-10-15T12:00",
+        {
+          ...special("family", "leave-attachments/uji-keluarga"),
+        },
+      );
+      await addLeave(
+        db,
+        cici.studentId,
+        "2880-10-16T09:00",
+        "2880-10-16T12:00",
+      );
+      const health = {
+        id: "kesehatan",
+        roles: ["bam_health" as const],
+        studyProgramId: null,
+        studentId: null,
+      };
+      const reach = leaveBoardReach(health);
+      if (reach === null)
+        throw new Error("BAM - Kesehatan reaches no request.");
+
+      const board = await readLeaveBoard(
+        db,
+        reach,
+        { ...WAITING, status: "all" },
+        1,
+        NOW,
+        leaveAttachmentReach(health),
+      );
+
+      expect(board.counts.waiting).toBe(1);
+      expect(
+        board.list.cards.map((card) => [
+          card.status,
+          card.decisionNote,
+          card.attachment !== null,
+        ]),
+      ).toEqual([
+        ["rejected", "Tanpa surat dokter.", true],
+        ["submitted", "", true],
+      ]);
+    });
+  });
+
   it("shows BAM - KI every request as staff see them, with Lampiran only on those that wait", async () => {
     await inTestDatabase(async (db) => {
       const { ani, bea, manager } = await addRecords(db);
