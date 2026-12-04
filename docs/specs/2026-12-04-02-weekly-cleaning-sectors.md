@@ -26,9 +26,12 @@ their sector for the week.
   change when the page is opened again.
 - When it can be avoided, then a room does not get the same place as the
   week before.
-- When there are more places than rooms, then the extra places have no
-  room and staff see "(n) tempat tanpa kamar". When there are more
-  rooms, then the extra rooms get "Kamar sendiri".
+- When the draw is made, then every room with students of that dorm
+  takes part, and every place is given to a room. Kaping, Pelatih and
+  Kowad rooms, and a kakak pendamping's own room, take no place.
+- When there are more places than rooms, then some rooms get two places
+  that week, so every place is cleaned. When there are more rooms, then
+  the extra rooms get "Kamar sendiri".
 - When a resident opens Pembersihan asrama, then they see "Sektor minggu
   ini: (tempat)" and send their daily proof as before.
 - When staff change one duty by hand on a date, then only that date
@@ -48,11 +51,12 @@ their sector for the week.
    floor.
 2. Cleaning is every day, as the proof hours already say.
 3. A room avoids last week's place when it can.
+4. Every place is cleaned each day by the rooms of students. Kaping
+   rooms take no place.
 
 ## Steps
 
 - [ ] 1. The switch "Acak mingguan" per dorm, with its checks.
 - [ ] 2. The Monday draw, kept for the week and avoiding last week's
   place, with its checks.
-- [ ] 3. "Sektor minggu ini" for residents and "(n) tempat tanpa kamar"
-  for staff.
+- [ ] 3. "Sektor minggu ini" for residents, with one or two places.
