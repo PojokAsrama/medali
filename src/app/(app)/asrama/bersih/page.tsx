@@ -1,8 +1,9 @@
 import { forbidden } from "next/navigation";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may } from "@/auth/access";
+import { may, rowLimitForAction } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
+import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { readCleaningParams } from "@/features/dorm/cleaning-address";
 import { CleaningProofPanel } from "@/features/dorm/cleaning-proof-panel";
@@ -69,6 +70,11 @@ export default async function DormCleaningPage(
         }}
         ownPart={residentPart}
         ownRoom={await readLivedInRoom(database(), account.studentId, today)}
+        photosVisible={
+          may(account.roles, "view_dorm_cleaning_photos")
+            ? visibleTo(rowLimitForAction(account, "view_dorm_cleaning_photos"))
+            : null
+        }
       />
     );
   }

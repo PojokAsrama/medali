@@ -72,5 +72,5 @@ Tidak memenuhi.
   for the resident, with its checks.
 - [x] 2. The hours 05.00 to 09.00, with tepat waktu and terlambat, with
   its checks.
-- [ ] 3. The photos on the staff duty cards, and only "Tidak memenuhi"
+- [x] 3. The photos on the staff duty cards, and only "Tidak memenuhi"
   when no after selfie was sent.

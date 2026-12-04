@@ -1,7 +1,10 @@
+import type { SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import type { DormId } from "@/dorms/dorms";
 import { type CleaningParams, shownDorms } from "./cleaning-address";
+import type { DutyProof } from "./cleaning-photo";
 import { type CleaningPlace, readCleaningPlaces } from "./cleaning-place-list";
+import { readProofs } from "./cleaning-proof-store";
 import { type OccupiedRoom, readOccupiedRoomsOf } from "./cleaning-rooms";
 import {
   countDutiesOn,
@@ -43,6 +46,8 @@ export interface CleaningView {
   /** "Menunggu validasi" and "Pembersihan ulang", of every date. */
   waiting: WaitingCounts;
   ranking: RankingPage;
+  /** The photos sent for each duty shown, by its id; none for a duty without. */
+  proofs: Record<string, DutyProof>;
 }
 
 async function readDormSchedule(
@@ -60,15 +65,31 @@ async function readDormSchedule(
   return { dorm, places, rooms, ownRooms, scheduledRooms };
 }
 
+/** The photos sent for the duties shown, of the senders `visible` holds. */
+async function readShownProofs(
+  db: Database,
+  duties: ScheduledDuty[],
+  visible: SQL,
+): Promise<Record<string, DutyProof>> {
+  const proofs = await readProofs(
+    db,
+    duties.map((duty) => duty.id),
+    visible,
+  );
+  return Object.fromEntries(proofs);
+}
+
 /**
  * Reads what the screen shows: one date, and one page of the rooms that
- * clean their own room. It only reads. The rooms with residents are those
- * of `today`, the day on campus.
+ * clean their own room, with the photos sent for them by the students
+ * `photosVisible` holds, or none where it is null. It only reads. The
+ * rooms with residents are those of `today`, the day on campus.
  */
 export async function loadCleaning(
   db: Database,
   params: CleaningParams,
   today: string,
+  photosVisible: SQL | null,
 ): Promise<CleaningView> {
   const dorms = shownDorms(params);
   const [
@@ -99,5 +120,21 @@ export async function loadCleaning(
       ),
     ),
   );
-  return { places, placeDuties, schedules, dutiesOnDay, waiting, ranking };
+  const shown = [
+    ...placeDuties,
+    ...schedules.flatMap((schedule) => schedule.ownRooms.duties),
+  ];
+  const proofs =
+    photosVisible === null
+      ? {}
+      : await readShownProofs(db, shown, photosVisible);
+  return {
+    places,
+    placeDuties,
+    schedules,
+    dutiesOnDay,
+    waiting,
+    ranking,
+    proofs,
+  };
 }

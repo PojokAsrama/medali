@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
@@ -72,8 +73,8 @@ function CleaningNumbers({ view, day }: { view: CleaningView; day: string }) {
 /**
  * Pembersihan asrama for staff: the numbers, the places of the dorms shown,
  * the schedule of one date with its judgements, and the ranking of rooms.
- * It shows rooms by number only, never a student; the only names are
- * those of the staff who judged and validated. `today` is the day on
+ * It shows rooms by number, and of students only the names over the
+ * photos the room sent and who was ticked, to those who may see them. `today` is the day on
  * campus. `ownPart` is the resident part of an account that also lives
  * in the dorm, shown above the rest.
  */
@@ -84,6 +85,7 @@ export async function CleaningScreen({
   rights,
   ownPart,
   ownRoom,
+  photosVisible,
 }: {
   tabs: TabLinksProps;
   params: CleaningParams;
@@ -94,9 +96,11 @@ export async function CleaningScreen({
   ownPart: ReactNode;
   /** The room the account's own student lives in, or null. */
   ownRoom: RoomKey | null;
+  /** The senders whose cleaning photos the account may see; null for none. */
+  photosVisible: SQL | null;
 }) {
   const mayManage = rights.manage;
-  const view = await loadCleaning(database(), params, today);
+  const view = await loadCleaning(database(), params, today, photosVisible);
   const groups: DormPlaces[] = view.schedules.map((schedule) => ({
     dorm: schedule.dorm,
     places: view.places.filter((place) => place.dorm === schedule.dorm),
@@ -165,6 +169,7 @@ export async function CleaningScreen({
               mayChange,
               rights,
               ownRoom,
+              proofs: view.proofs,
             }}
             rows={placeRows(schedule.places, view.placeDuties)}
             ownRooms={schedule.ownRooms}

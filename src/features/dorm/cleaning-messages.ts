@@ -251,3 +251,10 @@ export const PROOF_CLOSED = {
   error:
     "Kirim bukti pembersihan sudah ditutup pukul 09.00 WIB, jadi tidak ada yang tersimpan.",
 } as const;
+
+/** What Memenuhi answers for a duty whose room sent no selfie after. */
+export const NEEDS_AFTER_SELFIE = {
+  ok: false,
+  error:
+    "Kamar ini belum mengirim selfie sesudah, jadi tugas ini hanya dapat dinilai Tidak memenuhi.",
+} as const;

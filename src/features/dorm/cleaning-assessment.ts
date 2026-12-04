@@ -86,6 +86,15 @@ export function shownResult(duty: {
   return { result: duty.result, note: duty.judgeNote };
 }
 
+/**
+ * What BAM may judge a duty: Memenuhi only once its room sent the selfie
+ * after as proof, Tidak memenuhi always.
+ */
+export function resultsOffered(hasAfterSelfie: boolean): CleaningResult[] {
+  if (!hasAfterSelfie) return ["not_met"];
+  return [...CLEANING_RESULTS];
+}
+
 /** A judgement sent, checked. */
 export interface Judgement {
   result: CleaningResult;

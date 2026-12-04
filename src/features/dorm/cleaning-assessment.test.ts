@@ -6,6 +6,7 @@ import {
   parseJudgement,
   parseSendBackReason,
   rankNumber,
+  resultsOffered,
   resultWithPoints,
   scoreOf,
   scoreWords,
@@ -144,6 +145,16 @@ describe("isNeverJudged", () => {
     expect(isNeverJudged({ status: "validated", sentBackReason: "" })).toBe(
       false,
     );
+  });
+});
+
+describe("resultsOffered", () => {
+  it("offers Memenuhi and Tidak memenuhi once the room sent its selfie after", () => {
+    expect(resultsOffered(true)).toEqual(["met", "not_met"]);
+  });
+
+  it("offers only Tidak memenuhi while there is no selfie after", () => {
+    expect(resultsOffered(false)).toEqual(["not_met"]);
   });
 });
 

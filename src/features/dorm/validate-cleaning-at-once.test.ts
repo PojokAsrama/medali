@@ -1,4 +1,5 @@
 // Room numbers of this file: NS101 to NS199.
+// Sample NIMs of this file: 9977202000 to 9977202099.
 import { describe, expect, it } from "vitest";
 import { academicPeriods } from "@/db/schema";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
@@ -9,6 +10,7 @@ import { removeRoom } from "./remove-room";
 import { lockRoom } from "./room-lock";
 import {
   addTestDuty,
+  addTestSelfie,
   changesOfDuty,
   dutyById,
   judgedBy,
@@ -119,6 +121,7 @@ describe("two decisions on one cleaning duty at the same moment", () => {
       { room: "NS105", place: "Lorong Uji Serentak NS105" },
       {},
     );
+    await addTestSelfie(own.db, duty.id, "9977202001");
     const bphk = await addTestActor(own.db, "BAM BPHK Serentak", ["bam_bphk"]);
     const household = await addTestActor(own.db, "BAM RT Serentak", [
       "bam_household",
