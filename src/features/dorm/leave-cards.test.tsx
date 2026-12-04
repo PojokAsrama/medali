@@ -10,6 +10,7 @@ import type { DepartureCard, ReportCard } from "./return-card";
 vi.mock("./leave-actions", () => ({
   decideLeaveAction: vi.fn(),
   reviewLeaveAction: vi.fn(),
+  reviewSickLeaveAction: vi.fn(),
   verifyReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
 }));

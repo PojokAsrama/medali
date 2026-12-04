@@ -5,7 +5,11 @@ import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import styles from "./leave.module.css";
-import { decideLeaveAction, reviewLeaveAction } from "./leave-actions";
+import {
+  decideLeaveAction,
+  reviewLeaveAction,
+  reviewSickLeaveAction,
+} from "./leave-actions";
 import type { LeaveCard, RecommendationWords } from "./leave-card";
 import { LeaveCardView } from "./leave-card-view";
 import { DECISION_NOTE_MAX_LENGTH, type LeaveReviewer } from "./leave-ids";
@@ -49,9 +53,18 @@ const CHOICES = {
     { value: "recommend", label: "Rekomendasikan", made: "recommended" },
     { value: "reject", label: "Tolak", made: "rejected" },
   ],
+  reviewSick: [
+    { value: "recommend", label: "Rekomendasikan", made: "recommended" },
+    { value: "reject", label: "Tolak", made: "rejected" },
+  ],
 } as const;
 
-const SENDS = { decide: decideLeaveAction, review: reviewLeaveAction };
+/** BAM - KI and BAM - Kesehatan each review through their own right. */
+const SENDS = {
+  decide: decideLeaveAction,
+  review: reviewLeaveAction,
+  reviewSick: reviewSickLeaveAction,
+};
 
 /** What the server answered to the last decision made on a card. */
 interface Answer<Status> {
@@ -276,7 +289,15 @@ function LeaveCardItem({
         (isOwn ? (
           <OwnRecordNote />
         ) : (
-          <LeaveDecide id={card.id} mode="review" onAnswer={setLeaveAnswer} />
+          <LeaveDecide
+            id={card.id}
+            mode={
+              reviewerFor(rights.reviewers, shown) === "health"
+                ? "reviewSick"
+                : "review"
+            }
+            onAnswer={setLeaveAnswer}
+          />
         ))}
       {leaveAnswer && <FormMessage state={leaveAnswer.state} />}
       {rights.photos && showsReportPhotos(shown) && (

@@ -36,7 +36,7 @@ import {
   RETURN_PHOTO_FILE_NAME,
   RETURN_PHOTO_RULE,
 } from "./return-photo";
-import { reviewersOf, reviewLeave } from "./review-leave";
+import { reviewLeave } from "./review-leave";
 import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
 
@@ -147,10 +147,17 @@ export async function decideLeaveAction(
   return keptDecision(DECIDED_WORDS[decided.value] ?? null);
 }
 
-/** The signed-in account when it may review requests that wait. */
-async function reviewer(): Promise<Account> {
+/** The signed-in account when it may review every request that waits. */
+async function complianceReviewer(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || reviewersOf(account.roles).length === 0) forbidden();
+  if (!account || !may(account.roles, "review_dorm_leave")) forbidden();
+  return account;
+}
+
+/** The signed-in account when it may review sick leave that waits. */
+async function healthReviewer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "review_sick_dorm_leave")) forbidden();
   return account;
 }
 
@@ -169,7 +176,26 @@ export async function reviewLeaveAction(
   review: string,
   note: string,
 ): Promise<ReviewAnswer> {
-  const actor = await reviewer();
+  const actor = await complianceReviewer();
+  return reviewAs(actor, id, review, note);
+}
+
+/** "Rekomendasikan" and "Tolak" of BAM - Kesehatan, on sick leave only. */
+export async function reviewSickLeaveAction(
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const actor = await healthReviewer();
+  return reviewAs(actor, id, review, note);
+}
+
+async function reviewAs(
+  actor: Account,
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
   const reviewed = await reviewLeave(
     database(),
     actor,
