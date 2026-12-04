@@ -2,6 +2,7 @@ import { connect } from "@/db/connect";
 import { noteFilesEmptied, startWaitsForFiles } from "@/db/deploy-start";
 import { samplePhotosAdded } from "@/db/seed-attendance-photos";
 import { samplePapersAdded } from "@/db/seed-clarification-papers";
+import { sampleCleaningPhotosAdded } from "@/db/seed-cleaning-photos";
 import { sampleDeparturePhotosAdded } from "@/db/seed-departure-photos";
 import { sampleLeaveAttachmentsAdded } from "@/db/seed-leave-attachments";
 import { sampleReturnPhotosAdded } from "@/db/seed-return-photos";
@@ -40,7 +41,7 @@ async function deploy(): Promise<string> {
     // yet, and one that kept its data has none left without. The same
     // goes for the papers of the sample clarifications, the pictures of
     // the sample leave requests, and the photos of the sample reports of
-    // leaving the dorm and of a return from leave and of the sample requests for a SIKU gain.
+    // leaving the dorm and of a return from leave, of the sample requests for a SIKU gain and of the sample proofs of cleaning.
     const photos = await samplePhotosAdded(connection.db, fileStorage());
     const papers = await samplePapersAdded(connection.db, fileStorage());
     const returns = await sampleReturnPhotosAdded(connection.db, fileStorage());
@@ -56,7 +57,11 @@ async function deploy(): Promise<string> {
       connection.db,
       fileStorage(),
     );
-    return `${emptied}\n${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}`;
+    const cleaning = await sampleCleaningPhotosAdded(
+      connection.db,
+      fileStorage(),
+    );
+    return `${emptied}\n${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}`;
   } finally {
     await connection.close();
   }

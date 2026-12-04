@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import type { Database } from "./connect";
 import {
@@ -11,6 +11,8 @@ import {
 import {
   dormCleaningChanges,
   dormCleaningDuties,
+  dormCleaningPhotos,
+  dormCleaningPhotoTicks,
   dormCleaningPlaces,
   dormRoomPlaces,
   dormRooms,
@@ -44,6 +46,92 @@ async function roomsWithResidents(
     .innerJoin(dormRoomPlaces, eq(dormRoomPlaces.roomId, dormRooms.id))
     .where(eq(dormRooms.dorm, dorm))
     .orderBy(asc(dormRooms.number));
+}
+
+/** The students with a place in each of these rooms, by room id. */
+async function residentsOf(
+  db: Database,
+  roomIds: string[],
+): Promise<Map<string, string[]>> {
+  const residents = new Map<string, string[]>();
+  if (roomIds.length === 0) return residents;
+  const places = await db
+    .select({
+      roomId: dormRoomPlaces.roomId,
+      studentId: dormRoomPlaces.studentId,
+    })
+    .from(dormRoomPlaces)
+    .where(inArray(dormRoomPlaces.roomId, roomIds))
+    .orderBy(asc(dormRoomPlaces.studentId));
+  for (const place of places) {
+    const ofRoom = residents.get(place.roomId) ?? [];
+    residents.set(place.roomId, [...ofRoom, place.studentId]);
+  }
+  return residents;
+}
+
+type PhotoRow = typeof dormCleaningPhotos.$inferInsert;
+type TickRow = typeof dormCleaningPhotoTicks.$inferInsert;
+
+/**
+ * The proof of a sample duty judged Memenuhi: a photo before and a
+ * selfie after, sent by the first resident of its room with every
+ * resident ticked, on time; the one that still waits for Pengelola
+ * Asrama came late. Their files come with the sample photos.
+ */
+function proofOf(
+  row: DutyRow,
+  dutyId: string,
+  residents: string[],
+): { photos: PhotoRow[]; ticks: TickRow[] } {
+  const [sentBy] = residents;
+  if (row.result !== "met" || sentBy === undefined) {
+    return { photos: [], ticks: [] };
+  }
+  const afterAt = row.status === "judged" ? "06:40" : "05:50";
+  const after = {
+    id: crypto.randomUUID(),
+    dutyId,
+    side: "after" as const,
+    sentBy,
+    sentAt: momentOn(row.day, afterAt),
+  };
+  return {
+    photos: [
+      {
+        id: crypto.randomUUID(),
+        dutyId,
+        side: "before",
+        sentBy,
+        sentAt: momentOn(row.day, "05:20"),
+      },
+      after,
+    ],
+    ticks: residents.map((studentId) => ({ photoId: after.id, studentId })),
+  };
+}
+
+/** Adds the proofs of the sample duties judged Memenuhi. */
+async function addProofsOf(
+  db: Database,
+  rows: DutyRow[],
+  added: Map<string, string>,
+): Promise<void> {
+  const residents = await residentsOf(
+    db,
+    rows.flatMap((row) => (row.roomId ? [row.roomId] : [])),
+  );
+  const proofs = rows.map((row) =>
+    proofOf(
+      row,
+      idOf(added, keyOf(row)),
+      residents.get(row.roomId ?? "") ?? [],
+    ),
+  );
+  const photos = proofs.flatMap((proof) => proof.photos);
+  const ticks = proofs.flatMap((proof) => proof.ticks);
+  if (photos.length > 0) await db.insert(dormCleaningPhotos).values(photos);
+  if (ticks.length > 0) await db.insert(dormCleaningPhotoTicks).values(ticks);
 }
 
 /** The id of each sample place of every dorm, by dorm and name. */
@@ -188,6 +276,7 @@ async function addDutiesOf(
     changesOf(idOf(added, keyOf(row)), row),
   );
   if (changes.length > 0) await db.insert(dormCleaningChanges).values(changes);
+  await addProofsOf(db, firstRows, added);
 }
 
 /**
@@ -195,7 +284,8 @@ async function addDutiesOf(
  * Cipta Bakti, a week of their duties around today given by the sample
  * Pengelola Asrama to the rooms with residents in turn: those of the past
  * days judged by the sample BAM - Kerumahtanggaan and validated, but one
- * that waits, with the repeat of each one not met. Run after the sample
+ * that waits, with the repeat of each one not met, and the photos before
+ * and selfies after of each one met. Run after the sample
  * rooms are filled. `today` is today on campus.
  */
 export async function addSampleDormCleaning(
