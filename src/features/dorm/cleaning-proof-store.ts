@@ -8,9 +8,11 @@ import {
   dormRoomPlaces,
   students,
 } from "@/db/schema";
+import type { FileStore } from "@/files/file-store";
 import { type DutyProof, NO_PROOF } from "./cleaning-photo";
 import type { ProofDuty } from "./cleaning-proof-rules";
 import { DUTY_SHOWN, PLACE_OF_DUTY } from "./cleaning-schedule";
+import { dropReportPhoto } from "./report-photo-store";
 
 /*
  * What sending proof of a cleaning duty and the screens that show it share.
@@ -144,4 +146,33 @@ export async function readProofs(
     proofs.set(dutyId, proof);
   }
   return proofs;
+}
+
+/** Where the photos of the duties `which` holds are kept, read before they are removed. */
+export async function readPhotoKeysOf(
+  db: Database,
+  which: SQL | undefined,
+): Promise<string[]> {
+  const rows = await db
+    .select({ photoKey: dormCleaningPhotos.photoKey })
+    .from(dormCleaningPhotos)
+    .innerJoin(
+      dormCleaningDuties,
+      eq(dormCleaningDuties.id, dormCleaningPhotos.dutyId),
+    )
+    .where(which);
+  return rows.flatMap((row) => (row.photoKey ? [row.photoKey] : []));
+}
+
+/**
+ * Removes from the file storage the photos of duties that were removed.
+ * A storage that fails is logged, as a replaced photo is: no one can
+ * reach the file any more.
+ */
+export async function dropPhotoFiles(
+  store: FileStore | null,
+  photoKeys: string[],
+): Promise<void> {
+  if (store === null) return;
+  for (const photoKey of photoKeys) await dropReportPhoto(store, photoKey);
 }

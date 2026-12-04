@@ -5,8 +5,10 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { dormRooms } from "@/db/schema";
 import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import { dropDutiesFrom } from "./cleaning-duties";
+import { dropPhotoFiles } from "./cleaning-proof-store";
 import { NOT_ALLOWED } from "./not-allowed";
 import { NO_PERIOD } from "./place-resident";
 import { NOT_FOUND, parseId } from "./room-input";
@@ -25,14 +27,14 @@ async function removeEmpty(
   dormCohorts: number[],
   roomId: string,
   day: string,
-): Promise<Parsed<string>> {
+): Promise<Parsed<{ number: string; photoKeys: string[] }>> {
   const room = await lockRoom(tx, roomId);
   if (!room) return NOT_FOUND;
   await freeStalePlacesIn(tx, dormCohorts, room.id);
   if ((await countTaken(tx, room.id)) > 0) return stillLivedIn(room.number);
-  await dropDutiesFrom(tx, room.id, day);
+  const photoKeys = await dropDutiesFrom(tx, room.id, day);
   await tx.delete(dormRooms).where(eq(dormRooms.id, room.id));
-  return { ok: true, value: room.number };
+  return { ok: true, value: { number: room.number, photoKeys } };
 }
 
 /**
@@ -41,20 +43,25 @@ async function removeEmpty(
  * the dorm on the day, today on campus when none is given. While no
  * academic period runs they cannot be counted, so no room is removed
  * then. Its cleaning duties from that day on go with it; those before it
- * stay, with the room's number.
+ * stay, with the room's number. The photos sent for the duties it takes
+ * leave `store` once it is removed.
  */
 export async function removeRoom(
   db: Database,
   actor: Pick<Account, "roles">,
   sentRoomId: string,
   day = campusDay(),
+  store: FileStore | null = null,
 ): Promise<Parsed<string>> {
   if (!may(actor.roles, "manage_dorm_rooms")) return NOT_ALLOWED;
   const roomId = parseId(sentRoomId);
   if (!roomId.ok) return roomId;
   const dormCohorts = await readDormCohorts(db, day);
   if (dormCohorts === null) return NO_PERIOD;
-  return db.transaction((tx) =>
+  const removed = await db.transaction((tx) =>
     removeEmpty(tx, dormCohorts, roomId.value, day),
   );
+  if (!removed.ok) return removed;
+  await dropPhotoFiles(store, removed.value.photoKeys);
+  return { ok: true, value: removed.value.number };
 }
