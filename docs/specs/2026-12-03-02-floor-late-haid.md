@@ -79,7 +79,7 @@ Decided while building, because the spec did not say:
 
 - [x] 1. The boxes "Boleh Haid" and "Boleh Mandi wajib" on the activity
   form, with existing prayer activities filled.
-- [ ] 2. The choice Hadir, Telat or Tidak hadir on Presensi lantai, with
+- [x] 2. The choice Hadir, Telat or Tidak hadir on Presensi lantai, with
   how each counts.
 - [ ] 3. Haid and Mandi wajib, with the monthly limit, and its checks.
 - [ ] 4. The real reason is sent only to those allowed, and others get

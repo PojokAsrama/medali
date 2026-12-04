@@ -743,6 +743,13 @@
       "when": 1796407597047,
       "tag": "0105_dorm-activity-menstruation-ghusl",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796408069074,
+      "tag": "0106_dorm-attendance-mark-reason",
+      "breakpoints": true
     }
   ]
 }

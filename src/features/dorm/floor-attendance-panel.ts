@@ -11,9 +11,9 @@ import { hasStarted, type Participant } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
 import { readKeptFloor } from "./floor-attendance-store";
 import {
+  choicesIn,
   type FloorPanelView,
   floorResidents,
-  presentIn,
 } from "./floor-attendance-view";
 
 async function panelOf(
@@ -25,10 +25,10 @@ async function panelOf(
 ): Promise<FloorPanelView> {
   const stored = await readStoredCount(db, activity.id, day);
   const kept = await readKeptFloor(db, stored?.id ?? null, floor);
-  // A floor not filled yet starts with nobody ticked.
-  const presentIds =
-    kept === null ? [] : presentIn(stored?.marks ?? {}, residents);
-  return { kind: "open", activity, floor, day, residents, presentIds, kept };
+  // A floor not filled yet starts with everybody Tidak hadir.
+  const choices =
+    kept === null ? {} : choicesIn(stored?.marks ?? {}, residents);
+  return { kind: "open", activity, floor, day, residents, choices, kept };
 }
 
 /**

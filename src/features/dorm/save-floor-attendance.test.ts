@@ -152,6 +152,7 @@ function floorOf(
     floor: { dorm: "dana_rakca", floor: 3 },
     version: 0,
     presentIds: [records.ani],
+    lateIds: [],
     ...more,
   };
 }
@@ -196,6 +197,45 @@ describe("saveFloorAttendance", () => {
         },
       ]);
       expect(await logOf(db, kept?.id ?? "")).toEqual([]);
+    });
+  });
+
+  it("keeps one chosen Telat as Hadir with the reason Telat, counted Hadir for staff", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      const saved = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { lateIds: [records.budi] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual({ ok: true, value: 1 });
+      const kept = await readStoredCount(db, records.activityId, DAY);
+      expect(kept?.marks[records.budi]).toEqual({
+        isAbsent: false,
+        note: "",
+        reason: "late",
+      });
+      const day = await readDayAttendance(db, DAY, EVERYONE);
+      expect(day[records.activityId]).toMatchObject({ present: 2, absent: 1 });
+    });
+  });
+
+  it("refuses Telat for someone who does not live on the floor", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      const saved = await saveFloorAttendance(
+        db,
+        records.commander,
+        floorOf(records, { lateIds: [records.upstairs] }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(NOT_A_PARTICIPANT);
+      expect(await readStoredCount(db, records.activityId, DAY)).toBeNull();
     });
   });
 
@@ -403,7 +443,7 @@ describe("saveFloorAttendance by staff who may fill any floor", () => {
           floor: {
             kind: "open",
             floor: upstairs,
-            presentIds: [],
+            choices: { [records.upstairs]: "absent" },
             kept: { version: 2, savedBy: "Staf Uji" },
           },
         });
@@ -555,7 +595,7 @@ describe("readFloorPanels", () => {
       expect(panel).toMatchObject({
         kind: "open",
         floor: { dorm: "dana_rakca", floor: 3 },
-        presentIds: [records.ani],
+        choices: { [records.ani]: "present", [records.budi]: "absent" },
         kept: { version: 1, savedBy: "Komandan Uji" },
       });
       const ids =

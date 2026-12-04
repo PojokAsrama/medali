@@ -16,7 +16,10 @@ import { readParticipants } from "./count-participants";
 import { lockActivity, readStoredCount } from "./count-store";
 import { hasStarted, NOT_COUNTED_YET } from "./count-view";
 import { readActivityOn } from "./daily-activities";
-import type { FloorAttendanceInput } from "./floor-attendance-input";
+import {
+  choicesSent,
+  type FloorAttendanceInput,
+} from "./floor-attendance-input";
 import {
   FLOOR_CHANGED,
   FLOOR_NOT_STARTED,
@@ -85,9 +88,12 @@ async function saveIn(
   const participants = await readParticipants(tx, held, sent.day);
   const residents = floorResidents(participants, sent.floor);
   const ids = new Set(residents.map((resident) => resident.id));
-  if (!sent.presentIds.every((id) => ids.has(id))) return NOT_A_PARTICIPANT;
+  const choices = choicesSent(sent);
+  if (!Object.keys(choices).every((id) => ids.has(id))) {
+    return NOT_A_PARTICIPANT;
+  }
 
-  const marks = floorMarks(residents, sent.presentIds);
+  const marks = floorMarks(residents, choices);
   const save = { ...sent, marks };
   const version = await writeFloor(tx, actor.id, save, keptCount, keptFloor);
   return { ok: true, value: version };
@@ -104,7 +110,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
 /**
  * "Simpan" of "Presensi lantai": keeps the attendance of a floor at an
  * activity whose attendance the floor commanders count, as the work of
- * the actor, announced at once. Those ticked are Hadir and every other
+ * the actor, announced at once. Those chosen Hadir are Hadir, those chosen
+ * Telat are Hadir with the reason Telat, and every other
  * participant who lives on the floor Tidak hadir. Staff who may fill any floor
  * fill any one by the same rules; BAM - Kordum any one of the dorm they
  * live in on the day. Refused for any other account that
@@ -112,7 +119,7 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * day, the other BAM roles among them; for an activity that does not
  * take place that day or whose attendance BAM counts; on any day but the activity's, or before it
  * starts; for a form opened on another save of the floor than the one
- * kept now; and for a tick of someone who does not live on the floor.
+ * kept now; and for a choice of someone who does not live on the floor.
  * Two saves of one activity at once are taken one after the other.
  * Gives the version of the floor kept now.
  */

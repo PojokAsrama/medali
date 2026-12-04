@@ -57,14 +57,14 @@ describe("Presensi lantai", () => {
     expect(shown).not.toContain("Simpan");
   });
 
-  it("lists each resident of the floor with name, NIM and Hadir, those kept Hadir ticked, and Simpan", () => {
+  it("lists each resident of the floor with name, NIM and the choice Hadir, Telat or Tidak hadir, as kept, and Simpan", () => {
     const shown = panel({
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
       day: ACTIVITY.startsOn,
       residents: [ANI, BUDI],
-      presentIds: [BUDI.id],
+      choices: { [BUDI.id]: "present" },
       kept: {
         version: 2,
         savedAt: new Date("2026-11-26T05:10:00Z"),
@@ -75,11 +75,15 @@ describe("Presensi lantai", () => {
     expect(shown).toContain("Ani Uji");
     expect(shown).toContain(">9990040001<");
     expect(shown).not.toContain("· Kamar");
-    expect(shown.match(/>Hadir<\/label>/g)).toHaveLength(2);
-    expect(shown).toContain(
-      `aria-label="Hadir Ani Uji" name="present" value="${ANI.id}"/>`,
-    );
-    expect(shown).toContain(`name="present" checked="" value="${BUDI.id}"`);
+    expect(shown.match(/<select/g)).toHaveLength(2);
+    expect(shown).toContain('aria-label="Kehadiran Ani Uji"');
+    for (const words of [">Hadir<", ">Telat<", ">Tidak hadir<"]) {
+      expect(shown).toContain(words);
+    }
+    expect(shown).not.toContain(">Haid<");
+    expect(shown).not.toContain(">Mandi wajib<");
+    expect(shown).toContain(`name="present" value="${BUDI.id}"`);
+    expect(shown).not.toContain(`value="${ANI.id}"`);
     expect(shown).toContain('name="version" value="2"');
     expect(shown).toContain("oleh Komandan Uji");
     expect(shown).toContain(">Simpan</button>");
@@ -93,7 +97,7 @@ describe("Presensi lantai", () => {
       floor: FLOOR,
       day: "2026-10-14",
       residents: [ANI],
-      presentIds: [],
+      choices: {},
       kept: null,
     });
 
@@ -108,11 +112,12 @@ describe("Presensi lantai", () => {
       floor: FLOOR,
       day: ACTIVITY.startsOn,
       residents: [BUDI, ANI, CICI],
-      presentIds: [ANI.id, BUDI.id],
+      choices: { [ANI.id]: "present", [BUDI.id]: "late" },
       kept: null,
     });
 
     expect(shown).toContain("Total lantai: 2 dari 3 hadir");
+    expect(shown).toContain(`name="late" value="${BUDI.id}"`);
     const room301 = shown.indexOf(">Kamar 301<");
     const room334 = shown.indexOf(">Kamar 334<");
     expect(room301).toBeGreaterThan(-1);
@@ -123,14 +128,14 @@ describe("Presensi lantai", () => {
     expect(shown.indexOf("1 dari 1 hadir")).toBeGreaterThan(room334);
   });
 
-  it("gives each room Hadir semua, or Kosongkan once the whole room is ticked, that does not send the form", () => {
+  it("gives each room Hadir semua, or Kosongkan once nobody in the room is Tidak hadir, that does not send the form", () => {
     const shown = panel({
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
       day: ACTIVITY.startsOn,
       residents: [ANI, CICI, BUDI],
-      presentIds: [BUDI.id],
+      choices: { [BUDI.id]: "present" },
       kept: null,
     });
 
@@ -152,7 +157,7 @@ describe("Presensi lantai", () => {
       floor: FLOOR,
       day: ACTIVITY.startsOn,
       residents: [],
-      presentIds: [],
+      choices: {},
       kept: null,
     });
 
@@ -160,18 +165,19 @@ describe("Presensi lantai", () => {
     expect(shown).not.toContain("Kamar");
   });
 
-  it("starts a floor not filled yet with nobody ticked, from the first save", () => {
+  it("starts a floor not filled yet with everybody Tidak hadir, from the first save", () => {
     const shown = panel({
       kind: "open",
       activity: ACTIVITY,
       floor: FLOOR,
       day: ACTIVITY.startsOn,
       residents: [ANI],
-      presentIds: [],
+      choices: {},
       kept: null,
     });
 
-    expect(shown).not.toContain('checked=""');
+    expect(shown).not.toContain(`value="${ANI.id}"`);
+    expect(shown).toContain('<option value="absent" selected="">');
     expect(shown).toContain('name="version" value="0"');
     expect(shown).toContain("Belum diisi.");
   });

@@ -21,3 +21,10 @@ describe("loggedMarks", () => {
     expect(loggedMarks({ a: { isAbsent: false, note: "" } })).toEqual({});
   });
 });
+
+describe("loggedMarks of a floor", () => {
+  it("keeps the ones chosen Telat", () => {
+    const late = { isAbsent: false, note: "", reason: "late" as const };
+    expect(loggedMarks({ late })).toEqual({ late });
+  });
+});

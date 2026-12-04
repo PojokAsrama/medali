@@ -162,7 +162,7 @@ describe("Penghitungan kehadiran", () => {
         floor,
         day: activity.startsOn,
         residents: [PARTICIPANTS[0]].flatMap((one) => (one ? [one] : [])),
-        presentIds: [],
+        choices: {},
         kept: {
           version: 2,
           savedAt: new Date("2026-10-14T12:00:00Z"),
@@ -172,7 +172,7 @@ describe("Penghitungan kehadiran", () => {
     });
 
     expect(shown).toContain("Dana Rakca · Lantai 1");
-    expect(shown).toContain("Hadir Ani Wiratama");
+    expect(shown).toContain("Kehadiran Ani Wiratama");
     expect(shown).toContain("Simpan");
     expect(shown).toContain("oleh Staf Uji");
   });

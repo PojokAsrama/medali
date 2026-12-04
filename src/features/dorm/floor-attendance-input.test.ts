@@ -15,7 +15,10 @@ const SENT: SentFloorAttendance = {
   floor: "3",
   version: "0",
   presentIds: [ANI, BUDI],
+  lateIds: [],
 };
+
+const CICI = "00000000-0000-4000-8000-0000000fa003";
 
 describe("parseFloorAttendance", () => {
   it("keeps the activity, the day, the floor, the version and those ticked Hadir", () => {
@@ -27,8 +30,19 @@ describe("parseFloorAttendance", () => {
         floor: { dorm: "dana_rakca", floor: 3 },
         version: 0,
         presentIds: [ANI, BUDI],
+        lateIds: [],
       },
     });
+  });
+
+  it("keeps those chosen Telat apart from those chosen Hadir", () => {
+    const parsed = parseFloorAttendance({
+      ...SENT,
+      presentIds: [ANI],
+      lateIds: [BUDI, CICI],
+    });
+    expect(parsed.ok && parsed.value.presentIds).toEqual([ANI]);
+    expect(parsed.ok && parsed.value.lateIds).toEqual([BUDI, CICI]);
   });
 
   it("keeps a floor with nobody ticked", () => {
@@ -45,6 +59,8 @@ describe("parseFloorAttendance", () => {
     ["a version that is not a number", { version: "satu" }],
     ["one ticked twice", { presentIds: [ANI, ANI] }],
     ["one ticked who is not a key", { presentIds: ["ani"] }],
+    ["one chosen Telat who is not a key", { lateIds: ["ani"] }],
+    ["one chosen both Hadir and Telat", { lateIds: [ANI] }],
   ])("refuses %s", (_what, wrong) => {
     expect(parseFloorAttendance({ ...SENT, ...wrong })).toEqual(
       COUNT_INCOMPLETE,

@@ -74,6 +74,7 @@ describe("two floor commanders of one room saving their floor at the same moment
       floor: { dorm: "cipta_bakti", floor: 3 },
       version: 0,
       presentIds,
+      lateIds: [],
     });
 
     const both = await own.atOnce(

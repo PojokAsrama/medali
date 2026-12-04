@@ -27,19 +27,34 @@ import {
   roomButtonWords,
   withRoomTicked,
 } from "./floor-attendance-view";
+import {
+  FLOOR_CHOICE_WORDS,
+  type FloorChoice,
+  type FloorChoices,
+} from "./floor-choices";
 
-type Tick = (id: string, isPresent: boolean) => void;
+type Choose = (id: string, choice: FloorChoice) => void;
 type TickRoom = (residents: Participant[]) => void;
 
-/** One resident: name, NIM and "Hadir". */
+/** The choices a resident is offered. */
+const CHOICES: FloorChoice[] = ["present", "late", "absent"];
+
+function isChoice(value: string): value is FloorChoice {
+  return CHOICES.includes(value as FloorChoice);
+}
+
+/**
+ * One resident: name, NIM and the choice of Hadir, Telat or Tidak hadir.
+ * The choice is sent under its own name; Tidak hadir is sent as nothing.
+ */
 function ResidentRow({
   resident,
-  isPresent,
-  onTick,
+  choice,
+  onChoose,
 }: {
   resident: Participant;
-  isPresent: boolean;
-  onTick: Tick;
+  choice: FloorChoice;
+  onChoose: Choose;
 }) {
   return (
     <li className={styles.roomRow}>
@@ -47,17 +62,24 @@ function ResidentRow({
         <b>{resident.name}</b>
         <span className={shared.detail}>{resident.nim}</span>
       </span>
-      <label className={styles.countAbsent}>
-        <input
-          type="checkbox"
-          name="present"
-          value={resident.id}
-          checked={isPresent}
-          onChange={(event) => onTick(resident.id, event.target.checked)}
-          aria-label={`Hadir ${resident.name}`}
-        />
-        Hadir
-      </label>
+      <select
+        className={shared.input}
+        value={choice}
+        onChange={(event) => {
+          const picked = event.target.value;
+          if (isChoice(picked)) onChoose(resident.id, picked);
+        }}
+        aria-label={`Kehadiran ${resident.name}`}
+      >
+        {CHOICES.map((each) => (
+          <option key={each} value={each}>
+            {FLOOR_CHOICE_WORDS[each]}
+          </option>
+        ))}
+      </select>
+      {choice !== "absent" && (
+        <input type="hidden" name={choice} value={resident.id} />
+      )}
     </li>
   );
 }
@@ -65,22 +87,22 @@ function ResidentRow({
 /** One room: "Kamar (nomor)" with its count, and its residents. */
 function RoomBox({
   room,
-  present,
-  onTick,
+  choices,
+  onChoose,
   onRoom,
 }: {
   room: FloorRoom;
-  present: ReadonlySet<string>;
-  onTick: Tick;
+  choices: FloorChoices;
+  onChoose: Choose;
   onRoom: TickRoom;
 }) {
-  const buttonWords = roomButtonWords(room.residents, present);
+  const buttonWords = roomButtonWords(room.residents, choices);
   return (
     <li className={styles.roomBox}>
       <div className={styles.roomHead}>
         <h3 className={styles.roomName}>Kamar {room.room}</h3>
         <span className={shared.detail}>
-          {presentWords(room.residents, present)}
+          {presentWords(room.residents, choices)}
         </span>
         <button
           type="button"
@@ -96,8 +118,8 @@ function RoomBox({
           <ResidentRow
             key={resident.id}
             resident={resident}
-            isPresent={present.has(resident.id)}
-            onTick={onTick}
+            choice={choices[resident.id] ?? "absent"}
+            onChoose={onChoose}
           />
         ))}
       </ul>
@@ -108,13 +130,13 @@ function RoomBox({
 /** The floor's total and a box for each room. */
 function FloorRooms({
   residents,
-  present,
-  onTick,
+  choices,
+  onChoose,
   onRoom,
 }: {
   residents: Participant[];
-  present: ReadonlySet<string>;
-  onTick: Tick;
+  choices: FloorChoices;
+  onChoose: Choose;
   onRoom: TickRoom;
 }) {
   if (residents.length === 0) {
@@ -123,15 +145,15 @@ function FloorRooms({
   return (
     <>
       <p className={styles.quietLine}>
-        <b>Total lantai: {presentWords(residents, present)}</b>
+        <b>Total lantai: {presentWords(residents, choices)}</b>
       </p>
       <ul className={styles.roomBoxes}>
         {floorRooms(residents).map((room) => (
           <RoomBox
             key={room.room}
             room={room}
-            present={present}
-            onTick={onTick}
+            choices={choices}
+            onChoose={onChoose}
             onRoom={onRoom}
           />
         ))}
@@ -142,7 +164,7 @@ function FloorRooms({
 
 /**
  * The form of a floor once the activity has started: a box for each
- * room, those kept Hadir ticked, and "Simpan". The form sends which
+ * room, each resident with the choice kept, and "Simpan". The form sends which
  * save of the floor it was opened on, so a save made in between is not
  * written over.
  */
@@ -154,15 +176,12 @@ function FloorForm({
   byStaff: boolean;
 }) {
   const { activity, floor, day, residents, kept } = view;
-  const [present, setPresent] = useState(() => new Set(view.presentIds));
-  const onTick: Tick = (id, isPresent) => {
-    const next = new Set(present);
-    if (isPresent) next.add(id);
-    else next.delete(id);
-    setPresent(next);
+  const [choices, setChoices] = useState(view.choices);
+  const onChoose: Choose = (id, choice) => {
+    setChoices({ ...choices, [id]: choice });
   };
   const onRoom: TickRoom = (inRoom) => {
-    setPresent(withRoomTicked(present, inRoom));
+    setChoices(withRoomTicked(choices, inRoom));
   };
   const [state, save, pending] = useSaveState<FloorFormState, FormData>(
     byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction,
@@ -183,8 +202,8 @@ function FloorForm({
       </p>
       <FloorRooms
         residents={residents}
-        present={present}
-        onTick={onTick}
+        choices={choices}
+        onChoose={onChoose}
         onRoom={onRoom}
       />
       <div className={shared.actions}>
