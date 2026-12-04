@@ -30,6 +30,8 @@ export interface FormStart {
   studyProgramIds: number[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   daysOff: string[];
   rundown: RundownLine[];
 }
@@ -59,6 +61,8 @@ export function newStart(day: string): FormStart {
     studyProgramIds: [],
     isRequired: true,
     byFloorCommanders: false,
+    allowsMenstruation: false,
+    allowsGhusl: false,
     daysOff: [],
     rundown: [{ time: "", activity: "" }],
   };
@@ -86,6 +90,8 @@ export function changeStart(activity: ActivityRow): FormStart {
     studyProgramIds: activity.studyProgramIds,
     isRequired: activity.isRequired,
     byFloorCommanders: activity.byFloorCommanders,
+    allowsMenstruation: activity.allowsMenstruation,
+    allowsGhusl: activity.allowsGhusl,
     daysOff: activity.daysOff,
     rundown: activity.rundown,
   };

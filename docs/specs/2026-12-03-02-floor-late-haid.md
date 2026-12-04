@@ -65,9 +65,19 @@ see the real reason; everyone else sees "Izin".
 5. Only those who may fill that floor's Presensi lantai may set Haid or
    Mandi wajib. Residents cannot set it for themselves.
 
+Decided while building, because the spec did not say:
+
+6. "Boleh Haid" and "Boleh Mandi wajib" show on the form only while
+   "Presensi oleh komandan lantai" is ticked, and are kept off without it.
+7. A prayer activity is one of Kategori Ibadah. Ibadah pagi is such an
+   activity for Islam whose name holds "pagi" or "Subuh"; no activity of
+   the sample data is named so.
+8. On the preview, Sholat Maghrib berjamaah has "Boleh Haid", and today's
+   Sholat Dhuhur berjamaah has both boxes, so Mandi wajib can be tried.
+
 ## Steps
 
-- [ ] 1. The boxes "Boleh Haid" and "Boleh Mandi wajib" on the activity
+- [x] 1. The boxes "Boleh Haid" and "Boleh Mandi wajib" on the activity
   form, with existing prayer activities filled.
 - [ ] 2. The choice Hadir, Telat or Tidak hadir on Presensi lantai, with
   how each counts.

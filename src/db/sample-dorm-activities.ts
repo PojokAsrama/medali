@@ -35,6 +35,8 @@ export interface SampleActivityVersion {
   studyPrograms: string[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   rundown: RundownLine[];
 }
 
@@ -86,6 +88,8 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
+    allowsMenstruation: false,
+    allowsGhusl: false,
     ...parts,
   };
 }
@@ -106,6 +110,8 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
+    allowsMenstruation: false,
+    allowsGhusl: false,
     ...parts,
   };
   return { versions: [version], daysOff: [] };
@@ -243,6 +249,7 @@ function routines(day: string): SampleDormActivity[] {
       ...BAM,
       religions: ["islam"],
       byFloorCommanders: true,
+      allowsMenstruation: true,
       rundown: [],
     }),
     routine(day, {
@@ -322,6 +329,8 @@ function oneOffs(day: string): SampleDormActivity[] {
       ...BAM,
       religions: ["islam"],
       byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: true,
       rundown: [],
     }),
     oneOff(day, -10, {

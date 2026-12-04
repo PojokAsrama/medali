@@ -53,6 +53,32 @@ describe("addActivity", () => {
     });
   });
 
+  it("keeps Boleh Haid and Boleh Mandi wajib of an activity with Presensi oleh komandan lantai", async () => {
+    await inTestDatabase(async (db) => {
+      const manager = await addTestActor(db, "Pengelola Haid", [
+        "dorm_manager",
+      ]);
+
+      await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...SENT_ONE_OFF,
+        byFloorCommanders: true,
+        allowsMenstruation: true,
+        allowsGhusl: true,
+      });
+
+      const [version] = await db.select().from(dormActivityVersions);
+      expect(version).toMatchObject({
+        allowsMenstruation: true,
+        allowsGhusl: true,
+      });
+      const [shown] = await readDailyActivities(db, "2026-10-20");
+      expect(shown).toMatchObject({
+        allowsMenstruation: true,
+        allowsGhusl: true,
+      });
+    });
+  });
+
   it("adds a one-off activity to Kegiatan non rutin and to its day only", async () => {
     await inTestDatabase(async (db) => {
       const manager = await addTestActor(db, "Pengelola Sekali", [

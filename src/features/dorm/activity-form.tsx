@@ -25,6 +25,7 @@ import {
   ORGANISER_NAMES,
 } from "./activity-words";
 import { AudienceFields, type ProgramChoice } from "./audience-fields";
+import { FloorCommanderFields } from "./floor-commander-fields";
 import { changeStart, type FormStart, newStart } from "./form-start";
 import { PatternFields } from "./pattern-fields";
 import { RundownField } from "./rundown-field";
@@ -250,14 +251,7 @@ export function ActivityForm({
           />
           Wajib hadir
         </label>
-        <label className={shared.role}>
-          <input
-            type="checkbox"
-            name="byFloorCommanders"
-            defaultChecked={start.byFloorCommanders}
-          />
-          Presensi oleh komandan lantai
-        </label>
+        <FloorCommanderFields start={start} />
         <RundownField start={start.rundown} />
         {state.error && <FormMessage state={state} />}
         <div className={shared.actions}>

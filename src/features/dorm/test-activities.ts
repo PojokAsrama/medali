@@ -35,6 +35,8 @@ export const TEST_ROW: ActivityRow = {
   studyProgramNames: [],
   isRequired: true,
   byFloorCommanders: false,
+  allowsMenstruation: false,
+  allowsGhusl: false,
   rundown: [{ time: "05:30", activity: "Apel uji" }],
   daysOff: [],
 };
@@ -77,6 +79,8 @@ export const SENT_ROUTINE: SentActivity = {
   studyProgramIds: [],
   isRequired: true,
   byFloorCommanders: false,
+  allowsMenstruation: false,
+  allowsGhusl: false,
   daysOff: [],
   rundownTimes: ["05:30"],
   rundownActivities: ["Apel uji"],

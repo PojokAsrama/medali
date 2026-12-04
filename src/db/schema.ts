@@ -1120,6 +1120,10 @@ export const dormActivityVersions = pgTable(
      * present, in place of BAM, on the days this version is shown for.
      */
     byFloorCommanders: boolean().notNull().default(false),
+    /** "Boleh Haid": a commander may mark a Cipta Bakti resident Haid. */
+    allowsMenstruation: boolean().notNull().default(false),
+    /** "Boleh Mandi wajib": a commander may mark a Dana Rakca resident Mandi wajib. */
+    allowsGhusl: boolean().notNull().default(false),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
