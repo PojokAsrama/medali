@@ -102,7 +102,7 @@ export const PAGES = [
       {
         id: "new_students",
         path: "mahasiswa",
-        title: "Pengguna baru mahasiswa",
+        title: "Pengguna mahasiswa",
       },
       { id: "academic_periods", path: "periode", title: "Periode akademik" },
       { id: "proof_files", path: "berkas", title: "Berkas bukti" },

@@ -90,12 +90,12 @@ function heldBackWords(check: DraftCheck): string[] {
   }
   if (check.studentsOutside > 0) {
     words.push(
-      `${check.studentsOutside} mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tekan "Bentuk ulang" agar ikut dibagi ke kelompok.`,
+      `${check.studentsOutside} mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.`,
     );
   }
   if (check.membersInWrongGroup > 0) {
     words.push(
-      `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Tekan "Bentuk ulang" agar masuk kelompok yang sesuai.`,
+      `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.`,
     );
   }
   return words;

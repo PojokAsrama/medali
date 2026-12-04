@@ -1,4 +1,5 @@
-// Sample NIMs of this file: 9900000800 to 9900000899.
+// Sample NIMs of this file: 9900000800 to 9900000899, and 9940000000 to
+// 9940004999 for one large file.
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { accountsInRoleOrder } from "@/auth/accounts";
@@ -79,7 +80,12 @@ function skippedPreview(broken: number, registered: number): FilePreview {
 
 describe("savedMessage", () => {
   it("says how many rows of which file were saved", () => {
-    const result = { saved: 1200, updated: 34, preview: skippedPreview(0, 0) };
+    const result = {
+      saved: 1200,
+      updated: 34,
+      statusChanged: 0,
+      preview: skippedPreview(0, 0),
+    };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
       "1.234 baris dari mahasiswa.csv tersimpan: 1.200 mahasiswa ditambahkan, 34 diperbarui.",
@@ -88,10 +94,19 @@ describe("savedMessage", () => {
 
   it("says how many rows were skipped, whatever the reason", () => {
     const preview = { ...skippedPreview(2, 5), unchanged: 1 };
-    const result = { saved: 3, updated: 0, preview };
+    const result = { saved: 3, updated: 0, statusChanged: 0, preview };
 
     expect(savedMessage("mahasiswa.csv", result)).toBe(
       "3 baris dari mahasiswa.csv tersimpan: 3 mahasiswa ditambahkan, 0 diperbarui. 8 baris dilewati.",
+    );
+  });
+
+  it("says how many of the updated students have a new status", () => {
+    const preview = skippedPreview(1, 0);
+    const result = { saved: 0, updated: 1500, statusChanged: 1200, preview };
+
+    expect(savedMessage("mahasiswa.csv", result)).toBe(
+      "1.500 baris dari mahasiswa.csv tersimpan: 0 mahasiswa ditambahkan, 1.500 diperbarui, 1.200 di antaranya berubah status. 1 baris dilewati.",
     );
   });
 });
@@ -330,6 +345,36 @@ describe("saveStudentFile", () => {
       ]);
     });
   });
+
+  it("saves every row of a file of more than 1.000 students", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const rows = Array.from(
+        { length: 5000 },
+        (_, index): [string, string] => [
+          String(9940000000 + index),
+          "Simpan Uji Banyak",
+        ],
+      );
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile("banyak.csv", ...rows),
+        context,
+      );
+
+      expect(saved.ok && saved.value.saved).toBe(5000);
+      const added = await db
+        .select({ nim: students.nim })
+        .from(students)
+        .innerJoin(accounts, eq(accounts.studentId, students.id))
+        .where(eq(students.name, "Simpan Uji Banyak"));
+      expect(added).toHaveLength(5000);
+    });
+  }, 60_000);
 
   it("refuses a file with no row to save, and saves nothing", async () => {
     await inTestDatabase(async (db) => {

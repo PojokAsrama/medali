@@ -16,8 +16,8 @@ export function FlowPanel() {
         <li>
           <b>Bentuk kelompok</b>
           <span>
-            Pegawai UPK atau Kepala Unit memilih ukuran target dan metode
-            pembagian, lalu dapat memindahkan anggota antarkelompok.
+            Pegawai UPK atau Kepala Unit mengunggah berkas berisi NIM dan nama
+            kelompok, lalu dapat memindahkan anggota antarkelompok.
           </span>
         </li>
         <li>

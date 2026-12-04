@@ -5,9 +5,9 @@ import { CancelButton } from "./cancel-button";
 import styles from "./cohort-assignments.module.css";
 import { checkOfGroups, type DraftCheck } from "./draft-check";
 import { DraftGroupsPanel } from "./draft-groups-panel";
+import { studentsOutside } from "./draft-students";
 import { droppedWords } from "./dropped-members";
 import { FixingPanel } from "./fixing-panel";
-import type { FormingStart } from "./forming-form";
 import { FormingPanel } from "./forming-panel";
 import { groupPlaces } from "./group-places";
 import { IntakePanel } from "./intake-panel";
@@ -15,24 +15,10 @@ import { intakeSummary } from "./intake-summary";
 import { readLiveNumbers } from "./live-groups";
 import { readMentorPool } from "./mentor-pool";
 import { MentorStepPanel } from "./mentor-step-panel";
-import { DEFAULT_METHOD } from "./methods";
 import { OneSaveAtATime } from "./one-save";
 import { ProcessLog } from "./process-log";
 import { readAssignment, type StoredAssignment } from "./stored-assignment";
-import { DEFAULT_TARGET_SIZE } from "./target-size";
 import { readWaitingStudents, type WaitingStudent } from "./waiting-students";
-
-function formingStart(assignment: StoredAssignment | null): FormingStart {
-  if (assignment === null) {
-    return {
-      targetSize: DEFAULT_TARGET_SIZE,
-      method: DEFAULT_METHOD,
-      version: 0,
-    };
-  }
-  const { targetSize, method, version } = assignment;
-  return { targetSize, method, version };
-}
 
 /** Steps 1 and 2, for an account that prepares the penetapan. */
 function PrepareSteps({
@@ -51,7 +37,11 @@ function PrepareSteps({
         summary={intakeSummary(waiting)}
         status={assignment?.status ?? null}
       />
-      <FormingPanel cohortYear={cohortYear} start={formingStart(assignment)} />
+      <FormingPanel
+        cohortYear={cohortYear}
+        version={assignment?.version ?? 0}
+        status={assignment?.status ?? null}
+      />
     </>
   );
 }
@@ -63,10 +53,12 @@ function PrepareSteps({
 async function MentorStep({
   assignment,
   check,
+  outside,
   openGroupId,
 }: {
   assignment: StoredAssignment;
   check: DraftCheck;
+  outside: WaitingStudent[];
   openGroupId: string | null;
 }) {
   const db = database();
@@ -80,6 +72,7 @@ async function MentorStep({
       check={check}
       pool={pool}
       places={groupPlaces(assignment.groups, liveNumbers)}
+      outside={outside}
       openGroupId={openGroupId}
     />
   );
@@ -140,6 +133,7 @@ function DraftSteps({
       <MentorStep
         assignment={assignment}
         check={check}
+        outside={studentsOutside(assignment.groups, waiting)}
         openGroupId={openGroupId}
       />
       <FixingPanel

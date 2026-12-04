@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
-import { formAssignment } from "./form-assignment";
 import { readAssignment } from "./stored-assignment";
+import { formTestDraft } from "./test-drafts";
 import {
   addTestActor,
   addTestProgram,
@@ -26,10 +26,8 @@ async function addDraft(db: Database): Promise<{ own: number; other: number }> {
   });
   await addTestStudents(db, other, 3, 9947000101, { cohortYear: YEAR });
   const actor = await addTestActor(db, ["upk_staff"], "Pegawai Uji Simpan");
-  const formed = await formAssignment(db, actor, {
+  const formed = await formTestDraft(db, actor, {
     cohortYear: YEAR,
-    targetSize: 30,
-    method: "by_nim",
     version: 0,
   });
   if (!formed.ok) throw new Error(formed.error);

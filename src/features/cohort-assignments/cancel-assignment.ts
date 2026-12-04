@@ -89,7 +89,7 @@ async function readPlacedByHand(
 /**
  * Makes the draft hold, for each of its groups, the members its kelompok
  * had when it was ended, in place of those prepared before the
- * penetapan: a student placed, moved or taken out on Pengguna baru
+ * penetapan: a student placed, moved or taken out on Pengguna
  * mahasiswa since then stays where they were. A member added by hand
  * keeps the program studi and jalur they had then. A member whom the
  * draft of another angkatan still names gives that place up: a student is
@@ -161,7 +161,7 @@ async function endLiveGroups(
   const draftIdOf = await readDraftIdsByLiveId(tx, assignmentId);
   const liveIds = [...draftIdOf.keys()];
   if (liveIds.length === 0) return;
-  // Before the members are read: a save on Pengguna baru mahasiswa holds
+  // Before the members are read: a save on Pengguna mahasiswa holds
   // the group it puts a student into, so this waits for it, and the
   // members taken out below are those of the moment the groups end.
   await tx

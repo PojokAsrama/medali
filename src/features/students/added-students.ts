@@ -110,7 +110,7 @@ export interface AddedStudent {
 export interface StudentCounts {
   total: number;
   active: number;
-  /** Put in through Pengguna baru mahasiswa. */
+  /** Put in through Pengguna mahasiswa. */
   added: number;
   addedActive: number;
   /** Those put in here who live in a dorm today. */
@@ -122,7 +122,7 @@ export interface StudentCounts {
 const putInHere = isNotNull(students.inputAt);
 const isActive = eq(students.status, "active");
 
-/** A student put in through Pengguna baru mahasiswa and not removed. */
+/** A student put in through Pengguna mahasiswa and not removed. */
 export const ADDED_HERE = and(putInHere, NOT_REMOVED);
 
 type StoredRow = Omit<AddedStudent, "group" | "companionRoom"> &
@@ -178,7 +178,7 @@ export interface AddedStudentPage {
 }
 
 /**
- * One page of the students put in through Pengguna baru mahasiswa that
+ * One page of the students put in through Pengguna mahasiswa that
  * match a search, the newest first, and how many match in all. Each comes
  * with their group in force, joined in the same read. `dormCohorts` are
  * the angkatan years that live in the dorm today. `mayBeShownRoom` says
@@ -255,7 +255,7 @@ const INPUT = {
 };
 
 /**
- * What the form holds for one student put in through Pengguna baru
+ * What the form holds for one student put in through Pengguna
  * mahasiswa, with the group they are in, or null when there is no such
  * student or they were removed.
  */
@@ -274,7 +274,7 @@ export async function findAddedStudent(
 }
 
 /**
- * The numbers at the top of Pengguna baru mahasiswa. Removed students are
+ * The numbers at the top of Pengguna mahasiswa. Removed students are
  * left out. `dormCohorts` are the angkatan years that live in the dorm today.
  */
 export async function countStudents(

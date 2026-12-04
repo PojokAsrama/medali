@@ -287,7 +287,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
       expect(fixed).toEqual({
         ok: false,
         error:
-          'Draf belum bisa diajukan atau ditetapkan. 2 mahasiswa pada draf sudah berganti program studi atau jalur. Tekan "Bentuk ulang" agar masuk kelompok yang sesuai.',
+          "Draf belum bisa diajukan atau ditetapkan. 2 mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.",
       });
       await expectNothingFixed(db);
     });
@@ -303,7 +303,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
       expect(fixed).toEqual({
         ok: false,
         error:
-          'Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tekan "Bentuk ulang" agar ikut dibagi ke kelompok.',
+          'Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
       });
       await expectNothingFixed(db);
     });

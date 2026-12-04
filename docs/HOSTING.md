@@ -251,7 +251,7 @@ leave "Testing". It is the app's link followed by `/privasi`: the public
   computer.
 - Pengguna dan peran accepts any well-formed email. Once
   `CAMPUS_EMAIL_ENDING` is filled, a new account's email must end with it.
-  The same goes for a student's "Email kampus" on Pengguna baru
+  The same goes for a student's "Email kampus" on Pengguna
   mahasiswa.
 
 ### On the campus server

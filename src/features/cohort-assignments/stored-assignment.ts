@@ -15,7 +15,6 @@ import type { ShownGroup } from "@/ui/group-code";
 import type { AssignmentStatus, ChangeAction } from "./assignment-steps";
 import { LEFT_DRAFT } from "./dropped-members";
 import { membersToday } from "./members-today";
-import type { AssignmentMethod } from "./methods";
 import { inProgramsOf } from "./visible-assignments";
 
 type Student = typeof students.$inferSelect;
@@ -86,8 +85,6 @@ export interface StoredAssignment {
   id: string;
   cohortYear: number;
   status: AssignmentStatus;
-  targetSize: number;
-  method: AssignmentMethod;
   decreeNumber: string | null;
   effectiveOn: string | null;
   version: number;
@@ -108,8 +105,6 @@ const ASSIGNMENT = {
   id: cohortAssignments.id,
   cohortYear: cohortAssignments.cohortYear,
   status: cohortAssignments.status,
-  targetSize: cohortAssignments.targetSize,
-  method: cohortAssignments.method,
   decreeNumber: cohortAssignments.decreeNumber,
   effectiveOn: cohortAssignments.effectiveOn,
   version: cohortAssignments.version,
