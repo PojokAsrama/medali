@@ -47,7 +47,7 @@ import { MentorGroupField } from "./mentor-group-field";
 import { type ListPlace, newStudentsAddress } from "./new-students-address";
 import { type ResidentFields, residentNote } from "./resident-note";
 import { SelectField } from "./select-field";
-import type { RunningPeriod } from "./semester-now";
+import { type RunningPeriod, semesterHint } from "./semester-now";
 import type { StoredStudent } from "./student-input";
 import { useNotify } from "./student-notice";
 
@@ -350,6 +350,7 @@ export function StudentForm({
           name="semester"
           choices={[["", "Pilih semester"], ...SEMESTER_CHOICES]}
           chosen={shown.semester}
+          hint={semesterHint(period)}
         />
         <SelectField
           label="Tahapan"

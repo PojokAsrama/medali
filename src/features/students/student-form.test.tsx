@@ -150,6 +150,34 @@ test("the form to change a student stands on their Semester and Tahapan", () => 
   );
 });
 
+test("under Semester, the add and edit forms say the semester is for the academic period that runs", () => {
+  const line =
+    /<p id="semester-hint" class="[^"]*">Semester untuk periode akademik yang berjalan: Ganjil 2026\/2027<\/p>/;
+
+  for (const form of [formFor([2026]), editFormFor({})]) {
+    expect(form).toContain('<select name="semester"');
+    expect(form).toContain('aria-describedby="semester-hint"');
+    expect(form).toMatch(line);
+  }
+});
+
+test("under Semester, the form says when no academic period runs", () => {
+  const form = renderToStaticMarkup(
+    <StudentForm
+      programs={PROGRAMS}
+      cohortYears={[2026]}
+      editing={null}
+      groups={[]}
+      place={{ query: "", page: 1 }}
+      period={null}
+    />,
+  );
+
+  expect(form).toMatch(
+    /<p id="semester-hint" class="[^"]*">Belum ada periode akademik yang berjalan\.<\/p>/,
+  );
+});
+
 test("the note says nothing while no angkatan is chosen", () => {
   expect(formFor([])).not.toContain("penghuni asrama");
 });
