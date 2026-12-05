@@ -236,6 +236,9 @@ function registered(
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
+    semesterInStage: 1,
   };
 }
 

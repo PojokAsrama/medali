@@ -71,7 +71,7 @@ None.
    existing student.
 2. [x] Add Semester and Tahapan to the add and edit forms of Pengguna
    mahasiswa.
-3. Add the `semester` and `tahapan` columns to the student file, for new
+3. [x] Add the `semester` and `tahapan` columns to the student file, for new
    and existing students.
 4. Move active students on by one semester, and to the next Tahapan after
    two semesters in it, when a new academic period begins.

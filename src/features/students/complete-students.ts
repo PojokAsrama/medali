@@ -39,9 +39,10 @@ async function saveFields(
   const saved = await db.execute<{ id: string; sex: Sex }>(sql`
     update students as s
     set (religion, birth_date, birth_place, class_name, province, origin_agency,
-        status) = (
+        status, semester, stage, semester_in_stage, semester_set_on) = (
         select r.religion, r.birth_date, r.birth_place, r.class_name,
-          r.province, r.origin_agency, r.status
+          r.province, r.origin_agency, r.status, r.semester, r.stage,
+          r.semester_in_stage, r.semester_set_on
         from jsonb_populate_record(s, e.row -> 'fields') as r
       ),
       version = s.version + 1

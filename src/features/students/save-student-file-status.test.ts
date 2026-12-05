@@ -25,17 +25,23 @@ const inTestDatabase = withTestDatabase();
 
 const PROGRAM = "Prodi Uji Status Berkas";
 
+interface TestRow {
+  nim: string;
+  status: string;
+  kelas?: string;
+  semester?: string;
+  tahapan?: string;
+}
+
 /**
  * A file of rows for made-up students, each with the data they are
- * registered with but for its Status and Kelas.
+ * registered with but for its Status, Kelas, Semester and Tahapan.
  */
-function csvFile(
-  ...rows: { nim: string; status: string; kelas?: string }[]
-): UploadedFile {
+function csvFile(...rows: TestRow[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = rows.map(
     (row) =>
-      `${row.nim},Status Uji,${PROGRAM},Reguler,P,2024,${row.kelas ?? ""},,,,,,${row.status},,Islam,08/17/2005,Kota Contoh`,
+      `${row.nim},Status Uji,${PROGRAM},Reguler,P,2024,${row.kelas ?? ""},,,,,,${row.status},,Islam,08/17/2005,Kota Contoh,${row.semester ?? "1"},${row.tahapan ?? "Penanaman"}`,
   );
   const text = [titles, ...lines].join("\n");
   return { name: "status.csv", bytes: new TextEncoder().encode(text) };
@@ -116,6 +122,73 @@ async function chosenDormOf(db: Database, studentId: string) {
 }
 
 const ENDED = { isActive: false, roomId: null };
+
+async function semesterOf(db: Database, nim: string) {
+  const [found] = await db
+    .select({
+      semester: students.semester,
+      stage: students.stage,
+      semesterInStage: students.semesterInStage,
+      semesterSetOn: students.semesterSetOn,
+    })
+    .from(students)
+    .where(eq(students.nim, nim));
+  return found;
+}
+
+describe("saveStudentFile, for the Semester and Tahapan", () => {
+  it("changes them for a registered student and gives them to a new one, set on the day of the save, and finds nothing to change in the same ones", async () => {
+    await inTestDatabase(async (db) => {
+      const { context, actor, program } = await prepare(db);
+      await addRegistered(db, program, "9936010051");
+      await addRegistered(db, program, "9936010052");
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(
+          {
+            nim: "9936010051",
+            status: "Aktif",
+            semester: "4",
+            tahapan: "Penumbuhan",
+          },
+          { nim: "9936010052", status: "Aktif" },
+          {
+            nim: "9936010053",
+            status: "Aktif",
+            semester: "Semester 3",
+            tahapan: "penanaman",
+          },
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({ saved: 1, updated: 1 });
+      expect(saved.ok && saved.value.preview.firstUpdated).toEqual([
+        {
+          row: 2,
+          nim: "9936010051",
+          name: "Status Uji",
+          changes: "Semester: Semester 4; Tahapan: Penumbuhan",
+        },
+      ]);
+      expect(await semesterOf(db, "9936010051")).toEqual({
+        semester: 4,
+        stage: 2,
+        semesterInStage: 2,
+        semesterSetOn: context.today,
+      });
+      expect(await semesterOf(db, "9936010053")).toEqual({
+        semester: 3,
+        stage: 1,
+        semesterInStage: 1,
+        semesterSetOn: context.today,
+      });
+    });
+  });
+});
 
 describe("saveStudentFile, for the Status of registered students", () => {
   it("saves a new status, keeps one with an empty cell, and counts the changes in the message", async () => {

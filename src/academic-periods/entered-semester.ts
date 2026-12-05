@@ -50,5 +50,6 @@ export function enteredOn(
   const semesterInStage = isSame
     ? now.semesterInStage
     : semesterInStageOf(chosen.semester, chosen.stage);
-  return { ...chosen, semesterInStage, semesterSetOn: day };
+  const { semester, stage } = chosen;
+  return { semester, stage, semesterInStage, semesterSetOn: day };
 }

@@ -60,6 +60,9 @@ async function registeredAmong(
       province: students.province,
       originAgency: students.originAgency,
       status: students.status,
+      semester: students.semester,
+      stage: students.stage,
+      semesterInStage: students.semesterInStage,
     })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
@@ -112,7 +115,7 @@ export async function checkStudentFile(
     ...rows.value.incomplete.map((row) => row.nim),
   ];
   const registered = await registeredAmong(db, nims);
-  const sorted = sortRegistered(rows.value, registered);
+  const sorted = sortRegistered(rows.value, registered, context.today);
   const emails = rowEmailsOf(sorted).map(({ email }) => email);
   const inUse = await emailsInUseAmong(db, emails);
   return { ok: true, value: skipUsedEmails(sorted, inUse) };

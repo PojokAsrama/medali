@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { levelOf, STAGES, stageNameOf } from "./stages";
+import { levelOf, STAGES, stageName, stageNameOf } from "./stages";
 
 describe("levelOf", () => {
   it("puts two semesters in each level", () => {
     const semesters = [1, 2, 3, 4, 5, 6, 7, 8];
     expect(semesters.map(levelOf)).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+});
+
+describe("stageName", () => {
+  it("names each tahap by its number", () => {
+    expect([1, 2, 3, 4].map(stageName)).toEqual([...STAGES]);
+  });
+
+  it.each([0, 5])("refuses tahap %d", (stage) => {
+    expect(() => stageName(stage)).toThrow();
   });
 });
 

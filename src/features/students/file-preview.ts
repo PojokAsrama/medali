@@ -1,3 +1,4 @@
+import { stageName } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
 import { PREVIEW_ROWS, PREVIEW_SKIPPED } from "@/files/csv-file";
 import { shownBirthDate } from "./birth-date";
@@ -69,6 +70,8 @@ function cellsOf(student: StudentInput, programs: StudyProgram[]): string[] {
     RELIGION_LABELS[student.religion],
     shownBirthDate(student.birthDate),
     student.birthPlace,
+    `Semester ${student.semester}`,
+    stageName(student.stage),
   ];
 }
 
@@ -83,14 +86,18 @@ const CHANGED_FIELDS: readonly (readonly [ChangedField, string])[] = [
   ["province", "Provinsi"],
   ["originAgency", "Instansi asal"],
   ["status", "Status"],
+  ["semester", "Semester"],
+  ["stage", "Tahapan"],
 ];
 
 function shownValue(field: ChangedField, update: StudentUpdate): string {
-  const { religion, birthDate, status } = update.fields;
+  const { religion, birthDate, status, semester, stage } = update.fields;
+  if (field === "semester" && semester) return `Semester ${semester}`;
+  if (field === "stage" && stage) return stageName(stage);
   if (field === "religion" && religion) return RELIGION_LABELS[religion];
   if (field === "status" && status) return STATUS_LABELS[status];
   if (field === "birthDate" && birthDate) return shownBirthDate(birthDate);
-  return update.fields[field] ?? NOT_FILLED;
+  return String(update.fields[field] ?? NOT_FILLED);
 }
 
 /** Each field an update changes with its new value, the address last. */
