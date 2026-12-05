@@ -52,11 +52,8 @@ describe("the form of BAM on a phone", () => {
 
 describe("the type picker on a phone", () => {
   it("is never wider than its room, beside its button in Pelanggaran belum berjenis", () => {
-    expect(read("violation-type-picker.tsx")).toContain(
-      "className={styles.typePicker}",
-    );
-    expect(ruleOf(".typePicker")).toContain(
-      'composes: input from "../../ui/data-screen.module.css";',
+    expect(read("violation-type-picker.tsx")).toMatch(
+      /className=\{`\$\{shared\.input\} \$\{styles\.typePicker\}`\}/,
     );
     expect(ruleOf(".typePicker")).toContain("min-width: 0;");
     expect(ruleOf(".typePicker")).toContain("max-width: 100%;");

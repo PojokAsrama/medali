@@ -111,7 +111,7 @@ describe("a type switched off at the same moment it is chosen", () => {
     ]);
     const typeId = await startingTypeId(own.db, "Terlambat makan komando");
     const key = crypto.randomUUID();
-    const list = sentList(TODAY, [sentRow(ids[3] ?? "", typeId)]);
+    const list = sentList(TODAY, [sentRow(ids[0] ?? "", typeId)]);
 
     const both = await own.atOnce<Parsed<unknown>>(
       (db) => switchViolationType(db, manager, typeId, false),
@@ -121,6 +121,7 @@ describe("a type switched off at the same moment it is chosen", () => {
     expect(both.sooner.ok).toBe(true);
     expect(both.later).toEqual(TYPES_NOT_OFFERED);
     expect(await violationsUnder(own.db, key)).toEqual([]);
+    await switchViolationType(own.db, manager, typeId, true);
   });
 
   it("is refused for an old violation: the choice waits for the switch, then is told the type is not offered", async () => {
@@ -134,7 +135,7 @@ describe("a type switched off at the same moment it is chosen", () => {
     const typeId = await startingTypeId(own.db, "Terlambat ibadah komando");
     const violationId = await addTestViolation(
       own.db,
-      ids[4] ?? "",
+      ids[1] ?? "",
       recorder.id,
       "2026-10-05",
     );
@@ -148,5 +149,6 @@ describe("a type switched off at the same moment it is chosen", () => {
     expect(both.later).toEqual(TYPE_NOT_OFFERED);
     const lines = await linesOf(own.db, violationId);
     expect(lines.map((line) => line.action)).not.toContain("typed");
+    await switchViolationType(own.db, manager, typeId, true);
   });
 });

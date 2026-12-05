@@ -1,3 +1,4 @@
+import shared from "@/ui/data-screen.module.css";
 import {
   FOLLOW_UP_WORDS,
   LEVEL_WORDS,
@@ -26,7 +27,7 @@ export function TypePicker({
 }) {
   return (
     <select
-      className={styles.typePicker}
+      className={`${shared.input} ${styles.typePicker}`}
       aria-label={label}
       value={typeId}
       onChange={(event) => onPick(event.target.value)}
