@@ -1,23 +1,15 @@
-import { and, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
-import type { StageCohorts } from "@/academic-periods/stage-cohorts";
+import { and, eq, isNull, ne, type SQL } from "drizzle-orm";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { students } from "@/db/schema";
 import { NO_AGENCY } from "./student-list-address";
 
 /** Only Aktif and Cuti students are in a tahap. */
 export const HAS_STAGE = ne(students.status, "inactive");
 
-/**
- * The students of a tahap: those in a semester, of an angkatan that is in
- * the tahap now. A tahap no angkatan is in finds nobody.
- */
-export function inStage(
-  stageNo: number | null,
-  cohorts: StageCohorts,
-): SQL | undefined {
+/** The students of a Tahapan on a day: those whose own Tahapan it is. */
+export function inStage(stageNo: number | null, day: string): SQL | undefined {
   if (stageNo === null) return undefined;
-  const years = cohorts.get(stageNo) ?? [];
-  if (years.length === 0) return sql`false`;
-  return and(HAS_STAGE, inArray(students.cohortYear, [...years]));
+  return and(HAS_STAGE, eq(stageInSql(day), stageNo));
 }
 
 export function fromProvince(province: string | null): SQL | undefined {

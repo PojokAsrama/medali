@@ -45,7 +45,6 @@ import { StudentNotesPanel } from "@/features/mentoring/student-notes-panel";
 import { noteRowsFor } from "@/features/mentoring/visible-notes";
 import { StudentSikuPanel } from "@/features/siku/student-siku-panel";
 import { askedDetailOrBrief } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 
 async function counsellorPart(
@@ -139,7 +138,6 @@ export default async function MentalHealthPage(
       {profile && (
         <StudentDetailDialog
           detail={profile}
-          period={await runningPeriodNow()}
           openedFrom="screening_list"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

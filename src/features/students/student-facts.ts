@@ -1,4 +1,6 @@
 import { eq } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { semesterInSql, stageInSql } from "@/academic-periods/semester-in-sql";
 import type { Database } from "@/db/connect";
 import { students, studyPrograms } from "@/db/schema";
 
@@ -23,9 +25,13 @@ export interface StudentFacts {
   /** Null for a student saved before Tempat lahir was asked. */
   birthPlace: string | null;
   sex: Student["sex"];
+  /** The Semester the student is in on the day read. */
+  semester: number;
+  /** The Tahapan the student is in on the day read. */
+  stage: number;
 }
 
-const FACTS = {
+const factsOn = (day: string) => ({
   id: students.id,
   nim: students.nim,
   name: students.name,
@@ -42,12 +48,17 @@ const FACTS = {
   province: students.province,
   birthPlace: students.birthPlace,
   sex: students.sex,
-};
+  semester: semesterInSql(day),
+  stage: stageInSql(day),
+});
 
-/** The read of those facts, for the caller to say which students. */
-export function selectStudentFacts(db: Database) {
+/**
+ * The read of those facts on a day, today when none is given, for the
+ * caller to say which students.
+ */
+export function selectStudentFacts(db: Database, day: string = campusDay()) {
   return db
-    .select(FACTS)
+    .select(factsOn(day))
     .from(students)
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId));
 }

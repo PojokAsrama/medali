@@ -19,8 +19,8 @@ import { addTestProgram, addTestStudent } from "./test-records";
 const inTestDatabase = withTestDatabase();
 
 /** Angkatan 2026 is in semester 1 and lives in the dorm; 2023 does not. */
-const COHORTS: ListCohorts = { stages: new Map(), dorms: [2026] };
-const NO_PERIOD: ListCohorts = { stages: new Map(), dorms: [] };
+const COHORTS: ListCohorts = { day: "2026-11-10", dorms: [2026] };
+const NO_PERIOD: ListCohorts = { day: "2026-11-10", dorms: [] };
 
 const ALL_STATUSES: StudentListFilters = { ...NO_FILTERS, status: "all" };
 

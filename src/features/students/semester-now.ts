@@ -1,5 +1,5 @@
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
-import { studentSemester } from "@/academic-periods/student-semester";
+import type { SemesterAndStage } from "@/academic-periods/entered-semester";
 import type { students } from "@/db/schema";
 
 type Student = typeof students.$inferSelect;
@@ -8,15 +8,12 @@ type Student = typeof students.$inferSelect;
 export type RunningPeriod = Pick<AcademicPeriod, "startYear" | "term"> | null;
 
 /**
- * The semester a student is in now, or null when there is none to show: a
- * Non aktif student has no semester, and nobody has one while no academic
- * period runs.
+ * The Semester and Tahapan a student is in now, or null for a Non aktif
+ * student, who is in none. `student` holds them as read for today.
  */
 export function semesterNow(
-  student: Pick<Student, "cohortYear" | "status">,
-  period: RunningPeriod,
-): number | null {
-  if (period === null) return null;
+  student: Pick<Student, "status"> & SemesterAndStage,
+): SemesterAndStage | null {
   if (student.status === "inactive") return null;
-  return studentSemester(student.cohortYear, period);
+  return { semester: student.semester, stage: student.stage };
 }

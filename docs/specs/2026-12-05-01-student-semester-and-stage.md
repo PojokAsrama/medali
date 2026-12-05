@@ -75,7 +75,7 @@ None.
    and existing students.
 4. [x] Move active students on by one semester, and to the next Tahapan after
    two semesters in it, when a new academic period begins.
-5. Show the student's own semester and tahap in the student list and its
+5. [x] Show the student's own semester and tahap in the student list and its
    Tahap filter, the student detail and Profil saya.
 6. Make the dorm rule go by Tahapan Penanaman.
 7. Make Kurikulum, the Dashboard and who PPKS activities of the running

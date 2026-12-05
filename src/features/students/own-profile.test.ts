@@ -116,6 +116,8 @@ describe("readOwnProfile", () => {
           province: "Bali",
           birthPlace: "Kota Contoh",
           sex: "female",
+          semester: 1,
+          stage: 1,
           mentorGroup: {
             cohortYear: 2026,
             entryPath: "regular",

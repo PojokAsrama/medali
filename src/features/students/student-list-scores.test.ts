@@ -29,7 +29,7 @@ const inTestDatabase = withTestDatabase();
 /** A day of Ganjil 4501/4502, which runs then. */
 const TODAY = "4501-10-20";
 
-const NO_STAGES = { stages: new Map(), dorms: [] };
+const NO_STAGES = { day: TODAY, dorms: [] };
 
 function evenly(score: number): Scores {
   return { M: score, E: score, D: score, A: score, L: score, I: score };

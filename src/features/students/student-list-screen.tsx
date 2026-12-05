@@ -1,5 +1,4 @@
 import { campusDay } from "@/academic-periods/campus-day";
-import { stageCohorts } from "@/academic-periods/stage-cohorts";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import { listStudyPrograms } from "@/db/study-programs";
@@ -69,7 +68,7 @@ export async function StudentListScreen({
   // finds within those rows only.
   const today = campusDay();
   const cohorts = {
-    stages: stageCohorts(cohortYears, period),
+    day: today,
     dorms: dormCohortsOf(cohortYears, period),
     scored: await scoreFilterOf(db, limit, filters, today),
   };
@@ -107,7 +106,6 @@ export async function StudentListScreen({
                 students={list.students}
                 scores={scores}
                 sanctions={sanctions}
-                period={period}
                 detailAddressOf={(studentId) =>
                   studentDetailAddress(filters, list.page, studentId)
                 }
@@ -126,7 +124,6 @@ export async function StudentListScreen({
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={period}
           openedFrom="student_list"
           closeAddress={studentListAddress(filters, list.page)}
           groupAddressOf={groupAddressOf}

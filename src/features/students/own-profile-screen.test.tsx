@@ -24,6 +24,8 @@ const STUDENT: OwnProfile = {
   province: "Bali",
   birthPlace: "Kota Contoh",
   sex: "female",
+  semester: 3,
+  stage: 2,
   mentorGroup: null,
   residence: null,
 };
@@ -38,12 +40,8 @@ const GROUP: ShownMentorGroup = {
   earlierMentors: [],
 };
 
-const PERIOD = { startYear: 2026, term: "odd" } as const;
-
-function screenOf(student: OwnProfile, period = PERIOD): string {
-  return renderToStaticMarkup(
-    <OwnProfileScreen student={student} period={period} />,
-  );
+function screenOf(student: OwnProfile): string {
+  return renderToStaticMarkup(<OwnProfileScreen student={student} />);
 }
 
 describe("OwnProfileScreen", () => {
@@ -59,11 +57,7 @@ describe("OwnProfileScreen", () => {
 
   it("shows the sanction of a suspended or dismissed student instead of Aktif", () => {
     const screen = renderToStaticMarkup(
-      <OwnProfileScreen
-        student={STUDENT}
-        period={PERIOD}
-        sanction="suspended"
-      />,
+      <OwnProfileScreen student={STUDENT} sanction="suspended" />,
     );
 
     expect(screen).toMatch(/<span[^>]*>Diberhentikan sementara<\/span>/);
@@ -243,7 +237,6 @@ describe("OwnProfileScreen with the survey", () => {
     const screen = renderToStaticMarkup(
       <OwnProfileScreen
         student={{ ...STUDENT, mentorGroup: GROUP }}
-        period={PERIOD}
         survey={SURVEY}
       />,
     );
@@ -261,7 +254,6 @@ describe("OwnProfileScreen with the survey", () => {
     const screen = renderToStaticMarkup(
       <OwnProfileScreen
         student={STUDENT}
-        period={PERIOD}
         morePanels={<section>Panel uji capaian</section>}
       />,
     );
