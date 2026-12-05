@@ -32,6 +32,7 @@ import {
 import {
   readGhuslUsed,
   readKeptFloor,
+  waitForOtherGhuslWrites,
   writeFloor,
 } from "./floor-attendance-store";
 import { floorMarks, floorResidents } from "./floor-attendance-view";
@@ -132,6 +133,7 @@ async function keptChoicesOf(
     kept[resident.id] = keptChoice;
   }
   const countId = context.kept?.id ?? null;
+  await waitForOtherGhuslWrites(tx, ghuslIds, context.day);
   const used = await readGhuslUsed(tx, ghuslIds, context.day, countId);
   const isUsedUp = ghuslIds.some(
     (id) => (used.get(id) ?? 0) >= GHUSL_MONTHLY_LIMIT,

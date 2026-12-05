@@ -170,6 +170,26 @@ export async function writeFloor(
 }
 
 /**
+ * Makes a save that may add Mandi wajib for the students wait until
+ * every other such save for them in the calendar month of `day` has
+ * ended, so two counts saved at the same moment cannot both pass the
+ * monthly limit. Locks in one order so two saves never wait on each
+ * other. Held to the end of the transaction `tx`.
+ */
+export async function waitForOtherGhuslWrites(
+  tx: Database,
+  studentIds: string[],
+  day: string,
+): Promise<void> {
+  const month = day.slice(0, 7);
+  for (const studentId of [...new Set(studentIds)].sort()) {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${studentId}), hashtext(${`ghusl:${month}`}))`,
+    );
+  }
+}
+
+/**
  * How many times each of the students was marked Mandi wajib in the
  * calendar month of `day`, in any count but the one of `exceptCountId`.
  * A student without one is left out.
