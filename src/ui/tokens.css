@@ -27,6 +27,9 @@
   --ok: #2e7d5b;
   --warn: #c07a12;
   --bad: #b23a48;
+  /* The frames of a leave request recommended by BAM - KI and BAM - Kesehatan. */
+  --reviewer-compliance: #7a1f2b;
+  --reviewer-health: #2563b0;
   --fit-good: #7fb89a;
   --pass-light: #a9cdb8;
   --pass-lighter: #c9ddd1;
@@ -368,6 +371,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --reviewer-compliance: #d0707e;
+    --reviewer-health: #6ea6e6;
     --bg: #0e1626;
     --surface: #152036;
     --surface2: #1a2740;

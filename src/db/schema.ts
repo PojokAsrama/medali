@@ -87,6 +87,7 @@ import {
   DECISION_NOTE_MAX_LENGTH,
   DESTINATION_MAX_LENGTH,
   LEAVE_KINDS,
+  LEAVE_REVIEWERS,
   LEAVE_STATUSES,
   PURPOSE_MAX_LENGTH,
   PURPOSE_MIN_LENGTH,
@@ -314,6 +315,8 @@ export const dormLeaveSpecialReason = pgEnum(
   "dorm_leave_special_reason",
   SPECIAL_REASONS,
 );
+
+export const dormLeaveReviewer = pgEnum("dorm_leave_reviewer", LEAVE_REVIEWERS);
 
 export const dormReturnReportStatus = pgEnum(
   "dorm_return_report_status",
@@ -1515,6 +1518,34 @@ export const dormLeaves = pgTable(
     check(
       "dorm_leaves_attachment_is_whole",
       sql`(${table.fileName} is null) = (${table.fileContentType} is null) and (${table.fileName} is null) = (${table.fileSize} is null) and (${table.fileKey} is null or ${table.fileName} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * A recommendation of a leave request that waits, by BAM - KI, or by
+ * BAM - Kesehatan for sick leave, before Pengelola Asrama decides. Each
+ * of them recommends a request at most once, and never withdraws it.
+ */
+export const dormLeaveRecommendations = pgTable(
+  "dorm_leave_recommendations",
+  {
+    leaveId: uuid()
+      .notNull()
+      .references(() => dormLeaves.id),
+    reviewer: dormLeaveReviewer().notNull(),
+    recommendedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    recommendedAt: timestamp({ withTimezone: true }).notNull(),
+    /** What the reviewer noted; empty when nothing was noted. */
+    note: text().notNull().default(""),
+  },
+  (table) => [
+    primaryKey({ columns: [table.leaveId, table.reviewer] }),
+    check(
+      "dorm_leave_recommendations_note_length",
+      sql`char_length(${table.note}) <= ${sql.raw(String(DECISION_NOTE_MAX_LENGTH))}`,
     ),
   ],
 );
