@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
-import { readPlaceCounts, readScoreGroups } from "./stored-student-numbers";
+import { readScoreGroups, readStageCounts } from "./stored-student-numbers";
 import { tahapScores } from "./tahap-scores";
 import { addTestActor, addTestPeriod } from "./test-records";
 
@@ -29,13 +29,11 @@ const DAY = "3300-10-12";
 const PLACE = { semester: 7, stage: 3 };
 
 async function countOfPlace(db: Database): Promise<number | undefined> {
-  const counts = await readPlaceCounts(db, DAY);
-  return counts.find(
-    (place) => place.semester === PLACE.semester && place.stage === PLACE.stage,
-  )?.students;
+  const counts = await readStageCounts(db, DAY);
+  return counts.find((counted) => counted.stage === PLACE.stage)?.students;
 }
 
-describe("readPlaceCounts", () => {
+describe("readStageCounts", () => {
   it("counts the Aktif students of every program, not those on Cuti, Non aktif or removed", async () => {
     await inTestDatabase(async (db) => {
       const one = await addTestProgram(db, "Prodi Uji Kurikulum A");
@@ -62,7 +60,7 @@ describe("readPlaceCounts", () => {
     });
   });
 
-  it("gives no row for a Semester and Tahapan without an Aktif student", async () => {
+  it("gives no row for a Tahapan without an Aktif student", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, "Prodi Uji Kurikulum A");
       await addTestStudent(db, program, {

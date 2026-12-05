@@ -1,38 +1,32 @@
 import { and, count, eq, type SQL, sum } from "drizzle-orm";
-import { semesterInSql, stageInSql } from "@/academic-periods/semester-in-sql";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { latestAssessments } from "@/character-scores/latest-assessments";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
-import type { PlaceCount } from "./student-numbers";
+import type { StageCount } from "./student-numbers";
 import type { ScoreGroup } from "./tahap-scores";
 
 /**
- * How many active students each Semester and Tahapan of their own holds
- * on a day, of every program. It holds no names, so it is the same for
- * everyone who opens the page; only a row for each pair leaves the
- * database.
+ * How many active students each Tahapan of their own holds on a day, of
+ * every program. It holds no names, so it is the same for everyone who
+ * opens the page; only a row for each tahap leaves the database.
  */
-export async function readPlaceCounts(
+export async function readStageCounts(
   db: Database,
   day: string,
-): Promise<PlaceCount[]> {
+): Promise<StageCount[]> {
   const active = db
     .select({
-      semester: semesterInSql(day).as("semester"),
       stage: stageInSql(day).as("stage"),
     })
     .from(students)
     .where(ACTIVE_MEMBER)
     .as("active_students");
   return db
-    .select({
-      semester: active.semester,
-      stage: active.stage,
-      students: count(),
-    })
+    .select({ stage: active.stage, students: count() })
     .from(active)
-    .groupBy(active.semester, active.stage);
+    .groupBy(active.stage);
 }
 
 /**
