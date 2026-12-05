@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 7703 to 7703.
 // Sample NIMs of this file: 9900000500 to 9900000599.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import { ROLE_IDS, type RoleId } from "@/auth/role-ids";
 import { sessionAccount, startSession } from "@/auth/sessions";
 import type { Database } from "@/db/connect";
 import {
+  academicPeriods,
   accounts,
   dormResidentChoices,
   dormRoomPlaces,
@@ -26,7 +28,7 @@ import {
   findAddedStudent,
   listAddedStudents,
 } from "./added-students";
-import { NOT_FOUND, removeStudent } from "./change-student";
+import { changeStudent, NOT_FOUND, removeStudent } from "./change-student";
 import { inputStudent, NOT_ALLOWED } from "./input-student";
 import type { StudentInput } from "./student-input";
 import { changeTestStudent } from "./test-changes";
@@ -219,6 +221,45 @@ describe("changeStudent", () => {
         stage: 1,
         semesterInStage: 1,
       });
+    });
+  });
+
+  it("sets the Semester and Tahapan the student reached on the day of the change, so a student made Cuti stops there", async () => {
+    await inTestDatabase(async (db) => {
+      const { program, staff } = await addThroughTab(db, "9900000532");
+      await db
+        .update(students)
+        .set({ semester: 3 })
+        .where(eq(students.nim, "9900000532"));
+      await db.insert(academicPeriods).values({
+        startYear: 7703,
+        term: "odd",
+        startsOn: "7703-08-01",
+        endsOn: "7704-01-31",
+      });
+      const day = "7703-10-12";
+      const shown = await findAddedStudent(db, "9900000532", day);
+      expect(shown).toMatchObject({ semester: 4, stage: 1 });
+      if (!shown) throw new Error("The student is gone.");
+
+      const done = await changeStudent(
+        db,
+        staff,
+        { ...student("9900000532", program), semester: 4, status: "on_leave" },
+        { mentorGroupId: null, openedGroupId: null, version: shown.version },
+        day,
+      );
+
+      expect(done.ok).toBe(true);
+      expect(await recordOf(db, "9900000532")).toMatchObject({
+        semester: 4,
+        stage: 1,
+        semesterInStage: 2,
+        semesterSetOn: day,
+      });
+      expect(
+        await findAddedStudent(db, "9900000532", "7799-01-01"),
+      ).toMatchObject({ semester: 4, stage: 1 });
     });
   });
 

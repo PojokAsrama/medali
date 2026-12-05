@@ -45,7 +45,7 @@ export type RegisteredStudent = {
   entryPath: StudentInput["entryPath"];
   /** How many times the record was saved: the save is checked by it. */
   version: number;
-  /** The Semester the student is in now. */
+  /** The Semester the student is in on the day of the file. */
   semester: number;
   /** The Tahapan the student is in now. */
   stage: number;
@@ -96,7 +96,9 @@ function changesSemester(student: RegisteredStudent, input: RowStudent) {
  * What a file row changes of a registered student, or null when the row
  * has nothing they do not have already. Only the fields a file fills in
  * and the address are changed; the other columns of the row are left. A
- * Semester and Tahapan that differ from the student's are set `today`.
+ * Semester and Tahapan that differ from the student's are set `today`,
+ * and so are those of a student whose status changes, so that one who
+ * stops being Aktif stops moving on from there.
  */
 export function updateOf(
   student: RegisteredStudent,
@@ -110,7 +112,7 @@ export function updateOf(
       Object.assign(fields, { [field]: value });
     }
   }
-  if (changesSemester(student, input)) {
+  if (changesSemester(student, input) || fields.status !== undefined) {
     Object.assign(fields, enteredOn(input, student, today));
   }
   const email = newEmail(student, input);

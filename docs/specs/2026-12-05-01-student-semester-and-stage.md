@@ -73,7 +73,7 @@ None.
    mahasiswa.
 3. [x] Add the `semester` and `tahapan` columns to the student file, for new
    and existing students.
-4. Move active students on by one semester, and to the next Tahapan after
+4. [x] Move active students on by one semester, and to the next Tahapan after
    two semesters in it, when a new academic period begins.
 5. Show the student's own semester and tahap in the student list and its
    Tahap filter, the student detail and Profil saya.

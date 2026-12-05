@@ -185,15 +185,19 @@ describe("updateOf", () => {
     expect(updateOf(stored(), row, DAY)).toBeNull();
   });
 
-  it("changes the status, even when nothing else is new", () => {
-    const row = input({ status: "on_leave" });
+  it("changes the status, even when nothing else is new, and sets the Semester and Tahapan the student is in on the day given", () => {
+    const row = input({ status: "on_leave", semester: 4 });
+    const fourth = stored({ semester: 4, semesterInStage: 2 });
+    const kept = { semester: 4, stage: 1, semesterInStage: 2 };
 
-    expect(updateOf(stored(), row, DAY)).toEqual({
-      fields: { status: "on_leave" },
+    expect(updateOf(fourth, row, DAY)).toEqual({
+      fields: { status: "on_leave", ...kept, semesterSetOn: DAY },
       email: null,
     });
-    expect(updateOf(stored({ status: "inactive" }), input(), DAY)).toEqual({
-      fields: { status: "active" },
+    expect(
+      updateOf({ ...fourth, status: "inactive" }, input({ semester: 4 }), DAY),
+    ).toEqual({
+      fields: { status: "active", ...kept, semesterSetOn: DAY },
       email: null,
     });
   });

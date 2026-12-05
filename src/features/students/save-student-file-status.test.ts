@@ -1,8 +1,10 @@
+// Sample Tahun akademik of this file: 7704 to 7704.
 // Sample NIMs of this file: 9936010000 to 9936010099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import {
+  academicPeriods,
   dormCompanions,
   dormResidentChoices,
   dormRooms,
@@ -185,6 +187,55 @@ describe("saveStudentFile, for the Semester and Tahapan", () => {
         stage: 1,
         semesterInStage: 1,
         semesterSetOn: context.today,
+      });
+    });
+  });
+});
+
+describe("saveStudentFile, for the Semester and Tahapan once a period began", () => {
+  it("reads a registered student where they are on the day of the file, and keeps them there when only the status changes", async () => {
+    await inTestDatabase(async (db) => {
+      const prepared = await prepare(db);
+      const { actor, program } = prepared;
+      const context = { ...prepared.context, today: "7704-10-12" };
+      await db.insert(academicPeriods).values({
+        startYear: 7704,
+        term: "odd",
+        startsOn: "7704-08-01",
+        endsOn: "7705-01-31",
+      });
+      await addRegistered(db, program, "9936010061");
+      await db
+        .update(students)
+        .set({ semester: 3, semesterSetOn: "2026-11-10" })
+        .where(eq(students.nim, "9936010061"));
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({
+          nim: "9936010061",
+          status: "Cuti",
+          semester: "4",
+          tahapan: "Penanaman",
+        }),
+        context,
+      );
+
+      expect(saved.ok && saved.value.preview.firstUpdated).toEqual([
+        {
+          row: 2,
+          nim: "9936010061",
+          name: "Status Uji",
+          changes: "Status: Cuti",
+        },
+      ]);
+      expect(await semesterOf(db, "9936010061")).toEqual({
+        semester: 4,
+        stage: 1,
+        semesterInStage: 2,
+        semesterSetOn: "7704-10-12",
       });
     });
   });

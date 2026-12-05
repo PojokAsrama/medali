@@ -651,7 +651,16 @@ describe("sortRegistered", () => {
       {
         row: 2,
         student: found.get("9900001665"),
-        update: { fields: { status: "on_leave" }, email: null },
+        update: {
+          fields: {
+            status: "on_leave",
+            semester: 1,
+            stage: 1,
+            semesterInStage: 1,
+            semesterSetOn: context.today,
+          },
+          email: null,
+        },
       },
     ]);
   });
