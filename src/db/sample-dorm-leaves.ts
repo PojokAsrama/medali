@@ -1,6 +1,7 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import type {
   LeaveKind,
+  LeaveReviewer,
   LeaveStatus,
   ReportStatus,
   SpecialReason,
@@ -47,6 +48,8 @@ export interface SampleLeave {
   report: SampleReport | null;
   /** When the resident reported out of the dorm; null while they did not. */
   departedAt: string | null;
+  /** Who recommended a request that waits, the first first; none when left out. */
+  recommendedBy?: readonly LeaveReviewer[];
 }
 
 /** How many sample residents the requests are spread over. */
@@ -125,7 +128,9 @@ function skipping(
  * report after a report of leaving, and an Izin khusus over two days,
  * with no report of leaving, back late as recorded by
  * BAM - BPHK, which show as Izin, and an ITMK, which shows as Hadir with
- * ITMK), one rejected and one cancelled, three waiting after the day, one
+ * ITMK), one rejected and one cancelled, four waiting after the day (two
+ * recommended by BAM - KI, and an Izin khusus for "Sakit atau berobat"
+ * recommended by BAM - Kesehatan, then by BAM - KI), one
  * waiting whose start has passed, and one approved after the day. `day`
  * is today on campus.
  */
@@ -172,7 +177,10 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       "Bertepatan dengan kerja bakti asrama.",
     ),
     outing(4, day, 1, ["09:00", "15:00"], "cancelled"),
-    outing(5, day, 1, ["09:00", "15:00"], "submitted"),
+    {
+      ...outing(5, day, 1, ["09:00", "15:00"], "submitted"),
+      recommendedBy: ["compliance"],
+    },
     skipping(6, day, 2, "submitted"),
     {
       resident: 7,
@@ -186,6 +194,21 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       status: "submitted",
       decisionNote: "",
       ...NOT_BACK,
+      recommendedBy: ["compliance"],
+    },
+    {
+      resident: 3,
+      kind: "special",
+      startsAt: at(day, 1, "13:00"),
+      endsAt: at(day, 2, "12:00"),
+      specialReason: "sick",
+      purpose: "Kontrol ke dokter spesialis di rumah sakit",
+      destination: "Rumah sakit di Jakarta Selatan",
+      contact: CONTACT,
+      status: "submitted",
+      decisionNote: "",
+      ...NOT_BACK,
+      recommendedBy: ["health", "compliance"],
     },
     outing(8, day, -1, ["08:00", "12:00"], "submitted"),
     outing(0, day, 2, ["10:00", "17:00"], "approved"),

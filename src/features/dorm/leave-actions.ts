@@ -22,16 +22,19 @@ import {
   type Decided,
   type DecisionAnswer,
   keptDecision,
+  type ReviewAnswer,
   refusedDecision,
 } from "./leave-messages";
 import type { LeaveNote } from "./leave-note";
 import { KIND_WORDS } from "./leave-words";
+import { readRecommendations } from "./recommendation-store";
 import { recordReturn } from "./record-return";
 import { type DecidedStatus, REPORT_DECIDED_WORDS } from "./return-messages";
 import {
   DEPARTURE_PHOTO_FILE_NAME,
   RETURN_PHOTO_FILE_NAME,
 } from "./return-photo";
+import { reviewLeave } from "./review-leave";
 import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
 import { sentCameraPhoto } from "./sent-camera-photo";
@@ -141,6 +144,74 @@ export async function decideLeaveAction(
   if (!decided.ok) return refusedDecision(decided);
   showDecision();
   return keptDecision(DECIDED_WORDS[decided.value] ?? null);
+}
+
+/** The signed-in account when it may review every request that waits. */
+async function complianceReviewer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "review_dorm_leave")) forbidden();
+  return account;
+}
+
+/** The signed-in account when it may review sick leave that waits. */
+async function healthReviewer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "review_sick_dorm_leave")) forbidden();
+  return account;
+}
+
+const REVIEWED_WORDS: Record<string, string> = {
+  rejected: "Izin ditolak.",
+  recommended: "Izin direkomendasikan.",
+};
+
+/**
+ * "Rekomendasikan" and "Tolak" of BAM - KI or BAM - Kesehatan on a card. Who reviewed is
+ * the signed-in account, never a field. A refusal stays on its card,
+ * which a reload would take away.
+ */
+export async function reviewLeaveAction(
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const actor = await complianceReviewer();
+  return reviewAs(actor, id, review, note);
+}
+
+/** "Rekomendasikan" and "Tolak" of BAM - Kesehatan, on sick leave only. */
+export async function reviewSickLeaveAction(
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const actor = await healthReviewer();
+  return reviewAs(actor, id, review, note);
+}
+
+async function reviewAs(
+  actor: Account,
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const reviewed = await reviewLeave(
+    database(),
+    actor,
+    String(id),
+    String(review),
+    String(note),
+  );
+  if (!reviewed.ok) {
+    return { ...refusedDecision(reviewed), recommendations: null };
+  }
+  showDecision();
+  const kept = keptDecision(REVIEWED_WORDS[reviewed.value] ?? null);
+  if (reviewed.value !== "recommended") {
+    return { ...kept, recommendations: null };
+  }
+  const read = await readRecommendations(database(), [String(id)]);
+  return { ...kept, recommendations: read.get(String(id)) ?? [] };
 }
 
 /** The signed-in account when it may verify reports of a return. */

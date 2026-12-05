@@ -31,6 +31,12 @@ describe("readLeaveListParams", () => {
     });
   });
 
+  it("ignores the kind for an account that reads one kind only", () => {
+    expect(readLeaveListParams({ jenis: "itmk" }, false).filters.kind).toBe(
+      "all",
+    );
+  });
+
   it("reads the choices of the return from leave, and writes them back the same", () => {
     const named = {
       "laporan-kembali": "reports",
