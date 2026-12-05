@@ -127,8 +127,10 @@ All code must be:
    Check every input. No passwords or keys in the code. No personal data
    in logs or error messages. When a database query fails, the log may
    show the query with its placeholders, such as `$1`, and the
-   database's own code and message. It never shows the values given to
-   the query, such as an email, a name or a sign-in code.
+   database's own code and message. It leaves out the values given to
+   the query, such as an email, a name or a sign-in code. The database's
+   message can still name a value it refused, such as a malformed ID, so
+   every input is checked before it reaches the database.
 8. **Clear for the user.** Screens are designed for a laptop first and
    must work well on a phone. When something goes wrong, the message says
    what happened and what to do next.
