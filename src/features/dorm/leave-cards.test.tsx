@@ -9,6 +9,8 @@ import type { DepartureCard, ReportCard } from "./return-card";
 
 vi.mock("./leave-actions", () => ({
   decideLeaveAction: vi.fn(),
+  reviewLeaveAction: vi.fn(),
+  reviewSickLeaveAction: vi.fn(),
   verifyReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
 }));
@@ -56,6 +58,8 @@ const CARD: LeaveCard = {
   isOut: false,
   isLate: false,
   returned: null,
+  specialReason: null,
+  recommendations: [],
 };
 
 const NONE: LeaveRights = {
@@ -63,6 +67,8 @@ const NONE: LeaveRights = {
   verify: false,
   validate: false,
   record: false,
+  photos: true,
+  reviewers: [],
 };
 const BAM: LeaveRights = { ...NONE, verify: true, record: true };
 const MANAGER: LeaveRights = {
@@ -72,7 +78,18 @@ const MANAGER: LeaveRights = {
   record: true,
 };
 
-const NOTHING_DONE = { leave: null, report: null, recorded: false };
+const COMPLIANCE: LeaveRights = {
+  ...NONE,
+  photos: false,
+  reviewers: ["compliance"],
+};
+
+const NOTHING_DONE = {
+  leave: null,
+  report: null,
+  recorded: false,
+  recommendations: null,
+};
 
 function shown(
   card: LeaveCard,
@@ -131,6 +148,13 @@ describe("Keluar and Masuk on a card", () => {
     expect(card).toContain(
       "<span>Penghuni Contoh</span><span>14 Okt 2026, 16.12</span></figcaption>",
     );
+  });
+
+  it("are not shown to a role that reviews the requests but does not see leave", () => {
+    const card = shown(CARD, { ...NONE, photos: false });
+
+    expect(card).not.toContain(">Keluar</b>");
+    expect(card).not.toContain("/asrama/izin/foto");
   });
 
   it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {
@@ -339,6 +363,133 @@ describe("the own card of a resident who is also BAM - BPHK", () => {
   });
 });
 
+describe("the review of BAM - KI on a card", () => {
+  const WAITING: LeaveCard = {
+    ...CARD,
+    status: "submitted",
+    decision: null,
+    departure: null,
+    report: null,
+  };
+
+  it("offers Catatan, Rekomendasikan and Tolak on a request that waits", () => {
+    const card = shown(WAITING, COMPLIANCE);
+
+    expect(card).toContain('aria-label="Catatan"');
+    expect(card).toContain(">Rekomendasikan</button>");
+    expect(card).toContain(">Tolak</button>");
+    expect(card).not.toContain(">Setujui</button>");
+  });
+
+  it("offers nothing once BAM - KI recommended it, nor on a request that no longer waits", () => {
+    const recommended = {
+      ...WAITING,
+      recommendations: [
+        {
+          reviewer: "compliance" as const,
+          by: "BAM Contoh",
+          at: "13 Okt 2026, 10.00",
+          note: "",
+        },
+      ],
+    };
+
+    for (const card of [
+      recommended,
+      { ...WAITING, status: "rejected" as const },
+    ]) {
+      expect(shown(card, COMPLIANCE)).not.toContain("<button");
+    }
+  });
+
+  it("shows the line in place of the buttons on the reviewer's own request", () => {
+    const card = shown(WAITING, COMPLIANCE, ANI);
+
+    expect(card).toContain(OWN_RECORD_NOTE);
+    expect(card).not.toContain("Rekomendasikan");
+  });
+
+  it("offers the review of BAM - Kesehatan on sick leave only, until it recommended it", () => {
+    const health: LeaveRights = { ...COMPLIANCE, reviewers: ["health"] };
+    const sick: LeaveCard = {
+      ...WAITING,
+      kind: "special",
+      specialReason: "sick",
+    };
+    const byKi = {
+      reviewer: "compliance" as const,
+      by: "BAM KI Contoh",
+      at: "13 Okt 2026, 10.00",
+      note: "",
+    };
+
+    expect(shown(sick, health)).toContain(">Rekomendasikan</button>");
+    expect(shown({ ...sick, recommendations: [byKi] }, health)).toContain(
+      ">Rekomendasikan</button>",
+    );
+    expect(
+      shown(
+        { ...sick, recommendations: [{ ...byKi, reviewer: "health" }] },
+        health,
+      ),
+    ).not.toContain("<button");
+    expect(shown({ ...sick, specialReason: "family" }, health)).not.toContain(
+      "<button",
+    );
+  });
+});
+
+describe("the recommendations on a card", () => {
+  const KI = {
+    reviewer: "compliance" as const,
+    by: "BAM KI Contoh",
+    at: "13 Okt 2026, 10.00",
+    note: "Lengkap.",
+  };
+  const HEALTH = {
+    reviewer: "health" as const,
+    by: "BAM Kesehatan Contoh",
+    at: "13 Okt 2026, 09.00",
+    note: "",
+  };
+  const WAITING: LeaveCard = { ...CARD, status: "submitted", decision: null };
+
+  it("names who recommended it, when, and the note, in a maroon frame for BAM - KI", () => {
+    const card = shown({ ...WAITING, recommendations: [KI] }, MANAGER);
+
+    expect(card).toContain("<dt>Direkomendasikan BAM - KI</dt>");
+    expect(card).toContain("BAM KI Contoh · 13 Okt 2026, 10.00 · Lengkap.");
+    expect(card).toContain("recommendedCompliance");
+    expect(card).toContain(">Diajukan</span>");
+  });
+
+  it("shows both labels, in the frame of the one that came first", () => {
+    const card = shown({ ...WAITING, recommendations: [HEALTH, KI] }, MANAGER);
+
+    expect(card).toContain("<dt>Direkomendasikan BAM - Kesehatan</dt>");
+    expect(card).toContain("<dt>Direkomendasikan BAM - KI</dt>");
+    expect(card).toContain("recommendedHealth");
+    expect(card).not.toContain("recommendedCompliance");
+  });
+
+  it("has no frame and no label while nobody recommended it", () => {
+    const card = shown(WAITING, MANAGER);
+
+    expect(card).not.toContain("Direkomendasikan");
+    expect(card).not.toContain("recommended");
+  });
+
+  it("shows a recommendation made here at once", () => {
+    const after = cardAfter(WAITING, {
+      ...NOTHING_DONE,
+      recommendations: [KI],
+    });
+
+    expect(after.recommendations).toEqual([KI]);
+    expect(after.status).toBe("submitted");
+  });
+});
+
 describe("the labels of a card", () => {
   it("shows Di luar asrama in place of Disetujui while the resident is out", () => {
     const card = shown(OUT, NONE);
@@ -363,6 +514,13 @@ describe("cardAfter", () => {
 
     expect(after.status).toBe("completed");
     expect(after.report?.status).toBe("validated");
+  });
+
+  it("keeps a request Diajukan once it is recommended here", () => {
+    const waiting: LeaveCard = { ...CARD, status: "submitted" };
+    const after = cardAfter(waiting, { ...NOTHING_DONE, leave: "recommended" });
+
+    expect(after.status).toBe("submitted");
   });
 
   it("keeps the leave as it is after a rejected report", () => {

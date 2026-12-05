@@ -5,6 +5,7 @@ import { sampleDormLeaves, sampleReturns } from "./sample-dorm-leaves";
 import {
   accountRoles,
   dormDepartureReports,
+  dormLeaveRecommendations,
   dormLeaves,
   dormReturnReports,
 } from "./schema";
@@ -110,6 +111,51 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
       for (const leave of named) {
         expect(leave).toMatchObject(sampleAttachmentParts());
         expect(leave.fileKey).toBeNull();
+      }
+    });
+  });
+
+  it("have a few waiting requests recommended by the sample BAM - KI, and one sick leave by BAM - Kesehatan, after each was sent and before now", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+      const now = new Date();
+
+      const roles = await db
+        .select({ id: accountRoles.accountId, role: accountRoles.role })
+        .from(accountRoles);
+      const compliance = roles.find((each) => each.role === "bam_compliance");
+      const health = roles.find((each) => each.role === "bam_health");
+      const kept = await db
+        .select({
+          recommendation: dormLeaveRecommendations,
+          leave: dormLeaves,
+        })
+        .from(dormLeaveRecommendations)
+        .innerJoin(
+          dormLeaves,
+          eq(dormLeaves.id, dormLeaveRecommendations.leaveId),
+        );
+
+      const byCompliance = kept.filter(
+        (each) => each.recommendation.reviewer === "compliance",
+      );
+      const byHealth = kept.filter(
+        (each) => each.recommendation.reviewer === "health",
+      );
+      expect(byCompliance.length).toBeGreaterThanOrEqual(2);
+      expect(byHealth).toHaveLength(1);
+      for (const { recommendation } of byCompliance) {
+        expect(recommendation.recommendedBy).toBe(compliance?.id);
+      }
+      for (const { recommendation, leave } of byHealth) {
+        expect(recommendation.recommendedBy).toBe(health?.id);
+        expect(leave).toMatchObject({ kind: "special", specialReason: "sick" });
+      }
+      for (const { recommendation, leave } of kept) {
+        expect(leave.status).toBe("submitted");
+        const at = recommendation.recommendedAt.getTime();
+        expect(at).toBeGreaterThan(leave.sentAt.getTime());
+        expect(at).toBeLessThanOrEqual(now.getTime());
       }
     });
   });

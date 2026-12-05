@@ -320,3 +320,14 @@
 .noteField input {
   flex: none;
 }
+
+/* The frame of a request recommended first by BAM - KI, or by BAM - Kesehatan. */
+.recommendedCompliance {
+  border-width: var(--line-width-strong);
+  border-color: var(--reviewer-compliance);
+}
+
+.recommendedHealth {
+  border-width: var(--line-width-strong);
+  border-color: var(--reviewer-health);
+}
