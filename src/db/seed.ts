@@ -286,24 +286,19 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleActivityAttendances(tx, schedules, SAMPLE_STUDENTS, today);
     await addSampleClarifications(tx, schedules, SAMPLE_STUDENTS, today);
     await addSampleFirstYears(tx, running, today, programIds, sampleActor);
-    await addSampleDorms(tx, running);
+    await addSampleDorms(tx);
     await addSampleKordums(tx, sampleActor);
     const dormActivities = await addSampleDormActivities(
       tx,
       today,
       sampleActor,
     );
-    const dormCounts = await addSampleDormCounts(
-      tx,
-      dormActivities,
-      running,
-      today,
-    );
-    await addSampleDormLeaves(tx, running, today);
+    const dormCounts = await addSampleDormCounts(tx, dormActivities, today);
+    await addSampleDormLeaves(tx, today);
     await addSampleDormCleaning(tx, today);
-    await addSampleDormViolations(tx, running);
+    await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
-    await addSampleDormClarifications(tx, dormCounts, running);
+    await addSampleDormClarifications(tx, dormCounts);
     const grouped = [
       ...SAMPLE_STUDENTS,
       ...sampleGroupedFirstYears(running.startYear),
@@ -329,9 +324,9 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleCounsellingSharings(tx, today);
     await addSampleFitnessScores(tx, groups, today);
     await addSampleHealthNotes(tx, today);
-    await addSampleDormHealthNotes(tx, running, today);
-    await addSampleMentalHealthMarks(tx, running, today);
-    await addSampleDormHealthStatuses(tx, running, today);
+    await addSampleDormHealthNotes(tx, today);
+    await addSampleMentalHealthMarks(tx, today);
+    await addSampleDormHealthStatuses(tx, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
   });

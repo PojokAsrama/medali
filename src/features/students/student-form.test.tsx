@@ -84,9 +84,26 @@ test("the browser's own check is off, so the app's message is the one shown", ()
   expect(/<form[^>]* novalidate=""/i.test(formFor([]))).toBe(true);
 });
 
-test("the note names the dorm the student being filled in will live in", () => {
-  expect(formFor([2026])).toContain("Masuk penghuni Asrama Dana Rakca.");
-  expect(formFor([2025])).toContain("Bukan penghuni asrama.");
+/** The form for a stored student, with what is changed of them. */
+function editFormFor(change: Partial<StoredStudent>): string {
+  return renderToStaticMarkup(
+    <StudentForm
+      programs={PROGRAMS}
+      cohortYears={[2026]}
+      editing={{ ...STUDENT, ...change }}
+      groups={[]}
+      place={{ query: "", page: 1 }}
+      period={ODD_2026}
+    />,
+  );
+}
+
+test("the note names the dorm the student being filled in will live in, by their Tahapan", () => {
+  expect(formFor([2026])).not.toContain("penghuni");
+  expect(editFormFor({ stage: 1 })).toContain(
+    "Masuk penghuni Asrama Cipta Bakti.",
+  );
+  expect(editFormFor({ stage: 2 })).toContain("Bukan penghuni asrama.");
 });
 
 /** The options of one list of the form. */

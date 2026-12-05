@@ -25,7 +25,7 @@ const inTestDatabase = withTestDatabase();
 const EVERYONE: RowLimit = { kind: "all" };
 
 /** No academic period runs in these checks, so no angkatan lives in the dorm. */
-const NO_STAGES: ListCohorts = { day: "2026-11-10", dorms: [] };
+const NO_STAGES: ListCohorts = { day: "2026-11-10", dorms: null };
 
 function onlyProgram(id: number): RowLimit {
   return { kind: "some", studyProgramIds: [id], menteesOf: [], studentIds: [] };

@@ -286,6 +286,7 @@ describe("readOwnProfile", () => {
         nim: "9900002205",
         name: "Profil Uji Pembibitan",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
       });
       const man = await addTestStudent(db, program, {
@@ -293,6 +294,7 @@ describe("readOwnProfile", () => {
         name: "Profil Uji Internasional",
         sex: "male",
         cohortYear: 2023,
+        stage: 2,
         isInternational: true,
       });
       const room = await addTestRoom(db, {
@@ -319,6 +321,7 @@ describe("readOwnProfile", () => {
         nim: "9900002208",
         name: "Profil Uji Pendamping",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
       });
       const room = await addTestRoom(db, { number: COMPANION_ROOM_NUMBER });
@@ -369,6 +372,7 @@ describe("readOwnProfile", () => {
         nim: "9900002207",
         name: "Profil Uji Semester Lanjut",
         cohortYear: 2023,
+        stage: 2,
       });
 
       const profile = await ownProfileOf(db, senior);

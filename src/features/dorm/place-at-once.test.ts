@@ -60,6 +60,7 @@ async function addResidents(howMany: number): Promise<string[]> {
       nim: `991126000${place}`,
       name: `Penghuni Uji ${place}`,
       cohortYear: 2025,
+      stage: 2,
       isSeedling: true,
     });
     ids.push(id);
@@ -87,7 +88,7 @@ function change(roomId: string, number: string, capacity: number): RoomSave {
 }
 
 async function capacityOf(roomId: string): Promise<number> {
-  const rooms = await readRooms(own.db, DORM, []);
+  const rooms = await readRooms(own.db, DORM, null);
   return rooms.find((room) => room.id === roomId)?.capacity ?? -1;
 }
 
@@ -186,7 +187,7 @@ describe("two people giving two rooms the same number at the same moment", () =>
       error:
         "Nomor kamar T105 sudah dipakai di Asrama Wismantara Putri. Pakai nomor lain.",
     });
-    const rooms = await readRooms(own.db, DORM, []);
+    const rooms = await readRooms(own.db, DORM, null);
     expect(rooms.map((room) => room.number)).toEqual(["T102", "T105"]);
   });
 });
@@ -227,6 +228,7 @@ describe("Nonaktifkan and placing the same kakak pendamping at the same moment",
       nim: "9911240001",
       name: "Kakak Uji",
       cohortYear: 2024,
+      stage: 2,
     });
     await addTestCompanion(own.db, studentId);
     const roomId = await addTestRoom(own.db, { number: "T201" });
@@ -276,6 +278,7 @@ describe("a resident and a kakak pendamping taking the last place at the same mo
       nim: "9911240002",
       name: "Kakak Uji",
       cohortYear: 2024,
+      stage: 2,
     });
     await addTestCompanion(own.db, companion);
     const resident = await addTestStudent(own.db, program, {
@@ -315,6 +318,7 @@ describe("naming a kakak pendamping while the student goes on leave at the same 
       nim: "9911240004",
       name: "Calon Uji",
       cohortYear: 2024,
+      stage: 2,
     });
   }
 
@@ -354,6 +358,7 @@ describe("Aktifkan while the student goes on leave at the same moment", () => {
       nim: "9911240005",
       name: "Kakak Uji",
       cohortYear: 2024,
+      stage: 2,
     });
     await addTestCompanion(own.db, studentId, { isActive: false });
     return studentId;
@@ -431,6 +436,7 @@ describe("two people placing in two rooms at the same moment, each removing a pl
       nim: "9911261102",
       name: "Penghuni Uji Wismantara",
       cohortYear: 2025,
+      stage: 2,
       isSeedling: true,
     });
     const oneRoom = await addTestRoom(own.db, { number: "T301", capacity: 1 });
@@ -450,12 +456,14 @@ describe("two people placing in two rooms at the same moment, each removing a pl
       nim: "9911261201",
       name: "Penghuni Uji Wismantara",
       cohortYear: 2025,
+      stage: 2,
       isSeedling: true,
     });
     const companion = await addTestStudent(own.db, program, {
       nim: "9911241202",
       name: "Kakak Uji Rakca",
       cohortYear: 2024,
+      stage: 2,
     });
     await addTestCompanion(own.db, companion);
     const residentRoom = await addRoom("T303", 1);
@@ -555,7 +563,7 @@ describe("two people placing in two rooms at the same moment, each removing a pl
 
   it("saves two placings of a kakak pendamping", async () => {
     const program = await addTestProgram(own.db, PROGRAM);
-    const senior = { cohortYear: 2024 };
+    const senior = { cohortYear: 2024, stage: 2 };
     const one = await addTestStudent(own.db, program, {
       ...senior,
       nim: "9911241301",

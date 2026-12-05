@@ -5,7 +5,6 @@ import {
   SAMPLE_PAPER_NAME,
   samplePaperBytes,
 } from "./sample-clarification-paper";
-import type { SamplePeriod } from "./sample-data";
 import {
   SAMPLE_VIOLATION_RESIDENTS,
   type SampleAppeal,
@@ -126,10 +125,9 @@ async function addSampleAppeals(
  */
 export async function addSampleDormViolations(
   db: Database,
-  period: SamplePeriod,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   if (residents.length < SAMPLE_VIOLATION_RESIDENTS) {
     throw new Error("There are too few sample residents for the violations.");
   }

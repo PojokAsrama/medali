@@ -3,7 +3,6 @@ import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import { listStudyPrograms } from "@/db/study-programs";
 import type { Sanction } from "@/discipline-penalties/sanction";
-import { dormCohortsOf } from "@/dorms/dorm-cohorts";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { PageHead } from "@/ui/page-head";
@@ -69,7 +68,7 @@ export async function StudentListScreen({
   const today = campusDay();
   const cohorts = {
     day: today,
-    dorms: dormCohortsOf(cohortYears, period),
+    dorms: period === null ? null : today,
     scored: await scoreFilterOf(db, limit, filters, today),
   };
   const [list, counts] = await Promise.all([

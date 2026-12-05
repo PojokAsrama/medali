@@ -18,7 +18,7 @@ const inTestDatabase = withTestDatabase();
 const TAX = "Direktorat Jenderal Pajak";
 const CUSTOMS = "Direktorat Jenderal Bea dan Cukai";
 
-const COHORTS: ListCohorts = { day: "2026-11-10", dorms: [2026] };
+const COHORTS: ListCohorts = { day: "2026-11-10", dorms: "2026-11-10" };
 
 /**
  * One program with students of three Tahapan, of every status. The one

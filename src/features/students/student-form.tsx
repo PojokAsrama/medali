@@ -122,7 +122,7 @@ export interface StudentFormProps {
   groups: GroupChoice[];
   /** The search and the page of the list, kept when the form is left. */
   place: ListPlace;
-  /** The academic period that runs now, which says the semester of an angkatan. */
+  /** The academic period that runs now: while none does, no Reguler student lives in the dorm. */
   period: RunningPeriod;
 }
 
@@ -130,7 +130,7 @@ function residentFields(form: FormData): ResidentFields {
   return {
     entryPath: text(form, "entryPath"),
     sex: text(form, "sex"),
-    cohortYear: text(form, "cohortYear"),
+    stage: text(form, "stage"),
     status: text(form, "status"),
     categories: texts(form, "categories"),
   };

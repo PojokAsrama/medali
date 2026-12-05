@@ -119,10 +119,10 @@ describe("readOwnLeave", () => {
   it("refuses a student who lives in no dorm, also one who is BAM - BPHK", async () => {
     await inTestDatabase(async (db) => {
       const { ani } = await addRecords(db);
-      // Angkatan 2869 is in semester 3 then: it lives in no dorm.
+      // In Penumbuhan then: she lives in no dorm.
       await db
         .update(students)
-        .set({ cohortYear: 2869 })
+        .set({ stage: 2 })
         .where(eq(students.id, ani.studentId));
 
       expect(
@@ -143,10 +143,10 @@ describe("readOwnLeave", () => {
       expect(
         await readOwnLeave(db, { ...ani, roles: ["bam_bphk"] }, 1, MOMENT),
       ).toEqual({ kind: "refused" });
-      // Angkatan 2869 is in semester 3 then: it lives in no dorm.
+      // In Penumbuhan then: she lives in no dorm.
       await db
         .update(students)
-        .set({ cohortYear: 2869 })
+        .set({ stage: 2 })
         .where(eq(students.id, ani.studentId));
       expect(await readOwnLeave(db, ani, 1, MOMENT)).toEqual({
         kind: "refused",

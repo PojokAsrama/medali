@@ -19,8 +19,8 @@ import { addTestProgram, addTestStudent } from "./test-records";
 const inTestDatabase = withTestDatabase();
 
 /** Angkatan 2026 is in semester 1 and lives in the dorm; 2023 does not. */
-const COHORTS: ListCohorts = { day: "2026-11-10", dorms: [2026] };
-const NO_PERIOD: ListCohorts = { day: "2026-11-10", dorms: [] };
+const COHORTS: ListCohorts = { day: "2026-11-10", dorms: "2026-11-10" };
+const NO_PERIOD: ListCohorts = { day: "2026-11-10", dorms: null };
 
 const ALL_STATUSES: StudentListFilters = { ...NO_FILTERS, status: "all" };
 
@@ -38,17 +38,24 @@ async function addRows(db: Database, programName: string): Promise<number> {
       nim: "9900400003",
       name: "Asrama Wisma Putri",
       cohortYear: 2023,
+      stage: 2,
       isSeedling: true,
     },
     {
       nim: "9900400004",
       name: "Asrama Wisma Putra",
       cohortYear: 2023,
+      stage: 2,
       sex: "male",
       entryPath: "transfer",
       isInternational: true,
     },
-    { nim: "9900400005", name: "Luar Semester Lanjut", cohortYear: 2023 },
+    {
+      nim: "9900400005",
+      name: "Luar Semester Lanjut",
+      cohortYear: 2023,
+      stage: 2,
+    },
     { nim: "9900400006", name: "Luar Cuti", status: "on_leave" },
     { nim: "9900400007", name: "Luar Non Aktif", status: "inactive" },
   ] as const;

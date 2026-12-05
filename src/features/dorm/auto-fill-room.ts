@@ -18,9 +18,9 @@ import {
   dormRooms,
   students,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
-import { takesRoomIn } from "@/dorms/resident-condition";
+import { type DormDay, takesRoomIn } from "@/dorms/resident-condition";
 import type { Parsed } from "@/parsed";
 import { NOT_ALLOWED } from "./not-allowed";
 import { NO_PERIOD, ROOM_FULL } from "./place-resident";
@@ -53,7 +53,7 @@ const NOBODY_PLACED = {
 async function firstWaiting(
   tx: Database,
   dorm: DormId,
-  dormCohorts: number[],
+  dormDay: DormDay,
   howMany: number,
 ): Promise<string[]> {
   const waiting = await tx
@@ -63,7 +63,7 @@ async function firstWaiting(
     .leftJoin(dormRooms, roomIn(dorm))
     .where(
       and(
-        takesRoomIn(dorm, dormCohorts),
+        takesRoomIn(dorm, dormDay),
         isNull(dormRooms.id),
         not(PLACED_AS_COMPANION),
       ),
@@ -108,7 +108,7 @@ async function withoutCompanionRoom(
  */
 async function freeWithStale(
   tx: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   room: LockedRoom,
 ): Promise<number> {
   const residents = tx
@@ -116,10 +116,7 @@ async function freeWithStale(
     .from(dormRoomPlaces)
     .innerJoin(students, eq(students.id, dormRoomPlaces.studentId))
     .where(
-      and(
-        eq(dormRoomPlaces.roomId, room.id),
-        takesRoomIn(room.dorm, dormCohorts),
-      ),
+      and(eq(dormRoomPlaces.roomId, room.id), takesRoomIn(room.dorm, dormDay)),
     );
   const companions = tx
     .select({ places: count() })
@@ -136,19 +133,19 @@ async function freeWithStale(
 
 async function fill(
   tx: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   roomId: string,
 ): Promise<Parsed<string>> {
   const room = await lockRoom(tx, roomId);
   if (!room) return NOT_FOUND;
-  const free = await freeWithStale(tx, dormCohorts, room);
+  const free = await freeWithStale(tx, dormDay, room);
   if (free <= 0) return ROOM_FULL;
-  const held = await firstWaiting(tx, room.dorm, dormCohorts, free);
+  const held = await firstWaiting(tx, room.dorm, dormDay, free);
   const waiting = await withoutCompanionRoom(tx, held);
   if (waiting.length === 0) return NOBODY_WAITING;
   // Only once the residents are held: every save takes the places it
   // deletes last, so it never holds one while it waits for a student.
-  await freeStalePlaces(tx, dormCohorts, room.id, waiting);
+  await freeStalePlaces(tx, dormDay, room.id, waiting);
   const freeNow = room.capacity - (await countTaken(tx, room.id));
   if (freeNow <= 0) return ROOM_FULL;
 
@@ -181,7 +178,7 @@ export async function autoFillRoom(
   if (!may(actor.roles, "manage_dorm_rooms")) return NOT_ALLOWED;
   const roomId = parseId(sentRoomId);
   if (!roomId.ok) return roomId;
-  const dormCohorts = await readDormCohorts(db, day);
-  if (dormCohorts === null) return NO_PERIOD;
-  return db.transaction((tx) => fill(tx, dormCohorts, roomId.value));
+  const dormDay = await readDormDay(db, day);
+  if (dormDay === null) return NO_PERIOD;
+  return db.transaction((tx) => fill(tx, dormDay, roomId.value));
 }

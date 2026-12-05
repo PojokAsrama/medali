@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
-import { roomDormInSql } from "@/dorms/resident-condition";
+import { type DormDay, roomDormInSql } from "@/dorms/resident-condition";
 
 /*
  * A stale place belongs to a student who no longer lives in the dorm of
@@ -15,13 +15,13 @@ import { roomDormInSql } from "@/dorms/resident-condition";
  * hold one the other waits for.
  */
 
-function isStale(dormCohorts: number[]): SQL {
-  return sql`${roomDormInSql(dormCohorts)} is distinct from ${dormRooms.dorm}`;
+function isStale(dormDay: DormDay): SQL {
+  return sql`${roomDormInSql(dormDay)} is distinct from ${dormRooms.dorm}`;
 }
 
 async function lockStale(
   db: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   which: SQL | undefined,
 ): Promise<string[]> {
   const stale = await db
@@ -29,7 +29,7 @@ async function lockStale(
     .from(dormRoomPlaces)
     .innerJoin(dormRooms, eq(dormRooms.id, dormRoomPlaces.roomId))
     .innerJoin(students, eq(students.id, dormRoomPlaces.studentId))
-    .where(and(which, isStale(dormCohorts)))
+    .where(and(which, isStale(dormDay)))
     // The database holds the rows in the order they are sorted in.
     .orderBy(asc(dormRoomPlaces.studentId))
     .for("update", { of: dormRoomPlaces });
@@ -38,10 +38,10 @@ async function lockStale(
 
 async function deleteStale(
   db: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   which: SQL | undefined,
 ): Promise<void> {
-  const studentIds = await lockStale(db, dormCohorts, which);
+  const studentIds = await lockStale(db, dormDay, which);
   if (studentIds.length === 0) return;
   await db
     .delete(dormRoomPlaces)
@@ -51,10 +51,10 @@ async function deleteStale(
 /** Deletes the stale places of one room, which the change holds. */
 export async function freeStalePlacesIn(
   db: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   roomId: string,
 ): Promise<void> {
-  await deleteStale(db, dormCohorts, eq(dormRoomPlaces.roomId, roomId));
+  await deleteStale(db, dormDay, eq(dormRoomPlaces.roomId, roomId));
 }
 
 /**
@@ -64,13 +64,13 @@ export async function freeStalePlacesIn(
  */
 export async function freeStalePlaces(
   db: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   roomId: string,
   studentIds: string[],
 ): Promise<void> {
   await deleteStale(
     db,
-    dormCohorts,
+    dormDay,
     or(
       eq(dormRoomPlaces.roomId, roomId),
       inArray(dormRoomPlaces.studentId, studentIds),

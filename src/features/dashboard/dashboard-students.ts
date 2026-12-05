@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { StageCohorts } from "@/academic-periods/stage-cohorts";
 import { students } from "@/db/schema";
 import { dormsOfGroup } from "@/dorms/dorm-groups";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { type DashboardFilters, NO_AGENCY } from "./dashboard-address";
 import { type DormChoice, EVERY_DORM, NO_DORM } from "./dorm-choices";
@@ -13,11 +13,8 @@ const NOBODY = sql`false`;
 export interface DashboardCohorts {
   /** The angkatan years in each tahap, for the Tahapan filter. */
   stages: StageCohorts;
-  /**
-   * The angkatan years in a semester that lives in the dorm, for the
-   * Asrama filter. None while no academic period runs.
-   */
-  dorms: number[];
+  /** The day the Asrama filter reads the dorm rule on. */
+  dorms: DormDay;
 }
 
 function inStage(
@@ -37,12 +34,9 @@ function fromAgency(agency: string | null): SQL | undefined {
 }
 
 /** The students of an Asrama choice, by the dorm the residents rule gives. */
-function ofDorm(
-  choice: DormChoice | null,
-  dormCohorts: number[],
-): SQL | undefined {
+function ofDorm(choice: DormChoice | null, dormDay: DormDay): SQL | undefined {
   if (choice === null) return undefined;
-  const dorm = dormInSql(dormCohorts);
+  const dorm = dormInSql(dormDay);
   if (choice === EVERY_DORM) return sql`${dorm} is not null`;
   if (choice === NO_DORM) return sql`${dorm} is null`;
   return inArray(dorm, [...dormsOfGroup(choice)]);

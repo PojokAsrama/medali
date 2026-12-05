@@ -19,7 +19,7 @@ export interface ViolationSetting {
   residents: string[];
   /** A Reguler man of that angkatan, who lives in Dana Rakca. */
   otherDorm: string;
-  /** A student of an angkatan five years before, who lives in no dorm. */
+  /** A student in Pematangan, of an angkatan five years before, who lives in no dorm. */
   outsider: string;
 }
 
@@ -59,6 +59,8 @@ export async function addViolationSetting(
       nim: old,
       name: "Euis Uji Pelanggaran",
       cohortYear: year - 5,
+      semester: 7,
+      stage: 4,
     }),
   };
 }

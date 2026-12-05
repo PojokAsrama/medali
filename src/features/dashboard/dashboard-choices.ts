@@ -4,7 +4,7 @@ import { heldByStage } from "@/academic-periods/stage-cohorts";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { type DashboardFilters, NO_AGENCY } from "./dashboard-address";
 import { type DashboardCohorts, dashboardStudents } from "./dashboard-students";
@@ -118,10 +118,10 @@ async function countAgencies(
 async function countDorms(
   db: Database,
   where: SQL,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<Map<DormChoice, number>> {
   const lived = db
-    .select({ dorm: dormInSql(dormCohorts).as("dorm") })
+    .select({ dorm: dormInSql(dormDay).as("dorm") })
     .from(students)
     .where(where)
     .as("lived");

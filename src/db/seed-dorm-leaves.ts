@@ -2,7 +2,6 @@ import { eq } from "drizzle-orm";
 import type { RoleId } from "@/auth/role-ids";
 import type { LeaveReviewer } from "@/features/dorm/leave-ids";
 import type { Database } from "./connect";
-import type { SamplePeriod } from "./sample-data";
 import {
   SAMPLE_LEAVE_RESIDENTS,
   type SampleLeave,
@@ -189,11 +188,10 @@ function sampleRequests(day: string, now: Date): SampleRequest[] {
  */
 export async function addSampleDormLeaves(
   db: Database,
-  period: SamplePeriod,
   day: string,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   if (residents.length < SAMPLE_LEAVE_RESIDENTS) {
     throw new Error("There are too few sample residents for the leave.");
   }

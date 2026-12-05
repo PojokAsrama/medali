@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { dormsReached } from "./activity-audience";
 import type { Reach } from "./activity-ids";
@@ -35,8 +35,8 @@ export async function readParticipants(
   reach: Reach,
   day: string,
 ): Promise<Participant[]> {
-  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
-  const dorm = dormInSql(dormCohorts);
+  const dormDay = await readDormDay(db, day);
+  const dorm = dormInSql(dormDay);
   const rows = await db
     .select({
       id: students.id,

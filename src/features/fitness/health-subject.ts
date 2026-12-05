@@ -3,8 +3,8 @@ import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
-import { dormInSql } from "@/dorms/resident-condition";
+import { readDormDay } from "@/dorms/dorm-day";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import {
   type HealthPick,
@@ -26,26 +26,17 @@ export function mayWriteNotes(roles: readonly RoleId[]): boolean {
 /**
  * The students an account may write a note for on Penilaian jasmani:
  * Aktif ones its roles with the right "Penilaian jasmani" see, who live
- * in no dorm. The angkatan years given are those in a semester that
- * lives in the dorm. Dorm residents' notes are written on Asrama.
+ * in no dorm on the dorm day given. Dorm residents' notes are written on Asrama.
  */
 export function writableFor(
   actor: AccountForAccess,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): SQL | undefined {
   return and(
     ACTIVE_MEMBER,
     visibleTo(rowLimitForAction(actor, "enter_fitness_scores")),
-    sql`${dormInSql(dormCohorts)} is null`,
+    sql`${dormInSql(dormDay)} is null`,
   );
-}
-
-/** The angkatan years in the dorm on a day, none while no period runs. */
-export async function dormCohortsOn(
-  db: Database,
-  day: string,
-): Promise<number[]> {
-  return (await readDormCohorts(db, day)) ?? [];
 }
 
 /**
@@ -59,7 +50,7 @@ export async function searchHealthStudents(
   query: unknown,
   day: string,
 ): Promise<HealthPick[]> {
-  const writable = writableFor(actor, await dormCohortsOn(db, day));
+  const writable = writableFor(actor, await readDormDay(db, day));
   return searchNoteStudents(db, writable, query);
 }
 
@@ -76,6 +67,6 @@ export async function readHealthSubject(
 ): Promise<HealthSubject | null> {
   if (!may(actor.roles, "view_health_notes")) return null;
   const readable = visibleTo(rowLimitForAction(actor, "view_health_notes"));
-  const writable = writableFor(actor, await dormCohortsOn(db, day));
+  const writable = writableFor(actor, await readDormDay(db, day));
   return readNoteSubject(db, and(writable, readable), studentId, limits);
 }

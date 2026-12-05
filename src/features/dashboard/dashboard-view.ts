@@ -7,7 +7,6 @@ import {
 import { readGradeScheme } from "@/character-grades/grade-scheme";
 import type { Database } from "@/db/connect";
 import { listStudyPrograms, type StudyProgram } from "@/db/study-programs";
-import { dormCohortsOf } from "@/dorms/dorm-cohorts";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import { readFitnessLimits } from "@/health-notes/fitness-limits";
 import type { PhysicalRecap } from "@/health-notes/fitness-recap";
@@ -93,7 +92,7 @@ export async function loadDashboard(
   });
   const cohorts = {
     stages: stageCohorts(held.cohortYears, period),
-    dorms: dormCohortsOf(held.cohortYears, period),
+    dorms: period === null ? null : today,
   };
   const counted = dashboardStudents(scope.visible, filters, cohorts);
   const filtered = filtersInUse(filters) > 0;

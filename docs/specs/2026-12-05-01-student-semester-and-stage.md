@@ -77,7 +77,7 @@ None.
    two semesters in it, when a new academic period begins.
 5. [x] Show the student's own semester and tahap in the student list and its
    Tahap filter, the student detail and Profil saya.
-6. Make the dorm rule go by Tahapan Penanaman.
+6. [x] Make the dorm rule go by Tahapan Penanaman.
 7. Make Kurikulum, the Dashboard and who PPKS activities of the running
    period are meant for go by Tahapan and Semester.
 8. Write in the lasting docs that a student's semester and tahap come from

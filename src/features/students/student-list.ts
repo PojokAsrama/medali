@@ -21,7 +21,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql, livesIn } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql, livesIn } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { CategoryField } from "./labels";
 import type { ListCohorts } from "./list-cohorts";
@@ -114,16 +114,13 @@ function inCategory(field: CategoryField | null): SQL | undefined {
  * The students of one Asrama choice: the residents of a dorm, or those
  * who live in none.
  */
-export function ofDormChoice(choice: DormChoice, dormCohorts: number[]): SQL {
-  if (choice === NO_DORM) return sql`${dormInSql(dormCohorts)} is null`;
-  return livesIn(choice, dormCohorts);
+export function ofDormChoice(choice: DormChoice, dormDay: DormDay): SQL {
+  if (choice === NO_DORM) return sql`${dormInSql(dormDay)} is null`;
+  return livesIn(choice, dormDay);
 }
 
-function inDorm(
-  choice: DormChoice | null,
-  dormCohorts: number[],
-): SQL | undefined {
-  return choice === null ? undefined : ofDormChoice(choice, dormCohorts);
+function inDorm(choice: DormChoice | null, dormDay: DormDay): SQL | undefined {
+  return choice === null ? undefined : ofDormChoice(choice, dormDay);
 }
 
 /**

@@ -1,8 +1,9 @@
 import type { SQL } from "drizzle-orm";
+import type { DormDay } from "@/dorms/resident-condition";
 
 /**
  * What the filters of the list read that is looked up before the list:
- * the day, which angkatan is where now, and who the score filters let
+ * the day, the day of the dorm rule, and who the score filters let
  * through.
  */
 export interface ListCohorts {
@@ -14,9 +15,6 @@ export interface ListCohorts {
   scored?: SQL | undefined;
   /** The campus day the Tahapan filter and each row's semester are read on. */
   day: string;
-  /**
-   * The angkatan years in a semester that lives in the dorm, for the
-   * Asrama filter and tag. None while no academic period runs.
-   */
-  dorms: number[];
+  /** The day the Asrama filter and tag read the dorm rule on. */
+  dorms: DormDay;
 }

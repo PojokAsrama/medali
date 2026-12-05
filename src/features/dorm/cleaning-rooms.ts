@@ -1,6 +1,7 @@
 import type { Database } from "@/db/connect";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
+import type { DormDay } from "@/dorms/resident-condition";
 import { readRooms } from "./room-list";
 
 /** A room that has residents today, which can be given a cleaning duty. */
@@ -18,9 +19,9 @@ export interface OccupiedRoom {
 export async function readOccupiedRooms(
   db: Database,
   dorm: DormId,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<OccupiedRoom[]> {
-  const rooms = await readRooms(db, dorm, dormCohorts);
+  const rooms = await readRooms(db, dorm, dormDay);
   return rooms
     .filter((room) => room.taken > 0)
     .map(({ id, number, taken }) => ({ id, number, residents: taken }));
@@ -36,9 +37,9 @@ export async function readOccupiedRoomsOf(
   dorms: readonly DormId[],
   day?: string,
 ): Promise<Map<DormId, OccupiedRoom[]>> {
-  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
+  const dormDay = await readDormDay(db, day);
   const found = await Promise.all(
-    dorms.map((dorm) => readOccupiedRooms(db, dorm, dormCohorts)),
+    dorms.map((dorm) => readOccupiedRooms(db, dorm, dormDay)),
   );
   return new Map(dorms.map((dorm, at) => [dorm, found[at] ?? []]));
 }

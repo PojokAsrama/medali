@@ -14,7 +14,7 @@ import {
   students,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownDay, shownMoment } from "@/ui/day";
@@ -232,13 +232,13 @@ export async function readClarificationBoard(
   options: { mayOpenFiles: boolean; now: Date },
 ): Promise<ClarificationBoard> {
   const condition = matching(filters, visible);
-  const [counts, total, dormCohorts] = await Promise.all([
+  const [counts, total, dormDay] = await Promise.all([
     readCounts(db, visible),
     countCards(db, condition),
-    readDormCohorts(db, campusDay(options.now)),
+    readDormDay(db, campusDay(options.now)),
   ]);
   const shownPage = pageWithin(page, total, CLARIFICATIONS_PAGE_SIZE);
-  const dorm = dormInSql(dormCohorts ?? []);
+  const dorm = dormInSql(dormDay);
   const rows = await readPage(db, condition, dorm, shownPage);
   return {
     counts,
