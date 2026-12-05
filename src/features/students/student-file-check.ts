@@ -1,6 +1,4 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { placeOn } from "@/academic-periods/entered-semester";
-import { readPeriodStarts } from "@/academic-periods/stored-periods";
 import { may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accounts, students } from "@/db/schema";
@@ -37,13 +35,12 @@ export interface UploadedFile {
 
 /**
  * The students who have one of these NIMs, by NIM, with their account
- * and its address, and the Semester and Tahapan they are in on `day`. A
+ * and its address, and the Semester and Tahapan they are in now. A
  * removed student counts: the record is kept, so the NIM stays taken.
  */
 async function registeredAmong(
   db: Database,
   nims: string[],
-  day: string,
 ): Promise<Map<string, RegisteredStudent>> {
   if (nims.length === 0) return new Map();
   const found = await db
@@ -66,19 +63,15 @@ async function registeredAmong(
       semester: students.semester,
       stage: students.stage,
       semesterInStage: students.semesterInStage,
-      semesterSetOn: students.semesterSetOn,
     })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
     .where(oneOf(students.nim, nims));
-  const starts = await readPeriodStarts(db);
   return new Map(
-    found.map(({ deletedAt, semesterSetOn, ...student }) => {
-      const entered = { ...student, semesterSetOn };
-      const isActive = student.status === "active";
-      const now = placeOn(entered, isActive, starts, day);
-      return [student.nim, { ...student, ...now, removed: deletedAt !== null }];
-    }),
+    found.map(({ deletedAt, ...student }) => [
+      student.nim,
+      { ...student, removed: deletedAt !== null },
+    ]),
   );
 }
 
@@ -121,7 +114,7 @@ export async function checkStudentFile(
     ...rows.value.ready.map((row) => row.student.nim),
     ...rows.value.incomplete.map((row) => row.nim),
   ];
-  const registered = await registeredAmong(db, nims, context.today);
+  const registered = await registeredAmong(db, nims);
   const sorted = sortRegistered(rows.value, registered, context.today);
   const emails = rowEmailsOf(sorted).map(({ email }) => email);
   const inUse = await emailsInUseAmong(db, emails);

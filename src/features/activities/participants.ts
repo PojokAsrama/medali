@@ -18,7 +18,6 @@ export type PeriodParts = Pick<AcademicPeriod, "startYear" | "term">;
  */
 export interface RunningStages extends PeriodParts {
   periodId: string;
-  day: string;
   /**
    * How many Aktif students hold each Tahapan, by its number. A plain
    * record, as it goes to the screen parts in the browser.
@@ -54,7 +53,7 @@ export function semestersOfStage(stage: number): number[] {
 /** A student as the rule of who a schedule is meant for reads them. */
 export interface Participant {
   cohortYear: number;
-  /** Their own Tahapan on the day the rule is read. */
+  /** Their own Tahapan. */
   stage: number;
 }
 

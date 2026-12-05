@@ -29,7 +29,6 @@ const RUNNING_ODD_2026: ParticipantCounts = {
   running: {
     ...ODD_2026,
     periodId: "odd-2026",
-    day: "2026-10-12",
     stages: { 1: 150, 2: 70 },
   },
 };

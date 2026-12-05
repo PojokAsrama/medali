@@ -39,7 +39,7 @@ export async function readStudentScoresIn(
   const scores = new Map<string, AttendanceScore>();
   const schedules = await readCounted(db, period.id);
   const [standings, running] = await Promise.all([
-    readStudentStandings(db, visible, schedules, period.id, today),
+    readStudentStandings(db, visible, schedules, period.id),
     readRunningPeriod(db, today),
   ]);
   for (const standing of standings) {

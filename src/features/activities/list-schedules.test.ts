@@ -362,7 +362,6 @@ describe("readParticipantCounts", () => {
         periodId: period?.id,
         startYear: 2111,
         term: "odd",
-        day: "2111-10-12",
         stages: { 1: 1, 3: 2 },
       });
       expect(

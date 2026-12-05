@@ -1,6 +1,5 @@
 import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import { activitySchedules, ppksActivities, students } from "@/db/schema";
@@ -41,7 +40,7 @@ function meantByCounts(
   if (running !== null) {
     const ofStage = and(
       eq(activitySchedules.academicPeriodId, running.periodId),
-      eq(sql`(${ppksActivities.semester} + 1) / 2`, stageInSql(running.day)),
+      eq(sql`(${ppksActivities.semester} + 1) / 2`, students.stage),
     );
     if (ofStage) meant.push(ofStage);
   }

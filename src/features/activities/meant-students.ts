@@ -1,5 +1,4 @@
 import { eq, inArray, type SQL } from "drizzle-orm";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { levelOf } from "@/academic-periods/stages";
 import { students } from "@/db/schema";
 import { meantByChoice } from "./chosen-students";
@@ -28,7 +27,7 @@ export function meantStudents(
   if (target.kind === "chosen") return meantByChoice(schedule.id);
   const { running } = counts;
   if (running !== null && isSamePeriod(schedule.period, running)) {
-    return eq(stageInSql(running.day), levelOf(target.semester));
+    return eq(students.stage, levelOf(target.semester));
   }
   const years = meantCohortYears(
     counts.cohorts,

@@ -1,5 +1,4 @@
 import { and, count, eq, type SQL, sum } from "drizzle-orm";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { latestAssessments } from "@/character-scores/latest-assessments";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
@@ -8,42 +7,32 @@ import type { StageCount } from "./student-numbers";
 import type { ScoreGroup } from "./tahap-scores";
 
 /**
- * How many active students each Tahapan of their own holds on a day, of
- * every program. It holds no names, so it is the same for everyone who
- * opens the page; only a row for each tahap leaves the database.
+ * How many active students each Tahapan of their own holds, of every
+ * program. It holds no names, so it is the same for everyone who opens
+ * the page; only a row for each tahap leaves the database.
  */
-export async function readStageCounts(
-  db: Database,
-  day: string,
-): Promise<StageCount[]> {
-  const active = db
-    .select({
-      stage: stageInSql(day).as("stage"),
-    })
+export async function readStageCounts(db: Database): Promise<StageCount[]> {
+  return db
+    .select({ stage: students.stage, students: count() })
     .from(students)
     .where(ACTIVE_MEMBER)
-    .as("active_students");
-  return db
-    .select({ stage: active.stage, students: count() })
-    .from(active)
-    .groupBy(active.stage);
+    .groupBy(students.stage);
 }
 
 /**
  * The latest scores of the assessed active students `visible` lets
- * through, added up by their own Tahapan on a day and by the total of the
- * six scores. A student with no assessment is left out. Only those sums
+ * through, added up by their own Tahapan and by the total of the six
+ * scores. A student with no assessment is left out. Only those sums
  * leave the database, never a student's own scores.
  */
 export async function readScoreGroups(
   db: Database,
   visible: SQL,
-  day: string,
 ): Promise<ScoreGroup[]> {
   const latest = latestAssessments(db);
   const assessed = db
     .select({
-      stage: stageInSql(day).as("stage"),
+      stage: students.stage,
       total: latest.total,
       scoreM: latest.scoreM,
       scoreE: latest.scoreE,

@@ -45,7 +45,7 @@ export type RegisteredStudent = {
   entryPath: StudentInput["entryPath"];
   /** How many times the record was saved: the save is checked by it. */
   version: number;
-  /** The Semester the student is in on the day of the file. */
+  /** The Semester the student is in now. */
   semester: number;
   /** The Tahapan the student is in now. */
   stage: number;

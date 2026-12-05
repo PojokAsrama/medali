@@ -40,7 +40,7 @@ export async function loadMenteeDashboard(
       readMenteeFacts(db, scope, basis, limits),
       readMenteeNotes(db, scope, today),
       readMenteePenalties(db, scope),
-      readMenteeTable(db, scope, period, today),
+      readMenteeTable(db, scope, period),
     ]);
   return {
     kind: "shown",

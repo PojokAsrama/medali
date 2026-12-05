@@ -1,7 +1,7 @@
 // Sample Tahun akademik of this file: 2460 to 2460.
 import { eq, sql } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
@@ -16,6 +16,7 @@ import { DORM_IDS, type DormId } from "./dorms";
 import {
   dormInSql,
   livesIn,
+  roomDormInSql,
   takesRoomIn,
   usualDormInSql,
 } from "./resident-condition";
@@ -119,6 +120,21 @@ async function addChooser(db: Database): Promise<string> {
   return account.id;
 }
 
+describe("the dorm rule in the database", () => {
+  it("reads each student's kept Tahapan, and counts no academic periods for each student", () => {
+    const dialect = new PgDialect();
+    for (const rule of [
+      dormInSql("2460-10-12"),
+      usualDormInSql("2460-10-12"),
+      roomDormInSql("2460-10-12"),
+    ]) {
+      const text = dialect.sqlToQuery(rule).sql;
+      expect(text).not.toContain("academic_periods");
+      expect(text).toContain('"students"."stage"');
+    }
+  });
+});
+
 describe("dormInSql", () => {
   it("gives every kind of student the dorm the rule gives", async () => {
     await inTestDatabase(async (db) => {
@@ -133,7 +149,7 @@ describe("dormInSql", () => {
       const rows = await db
         .select({
           student: students,
-          stage: stageInSql(DAY),
+          stage: students.stage,
           dorm: dormInSql(dormDay),
         })
         .from(students)
@@ -168,7 +184,7 @@ describe("dormInSql", () => {
         .select({
           student: students,
           isActive: dormCompanions.isActive,
-          stage: stageInSql(DAY),
+          stage: students.stage,
           dorm: dormInSql(dormDay),
         })
         .from(students)
@@ -214,7 +230,7 @@ describe("dormInSql", () => {
       const rows = await db
         .select({
           student: students,
-          stage: stageInSql(DAY),
+          stage: students.stage,
           dorm: dormInSql(dormDay),
         })
         .from(students)

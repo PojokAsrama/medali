@@ -2,6 +2,7 @@
 // Sample NIMs of this file: 9990060000 to 9990060099.
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
@@ -136,6 +137,7 @@ describe("readFloorCommander", () => {
       await addFloor(db, ["265"]);
 
       expect(await roomOn(db, DAY)).toBe("265");
+      await moveStudentsOn(db, "7497-10-12");
       expect(await readFloorCommander(db, FLOOR_2, "7497-10-12")).toEqual({
         floor: FLOOR_2,
         room: null,

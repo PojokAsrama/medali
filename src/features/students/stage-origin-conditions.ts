@@ -1,15 +1,14 @@
 import { and, eq, isNull, ne, type SQL } from "drizzle-orm";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { students } from "@/db/schema";
 import { NO_AGENCY } from "./student-list-address";
 
 /** Only Aktif and Cuti students are in a tahap. */
 export const HAS_STAGE = ne(students.status, "inactive");
 
-/** The students of a Tahapan on a day: those whose own Tahapan it is. */
-export function inStage(stageNo: number | null, day: string): SQL | undefined {
+/** The students of a Tahapan: those whose own Tahapan it is. */
+export function inStage(stageNo: number | null): SQL | undefined {
   if (stageNo === null) return undefined;
-  return and(HAS_STAGE, eq(stageInSql(day), stageNo));
+  return and(HAS_STAGE, eq(students.stage, stageNo));
 }
 
 export function fromProvince(province: string | null): SQL | undefined {

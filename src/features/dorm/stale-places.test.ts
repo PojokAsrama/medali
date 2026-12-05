@@ -1,6 +1,7 @@
 // Sample Tahun akademik of this file: 2560 to 2561.
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
 import { academicPeriods, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
@@ -138,6 +139,7 @@ describe("a load of Ploting kamar", () => {
     await inTestDatabase(async (db) => {
       const { roomId, studentId } = await addPlacedResident(db);
       await db.insert(academicPeriods).values(ODD_2561);
+      await moveStudentsOn(db, A_YEAR_LATER);
 
       const view = await load(db, A_YEAR_LATER);
 
@@ -167,6 +169,7 @@ describe("a load of Ploting kamar", () => {
         dorm: "wismantara_putri",
       });
       await placeTestResident(db, roomId, studentId);
+      await moveStudentsOn(db, A_YEAR_LATER);
 
       const view = await loadRooms(
         db,

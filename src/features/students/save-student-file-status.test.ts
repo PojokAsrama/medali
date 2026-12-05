@@ -2,6 +2,7 @@
 // Sample NIMs of this file: 9936010000 to 9936010099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
@@ -209,6 +210,7 @@ describe("saveStudentFile, for the Semester and Tahapan once a period began", ()
         .update(students)
         .set({ semester: 3, semesterSetOn: "2026-11-10" })
         .where(eq(students.nim, "9936010061"));
+      await moveStudentsOn(db, context.today);
 
       const saved = await saveStudentFile(
         db,

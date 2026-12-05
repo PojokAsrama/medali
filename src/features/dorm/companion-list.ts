@@ -1,6 +1,5 @@
 import { asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
-import { semesterInSql } from "@/academic-periods/semester-in-sql";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import {
@@ -43,23 +42,23 @@ export interface CompanionPage {
   page: number;
 }
 
-const rowOn = (day: string) => ({
+const ROW = {
   studentId: dormCompanions.studentId,
   name: students.name,
   nim: students.nim,
   studyProgram: studyPrograms.name,
-  semester: semesterInSql(day),
+  semester: students.semester,
   dorm: dormCompanions.dorm,
   roomId: dormRooms.id,
   roomFloor: dormRooms.floor,
   roomNumber: dormRooms.number,
   note: dormCompanions.note,
   isActive: dormCompanions.isActive,
-});
+};
 
-function readRows(db: Database, visible: SQL, page: number, day: string) {
+function readRows(db: Database, visible: SQL, page: number) {
   return db
-    .select(rowOn(day))
+    .select(ROW)
     .from(dormCompanions)
     .innerJoin(students, eq(students.id, dormCompanions.studentId))
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
@@ -100,7 +99,8 @@ async function countCompanions(db: Database, visible: SQL) {
 /**
  * One page of the kakak pendamping among the students an account may see,
  * the active ones first, with how many there are and how many are active.
- * The semester is the student's own on the day, today when none is given.
+ * The semester is the student's own, shown while a period runs on the
+ * day, today when none is given.
  */
 export async function listCompanions(
   db: Database,
@@ -113,7 +113,7 @@ export async function listCompanions(
   if (matching === 0) return { companions: [], matching, active, page: given };
 
   const [rows, period] = await Promise.all([
-    readRows(db, visible, given, day),
+    readRows(db, visible, given),
     readRunningPeriod(db, day),
   ]);
   const companions = rows.map((row) => ({

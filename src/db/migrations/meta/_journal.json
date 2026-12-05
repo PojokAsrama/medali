@@ -757,6 +757,13 @@
       "when": 1796481735400,
       "tag": "0107_student-semester-and-stage",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796486355093,
+      "tag": "0108_stored-semester-and-stage",
+      "breakpoints": true
     }
   ]
 }

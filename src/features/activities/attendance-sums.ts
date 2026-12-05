@@ -1,7 +1,6 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
 import { runningPeriodOn } from "@/academic-periods/running-period";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import { activityScheduleParticipants as chosen, students } from "@/db/schema";
@@ -21,21 +20,16 @@ import { NAMES_STUDENT, readCounted } from "./read-mean-score";
 /** What Nilai kehadiran kegiatan of many students is added up from. */
 export interface AttendanceBasis {
   period: AcademicPeriod;
-  /** The day it is read on, which tells each student's own Tahapan. */
-  today: string;
   schedules: CountedSchedule[];
   outcomes: ScheduleOutcome[];
 }
 
-/** The pairs of angkatan and Tahapan of their own on a day that Aktif students hold. */
-async function readParticipants(
-  db: Database,
-  day: string,
-): Promise<Participant[]> {
+/** The pairs of angkatan and Tahapan of their own that Aktif students hold. */
+async function readParticipants(db: Database): Promise<Participant[]> {
   return db
     .selectDistinct({
       cohortYear: students.cohortYear,
-      stage: stageInSql(day),
+      stage: students.stage,
     })
     .from(students)
     .where(ACTIVE_MEMBER);
@@ -54,10 +48,10 @@ export async function readAttendanceBasis(
   if (period === null) return null;
   const [schedules, participants] = await Promise.all([
     readCounted(db, period.id),
-    readParticipants(db, today),
+    readParticipants(db),
   ]);
   const outcomes = scheduleOutcomes(schedules, participants, period, today);
-  return { period, today, schedules, outcomes };
+  return { period, schedules, outcomes };
 }
 
 const OUTCOME = "outcome";
@@ -109,7 +103,7 @@ function activitySums(db: Database, visible: SQL, basis: AttendanceBasis) {
       outcomeTable(basis.outcomes),
       and(
         eq(outcomeColumn("cohort_year"), students.cohortYear),
-        eq(outcomeColumn("stage"), stageInSql(basis.today)),
+        eq(outcomeColumn("stage"), students.stage),
       ),
     )
     .leftJoin(

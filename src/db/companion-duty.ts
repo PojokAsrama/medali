@@ -1,6 +1,5 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { DormId } from "@/dorms/dorms";
 import { dormOf, type ResidentFacts } from "@/dorms/resident-rule";
@@ -76,11 +75,7 @@ export async function endCompanionDuty(
  * The active duties of these students, with what the rule needs to know
  * of each student, in one read.
  */
-async function readActiveDuties(
-  db: Database,
-  studentIds: readonly string[],
-  day: string,
-) {
+async function readActiveDuties(db: Database, studentIds: readonly string[]) {
   return db
     .select({
       studentId: dormCompanions.studentId,
@@ -90,7 +85,7 @@ async function readActiveDuties(
       sex: students.sex,
       isInternational: students.isInternational,
       isSeedling: students.isSeedling,
-      stage: stageInSql(day),
+      stage: students.stage,
       deletedAt: students.deletedAt,
     })
     .from(dormCompanions)
@@ -131,7 +126,7 @@ export async function settleCompanionDuties(
   day: string = campusDay(),
 ): Promise<void> {
   if (studentIds.length === 0) return;
-  const duties = await readActiveDuties(db, studentIds, day);
+  const duties = await readActiveDuties(db, studentIds);
   if (duties.length === 0) return;
   const period = await readRunningPeriod(db, day);
   const ending = duties.filter((duty) => {

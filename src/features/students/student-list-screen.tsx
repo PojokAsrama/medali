@@ -67,7 +67,6 @@ export async function StudentListScreen({
   // finds within those rows only.
   const today = campusDay();
   const cohorts = {
-    day: today,
     dorms: period === null ? null : today,
     scored: await scoreFilterOf(db, limit, filters, today),
   };
