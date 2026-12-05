@@ -1,6 +1,7 @@
 // Sample NIMs of this file: 9900000400 to 9900000499.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { campusDay } from "@/academic-periods/campus-day";
 import { accountsInRoleOrder } from "@/auth/accounts";
 import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
@@ -33,6 +34,8 @@ function newStudent(
     province: "Riau",
     originAgency: "Direktorat Jenderal Pajak",
     status: "active",
+    semester: 3,
+    stage: 1,
     isAffirmation: false,
     isSeedling: true,
     isInternational: false,
@@ -69,6 +72,23 @@ describe("inputStudent", () => {
       });
     },
   );
+
+  it("keeps the Semester and Tahapan as set today, with Semester 4 the second of Penumbuhan", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "Prodi Uji Semester");
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const student = newStudent("9900000421", program);
+
+      await inputStudent(db, actor, { ...student, semester: 4, stage: 2 });
+
+      expect(await studentWithNim(db, "9900000421")).toMatchObject({
+        semester: 4,
+        stage: 2,
+        semesterInStage: 2,
+        semesterSetOn: campusDay(),
+      });
+    });
+  });
 
   it("gives the student an account that shows in Ganti peran, and lists the student first", async () => {
     await inTestDatabase(async (db) => {

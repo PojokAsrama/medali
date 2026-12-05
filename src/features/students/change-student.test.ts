@@ -1,6 +1,7 @@
 // Sample NIMs of this file: 9900000500 to 9900000599.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { campusDay } from "@/academic-periods/campus-day";
 import {
   accountsInRoleOrder,
   activeAccountIdByEmail,
@@ -76,6 +77,8 @@ function student(
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
@@ -171,6 +174,8 @@ describe("changeStudent", () => {
           province: "Bali",
           originAgency: "Direktorat Jenderal Pajak",
           status: "on_leave",
+          semester: 3,
+          stage: 2,
           isBlended: true,
         };
 
@@ -189,6 +194,33 @@ describe("changeStudent", () => {
       });
     },
   );
+
+  it("keeps the student's place in the tahap when the same Semester and Tahapan are saved again, and counts a changed pair by the rule", async () => {
+    await inTestDatabase(async (db) => {
+      const { program, staff } = await addThroughTab(db, "9900000531");
+      const fourth = { ...student("9900000531", program), semester: 4 };
+      await changeTestStudent(db, staff, fourth);
+      await db
+        .update(students)
+        .set({ semesterInStage: 2, semesterSetOn: "2026-01-01" })
+        .where(eq(students.nim, "9900000531"));
+
+      await changeTestStudent(db, staff, fourth);
+      expect(await recordOf(db, "9900000531")).toMatchObject({
+        semester: 4,
+        stage: 1,
+        semesterInStage: 2,
+        semesterSetOn: campusDay(),
+      });
+
+      await changeTestStudent(db, staff, { ...fourth, semester: 5 });
+      expect(await recordOf(db, "9900000531")).toMatchObject({
+        semester: 5,
+        stage: 1,
+        semesterInStage: 1,
+      });
+    });
+  });
 
   it("adds an address, changes it and clears it on the student's account", async () => {
     await inTestDatabase(async (db) => {

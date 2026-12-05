@@ -246,6 +246,8 @@ const INPUT = {
   province: students.province,
   originAgency: students.originAgency,
   status: students.status,
+  semester: students.semester,
+  stage: students.stage,
   isAffirmation: students.isAffirmation,
   isSeedling: students.isSeedling,
   isInternational: students.isInternational,

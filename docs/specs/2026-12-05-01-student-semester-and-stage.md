@@ -69,7 +69,7 @@ None.
 
 1. [x] Keep a Semester and a Tahapan for each student, and fill in every
    existing student.
-2. Add Semester and Tahapan to the add and edit forms of Pengguna
+2. [x] Add Semester and Tahapan to the add and edit forms of Pengguna
    mahasiswa.
 3. Add the `semester` and `tahapan` columns to the student file, for new
    and existing students.

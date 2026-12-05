@@ -97,6 +97,8 @@ export function rowFields(
     province: listed(PROVINCES, cells.provinsi),
     originAgency: listed(ORIGIN_AGENCIES, cells.instansi_asal),
     status: status(cells.status),
+    semester: "1",
+    stage: "1",
     categories: categories(cells),
   };
 }

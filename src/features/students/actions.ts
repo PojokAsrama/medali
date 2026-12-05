@@ -58,6 +58,8 @@ function readFields(form: FormData): StudentFormFields {
     province: text(form, "province"),
     originAgency: text(form, "originAgency"),
     status: text(form, "status"),
+    semester: text(form, "semester"),
+    stage: text(form, "stage"),
     categories: texts(form, "categories"),
     mentorGroupId: text(form, "mentorGroupId"),
   };

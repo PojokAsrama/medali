@@ -1,4 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { enteredOn } from "@/academic-periods/entered-semester";
 import { may } from "@/auth/access";
 import { refusedWhenEmailInUse } from "@/auth/account-email";
 import { rolesByAccount } from "@/auth/accounts";
@@ -34,7 +36,13 @@ export const STUDENT_CHANGED = {
  */
 async function holdStudent(tx: Database, nim: string) {
   const [stored] = await tx
-    .select({ id: students.id, version: students.version })
+    .select({
+      id: students.id,
+      version: students.version,
+      semester: students.semester,
+      stage: students.stage,
+      semesterInStage: students.semesterInStage,
+    })
     .from(students)
     .where(and(eq(students.nim, nim), ADDED_HERE))
     // Not the stronger "update": a penetapan cancelled at the same moment
@@ -76,6 +84,8 @@ async function changeAccountOf(
  * A kakak pendamping whose changed data no longer fits the duty stops
  * being one: no longer active, living in Dana Rakca or Cipta Bakti now,
  * or not of the jenis kelamin of the dorm they serve.
+ * A Semester and Tahapan saved again as they are keep the student's place
+ * in the tahap; a changed pair counts by the rule.
  * The student leaves the group they were in for the one chosen, or for
  * none, in the same save, and the move is logged. A group that does not
  * fit the data being saved is refused, and nothing is changed.
@@ -110,9 +120,10 @@ export async function changeStudent(
         actor.id,
       );
       if (!placed) return STUDENT_CHANGED;
+      const entered = enteredOn(fields, stored, campusDay());
       await tx
         .update(students)
-        .set({ ...fields, version: stored.version + 1 })
+        .set({ ...fields, ...entered, version: stored.version + 1 })
         .where(eq(students.id, stored.id));
       await settleCompanionDuty(tx, stored.id);
       await settleChosenDorm(tx, stored.id, fields);

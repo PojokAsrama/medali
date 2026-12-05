@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
+import { SEMESTERS } from "@/academic-periods/entered-semester";
+import { STAGES } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
 import shared from "@/ui/data-screen.module.css";
 import { text, texts } from "@/ui/form-data";
@@ -50,6 +52,14 @@ import type { StoredStudent } from "./student-input";
 import { useNotify } from "./student-notice";
 
 const BIRTH_PLACE_HINT = "Misalnya Kota Bandung";
+
+const SEMESTER_CHOICES = SEMESTERS.map(
+  (semester) => [String(semester), `Semester ${semester}`] as const,
+);
+
+const STAGE_CHOICES = STAGES.map(
+  (name, place) => [String(place + 1), name] as const,
+);
 
 function sameAsShown(values: readonly (string | number)[]) {
   return values.map((value) => [String(value), String(value)] as const);
@@ -334,6 +344,18 @@ export function StudentForm({
           name="status"
           choices={Object.entries(STATUS_LABELS)}
           chosen={shown.status}
+        />
+        <SelectField
+          label="Semester"
+          name="semester"
+          choices={[["", "Pilih semester"], ...SEMESTER_CHOICES]}
+          chosen={shown.semester}
+        />
+        <SelectField
+          label="Tahapan"
+          name="stage"
+          choices={[["", "Pilih tahapan"], ...STAGE_CHOICES]}
+          chosen={shown.stage}
         />
         <Categories chosen={shown.categories} />
         <MentorGroupField

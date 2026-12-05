@@ -31,6 +31,8 @@ const valid: StudentFields = {
   province: "Jawa Barat",
   originAgency: "Direktorat Jenderal Pajak",
   status: "on_leave",
+  semester: "3",
+  stage: "1",
   categories: ["isAffirmation", "isBlended"],
 };
 
@@ -67,6 +69,8 @@ describe("parseStudent", () => {
         province: "Jawa Barat",
         originAgency: "Direktorat Jenderal Pajak",
         status: "on_leave",
+        semester: 3,
+        stage: 1,
         isAffirmation: true,
         isSeedling: false,
         isInternational: false,
@@ -183,6 +187,19 @@ describe("parseStudent", () => {
       "Jenis kelamin harus Laki-laki atau Perempuan.",
     ],
     ["no Agama", { religion: "" }, "Agama wajib dipilih."],
+    ["no Semester", { semester: "" }, "Semester wajib dipilih."],
+    [
+      "Semester 9",
+      { semester: "9" },
+      "Semester harus Semester 1 sampai Semester 8.",
+    ],
+    [
+      "Semester 0",
+      { semester: "0" },
+      "Semester harus Semester 1 sampai Semester 8.",
+    ],
+    ["no Tahapan", { stage: "" }, "Tahapan wajib dipilih."],
+    ["an unknown Tahapan", { stage: "5" }, "Tahapan tidak dikenal."],
     ["an unknown Agama", { religion: "other" }, "Agama tidak dikenal."],
     ["no Tanggal lahir", { birthDate: "" }, "Tanggal lahir wajib diisi."],
     [

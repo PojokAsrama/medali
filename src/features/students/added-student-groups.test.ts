@@ -35,6 +35,8 @@ function newStudent(
     province: null,
     originAgency: null,
     status,
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
