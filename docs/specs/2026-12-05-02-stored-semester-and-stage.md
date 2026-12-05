@@ -59,5 +59,5 @@ None.
    period is opened.
 3. [x] Make the dorm rule, the Dashboard, Kurikulum, PPKS activities and
    the student pages read the kept values.
-4. [ ] Write in the lasting docs how a student's Semester and Tahapan move
+4. [x] Write in the lasting docs how a student's Semester and Tahapan move
    on.

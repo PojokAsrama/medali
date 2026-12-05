@@ -14,10 +14,16 @@ while building.
 - `src/academic-periods/`: the running academic period, how a period is
   named on screen, the tahap a semester belongs to, and a student's
   semester and tahap, read by every area that needs them. A student's
-  semester and tahap come from what was entered for them, moved on one
-  semester each time a new period begins, never from their angkatan. The
-  angkatan still gives the semester of a past period, such as a closed
-  semester or a past schedule.
+  semester and tahap come from what was entered for them, never from
+  their angkatan. Each student keeps their current semester and tahap,
+  and screens only read them; nothing counts periods for each student.
+  The first page opened on or after the first day of a new period moves
+  every Aktif student on once: one semester, the next tahap after two
+  semesters in one, Semester 8 and Pematangan the last. The period is
+  then marked, so it never moves anyone again, even if its days change
+  or it is removed. A period not yet begun moves nobody. The angkatan
+  still gives the semester of a past period, such as a closed semester
+  or a past schedule.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.
