@@ -9,10 +9,12 @@ import { saveViolations } from "./save-violations";
 import { EVERYONE } from "./test-records";
 import {
   addTestAppeal,
+  addTestViolation,
   addViolationActor,
   addViolationSetting,
   sentList,
   sentRow,
+  startingTypeId,
   violationsUnder,
 } from "./test-violations";
 import { readAnnouncement } from "./violation-announcement";
@@ -130,7 +132,7 @@ describe("readViolationNumbers", () => {
 });
 
 describe("readViolationRekap", () => {
-  it("lists each student with an announced violation of the semester, the most Tercatat first", async () => {
+  it("lists each student with an announced violation of the semester, the most points first", async () => {
     await inTestDatabase(async (db) => {
       await setUp(db);
 
@@ -315,6 +317,48 @@ describe("the numbers and lists with appeals", () => {
       expect(counts(odd)).toEqual([
         ["Ani Uji Pelanggaran", 2, 0, 0],
         ["Bea Uji Pelanggaran", 0, 0, 1],
+      ]);
+    });
+  });
+
+  it("give each student the points of the violations that count, without an accepted appeal, with a rejected one", async () => {
+    await inTestDatabase(async (db) => {
+      await withAppeals(db);
+
+      const even = await readViolationRekap(db, EVERYONE, NOW, EVEN, "", 1);
+      const odd = await readViolationRekap(db, EVERYONE, NOW, ODD, "", 1);
+
+      const points = (rekap: typeof even) =>
+        rekap.rows.map((row) => [row.name, row.points]);
+      expect(points(even)).toEqual([
+        ["Ani Uji Pelanggaran", 1],
+        ["Cici Uji Pelanggaran", 1],
+      ]);
+      expect(points(odd)).toEqual([
+        ["Ani Uji Pelanggaran", 2],
+        ["Bea Uji Pelanggaran", 0],
+      ]);
+    });
+  });
+
+  it("puts the most points first, before the most Tercatat, and counts an old one Belum berjenis as 0", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      const bam = await addViolationActor(db, "BAM Uji Poin", ["bam_bphk"]);
+      const hewan = await startingTypeId(db, "Membawa hewan peliharaan");
+      await addTestViolation(db, bea, bam.id, "3157-01-29", {
+        typeId: hewan,
+        points: 15,
+      });
+      await addTestViolation(db, bea, bam.id, "3157-01-28");
+
+      const odd = await readViolationRekap(db, EVERYONE, NOW, ODD, "", 1);
+
+      expect(
+        odd.rows.map((row) => [row.name, row.escalated, row.points]),
+      ).toEqual([
+        ["Bea Uji Pelanggaran", 3, 16],
+        ["Ani Uji Pelanggaran", 2, 2],
       ]);
     });
   });
