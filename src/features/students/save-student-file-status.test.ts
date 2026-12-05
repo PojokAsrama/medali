@@ -388,6 +388,52 @@ describe("saveStudentFile, for the Status of registered students", () => {
     });
   });
 
+  it("ends the duty of a kakak pendamping whose Tahapan becomes Penanaman while the status stays Aktif, as the form does", async () => {
+    await inTestDatabase(async (db) => {
+      const prepared = await prepare(db);
+      const { actor, program } = prepared;
+      const context = { ...prepared.context, today: "7704-10-12" };
+      await db.insert(academicPeriods).values({
+        startYear: 7704,
+        term: "odd",
+        startsOn: "7704-08-01",
+        endsOn: "7705-01-31",
+      });
+      const id = await addRegistered(db, program, "9936010071");
+      await db
+        .update(students)
+        .set({
+          semester: 3,
+          stage: 2,
+          semesterInStage: 1,
+          semesterSetOn: "7704-09-01",
+        })
+        .where(eq(students.id, id));
+      await makeCompanion(db, id);
+      expect((await dutyOf(db, id))?.isActive).toBe(true);
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({
+          nim: "9936010071",
+          status: "Aktif",
+          semester: "1",
+          tahapan: "Penanaman",
+        }),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        updated: 1,
+        statusChanged: 0,
+      });
+      expect(await statusOf(db, "9936010071")).toBe("active");
+      expect(await dutyOf(db, id)).toEqual(ENDED);
+    });
+  });
+
   it("keeps the duty of a kakak pendamping whose status stays Aktif", async () => {
     await inTestDatabase(async (db) => {
       const { context, actor, program } = await prepare(db);

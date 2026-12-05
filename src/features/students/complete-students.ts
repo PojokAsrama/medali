@@ -55,27 +55,34 @@ async function saveFields(
 }
 
 /**
- * What follows a change of status on the form follows it here too: a
- * kakak pendamping duty that no longer fits ends, and so does a dorm
- * chosen by hand. Only the status of all that a file changes matters to
- * them, so only students whose status changed are settled, all at once.
+ * What follows a change on the form follows it here too: a kakak
+ * pendamping duty that no longer fits ends, for a student whose status or
+ * Tahapan changed, judged on the day the file set it; a dorm chosen by
+ * hand ends for a student whose status changed. Each is settled all at
+ * once.
  */
-async function settleStatusChanges(
+async function settleChanges(
   db: Database,
   rows: UpdateRow[],
   sexes: ReadonlyMap<string, Sex>,
 ): Promise<void> {
-  const changed = rows.flatMap(({ student, update }) => {
+  const changedStatus = rows.flatMap(({ student, update }) => {
     const { status } = update.fields;
     const sex = sexes.get(student.id);
     if (status === undefined || sex === undefined) return [];
     return [{ id: student.id, status, sex }];
   });
-  await settleCompanionDuties(
-    db,
-    changed.map(({ id }) => id),
-  );
-  await settleChosenDorms(db, changed);
+  // A changed status or Tahapan comes with the day the file set it on.
+  const days = new Map<string, string[]>();
+  for (const { student, update } of rows) {
+    const day = update.fields.semesterSetOn;
+    if (day === undefined) continue;
+    days.set(day, [...(days.get(day) ?? []), student.id]);
+  }
+  for (const [day, ids] of days) {
+    await settleCompanionDuties(db, ids, day);
+  }
+  await settleChosenDorms(db, changedStatus);
 }
 
 /**
@@ -147,7 +154,7 @@ async function completePart(
 ): Promise<string[]> {
   const saved = await saveFields(db, rows);
   const kept = rows.filter(({ student }) => saved.has(student.id));
-  await settleStatusChanges(db, kept, saved);
+  await settleChanges(db, kept, saved);
   await putEmailsOn(
     db,
     kept.flatMap(({ student, update }) =>
