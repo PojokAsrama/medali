@@ -70,6 +70,8 @@ interface KeptType {
 /**
  * The types the rows picked, by key, read in the transaction that keeps
  * them. Only types that are on; none when one picked is off or not there.
+ * Their rows stay locked until the list is kept, so a type switched off
+ * or changed at the same moment waits, or is read as it is after.
  */
 async function offeredTypes(
   tx: Database,
@@ -88,7 +90,8 @@ async function offeredTypes(
         inArray(dormViolationTypes.id, ids),
         eq(dormViolationTypes.active, true),
       ),
-    );
+    )
+    .for("share");
   if (found.length !== ids.length) return null;
   return new Map(found.map(({ id, ...type }) => [id, type]));
 }

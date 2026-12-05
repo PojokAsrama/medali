@@ -36,6 +36,10 @@ export interface TypedViolation {
   points: number;
 }
 
+/**
+ * The type picked, if it is on, its row locked until the violation is
+ * typed, so it cannot be switched off or changed in between.
+ */
 async function typeOffered(tx: Database, typeId: string) {
   const [type] = await tx
     .select()
@@ -45,7 +49,8 @@ async function typeOffered(tx: Database, typeId: string) {
         eq(dormViolationTypes.id, typeId),
         eq(dormViolationTypes.active, true),
       ),
-    );
+    )
+    .for("share");
   return type ?? null;
 }
 
