@@ -56,6 +56,7 @@ import {
   AUDIENCES,
   LAST_MONTH_DAY,
   ORGANISERS,
+  type OtherHours,
   RELIGIONS,
   type RundownLine,
 } from "@/features/dorm/activity-ids";
@@ -1106,6 +1107,12 @@ export const dormActivityVersions = pgTable(
     endsOn: date(),
     startTime: time().notNull(),
     endTime: time().notNull(),
+    /**
+     * "Jam lain pada hari tertentu": the days of a daily or weekly
+     * activity that take other hours than `startTime` and `endTime`.
+     * Empty for every other activity.
+     */
+    otherHours: jsonb().$type<OtherHours[]>().notNull().default(sql`'[]'`),
     organiser: dormActivityOrganiser().notNull(),
     /** Empty when no name was given. */
     organiserName: text().notNull(),
@@ -1165,6 +1172,10 @@ export const dormActivityVersions = pgTable(
     check(
       "dorm_activity_versions_study_programs_without_empty",
       sql`array_position(${table.studyProgramIds}, null) is null`,
+    ),
+    check(
+      "dorm_activity_versions_other_hours_daily_or_weekly",
+      sql`jsonb_typeof(${table.otherHours}) = 'array' and (${table.pattern} in ('daily', 'weekly') or ${table.otherHours} = '[]'::jsonb)`,
     ),
     check(
       "dorm_activity_versions_month_day_in_range",

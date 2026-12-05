@@ -1,6 +1,6 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import { daysAfter } from "@/academic-periods/days-after";
-import { type Occurrence, takingPlaceOn } from "./activity-days";
+import { heldOn, type Occurrence, takingPlaceOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { activityState } from "./activity-state";
 
@@ -129,7 +129,8 @@ export function pastOccurrences<Row extends ActivityRow>(
     const day = daysAfter(now.day, -back);
     if (found.length >= reach.limit && day < reach.keepFrom) break;
     const held = takingPlaceOn(rows, day).reverse();
-    for (const activity of held) {
+    for (const row of held) {
+      const activity = heldOn(row, day);
       const state = activityState({ ...activity, day }, now);
       if (state === "over") found.push({ day, activity });
     }

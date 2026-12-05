@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { nextOccurrences, takesPlaceOn, takingPlaceOn } from "./activity-days";
+import {
+  hoursOn,
+  nextOccurrences,
+  takesPlaceOn,
+  takingPlaceOn,
+} from "./activity-days";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 // 14 October 2026 is a Wednesday.
@@ -138,5 +143,48 @@ describe("nextOccurrences", () => {
     const ended = { ...TEST_ROW, endsOn: "2026-10-01" };
 
     expect(nextOccurrences([ended], WEDNESDAY, 6)).toEqual([]);
+  });
+});
+
+describe("hoursOn", () => {
+  // 17 October 2026 is a Saturday, 18 October a Sunday.
+  const CLEANING = {
+    ...TEST_ROW,
+    startTime: "05:00",
+    endTime: "06:00",
+    otherHours: [{ weekdays: [0, 6], startTime: "07:30", endTime: "08:30" }],
+  };
+
+  it("gives the other hours on the days of their row", () => {
+    expect(hoursOn(CLEANING, "2026-10-17")).toEqual({
+      startTime: "07:30",
+      endTime: "08:30",
+    });
+    expect(hoursOn(CLEANING, "2026-10-18")).toEqual({
+      startTime: "07:30",
+      endTime: "08:30",
+    });
+  });
+
+  it("gives the normal hours on every other day, and to an activity without other hours", () => {
+    expect(hoursOn(CLEANING, WEDNESDAY)).toEqual({
+      startTime: "05:00",
+      endTime: "06:00",
+    });
+    expect(hoursOn(TEST_ROW, "2026-10-17")).toEqual({
+      startTime: "05:30",
+      endTime: "06:15",
+    });
+  });
+
+  it("puts a day's activities in the order of that day's hours", () => {
+    const morning = { ...TEST_ROW, name: "Apel pagi", startTime: "06:00" };
+
+    expect(
+      takingPlaceOn([CLEANING, morning], "2026-10-17").map((row) => row.name),
+    ).toEqual(["Apel pagi", CLEANING.name]);
+    expect(
+      takingPlaceOn([morning, CLEANING], WEDNESDAY).map((row) => row.name),
+    ).toEqual([CLEANING.name, "Apel pagi"]);
   });
 });

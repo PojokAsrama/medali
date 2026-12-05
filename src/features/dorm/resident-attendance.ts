@@ -24,8 +24,7 @@ import {
   dormAttendanceMarks,
   students,
 } from "@/db/schema";
-import { hourAndMinute } from "@/db/stored-time";
-import { readVersions } from "./activity-reads";
+import { readVersions, storedHoursOn } from "./activity-reads";
 import {
   historyWithClarifications,
   tallyWithClarifications,
@@ -140,6 +139,7 @@ async function readOwnMarks(
       name: dormActivityVersions.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      otherHours: dormActivityVersions.otherHours,
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
@@ -169,10 +169,9 @@ async function readOwnMarks(
       desc(dormActivityVersions.startTime),
     );
   const rows = await (limit === undefined ? query : query.limit(limit));
-  return rows.map((row) => ({
+  return rows.map(({ otherHours, ...row }) => ({
     ...row,
-    startTime: hourAndMinute(row.startTime),
-    endTime: hourAndMinute(row.endTime),
+    ...storedHoursOn({ ...row, otherHours }, row.day),
   }));
 }
 

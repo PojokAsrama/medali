@@ -1,7 +1,7 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
 import { takesPart } from "@/features/dorm/activity-audience";
-import { takesPlaceOn } from "@/features/dorm/activity-days";
+import { hoursOn, takesPlaceOn } from "@/features/dorm/activity-days";
 import type { Religion } from "@/features/dorm/activity-ids";
 import type { CountMarks } from "@/features/dorm/count-ids";
 import type {
@@ -118,7 +118,9 @@ function heldOn(activities: KeptSampleActivity[], day: string): Held[] {
     }
   }
   return held.sort((a, b) =>
-    a.version.startTime < b.version.startTime ? -1 : 1,
+    hoursOn(a.version, day).startTime < hoursOn(b.version, day).startTime
+      ? -1
+      : 1,
   );
 }
 
@@ -196,7 +198,7 @@ export function sampleDormCounts(
       counts.push({
         activityId,
         day: counted,
-        endTime: version.endTime,
+        endTime: hoursOn(version, counted).endTime,
         stage,
         marks: stage === "corrected" ? correctedOf(marks) : marks,
         firstMarks: stage === "corrected" ? beforeCorrection(marks) : null,

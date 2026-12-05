@@ -27,6 +27,7 @@ export const TEST_ROW: ActivityRow = {
   endsOn: null,
   startTime: "05:30",
   endTime: "06:15",
+  otherHours: [],
   organiser: "coach",
   organiserName: "Tim Pelatih Uji",
   audience: "all",
@@ -80,6 +81,9 @@ export const SENT_ROUTINE: SentActivity = {
   daysOff: [],
   rundownTimes: ["05:30"],
   rundownActivities: ["Apel uji"],
+  otherWeekdays: [],
+  otherStartTimes: [],
+  otherEndTimes: [],
 };
 
 /** A one-off activity as its form sends it, with nothing wrong in it. */

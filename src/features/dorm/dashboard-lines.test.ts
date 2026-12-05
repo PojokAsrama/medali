@@ -47,6 +47,20 @@ describe("linesOf", () => {
     });
   });
 
+  it("gives each line the hours of its day, and its state by them", () => {
+    // 14 October 2026 is a Wednesday, 10 October a Saturday.
+    const other = { weekdays: [3, 6], startTime: "09:30", endTime: "10:30" };
+    const lines = linesOf([{ ...TEST_ROW, otherHours: [other] }], [], NOW);
+    const hoursOf = (day: string) => {
+      const line = lines.find((one) => one.day === day);
+      return [line?.activity.startTime, line?.activity.endTime, line?.state];
+    };
+
+    expect(hoursOf("2026-10-14")).toEqual(["09:30", "10:30", "running"]);
+    expect(hoursOf("2026-10-10")).toEqual(["09:30", "10:30", "over"]);
+    expect(hoursOf("2026-10-13")).toEqual(["05:30", "06:15", "over"]);
+  });
+
   it("leaves out an activity that does not take place in that time", () => {
     const later = { ...TEST_ONE_OFF, startsOn: "2026-10-20" };
 

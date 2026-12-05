@@ -3,7 +3,7 @@ import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
 import { shownDay } from "@/ui/day";
 import { covers } from "./activity-audience";
-import { takingPlaceOn } from "./activity-days";
+import { heldOn, takingPlaceOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { campusTimeOf } from "./leave-time";
 
@@ -58,7 +58,8 @@ export function coveredActivities(
   const lastDay = campusDay(leave.end);
   const covered: CoveredActivity[] = [];
   for (let day = campusDay(leave.start); day <= lastDay; ) {
-    for (const activity of takingPlaceOn(ofDorm, day)) {
+    for (const row of takingPlaceOn(ofDorm, day)) {
+      const activity = heldOn(row, day);
       const held = { day, ...activity };
       if (!coversActivity(leave, held)) continue;
       const { id, name, startTime, endTime } = activity;
