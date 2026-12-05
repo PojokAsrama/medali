@@ -1,6 +1,4 @@
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
-import { levelOf } from "@/academic-periods/stages";
-import { studentSemester } from "@/academic-periods/student-semester";
 
 /*
  * How many active students each semester and tahap holds. Read by the
@@ -9,39 +7,49 @@ import { studentSemester } from "@/academic-periods/student-semester";
  */
 
 const SEMESTERS = 8;
+const TAHAP_COUNT = 4;
 
-/** The active students of one angkatan. */
-export interface CohortCount {
-  cohortYear: number;
+/** The active students in one Semester and Tahapan of their own. */
+export interface PlaceCount {
+  semester: number;
+  stage: number;
   students: number;
 }
 
 /** The period the semesters are counted in, or null while none runs. */
 export type CountedPeriod = Pick<AcademicPeriod, "startYear" | "term"> | null;
 
-/** How many active students are in each semester, from semester 1 to 8. */
-export type SemesterCounts = readonly number[];
+/**
+ * How many active students are in each semester, from semester 1 to 8,
+ * and in each Tahapan, from Penanaman to Pematangan.
+ */
+export interface SemesterCounts {
+  semesters: readonly number[];
+  stages: readonly number[];
+}
 
 /** The active students in one semester. */
 export function studentsIn(counts: SemesterCounts, semester: number): number {
-  return counts[semester - 1] ?? 0;
+  return counts.semesters[semester - 1] ?? 0;
 }
 
 /**
- * Puts each angkatan in its semester of the running period. While no
- * period runs, no student has a semester, so every semester holds none.
+ * Counts the students by their own Semester and by their own Tahapan.
+ * While no period runs, every semester and tahap holds none.
  */
 export function semesterCounts(
-  cohorts: readonly CohortCount[],
+  places: readonly PlaceCount[],
   period: CountedPeriod,
 ): SemesterCounts {
-  const counts: number[] = new Array(SEMESTERS).fill(0);
-  if (period === null) return counts;
-  for (const cohort of cohorts) {
-    const place = studentSemester(cohort.cohortYear, period) - 1;
-    counts[place] = (counts[place] ?? 0) + cohort.students;
+  const semesters: number[] = new Array(SEMESTERS).fill(0);
+  const stages: number[] = new Array(TAHAP_COUNT).fill(0);
+  if (period === null) return { semesters, stages };
+  for (const place of places) {
+    semesters[place.semester - 1] =
+      (semesters[place.semester - 1] ?? 0) + place.students;
+    stages[place.stage - 1] = (stages[place.stage - 1] ?? 0) + place.students;
   }
-  return counts;
+  return { semesters, stages };
 }
 
 /**
@@ -55,11 +63,7 @@ export function autoTarget(counts: SemesterCounts, semester: number): number {
   return studentsIn(counts, semester - 1);
 }
 
-/** The active students whose semester falls in a tahap. */
+/** The active students whose own Tahapan is a tahap. */
 export function tahapCount(counts: SemesterCounts, tahapNo: number): number {
-  let total = 0;
-  for (let semester = 1; semester <= SEMESTERS; semester++) {
-    if (levelOf(semester) === tahapNo) total += studentsIn(counts, semester);
-  }
-  return total;
+  return counts.stages[tahapNo - 1] ?? 0;
 }

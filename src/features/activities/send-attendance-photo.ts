@@ -154,11 +154,16 @@ export async function sendAttendancePhoto(
   photo: SentFile,
   at: Date,
 ): Promise<Parsed<string>> {
-  const student = await readOwnStudent(db, account);
+  const student = await readOwnStudent(db, account, campusDay(at));
   if (student === null) return PHOTO_NOT_ALLOWED;
   const fault = fileFault(photo, PHOTO_RULE);
   if (fault !== null) return refusal(PHOTO_FAULTS[fault]);
-  const schedule = await readOwnSchedule(db, student, scheduleId);
+  const schedule = await readOwnSchedule(
+    db,
+    student,
+    scheduleId,
+    campusDay(at),
+  );
   if (schedule === null) return NOT_OWN_ACTIVITY;
   const now = { day: campusDay(at), time: campusTime(at) };
   const status = scheduleStatus(schedule, now);

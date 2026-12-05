@@ -1,6 +1,7 @@
 import { and, count, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgSelect } from "drizzle-orm/pg-core";
 import { runningPeriodOn } from "@/academic-periods/running-period";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import {
@@ -73,7 +74,8 @@ function markCount(column: SQL.Aliased<number>) {
 }
 
 /**
- * What is read of each student: their angkatan, only what changes a
+ * What is read of each student: their angkatan, their own Tahapan on
+ * `day`, only what changes a
  * score, a valid attendance or a dispensation, the schedules of special
  * or additional activities they take part in, and how often each mark
  * was given them at the meetings of the period.
@@ -82,6 +84,7 @@ function standingsOf(
   db: Database,
   schedules: readonly CountedSchedule[],
   periodId: string,
+  day: string,
 ) {
   const scheduleIds = schedules.map((schedule) => schedule.id);
   const extraIds = schedules
@@ -92,6 +95,7 @@ function standingsOf(
   const changesScore = sql`${newest.status} in ('valid', 'dispensation')`;
   const columns = {
     cohortYear: students.cohortYear,
+    stage: stageInSql(day).as("stage"),
     kept: sql<
       StudentGroup["kept"]
     >`coalesce(jsonb_object_agg(${newest.scheduleId}, ${newest.status}) filter (where ${changesScore}), '{}'::jsonb)`.as(
@@ -145,8 +149,9 @@ export async function readStudentStandings(
   visible: SQL,
   schedules: readonly CountedSchedule[],
   periodId: string,
+  day: string,
 ): Promise<StudentStanding[]> {
-  const standings = standingsOf(db, schedules, periodId);
+  const standings = standingsOf(db, schedules, periodId, day);
   const query = db
     .select({ studentId: students.id, ...standings.columns })
     .from(students)
@@ -170,8 +175,9 @@ async function readGroups(
   visible: SQL,
   schedules: readonly CountedSchedule[],
   periodId: string,
+  day: string,
 ): Promise<StudentGroup[]> {
-  const standings = standingsOf(db, schedules, periodId);
+  const standings = standingsOf(db, schedules, periodId, day);
   const query = db.select(standings.columns).from(students).$dynamic();
   const perStudent = perStudentRows(query, visible, standings).as(
     "per_student",
@@ -179,6 +185,7 @@ async function readGroups(
   const rows = await db
     .select({
       cohortYear: perStudent.cohortYear,
+      stage: perStudent.stage,
       kept: perStudent.kept,
       chosenIn: perStudent.chosenIn,
       present: perStudent.present,
@@ -190,6 +197,7 @@ async function readGroups(
     .from(perStudent)
     .groupBy(
       perStudent.cohortYear,
+      perStudent.stage,
       perStudent.kept,
       perStudent.chosenIn,
       perStudent.present,
@@ -217,6 +225,6 @@ export async function readMeanScore(
   const running = runningPeriodOn(await readAcademicPeriods(db), today);
   if (running === null) return NO_SCORE;
   const schedules = await readCounted(db, running.id);
-  const groups = await readGroups(db, visible, schedules, running.id);
+  const groups = await readGroups(db, visible, schedules, running.id, today);
   return meanScore(groups, schedules, running, today);
 }

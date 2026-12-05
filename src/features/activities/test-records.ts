@@ -1,3 +1,4 @@
+import { asc, gte } from "drizzle-orm";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import {
@@ -13,6 +14,7 @@ import {
   students,
   studyPrograms,
 } from "@/db/schema";
+import { semesterIn } from "./participants";
 import type { SentSchedule } from "./schedule-input";
 
 /**
@@ -171,20 +173,54 @@ export async function addTestStudents(
   studyProgramId: number,
   added: TestStudent[],
 ): Promise<void> {
-  await db.insert(students).values(
-    added.map((student) => ({
+  const rows = [];
+  for (const student of added) {
+    rows.push({
       studyProgramId,
       entryPath: "regular" as const,
       sex: "female" as const,
+      ...(await placementOf(db, student.cohortYear)),
       ...student,
-    })),
-  );
+    });
+  }
+  await db.insert(students).values(rows);
 }
 
 /** A student as their own account asks: with the role Mahasiswa alone. */
 export interface TestStudentAccount extends TestActor {
   studyProgramId: null;
   studentId: string;
+}
+
+type Placement = Pick<
+  typeof students.$inferInsert,
+  "semester" | "stage" | "semesterInStage" | "semesterSetOn"
+>;
+
+/**
+ * The Semester and Tahapan a made-up student of an angkatan holds, so that
+ * on every day of the periods stored by then, from the first one of the
+ * angkatan on, they are in the semester of their angkatan: the checks of
+ * this area name students by angkatan. Semester 1 when no such period is
+ * stored yet.
+ */
+async function placementOf(
+  db: Database,
+  cohortYear: number,
+): Promise<Placement> {
+  const [first] = await db
+    .select()
+    .from(academicPeriods)
+    .where(gte(academicPeriods.startYear, cohortYear))
+    .orderBy(asc(academicPeriods.startsOn))
+    .limit(1);
+  const semester = Math.min((first && semesterIn(cohortYear, first)) ?? 1, 8);
+  return {
+    semester,
+    stage: Math.ceil(semester / 2),
+    semesterInStage: semester % 2 === 1 ? 1 : 2,
+    semesterSetOn: first?.startsOn ?? `${cohortYear}-08-01`,
+  };
 }
 
 /** A stored student with the account they sign in with. */
@@ -199,6 +235,7 @@ export async function addTestStudentAccount(
       studyProgramId,
       entryPath: "regular",
       sex: "female",
+      ...(await placementOf(db, student.cohortYear)),
       ...student,
     })
     .returning({ id: students.id });

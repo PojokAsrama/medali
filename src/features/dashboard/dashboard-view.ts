@@ -1,5 +1,4 @@
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
-import { stageCohorts } from "@/academic-periods/stage-cohorts";
 import {
   type GradeBasis,
   readGradeBasis,
@@ -91,7 +90,7 @@ export async function loadDashboard(
     agencies: new Set([NO_AGENCY, ...held.agencies]),
   });
   const cohorts = {
-    stages: stageCohorts(held.cohortYears, period),
+    stages: period === null ? null : today,
     dorms: period === null ? null : today,
   };
   const counted = dashboardStudents(scope.visible, filters, cohorts);

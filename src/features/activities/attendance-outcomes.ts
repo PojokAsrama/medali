@@ -12,7 +12,7 @@ import {
   isForNamedOnly,
   isOpenToCohort,
 } from "./mean-score";
-import type { PeriodParts } from "./participants";
+import type { Participant, PeriodParts } from "./participants";
 
 /*
  * Nilai kehadiran kegiatan adds up what each schedule and each meeting
@@ -27,10 +27,12 @@ const STANDINGS: readonly (AttendanceStatus | null)[] = [
   ...activityAttendanceStatus.enumValues,
 ];
 
-/** What one schedule adds for students of an angkatan who stand one way there. */
-export interface ScheduleOutcome extends AttendanceScore {
+/**
+ * What one schedule adds for students of an angkatan and a Tahapan of
+ * their own who stand one way there.
+ */
+export interface ScheduleOutcome extends AttendanceScore, Participant {
   scheduleId: string;
-  cohortYear: number;
   /** The status of the student's newest attendance there; null for none. */
   status: AttendanceStatus | null;
   /** Whether it adds this only for the students the schedule names. */
@@ -39,7 +41,7 @@ export interface ScheduleOutcome extends AttendanceScore {
 
 function outcomesAt(
   schedule: CountedSchedule,
-  cohortYear: number,
+  student: Participant,
   today: string,
 ): ScheduleOutcome[] {
   const outcomes: ScheduleOutcome[] = [];
@@ -49,7 +51,8 @@ function outcomesAt(
     if (addsNothing) continue;
     outcomes.push({
       scheduleId: schedule.id,
-      cohortYear,
+      cohortYear: student.cohortYear,
+      stage: student.stage,
       status,
       namedOnly: isForNamedOnly(schedule),
       ...score,
@@ -59,21 +62,22 @@ function outcomesAt(
 }
 
 /**
- * What each schedule of the period adds, on a day on campus, for the
- * students of each of some angkatan, for each way they can stand there.
- * What adds nothing is left out, so the table stays small.
+ * What each schedule of the period that runs on a day on campus adds
+ * then, for the students of each pair of angkatan and Tahapan of their
+ * own, for each way they can stand there. What adds nothing is left out,
+ * so the table stays small.
  */
 export function scheduleOutcomes(
   schedules: readonly CountedSchedule[],
-  cohortYears: readonly number[],
-  period: PeriodParts,
+  participants: readonly Participant[],
+  running: PeriodParts,
   today: string,
 ): ScheduleOutcome[] {
   const outcomes: ScheduleOutcome[] = [];
   for (const schedule of schedules) {
-    for (const cohortYear of cohortYears) {
-      if (!isOpenToCohort(cohortYear, schedule, period)) continue;
-      outcomes.push(...outcomesAt(schedule, cohortYear, today));
+    for (const student of participants) {
+      if (!isOpenToCohort(student, schedule, running, running)) continue;
+      outcomes.push(...outcomesAt(schedule, student, today));
     }
   }
   return outcomes;

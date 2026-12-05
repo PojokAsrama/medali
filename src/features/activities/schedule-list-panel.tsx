@@ -3,7 +3,7 @@ import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import styles from "./activities.module.css";
 import type { ScheduleList } from "./list-schedules";
-import type { CohortCount } from "./participants";
+import type { ParticipantCounts } from "./participants";
 import type { ListAttendance } from "./schedule-attendance";
 import {
   type ScheduleScope,
@@ -27,7 +27,7 @@ export function ScheduleListPanel({
 }: {
   list: ScheduleList;
   scope: ScheduleScope;
-  counts: CohortCount[];
+  counts: ParticipantCounts;
   now: CampusMoment;
   attendance: ListAttendance;
   /** Opens the form of a schedule, or null for an account that only reads. */

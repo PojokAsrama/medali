@@ -30,10 +30,13 @@ export const TEST_FORM_PARTS: FormParts = {
   choices: TEST_CHOICES,
   extra: null,
   periods: [{ startYear: 2026, term: "odd", startsOn: "2026-08-01" }],
-  counts: [
-    { cohortYear: 2026, students: 120 },
-    { cohortYear: 2025, students: 96 },
-  ],
+  counts: {
+    cohorts: [
+      { cohortYear: 2026, students: 120 },
+      { cohortYear: 2025, students: 96 },
+    ],
+    running: null,
+  },
   today: "2026-10-13",
   newScheduleId: "00000000-0000-4000-8000-0000000000f1",
 };
@@ -58,7 +61,7 @@ export const TEST_EXTRA_FORM_PARTS: FormParts = {
         { className: "2-01", students: 30 },
         { className: "2-02", students: 28 },
       ],
-      cohorts: TEST_FORM_PARTS.counts,
+      cohorts: [...TEST_FORM_PARTS.counts.cohorts],
     },
     picked: {},
   },

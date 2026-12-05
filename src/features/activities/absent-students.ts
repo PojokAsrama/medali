@@ -5,7 +5,7 @@ import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { pageWithin } from "@/ui/list-pages";
 import { meantStudents } from "./meant-students";
 import { newestAt } from "./newest-attendances";
-import type { CohortCount } from "./participants";
+import type { ParticipantCounts } from "./participants";
 import { ABSENT_PAGE_SIZE, type AbsentList } from "./schedule-attendance";
 import type { ScheduleRow } from "./schedule-row";
 
@@ -23,7 +23,7 @@ export async function readAbsent(
   db: Database,
   visible: SQL,
   schedule: Opened,
-  cohorts: readonly CohortCount[],
+  cohorts: ParticipantCounts,
   page: number,
 ): Promise<AbsentList> {
   const meantByIt = meantStudents(schedule, cohorts);

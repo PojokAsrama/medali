@@ -20,8 +20,8 @@ const BREAKDOWNS: TahapBreakdown[] = [1, 2, 3, 4].map((tahapNo) => ({
 /** Semester 1 holds 1.250 students and semester 3 holds 110. */
 const COUNTS = semesterCounts(
   [
-    { cohortYear: 2026, students: 1250 },
-    { cohortYear: 2025, students: 110 },
+    { semester: 1, stage: 1, students: 1250 },
+    { semester: 3, stage: 2, students: 110 },
   ],
   { startYear: 2026, term: "odd" },
 );

@@ -114,10 +114,13 @@ const PERIODS: FormPeriod[] = [
 
 const PARTS = {
   periods: PERIODS,
-  counts: [
-    { cohortYear: 2026, students: 120 },
-    { cohortYear: 2025, students: 96 },
-  ],
+  counts: {
+    cohorts: [
+      { cohortYear: 2026, students: 120 },
+      { cohortYear: 2025, students: 96 },
+    ],
+    running: null,
+  },
 };
 
 describe("startingValues", () => {

@@ -1,6 +1,7 @@
 import { and, eq, type SQL, sql } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
 import { runningPeriodOn } from "@/academic-periods/running-period";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import { activityScheduleParticipants as chosen, students } from "@/db/schema";
@@ -14,22 +15,30 @@ import {
 import type { CountedSchedule } from "./mean-score";
 import { markTallies } from "./meeting-marks";
 import { newestAt } from "./newest-attendances";
+import type { Participant } from "./participants";
 import { NAMES_STUDENT, readCounted } from "./read-mean-score";
 
 /** What Nilai kehadiran kegiatan of many students is added up from. */
 export interface AttendanceBasis {
   period: AcademicPeriod;
+  /** The day it is read on, which tells each student's own Tahapan. */
+  today: string;
   schedules: CountedSchedule[];
   outcomes: ScheduleOutcome[];
 }
 
-/** The angkatan that have Aktif students. */
-async function readCohortYears(db: Database): Promise<number[]> {
-  const rows = await db
-    .selectDistinct({ cohortYear: students.cohortYear })
+/** The pairs of angkatan and Tahapan of their own on a day that Aktif students hold. */
+async function readParticipants(
+  db: Database,
+  day: string,
+): Promise<Participant[]> {
+  return db
+    .selectDistinct({
+      cohortYear: students.cohortYear,
+      stage: stageInSql(day),
+    })
     .from(students)
     .where(ACTIVE_MEMBER);
-  return rows.map((row) => row.cohortYear);
 }
 
 /**
@@ -43,12 +52,12 @@ export async function readAttendanceBasis(
 ): Promise<AttendanceBasis | null> {
   const period = runningPeriodOn(await readAcademicPeriods(db), today);
   if (period === null) return null;
-  const [schedules, cohortYears] = await Promise.all([
+  const [schedules, participants] = await Promise.all([
     readCounted(db, period.id),
-    readCohortYears(db),
+    readParticipants(db, today),
   ]);
-  const outcomes = scheduleOutcomes(schedules, cohortYears, period, today);
-  return { period, schedules, outcomes };
+  const outcomes = scheduleOutcomes(schedules, participants, period, today);
+  return { period, today, schedules, outcomes };
 }
 
 const OUTCOME = "outcome";
@@ -62,12 +71,13 @@ function outcomeTable(outcomes: readonly ScheduleOutcome[]): SQL {
   const rows = outcomes.map((outcome) => ({
     schedule_id: outcome.scheduleId,
     cohort_year: outcome.cohortYear,
+    stage: outcome.stage,
     status: outcome.status,
     named_only: outcome.namedOnly,
     attended: outcome.attended,
     counted: outcome.counted,
   }));
-  return sql`jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as ${sql.identifier(OUTCOME)}(schedule_id uuid, cohort_year integer, status text, named_only boolean, attended integer, counted integer)`;
+  return sql`jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as ${sql.identifier(OUTCOME)}(schedule_id uuid, cohort_year integer, stage integer, status text, named_only boolean, attended integer, counted integer)`;
 }
 
 /** Whether a schedule's participants name the student. */
@@ -76,7 +86,7 @@ const IS_NAMED = sql`exists (select 1 from ${chosen} where ${chosen.scheduleId} 
 /**
  * What the schedules of the period add for each Aktif student `visible`
  * lets through: the outcome of each schedule for the student's angkatan
- * and for how their newest attendance there stands. A student nothing
+ * and own Tahapan, and for how their newest attendance there stands. A student nothing
  * adds anything for has no row.
  */
 function activitySums(db: Database, visible: SQL, basis: AttendanceBasis) {
@@ -97,7 +107,10 @@ function activitySums(db: Database, visible: SQL, basis: AttendanceBasis) {
     .from(students)
     .innerJoin(
       outcomeTable(basis.outcomes),
-      eq(outcomeColumn("cohort_year"), students.cohortYear),
+      and(
+        eq(outcomeColumn("cohort_year"), students.cohortYear),
+        eq(outcomeColumn("stage"), stageInSql(basis.today)),
+      ),
     )
     .leftJoin(
       newest,

@@ -12,13 +12,13 @@ import { readAttendanceNumbers } from "./attendance-numbers";
 import { AttendanceNumbersView } from "./attendance-numbers-view";
 import { readClarificationPanel } from "./clarification-panel";
 import { ClarificationPanelView } from "./clarification-panel-view";
-import { readCohortCounts } from "./cohort-counts";
+import { readParticipantCounts } from "./cohort-counts";
 import type { ExtraFormParts, FormParts, FormPeriod } from "./form-values";
 import { readListAttendance } from "./list-attendance";
 import { listSchedules } from "./list-schedules";
 import type { ClassCount } from "./participant-draft";
 import { readClassCounts, readPickedStudents } from "./participant-pool";
-import type { CohortCount } from "./participants";
+import type { ParticipantCounts } from "./participants";
 import { ScheduleBoard } from "./schedule-board";
 import type { ScheduleKind, ScheduleListParams } from "./schedule-list-address";
 import type { ScheduleRow } from "./schedule-row";
@@ -61,12 +61,12 @@ function byNameIds(schedules: readonly ScheduleRow[]): string[] {
 async function readExtraParts(
   db: Database,
   classes: ClassCount[] | null,
-  cohorts: CohortCount[],
+  counts: ParticipantCounts,
   schedules: readonly ScheduleRow[],
 ): Promise<ExtraFormParts | null> {
   if (classes === null) return null;
   const picked = await readPickedStudents(db, byNameIds(schedules));
-  return { pool: { classes, cohorts }, picked };
+  return { pool: { classes, cohorts: [...counts.cohorts] }, picked };
 }
 
 /** The intro of each tab, before the line on how attendance is counted. */
@@ -103,7 +103,7 @@ export async function SchedulesScreen({
   const { scope } = params;
   const [list, counts, formLists, numbers, clarifications] = await Promise.all([
     listSchedules(db, scope, params.page),
-    readCohortCounts(db),
+    readParticipantCounts(db, now.day),
     // Read only for an account that gets the form.
     mayManage ? readFormLists(db, scope.kind) : null,
     readAttendanceNumbers(db, visible, scope, now.day),

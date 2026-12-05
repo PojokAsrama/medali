@@ -31,10 +31,10 @@ export async function readRecordActivities(
   at: Date,
 ): Promise<RecordActivity[]> {
   if (!mayVerify(account)) return [];
-  const student = await readActiveStudent(db, studentId);
+  const student = await readActiveStudent(db, studentId, campusDay(at));
   if (student === null) return [];
   const periods = await readAcademicPeriods(db);
-  const semesters = semestersByPeriod(student.cohortYear, periods);
+  const semesters = semestersByPeriod(student, periods, campusDay(at));
   const meant = meantFor(semesters, student);
   const schedules = await db
     .select({
