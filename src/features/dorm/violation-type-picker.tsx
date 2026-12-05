@@ -1,10 +1,10 @@
-import shared from "@/ui/data-screen.module.css";
 import {
   FOLLOW_UP_WORDS,
   LEVEL_WORDS,
   VIOLATION_LEVELS,
 } from "./violation-type-ids";
 import type { ViolationTypeRow } from "./violation-type-row";
+import styles from "./violations.module.css";
 
 /** A type as the list of Alasan pelanggaran offers it. */
 function typeWords(type: ViolationTypeRow): string {
@@ -26,7 +26,7 @@ export function TypePicker({
 }) {
   return (
     <select
-      className={shared.input}
+      className={styles.typePicker}
       aria-label={label}
       value={typeId}
       onChange={(event) => onPick(event.target.value)}
