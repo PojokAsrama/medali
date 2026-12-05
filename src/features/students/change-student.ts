@@ -1,7 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
-import { enteredOn, placeOn } from "@/academic-periods/entered-semester";
-import { readPeriodStarts } from "@/academic-periods/stored-periods";
+import { enteredOn } from "@/academic-periods/entered-semester";
 import { may } from "@/auth/access";
 import { refusedWhenEmailInUse } from "@/auth/account-email";
 import { rolesByAccount } from "@/auth/accounts";
@@ -43,8 +42,6 @@ async function holdStudent(tx: Database, nim: string) {
       semester: students.semester,
       stage: students.stage,
       semesterInStage: students.semesterInStage,
-      semesterSetOn: students.semesterSetOn,
-      status: students.status,
     })
     .from(students)
     .where(and(eq(students.nim, nim), ADDED_HERE))
@@ -126,13 +123,7 @@ export async function changeStudent(
         actor.id,
       );
       if (!placed) return STUDENT_CHANGED;
-      const now = placeOn(
-        stored,
-        stored.status === "active",
-        await readPeriodStarts(tx),
-        today,
-      );
-      const entered = enteredOn(fields, now, today);
+      const entered = enteredOn(fields, stored, today);
       await tx
         .update(students)
         .set({ ...fields, ...entered, version: stored.version + 1 })

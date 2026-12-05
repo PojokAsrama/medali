@@ -9,7 +9,6 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { semesterInSql, stageInSql } from "@/academic-periods/semester-in-sql";
 import type { RowLimit } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
@@ -124,9 +123,8 @@ function inDorm(choice: DormChoice | null, dormDay: DormDay): SQL | undefined {
 }
 
 /**
- * The students an account may see that match every filter. The Tahapan
- * filter reads the day, and the Asrama filter which angkatan is where now,
- * from `cohorts`.
+ * The students an account may see that match every filter. The Asrama
+ * filter reads the day of the dorm rule from `cohorts`.
  */
 export function found(
   limit: RowLimit,
@@ -141,7 +139,7 @@ export function found(
     inProgram(filters.studyProgramId),
     byPath(filters.entryPath),
     inCategory(filters.category),
-    inStage(filters.stageNo, cohorts.day),
+    inStage(filters.stageNo),
     fromProvince(filters.province),
     fromAgency(filters.originAgency),
     inDorm(filters.dorm, cohorts.dorms),
@@ -180,8 +178,8 @@ export async function listStudents(
   const rows = await db
     .select({
       ...ROW,
-      semester: semesterInSql(cohorts.day),
-      stage: stageInSql(cohorts.day),
+      semester: students.semester,
+      stage: students.stage,
       dorm: dormInSql(cohorts.dorms),
     })
     .from(students)

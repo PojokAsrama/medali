@@ -9,8 +9,6 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { campusDay } from "@/academic-periods/campus-day";
-import { semesterInSql, stageInSql } from "@/academic-periods/semester-in-sql";
 import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import {
@@ -233,8 +231,8 @@ export async function listAddedStudents(
   return { students: rows.map(listedStudent), matching, page: given };
 }
 
-/** What the form holds of a student, with where they are on `day`. */
-const inputOn = (day: string) => ({
+/** What the form holds of a student, with where they are now. */
+const INPUT = {
   nim: students.nim,
   name: students.name,
   email: accounts.email,
@@ -249,29 +247,28 @@ const inputOn = (day: string) => ({
   province: students.province,
   originAgency: students.originAgency,
   status: students.status,
-  semester: semesterInSql(day),
-  stage: stageInSql(day),
+  semester: students.semester,
+  stage: students.stage,
   isAffirmation: students.isAffirmation,
   isSeedling: students.isSeedling,
   isInternational: students.isInternational,
   isBlended: students.isBlended,
   mentorGroupId: mentorGroupMembers.groupId,
   version: students.version,
-});
+};
 
 /**
  * What the form holds for one student put in through Pengguna
  * mahasiswa, with the group they are in and the Semester and Tahapan
- * they are in on `day`, or null when there is no such student or they
+ * they are in now, or null when there is no such student or they
  * were removed.
  */
 export async function findAddedStudent(
   db: Database,
   nim: string,
-  day: string = campusDay(),
 ): Promise<StoredStudent | null> {
   const [found] = await db
-    .select(inputOn(day))
+    .select(INPUT)
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
     .leftJoin(mentorGroupMembers, eq(mentorGroupMembers.studentId, students.id))

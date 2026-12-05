@@ -1,5 +1,4 @@
 import { and, count } from "drizzle-orm";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
@@ -16,16 +15,11 @@ export async function countStages(
   cohorts: ListCohorts,
 ): Promise<Map<number, number>> {
   const others = found(limit, { ...filters, stageNo: null }, cohorts);
-  // The Tahapan is worked out once per student, so it can be grouped by.
-  const ofStudents = db
-    .select({ stage: stageInSql(cohorts.day).as("stage") })
+  const rows = await db
+    .select({ stage: students.stage, held: count() })
     .from(students)
     .where(and(others, HAS_STAGE))
-    .as("of_students");
-  const rows = await db
-    .select({ stage: ofStudents.stage, held: count() })
-    .from(ofStudents)
-    .groupBy(ofStudents.stage);
+    .groupBy(students.stage);
   return new Map(rows.map((row) => [row.stage, row.held]));
 }
 

@@ -154,7 +154,7 @@ export async function sendAttendancePhoto(
   photo: SentFile,
   at: Date,
 ): Promise<Parsed<string>> {
-  const student = await readOwnStudent(db, account, campusDay(at));
+  const student = await readOwnStudent(db, account);
   if (student === null) return PHOTO_NOT_ALLOWED;
   const fault = fileFault(photo, PHOTO_RULE);
   if (fault !== null) return refusal(PHOTO_FAULTS[fault]);

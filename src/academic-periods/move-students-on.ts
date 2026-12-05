@@ -61,7 +61,7 @@ function readAktifSetBefore(tx: Database, lastStart: string) {
     .where(
       and(eq(students.status, "active"), lt(students.semesterSetOn, lastStart)),
     )
-    .for("update");
+    .for("no key update");
 }
 
 /** The students to move, put together by the place they move on to. */

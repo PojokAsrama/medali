@@ -57,7 +57,7 @@ None.
    today's values.
 2. [x] Move Aktif students on once when the first page of a new academic
    period is opened.
-3. [ ] Make the dorm rule, the Dashboard, Kurikulum, PPKS activities and
+3. [x] Make the dorm rule, the Dashboard, Kurikulum, PPKS activities and
    the student pages read the kept values.
 4. [ ] Write in the lasting docs how a student's Semester and Tahapan move
    on.

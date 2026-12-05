@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import {
   accountsInRoleOrder,
   activeAccountIdByEmail,
@@ -238,7 +239,8 @@ describe("changeStudent", () => {
         endsOn: "7704-01-31",
       });
       const day = "7703-10-12";
-      const shown = await findAddedStudent(db, "9900000532", day);
+      await moveStudentsOn(db, day);
+      const shown = await findAddedStudent(db, "9900000532");
       expect(shown).toMatchObject({ semester: 4, stage: 1 });
       if (!shown) throw new Error("The student is gone.");
 
@@ -257,9 +259,17 @@ describe("changeStudent", () => {
         semesterInStage: 2,
         semesterSetOn: day,
       });
-      expect(
-        await findAddedStudent(db, "9900000532", "7799-01-01"),
-      ).toMatchObject({ semester: 4, stage: 1 });
+      await db.insert(academicPeriods).values({
+        startYear: 7703,
+        term: "even",
+        startsOn: "7704-02-01",
+        endsOn: "7704-07-31",
+      });
+      await moveStudentsOn(db, "7704-02-01");
+      expect(await findAddedStudent(db, "9900000532")).toMatchObject({
+        semester: 4,
+        stage: 1,
+      });
     });
   });
 

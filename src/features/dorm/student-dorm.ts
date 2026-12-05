@@ -1,6 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
@@ -27,7 +26,7 @@ export async function readStudentDorm(
       sex: students.sex,
       isInternational: students.isInternational,
       isSeedling: students.isSeedling,
-      stage: stageInSql(day),
+      stage: students.stage,
     })
     .from(students)
     .where(and(eq(students.id, studentId), isNull(students.deletedAt)))

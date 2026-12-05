@@ -2,6 +2,7 @@
 // Sample NIMs of this file: 9990010000 to 9990010099.
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
@@ -137,6 +138,7 @@ describe("readCommandedFloor", () => {
       await db.insert(academicPeriods).values([ODD_7490, ODD_7491]);
       const studentId = await addResident(db, "9990010004", "534");
       const nextYear = "7491-10-12";
+      await moveStudentsOn(db, nextYear);
 
       expect(
         await readCommandedFloor(

@@ -227,7 +227,7 @@ export async function sendClarification(
   sent: SentClarification,
   at: Date,
 ): Promise<Parsed<string>> {
-  const student = await readOwnStudent(db, account, campusDay(at));
+  const student = await readOwnStudent(db, account);
   if (student === null) return CLARIFICATION_NOT_ALLOWED;
   const asked = checked(sent);
   if (!asked.ok) return asked;

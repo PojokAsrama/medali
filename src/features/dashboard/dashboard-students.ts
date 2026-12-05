@@ -1,5 +1,4 @@
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { students } from "@/db/schema";
 import { dormsOfGroup } from "@/dorms/dorm-groups";
 import { type DormDay, dormInSql } from "@/dorms/resident-condition";
@@ -12,8 +11,9 @@ const NOBODY = sql`false`;
 /** The days the filters read, once for every condition of the filters. */
 export interface DashboardCohorts {
   /**
-   * The day the Tahapan filter reads each student's own Tahapan on. Null
-   * while no academic period runs: nobody is in a tahap then.
+   * Today, while an academic period runs, when the Tahapan filter reads
+   * each student's own Tahapan. Null while none runs: nobody is in a tahap
+   * then.
    */
   stages: string | null;
   /** The day the Asrama filter reads the dorm rule on. */
@@ -26,7 +26,7 @@ function inStage(
 ): SQL | undefined {
   if (stageNo === null) return undefined;
   if (stageDay === null) return NOBODY;
-  return eq(stageInSql(stageDay), stageNo);
+  return eq(students.stage, stageNo);
 }
 
 function fromAgency(agency: string | null): SQL | undefined {

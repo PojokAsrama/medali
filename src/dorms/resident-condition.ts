@@ -1,6 +1,5 @@
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import {
   dormCompanions,
   dormResidentChoices,
@@ -11,9 +10,10 @@ import type { DormId } from "./dorms";
 import { DORM_STAGE } from "./resident-rule";
 
 /**
- * The day the dorm rule is read on, for each student's own Tahapan that
- * day. Null while no academic period runs: no Reguler student lives in
- * the dorm then, only Internasional and Pembibitan students do.
+ * The day the dorm rule is read on: today, while an academic period runs,
+ * when each student's own Tahapan is the one kept for them. Null while no
+ * period runs: no Reguler student lives in the dorm then, only
+ * Internasional and Pembibitan students do.
  */
 export type DormDay = string | null;
 
@@ -44,10 +44,7 @@ const CHOSEN_DORM = sql`(select coalesce(${choice.dorm}::text, ${NON_RESIDENT})
 
 function inFirstYear(dormDay: DormDay): SQL | undefined {
   if (dormDay === null) return sql`false`;
-  return and(
-    eq(students.entryPath, "regular"),
-    eq(stageInSql(dormDay), DORM_STAGE),
-  );
+  return and(eq(students.entryPath, "regular"), eq(students.stage, DORM_STAGE));
 }
 
 /**

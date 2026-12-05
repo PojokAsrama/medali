@@ -23,13 +23,12 @@ const inTestDatabase = withTestDatabase();
 
 /** The angkatan only this file adds students to. */
 const COHORT = 3300;
-const DAY = "3300-10-12";
 
 /** A Semester and Tahapan only this file puts students in. */
 const PLACE = { semester: 7, stage: 3 };
 
 async function countOfPlace(db: Database): Promise<number | undefined> {
-  const counts = await readStageCounts(db, DAY);
+  const counts = await readStageCounts(db);
   return counts.find((counted) => counted.stage === PLACE.stage)?.students;
 }
 
@@ -171,7 +170,7 @@ function viewer(
 /** The scores of the tahap of this file as the viewer of Kurikulum gets them. */
 async function scoresFor(db: Database, account: AccountForAccess) {
   const visible = visibleTo(rowLimitForPage(account, "curriculum"));
-  const groups = await readScoreGroups(db, visible, DAY);
+  const groups = await readScoreGroups(db, visible);
   return tahapScores(groups, PERIOD, PLACE.stage);
 }
 

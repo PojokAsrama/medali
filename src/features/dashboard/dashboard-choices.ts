@@ -1,6 +1,5 @@
 import { and, asc, count, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { stageInSql } from "@/academic-periods/semester-in-sql";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
@@ -133,8 +132,9 @@ async function countDorms(
 }
 
 /**
- * How many students each Tahapan of their own holds on a day, null while
- * no academic period runs: nobody is in a tahap then.
+ * How many students each Tahapan of their own holds, while an academic
+ * period runs: `stageDay` is null while none runs, and nobody is in a
+ * tahap then.
  */
 async function countStages(
   db: Database,
@@ -142,15 +142,11 @@ async function countStages(
   stageDay: string | null,
 ): Promise<Map<number, number>> {
   if (stageDay === null) return new Map();
-  const staged = db
-    .select({ stage: stageInSql(stageDay).as("stage") })
+  const rows = await db
+    .select({ stage: students.stage, held: count() })
     .from(students)
     .where(where)
-    .as("staged");
-  const rows = await db
-    .select({ stage: staged.stage, held: count() })
-    .from(staged)
-    .groupBy(staged.stage);
+    .groupBy(students.stage);
   return new Map(rows.map((row) => [row.stage, row.held]));
 }
 

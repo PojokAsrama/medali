@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
@@ -29,7 +28,6 @@ export async function CurriculumScreen({
   limit: RowLimit;
 }) {
   const db = database();
-  const today = campusDay();
   const [
     indicators,
     baseScore,
@@ -44,8 +42,8 @@ export async function CurriculumScreen({
     readPpksActivities(db),
     readStageBreakdowns(db),
     readRunningPeriod(db),
-    readStageCounts(db, today),
-    readScoreGroups(db, visibleTo(limit), today),
+    readStageCounts(db),
+    readScoreGroups(db, visibleTo(limit)),
   ]);
   return (
     <>

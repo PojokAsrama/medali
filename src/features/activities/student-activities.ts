@@ -111,7 +111,7 @@ export async function readStudentActivities(
   keepsFiles: boolean,
 ): Promise<StudentActivitiesAnswer> {
   const now = { day: campusDay(at), time: campusTime(at) };
-  const student = await readOwnStudent(db, account, now.day);
+  const student = await readOwnStudent(db, account);
   if (student === null) return { kind: "refused" };
   const periods = await readAcademicPeriods(db);
   const semesters = student.isActive

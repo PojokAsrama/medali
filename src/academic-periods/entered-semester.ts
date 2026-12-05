@@ -62,18 +62,6 @@ export function enteredOn(
 }
 
 /**
- * How many of the periods that begin on these days began after `setOn`,
- * up to and on `day`.
- */
-function periodsBegun(
-  periodStarts: readonly string[],
-  setOn: string,
-  day: string,
-): number {
-  return periodStarts.filter((start) => start > setOn && start <= day).length;
-}
-
-/**
  * Where a student moves on to when `steps` academic periods began: one
  * semester for each. Two semesters in a tahap move them to the next one;
  * Semester 8 and Pematangan are the last.
@@ -87,22 +75,4 @@ export function movedOn(place: PlaceInStage, steps: number): PlaceInStage {
     stage: Math.min(LAST_STAGE, stageNow),
     semesterInStage: stageNow > LAST_STAGE ? 2 : (inStage % 2) + 1,
   };
-}
-
-/**
- * Where a student is on a day: what was entered, moved on by one semester
- * for each academic period that began since, if they are Aktif. A student
- * who is not Aktif does not move.
- * `periodStarts` are the first days of the academic periods.
- */
-export function placeOn(
-  entered: EnteredSemester,
-  isActive: boolean,
-  periodStarts: readonly string[],
-  day: string,
-): PlaceInStage {
-  const { semester, stage, semesterInStage } = entered;
-  if (!isActive) return { semester, stage, semesterInStage };
-  const steps = periodsBegun(periodStarts, entered.semesterSetOn, day);
-  return movedOn(entered, steps);
 }
