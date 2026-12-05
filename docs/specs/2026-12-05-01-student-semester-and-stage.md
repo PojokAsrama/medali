@@ -67,7 +67,7 @@ None.
 
 ## Steps
 
-1. Keep a Semester and a Tahapan for each student, and fill in every
+1. [x] Keep a Semester and a Tahapan for each student, and fill in every
    existing student.
 2. Add Semester and Tahapan to the add and edit forms of Pengguna
    mahasiswa.
