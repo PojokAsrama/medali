@@ -168,7 +168,7 @@ async function standingAfter(
   if (semester === null) return null;
   const found = await readStandingOf(db, semester, visible, studentId, now);
   if (found === null) return null;
-  return { counted: found.counted, level: found.level };
+  return { counted: found.counted, points: found.points, level: found.level };
 }
 
 /**

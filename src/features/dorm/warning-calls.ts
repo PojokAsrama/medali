@@ -44,6 +44,8 @@ export interface WarningCall {
   room: string;
   /** Violations of the semester gone up to Pengelola Asrama. */
   counted: number;
+  /** The points those violations keep. */
+  points: number;
   /** The SP they are called for. */
   level: WarningLevel;
   causes: string[];
@@ -114,6 +116,7 @@ export function readStandingPage(
       dorm,
       room: dormRooms.number,
       counted: standing.counted,
+      points: standing.points,
       rejected: standing.rejected,
       hasFirst: standing.hasFirst,
       hasSecond: standing.hasSecond,
@@ -251,6 +254,7 @@ export async function readCallsIn(
       nim: row.nim,
       room: roomWords(row.dorm, row.room),
       counted: row.counted,
+      points: row.points,
       level: row.level,
       causes: causesOf(kept, row.level),
       mark: letterMark(kept),

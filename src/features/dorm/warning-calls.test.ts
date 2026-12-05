@@ -12,11 +12,14 @@ import {
   addTestViolation,
   addViolationActor,
   addViolationSetting,
+  startingTypeId,
 } from "./test-violations";
 import {
   addTestLetter,
   addTestRejection,
   addTestViolations,
+  EACH_POINTS,
+  EACH_POINTS_SP2,
   issuedBy,
   periodIdOf,
 } from "./test-warnings";
@@ -49,56 +52,91 @@ function shown(calls: Awaited<ReturnType<typeof read>>) {
 }
 
 describe("readWarningCalls", () => {
-  it("calls a resident at 7 counted violations of the semester for SP 1, with the cause, and not at 6", async () => {
+  it("calls a resident at 50 points of counted violations of the semester for SP 1, with the cause, and not at 49, however many violations", async () => {
     await inTestDatabase(async (db) => {
-      const { ani, bea, bamId } = await setUp(db);
+      const { ani, bea, cici, bamId } = await setUp(db);
       await addTestViolations(db, ani, bamId, 7, "3291-10-01");
-      await addTestViolations(db, bea, bamId, 6, "3291-10-01");
+      await addTestViolations(db, bea, bamId, 7, "3291-10-01", 7);
+      await addTestViolations(db, cici, bamId, 1, "3291-10-01", 50);
 
       const calls = await read(db);
 
       expect(shown(calls)).toEqual([
-        ["Ani Uji Pelanggaran", 1, ["7 pelanggaran tercatat"]],
+        ["Ani Uji Pelanggaran", 1, ["56 poin pelanggaran"]],
+        ["Cici Uji Pelanggaran", 1, ["50 poin pelanggaran"]],
       ]);
       expect(calls.calls[0]).toMatchObject({
         nim: "9986101001",
         counted: 7,
+        points: 56,
         mark: null,
         schedule: null,
         room: "Asrama Cipta Bakti, belum diplot",
       });
-      expect(calls.active).toBe(1);
+      expect(calls.active).toBe(2);
       expect(calls.semester?.title).toContain("3291");
+    });
+  });
+
+  it("counts an old violation not yet typed as 0 points", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bamId } = await setUp(db);
+      for (let day = 1; day <= 9; day++) {
+        await addTestViolation(db, ani, bamId, `3291-10-0${day}`);
+      }
+
+      expect((await read(db)).calls).toEqual([]);
     });
   });
 
   it("does not count a violation in its appeal time, one with an appeal waiting or accepted, one cancelled, or one of another semester", async () => {
     await inTestDatabase(async (db) => {
       const { ani, bamId } = await setUp(db);
+      const typed = { typeId: await startingTypeId(db), points: EACH_POINTS };
       await addTestViolations(db, ani, bamId, 6, "3291-10-01");
       // Announced at 09:00 on campus today, an hour ago.
       await addTestViolation(db, ani, bamId, "3291-10-20", {
+        ...typed,
         announcedAt: new Date("3291-10-20T02:00:00Z"),
         enteredAt: new Date("3291-10-20T01:00:00Z"),
       });
-      const waiting = await addTestViolation(db, ani, bamId, "3291-10-10");
+      const waiting = await addTestViolation(
+        db,
+        ani,
+        bamId,
+        "3291-10-10",
+        typed,
+      );
       await addTestAppeal(db, waiting);
-      const accepted = await addTestViolation(db, ani, bamId, "3291-10-11");
+      const accepted = await addTestViolation(
+        db,
+        ani,
+        bamId,
+        "3291-10-11",
+        typed,
+      );
       await addTestAppeal(db, accepted, {
         status: "accepted",
         decidedBy: bamId,
         decidedAt: new Date("3291-10-12T03:00:00Z"),
       });
       await addTestViolation(db, ani, bamId, "3291-10-12", {
+        ...typed,
         enteredAt: new Date("3291-10-12T10:00:00Z"),
         cancelledBy: bamId,
         cancelledAt: new Date("3291-10-12T11:00:00Z"),
       });
-      await addTestViolation(db, ani, bamId, "3291-07-20");
+      await addTestViolation(db, ani, bamId, "3291-07-20", typed);
 
       expect((await read(db)).calls).toEqual([]);
 
-      const rejected = await addTestViolation(db, ani, bamId, "3291-10-13");
+      const rejected = await addTestViolation(
+        db,
+        ani,
+        bamId,
+        "3291-10-13",
+        typed,
+      );
       await addTestAppeal(db, rejected, {
         status: "rejected",
         decidedBy: bamId,
@@ -106,7 +144,7 @@ describe("readWarningCalls", () => {
         decisionNote: "Tidak ada izin.",
       });
       expect(shown(await read(db))).toEqual([
-        ["Ani Uji Pelanggaran", 1, ["7 pelanggaran tercatat"]],
+        ["Ani Uji Pelanggaran", 1, ["56 poin pelanggaran"]],
       ]);
     });
   });
@@ -151,7 +189,7 @@ describe("readWarningCalls", () => {
     });
   });
 
-  it("after SP 1, calls for SP 2 at 12 counted violations in all or a second rejected clarification, with the mark SP 1", async () => {
+  it("after SP 1, calls for SP 2 at 100 points in all or a second rejected clarification, with the mark SP 1", async () => {
     await inTestDatabase(async (db) => {
       const { ani, bea, cici, bamId, periodId } = await setUp(db);
       for (const studentId of [ani, bea, cici]) {
@@ -162,8 +200,22 @@ describe("readWarningCalls", () => {
           ...issuedBy(bamId),
         });
       }
-      await addTestViolations(db, ani, bamId, 12, "3291-09-01");
-      await addTestViolations(db, bea, bamId, 11, "3291-09-01");
+      await addTestViolations(
+        db,
+        ani,
+        bamId,
+        12,
+        "3291-09-01",
+        EACH_POINTS_SP2,
+      );
+      await addTestViolations(
+        db,
+        bea,
+        bamId,
+        11,
+        "3291-09-01",
+        EACH_POINTS_SP2,
+      );
       await addTestRejection(db, bea, bamId, "3291-10-05");
       await addTestRejection(db, cici, bamId, "3291-10-05");
       await addTestRejection(db, cici, bamId, "3291-10-06");
@@ -171,7 +223,7 @@ describe("readWarningCalls", () => {
       const calls = await read(db);
 
       expect(shown(calls)).toEqual([
-        ["Ani Uji Pelanggaran", 2, ["12 pelanggaran tercatat"]],
+        ["Ani Uji Pelanggaran", 2, ["108 poin pelanggaran"]],
         [
           "Cici Uji Pelanggaran",
           2,

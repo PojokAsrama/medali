@@ -33,6 +33,7 @@ const CALL: WarningCall = {
   ...STUDENT,
   room: "Asrama Dana Rakca, kamar 101",
   counted: 2,
+  points: 3,
   level: 1,
   causes: ["klarifikasi kehadiran ditolak"],
   mark: null,
@@ -103,7 +104,7 @@ describe("the ticks Kurangi in Proses", () => {
       "Dasar pengurangan (hasil klarifikasi yang diterima)",
     );
     expect(shown).toContain(">Kurangi pelanggaran terpilih</button>");
-    expect(shown).toContain("2 pelanggaran tercatat semester ini");
+    expect(shown).toContain("2 pelanggaran tercatat semester ini, 2 poin");
   });
 
   it("are not drawn for an account that does not reduce", () => {

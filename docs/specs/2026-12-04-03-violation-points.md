@@ -72,4 +72,4 @@ of 7 and 12 counted violations.
 - [x] 2. Recording a violation by choosing its type, with its points
   kept, and picking the type of old violations, with its checks.
 - [x] 3. Semester points and zone in the recap and for the resident.
-- [ ] 4. SP 1 at 50 points and SP 2 at 100 points, with its checks.
+- [x] 4. SP 1 at 50 points and SP 2 at 100 points, with its checks.
