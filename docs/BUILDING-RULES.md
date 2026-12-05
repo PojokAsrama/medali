@@ -12,8 +12,12 @@ while building.
   area's rules, its database reads and writes, and its screen parts.
 - `src/db/`: the table definitions and the changes to them.
 - `src/academic-periods/`: the running academic period, how a period is
-  named on screen, a student's semester, the tahap a semester belongs
-  to and the angkatan in each tahap, read by every area that needs them.
+  named on screen, the tahap a semester belongs to, and a student's
+  semester and tahap, read by every area that needs them. A student's
+  semester and tahap come from what was entered for them, moved on one
+  semester each time a new period begins, never from their angkatan. The
+  angkatan still gives the semester of a past period, such as a closed
+  semester or a past schedule.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.

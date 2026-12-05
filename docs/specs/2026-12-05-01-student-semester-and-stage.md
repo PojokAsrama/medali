@@ -80,5 +80,5 @@ None.
 6. [x] Make the dorm rule go by Tahapan Penanaman.
 7. [x] Make Kurikulum, the Dashboard and who PPKS activities of the running
    period are meant for go by Tahapan and Semester.
-8. Write in the lasting docs that a student's semester and tahap come from
+8. [x] Write in the lasting docs that a student's semester and tahap come from
    what was entered, not from their angkatan.
