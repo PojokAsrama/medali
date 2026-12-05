@@ -53,7 +53,7 @@ None.
 
 ## Steps
 
-1. [ ] Keep each student's current Semester and Tahapan, filled once from
+1. [x] Keep each student's current Semester and Tahapan, filled once from
    today's values.
 2. [ ] Move Aktif students on once when the first page of a new academic
    period is opened.

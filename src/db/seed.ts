@@ -132,12 +132,27 @@ async function hasAccounts(db: Database): Promise<boolean> {
   return found !== undefined;
 }
 
+/**
+ * Adds the sample periods. Those that have begun by today have moved the
+ * students on already: the sample students are given their Semester and
+ * Tahapan of today.
+ */
 async function addSamplePeriods(
   db: Database,
   periods: SamplePeriod[],
+  today: string,
   by: string,
 ): Promise<void> {
-  const added = await db.insert(academicPeriods).values(periods).returning();
+  const movedOnAt = new Date();
+  const added = await db
+    .insert(academicPeriods)
+    .values(
+      periods.map((period) => ({
+        ...period,
+        studentsMovedOnAt: period.startsOn <= today ? movedOnAt : null,
+      })),
+    )
+    .returning();
   await db.insert(academicPeriodChanges).values(
     added.map((period) => ({
       periodId: period.id,
@@ -275,7 +290,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
         ...changed,
       })),
     );
-    await addSamplePeriods(tx, periods, sampleActor);
+    await addSamplePeriods(tx, periods, today, sampleActor);
     const schedules = await addSampleActivitySchedules(
       tx,
       periods,

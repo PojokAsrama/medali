@@ -223,4 +223,15 @@ describe("fillWithSampleData", { timeout: 20_000 }, () => {
       }
     });
   });
+
+  it("marks every sample period as having moved the students on", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const periods = await db.select().from(academicPeriods);
+      for (const period of periods) {
+        expect(period.studentsMovedOnAt).not.toBeNull();
+      }
+    });
+  });
 });

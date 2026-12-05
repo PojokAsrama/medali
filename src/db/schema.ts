@@ -615,18 +615,19 @@ export const students = pgTable(
     isInternational: boolean().notNull().default(false),
     isBlended: boolean().notNull().default(false),
     status: studentStatus().notNull().default("active"),
-    /** The Semester, 1 to 8, as it was on `semesterSetOn`. */
+    /** The Semester the student is in now, 1 to 8. */
     semester: smallint().notNull().default(1),
     /**
-     * The Tahapan, as it was on `semesterSetOn`: 1 for Penanaman to 4 for
+     * The Tahapan the student is in now: 1 for Penanaman to 4 for
      * Pematangan.
      */
     stage: smallint().notNull().default(1),
-    /** 1 or 2: whether `semester` was the first or the second in `stage`. */
+    /** 1 or 2: whether `semester` is the first or the second in `stage`. */
     semesterInStage: smallint().notNull().default(1),
     /**
-     * The campus day the three above were set. Each period that begins
-     * after it moves an Aktif student on by one semester.
+     * The campus day the three above were last set or moved on. Each
+     * period that begins after it, and has not moved the students on yet,
+     * moves an Aktif student on by one semester.
      */
     semesterSetOn: date()
       .notNull()
@@ -930,6 +931,12 @@ export const academicPeriods = pgTable(
     term: academicTerm().notNull(),
     startsOn: date().notNull(),
     endsOn: date().notNull(),
+    /**
+     * When the Aktif students were moved on one semester for this period,
+     * once it began. Empty until then. Set once, so a period never moves
+     * anyone twice, even when its days are changed afterwards.
+     */
+    studentsMovedOnAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique("academic_periods_year_and_term").on(table.startYear, table.term),
