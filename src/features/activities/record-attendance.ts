@@ -185,7 +185,7 @@ export async function recordAttendance(
   if (sent.scheduleId === "") return refused(NO_ACTIVITY_PICKED);
   const record = parseRecord(sent.kind, sent.note);
   if (!record.ok) return refused(record.error);
-  const student = await readActiveStudent(db, sent.studentId);
+  const student = await readActiveStudent(db, sent.studentId, campusDay(at));
   if (student === null) return refused(STUDENT_NOT_FOUND);
   const schedule =
     typeof sent.scheduleId === "string"
@@ -193,6 +193,7 @@ export async function recordAttendance(
           db,
           { ...student, isActive: true },
           sent.scheduleId,
+          campusDay(at),
         )
       : null;
   const hasStarted = schedule !== null && schedule.startsOn <= campusDay(at);

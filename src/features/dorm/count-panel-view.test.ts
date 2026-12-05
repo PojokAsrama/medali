@@ -43,6 +43,7 @@ async function addResidents(db: Database) {
   });
   const senior = await student("9937740004", "Senior Uji", {
     cohortYear: 2719,
+    stage: 2,
   });
   const room = await addTestRoom(db, { number: "UJI-HITUNG-1" });
   await placeTestResident(db, room, ani);

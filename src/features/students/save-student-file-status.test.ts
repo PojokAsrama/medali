@@ -1,8 +1,10 @@
+// Sample Tahun akademik of this file: 7704 to 7704.
 // Sample NIMs of this file: 9936010000 to 9936010099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import {
+  academicPeriods,
   dormCompanions,
   dormResidentChoices,
   dormRooms,
@@ -25,17 +27,23 @@ const inTestDatabase = withTestDatabase();
 
 const PROGRAM = "Prodi Uji Status Berkas";
 
+interface TestRow {
+  nim: string;
+  status: string;
+  kelas?: string;
+  semester?: string;
+  tahapan?: string;
+}
+
 /**
  * A file of rows for made-up students, each with the data they are
- * registered with but for its Status and Kelas.
+ * registered with but for its Status, Kelas, Semester and Tahapan.
  */
-function csvFile(
-  ...rows: { nim: string; status: string; kelas?: string }[]
-): UploadedFile {
+function csvFile(...rows: TestRow[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = rows.map(
     (row) =>
-      `${row.nim},Status Uji,${PROGRAM},Reguler,P,2024,${row.kelas ?? ""},,,,,,${row.status},,Islam,08/17/2005,Kota Contoh`,
+      `${row.nim},Status Uji,${PROGRAM},Reguler,P,2024,${row.kelas ?? ""},,,,,,${row.status},,Islam,08/17/2005,Kota Contoh,${row.semester ?? "1"},${row.tahapan ?? "Penanaman"}`,
   );
   const text = [titles, ...lines].join("\n");
   return { name: "status.csv", bytes: new TextEncoder().encode(text) };
@@ -116,6 +124,122 @@ async function chosenDormOf(db: Database, studentId: string) {
 }
 
 const ENDED = { isActive: false, roomId: null };
+
+async function semesterOf(db: Database, nim: string) {
+  const [found] = await db
+    .select({
+      semester: students.semester,
+      stage: students.stage,
+      semesterInStage: students.semesterInStage,
+      semesterSetOn: students.semesterSetOn,
+    })
+    .from(students)
+    .where(eq(students.nim, nim));
+  return found;
+}
+
+describe("saveStudentFile, for the Semester and Tahapan", () => {
+  it("changes them for a registered student and gives them to a new one, set on the day of the save, and finds nothing to change in the same ones", async () => {
+    await inTestDatabase(async (db) => {
+      const { context, actor, program } = await prepare(db);
+      await addRegistered(db, program, "9936010051");
+      await addRegistered(db, program, "9936010052");
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile(
+          {
+            nim: "9936010051",
+            status: "Aktif",
+            semester: "4",
+            tahapan: "Penumbuhan",
+          },
+          { nim: "9936010052", status: "Aktif" },
+          {
+            nim: "9936010053",
+            status: "Aktif",
+            semester: "Semester 3",
+            tahapan: "penanaman",
+          },
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({ saved: 1, updated: 1 });
+      expect(saved.ok && saved.value.preview.firstUpdated).toEqual([
+        {
+          row: 2,
+          nim: "9936010051",
+          name: "Status Uji",
+          changes: "Semester: Semester 4; Tahapan: Penumbuhan",
+        },
+      ]);
+      expect(await semesterOf(db, "9936010051")).toEqual({
+        semester: 4,
+        stage: 2,
+        semesterInStage: 2,
+        semesterSetOn: context.today,
+      });
+      expect(await semesterOf(db, "9936010053")).toEqual({
+        semester: 3,
+        stage: 1,
+        semesterInStage: 1,
+        semesterSetOn: context.today,
+      });
+    });
+  });
+});
+
+describe("saveStudentFile, for the Semester and Tahapan once a period began", () => {
+  it("reads a registered student where they are on the day of the file, and keeps them there when only the status changes", async () => {
+    await inTestDatabase(async (db) => {
+      const prepared = await prepare(db);
+      const { actor, program } = prepared;
+      const context = { ...prepared.context, today: "7704-10-12" };
+      await db.insert(academicPeriods).values({
+        startYear: 7704,
+        term: "odd",
+        startsOn: "7704-08-01",
+        endsOn: "7705-01-31",
+      });
+      await addRegistered(db, program, "9936010061");
+      await db
+        .update(students)
+        .set({ semester: 3, semesterSetOn: "2026-11-10" })
+        .where(eq(students.nim, "9936010061"));
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({
+          nim: "9936010061",
+          status: "Cuti",
+          semester: "4",
+          tahapan: "Penanaman",
+        }),
+        context,
+      );
+
+      expect(saved.ok && saved.value.preview.firstUpdated).toEqual([
+        {
+          row: 2,
+          nim: "9936010061",
+          name: "Status Uji",
+          changes: "Status: Cuti",
+        },
+      ]);
+      expect(await semesterOf(db, "9936010061")).toEqual({
+        semester: 4,
+        stage: 1,
+        semesterInStage: 2,
+        semesterSetOn: "7704-10-12",
+      });
+    });
+  });
+});
 
 describe("saveStudentFile, for the Status of registered students", () => {
   it("saves a new status, keeps one with an empty cell, and counts the changes in the message", async () => {
@@ -260,6 +384,52 @@ describe("saveStudentFile, for the Status of registered students", () => {
 
       expect(saved.ok).toBe(true);
       expect(await statusOf(db, "9936010021")).toBe("active");
+      expect(await dutyOf(db, id)).toEqual(ENDED);
+    });
+  });
+
+  it("ends the duty of a kakak pendamping whose Tahapan becomes Penanaman while the status stays Aktif, as the form does", async () => {
+    await inTestDatabase(async (db) => {
+      const prepared = await prepare(db);
+      const { actor, program } = prepared;
+      const context = { ...prepared.context, today: "7704-10-12" };
+      await db.insert(academicPeriods).values({
+        startYear: 7704,
+        term: "odd",
+        startsOn: "7704-08-01",
+        endsOn: "7705-01-31",
+      });
+      const id = await addRegistered(db, program, "9936010071");
+      await db
+        .update(students)
+        .set({
+          semester: 3,
+          stage: 2,
+          semesterInStage: 1,
+          semesterSetOn: "7704-09-01",
+        })
+        .where(eq(students.id, id));
+      await makeCompanion(db, id);
+      expect((await dutyOf(db, id))?.isActive).toBe(true);
+
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        csvFile({
+          nim: "9936010071",
+          status: "Aktif",
+          semester: "1",
+          tahapan: "Penanaman",
+        }),
+        context,
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        updated: 1,
+        statusChanged: 0,
+      });
+      expect(await statusOf(db, "9936010071")).toBe("active");
       expect(await dutyOf(db, id)).toEqual(ENDED);
     });
   });

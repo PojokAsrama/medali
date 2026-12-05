@@ -7,7 +7,7 @@ import { FormMessage } from "@/ui/form-message";
 import styles from "./activities.module.css";
 import type { FormParts } from "./form-values";
 import type { ScheduleList } from "./list-schedules";
-import type { CohortCount } from "./participants";
+import type { ParticipantCounts } from "./participants";
 import type { ListAttendance } from "./schedule-attendance";
 import { addWords, ScheduleForm } from "./schedule-form";
 import type { ScheduleScope } from "./schedule-list-address";
@@ -33,7 +33,7 @@ export function ScheduleBoard({
 }: {
   list: ScheduleList;
   scope: ScheduleScope;
-  counts: CohortCount[];
+  counts: ParticipantCounts;
   now: CampusMoment;
   attendance: ListAttendance;
   /** What the form needs, or null for an account that only reads. */

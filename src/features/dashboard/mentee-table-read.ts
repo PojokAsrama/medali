@@ -1,6 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
-import { studentSemester } from "@/academic-periods/student-semester";
+import { semesterInSql } from "@/academic-periods/semester-in-sql";
 import type { Scores } from "@/character-scores/assessment-score";
 import { latestAssessments } from "@/character-scores/latest-assessments";
 import type { Database } from "@/db/connect";
@@ -16,7 +16,7 @@ type Found = Awaited<ReturnType<typeof readRows>>[number];
  * penalty limits them, the lowest Rerata first and those not assessed
  * last. A group is small, so all of them are read at once.
  */
-function readRows(db: Database, scope: MenteeScope) {
+function readRows(db: Database, scope: MenteeScope, day: string) {
   const latest = latestAssessments(db);
   return db
     .select({
@@ -24,7 +24,7 @@ function readRows(db: Database, scope: MenteeScope) {
       name: students.name,
       nim: students.nim,
       className: students.className,
-      cohortYear: students.cohortYear,
+      semester: semesterInSql(day),
       opensDetail: opensDetailOf(scope.detail),
       total: latest.total,
       M: latest.scoreM,
@@ -53,20 +53,21 @@ function scoresOf(row: Found): Scores | null {
 
 /**
  * "Anak asuh" of Dashboard anak asuh: every Aktif anak asuh, each with
- * the semester of the running period, or none while no period runs.
+ * their own semester on `day`, or none while no period runs.
  */
 export async function readMenteeTable(
   db: Database,
   scope: MenteeScope,
   period: AcademicPeriod | null,
+  day: string,
 ): Promise<MenteeMember[]> {
-  const rows = await readRows(db, scope);
+  const rows = await readRows(db, scope, day);
   return rows.map((row) => ({
     studentId: row.studentId,
     name: row.name,
     nim: row.nim,
     className: row.className,
-    semester: period === null ? null : studentSemester(row.cohortYear, period),
+    semester: period === null ? null : row.semester,
     scores: scoresOf(row),
     opensDetail: row.opensDetail,
   }));

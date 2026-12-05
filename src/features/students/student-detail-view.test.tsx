@@ -42,11 +42,12 @@ const STUDENT: StudentDetail = {
   province: "Bali",
   birthPlace: "Kota Contoh",
   sex: "female",
+  semester: 3,
+  stage: 2,
   mentorGroup: GROUP,
   residence: null,
 };
 
-const PERIOD = { startYear: 2026, term: "odd" } as const;
 const GROUP_PAGE = "/pengasuh/kelompok/uji";
 
 const MENTOR_PAGE = "/pengasuh/daftar/uji";
@@ -69,7 +70,6 @@ function viewOf(
   return renderToStaticMarkup(
     <StudentDetailView
       student={student}
-      period={PERIOD}
       groupAddressOf={groupAddressOf}
       mentorAddressOf={mentorAddressOf}
     />,

@@ -6,7 +6,7 @@ import type { Database } from "@/db/connect";
 import { isDay } from "@/db/is-day";
 import { isUuid } from "@/db/is-uuid";
 import { dormCleaningDuties, dormCleaningPlaces, dormRooms } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import type { Parsed } from "@/parsed";
 import {
@@ -80,8 +80,8 @@ async function isOccupied(
   roomId: string,
   today: string,
 ): Promise<boolean> {
-  const dormCohorts = (await readDormCohorts(tx, today)) ?? [];
-  const rooms = await readOccupiedRooms(tx, dorm, dormCohorts);
+  const dormDay = await readDormDay(tx, today);
+  const rooms = await readOccupiedRooms(tx, dorm, dormDay);
   return rooms.some((room) => room.id === roomId);
 }
 
@@ -156,8 +156,8 @@ async function saveOwnRooms(
   day: string,
   today: string,
 ): Promise<Parsed<string>> {
-  const dormCohorts = (await readDormCohorts(tx, today)) ?? [];
-  const occupied = await readOccupiedRooms(tx, dorm, dormCohorts);
+  const dormDay = await readDormDay(tx, today);
+  const occupied = await readOccupiedRooms(tx, dorm, dormDay);
   if (occupied.length === 0) return NOT_PLOTTED_REFUSAL;
   const rooms = await lockRooms(tx, occupied);
   if (rooms.length === 0) return NOT_PLOTTED_REFUSAL;

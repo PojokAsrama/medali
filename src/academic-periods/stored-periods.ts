@@ -15,6 +15,14 @@ export async function readAcademicPeriods(
     .orderBy(desc(academicPeriods.startsOn));
 }
 
+/** The first day of every stored period. */
+export async function readPeriodStarts(db: Database): Promise<string[]> {
+  const periods = await db
+    .select({ startsOn: academicPeriods.startsOn })
+    .from(academicPeriods);
+  return periods.map((period) => period.startsOn);
+}
+
 /**
  * The period that runs on a day, today when none is given. Null only when
  * the day is before the first stored period.

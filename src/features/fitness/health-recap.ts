@@ -4,6 +4,7 @@ import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { healthRecapReadings } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import {
   readSickList,
@@ -12,7 +13,6 @@ import {
   sickParts,
 } from "@/health-notes/sick-list";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
-import { dormCohortsOn } from "./health-subject";
 import type { RecapParams } from "./recap-address";
 
 /** The filter "Tempat tinggal". */
@@ -59,7 +59,7 @@ export async function readHealthRecap(
 ): Promise<SickList | null> {
   if (!may(actor.roles, "view_health_recap")) return null;
   const visible = visibleTo(rowLimitForAction(actor, "view_health_recap"));
-  const parts = sickParts(db, limits, await dormCohortsOn(db, today));
+  const parts = sickParts(db, limits, await readDormDay(db, today));
   const seen = and(visible, ACTIVE_MEMBER);
   const recap = await readSickList(
     db,

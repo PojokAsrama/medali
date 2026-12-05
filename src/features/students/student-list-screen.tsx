@@ -1,10 +1,8 @@
 import { campusDay } from "@/academic-periods/campus-day";
-import { stageCohorts } from "@/academic-periods/stage-cohorts";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import { listStudyPrograms } from "@/db/study-programs";
 import type { Sanction } from "@/discipline-penalties/sanction";
-import { dormCohortsOf } from "@/dorms/dorm-cohorts";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { PageHead } from "@/ui/page-head";
@@ -69,8 +67,8 @@ export async function StudentListScreen({
   // finds within those rows only.
   const today = campusDay();
   const cohorts = {
-    stages: stageCohorts(cohortYears, period),
-    dorms: dormCohortsOf(cohortYears, period),
+    day: today,
+    dorms: period === null ? null : today,
     scored: await scoreFilterOf(db, limit, filters, today),
   };
   const [list, counts] = await Promise.all([
@@ -107,7 +105,6 @@ export async function StudentListScreen({
                 students={list.students}
                 scores={scores}
                 sanctions={sanctions}
-                period={period}
                 detailAddressOf={(studentId) =>
                   studentDetailAddress(filters, list.page, studentId)
                 }
@@ -126,7 +123,6 @@ export async function StudentListScreen({
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={period}
           openedFrom="student_list"
           closeAddress={studentListAddress(filters, list.page)}
           groupAddressOf={groupAddressOf}

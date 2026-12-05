@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
@@ -12,8 +13,8 @@ import { readBaseScore, STARTING_BASE_SCORE } from "./stored-base-score";
 import { readMainIndicators } from "./stored-main-indicators";
 import { readPpksActivities } from "./stored-ppks-activities";
 import { readStageBreakdowns } from "./stored-stage-breakdowns";
-import { readCohortCounts, readScoreGroups } from "./stored-student-numbers";
-import { semesterCounts } from "./student-numbers";
+import { readScoreGroups, readStageCounts } from "./stored-student-numbers";
+import { stageCounts } from "./student-numbers";
 import { TahapPanels } from "./tahap-panels";
 import { tahapScores } from "./tahap-scores";
 
@@ -28,13 +29,14 @@ export async function CurriculumScreen({
   limit: RowLimit;
 }) {
   const db = database();
+  const today = campusDay();
   const [
     indicators,
     baseScore,
     activities,
     breakdowns,
     period,
-    cohorts,
+    counted,
     scoreGroups,
   ] = await Promise.all([
     readMainIndicators(db),
@@ -42,8 +44,8 @@ export async function CurriculumScreen({
     readPpksActivities(db),
     readStageBreakdowns(db),
     readRunningPeriod(db),
-    readCohortCounts(db),
-    readScoreGroups(db, visibleTo(limit)),
+    readStageCounts(db, today),
+    readScoreGroups(db, visibleTo(limit), today),
   ]);
   return (
     <>
@@ -69,7 +71,7 @@ export async function CurriculumScreen({
         }))}
         mayManageActivities={mayManageActivities}
         newActivityId={randomUUID()}
-        semesterCounts={semesterCounts(cohorts, period)}
+        stageCounts={stageCounts(counted, period)}
         scores={TAHAP.map(({ no }) => tahapScores(scoreGroups, period, no))}
       >
         <BaseScorePanel

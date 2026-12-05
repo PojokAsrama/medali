@@ -3,7 +3,7 @@ import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { dormInSql } from "@/dorms/resident-condition";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import {
@@ -47,7 +47,7 @@ export async function dormWritableFor(
   day: string,
 ): Promise<SQL | undefined> {
   if (!may(actor.roles, "write_dorm_health_notes")) return sql`false`;
-  const cohorts = (await readDormCohorts(db, day)) ?? [];
+  const cohorts = await readDormDay(db, day);
   return and(
     ACTIVE_MEMBER,
     visibleTo(rowLimitForAction(actor, "write_dorm_health_notes")),

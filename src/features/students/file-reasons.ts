@@ -9,11 +9,15 @@ import {
   type InputContext,
   invalidCohort,
   NO_RELIGION,
+  NO_SEMESTER,
+  NO_STAGE,
   UNKNOWN_AGENCY,
   UNKNOWN_PROGRAM,
   UNKNOWN_PROVINCE,
   UNKNOWN_RELIGION,
+  UNKNOWN_SEMESTER,
   UNKNOWN_SEX,
+  UNKNOWN_STAGE,
 } from "./student-input";
 
 const SHOWN_TEXT_LENGTH = 40;
@@ -29,6 +33,12 @@ function withText(refusal: string, text: string): string {
 function religionReason(text: string): string {
   if (text === "") return "Agama wajib diisi.";
   return withText(UNKNOWN_RELIGION, text);
+}
+
+/** A file sends no Tahapan for a text it does not know: the text is named. */
+function stageReason(text: string): string {
+  if (text.trim() === "") return "Tahapan wajib diisi.";
+  return withText(UNKNOWN_STAGE, text);
 }
 
 /** A Tanggal lahir that is filled but refused: the text is named. */
@@ -61,6 +71,11 @@ export function fileReason(
   if (formRefusal === UNKNOWN_AGENCY) {
     return withText(formRefusal, cells.instansi_asal);
   }
+  if (formRefusal === UNKNOWN_SEMESTER) {
+    return withText(formRefusal, cells.semester);
+  }
+  if (formRefusal === NO_SEMESTER) return "Semester wajib diisi.";
+  if (formRefusal === NO_STAGE) return stageReason(cells.tahapan);
   if (BIRTH_DATE_REFUSALS.includes(formRefusal)) {
     return withText(formRefusal, cells.tanggal_lahir);
   }

@@ -589,45 +589,72 @@ export const studyPrograms = pgTable("study_programs", {
   code: text().notNull().unique(),
 });
 
-export const students = pgTable("students", {
-  id: uuid().primaryKey().defaultRandom(),
-  nim: text().notNull().unique(),
-  name: text().notNull(),
-  studyProgramId: integer()
-    .notNull()
-    .references(() => studyPrograms.id),
-  entryPath: entryPath().notNull(),
-  sex: sex().notNull(),
-  /** Empty only for a student saved before Agama was asked. */
-  religion: religion(),
-  /** Empty only for a student saved before Tanggal lahir was asked. */
-  birthDate: date(),
-  /** Empty only for a student saved before Tempat lahir was asked. */
-  birthPlace: text(),
-  cohortYear: smallint().notNull(),
-  className: text(),
-  province: text(),
-  originAgency: text(),
-  isAffirmation: boolean().notNull().default(false),
-  isSeedling: boolean().notNull().default(false),
-  isInternational: boolean().notNull().default(false),
-  isBlended: boolean().notNull().default(false),
-  status: studentStatus().notNull().default("active"),
-  /**
-   * Goes up with every change made on Pengguna mahasiswa, so a change
-   * made from an older one is caught.
-   */
-  version: integer().notNull().default(1),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  /** Set only for a student put in through Pengguna mahasiswa. */
-  inputAt: timestamp({ withTimezone: true }),
-  inputBy: uuid().references((): AnyPgColumn => accounts.id),
-  inputSource: text().$type<StudentInputSource>(),
-  /** Set only for a student saved from a file, once files are kept. */
-  inputBatchId: uuid().references((): AnyPgColumn => studentBatches.id),
-  deletedAt: timestamp({ withTimezone: true }),
-  deletedBy: uuid().references((): AnyPgColumn => accounts.id),
-});
+export const students = pgTable(
+  "students",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    nim: text().notNull().unique(),
+    name: text().notNull(),
+    studyProgramId: integer()
+      .notNull()
+      .references(() => studyPrograms.id),
+    entryPath: entryPath().notNull(),
+    sex: sex().notNull(),
+    /** Empty only for a student saved before Agama was asked. */
+    religion: religion(),
+    /** Empty only for a student saved before Tanggal lahir was asked. */
+    birthDate: date(),
+    /** Empty only for a student saved before Tempat lahir was asked. */
+    birthPlace: text(),
+    cohortYear: smallint().notNull(),
+    className: text(),
+    province: text(),
+    originAgency: text(),
+    isAffirmation: boolean().notNull().default(false),
+    isSeedling: boolean().notNull().default(false),
+    isInternational: boolean().notNull().default(false),
+    isBlended: boolean().notNull().default(false),
+    status: studentStatus().notNull().default("active"),
+    /** The Semester, 1 to 8, as it was on `semesterSetOn`. */
+    semester: smallint().notNull().default(1),
+    /**
+     * The Tahapan, as it was on `semesterSetOn`: 1 for Penanaman to 4 for
+     * Pematangan.
+     */
+    stage: smallint().notNull().default(1),
+    /** 1 or 2: whether `semester` was the first or the second in `stage`. */
+    semesterInStage: smallint().notNull().default(1),
+    /**
+     * The campus day the three above were set. Each period that begins
+     * after it moves an Aktif student on by one semester.
+     */
+    semesterSetOn: date()
+      .notNull()
+      .default(sql`(now() at time zone 'Asia/Jakarta')::date`),
+    /**
+     * Goes up with every change made on Pengguna mahasiswa, so a change
+     * made from an older one is caught.
+     */
+    version: integer().notNull().default(1),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Set only for a student put in through Pengguna mahasiswa. */
+    inputAt: timestamp({ withTimezone: true }),
+    inputBy: uuid().references((): AnyPgColumn => accounts.id),
+    inputSource: text().$type<StudentInputSource>(),
+    /** Set only for a student saved from a file, once files are kept. */
+    inputBatchId: uuid().references((): AnyPgColumn => studentBatches.id),
+    deletedAt: timestamp({ withTimezone: true }),
+    deletedBy: uuid().references((): AnyPgColumn => accounts.id),
+  },
+  (table) => [
+    check("students_semester_1_to_8", sql`${table.semester} between 1 and 8`),
+    check("students_stage_1_to_4", sql`${table.stage} between 1 and 4`),
+    check(
+      "students_semester_in_stage_1_or_2",
+      sql`${table.semesterInStage} in (1, 2)`,
+    ),
+  ],
+);
 
 /** One save of a student file: the students it added point here. */
 export const studentBatches = pgTable("student_batches", {

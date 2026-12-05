@@ -9,6 +9,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { semesterInSql, stageInSql } from "@/academic-periods/semester-in-sql";
 import type { RowLimit } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
@@ -20,7 +21,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql, livesIn } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql, livesIn } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { CategoryField } from "./labels";
 import type { ListCohorts } from "./list-cohorts";
@@ -53,6 +54,10 @@ export interface ListedStudent {
   cohortYear: number;
   className: string | null;
   province: string | null;
+  /** The Semester the student is in on the day of the list. */
+  semester: number;
+  /** The Tahapan the student is in on the day of the list. */
+  stage: number;
   /** The mentor of today of the student's group. Null without one. */
   mentorName: string | null;
   /** The dorm the student lives in today. Null for one who lives in none. */
@@ -109,21 +114,19 @@ function inCategory(field: CategoryField | null): SQL | undefined {
  * The students of one Asrama choice: the residents of a dorm, or those
  * who live in none.
  */
-export function ofDormChoice(choice: DormChoice, dormCohorts: number[]): SQL {
-  if (choice === NO_DORM) return sql`${dormInSql(dormCohorts)} is null`;
-  return livesIn(choice, dormCohorts);
+export function ofDormChoice(choice: DormChoice, dormDay: DormDay): SQL {
+  if (choice === NO_DORM) return sql`${dormInSql(dormDay)} is null`;
+  return livesIn(choice, dormDay);
 }
 
-function inDorm(
-  choice: DormChoice | null,
-  dormCohorts: number[],
-): SQL | undefined {
-  return choice === null ? undefined : ofDormChoice(choice, dormCohorts);
+function inDorm(choice: DormChoice | null, dormDay: DormDay): SQL | undefined {
+  return choice === null ? undefined : ofDormChoice(choice, dormDay);
 }
 
 /**
  * The students an account may see that match every filter. The Tahapan
- * and Asrama filters read which angkatan is where now from `cohorts`.
+ * filter reads the day, and the Asrama filter which angkatan is where now,
+ * from `cohorts`.
  */
 export function found(
   limit: RowLimit,
@@ -138,7 +141,7 @@ export function found(
     inProgram(filters.studyProgramId),
     byPath(filters.entryPath),
     inCategory(filters.category),
-    inStage(filters.stageNo, cohorts.stages),
+    inStage(filters.stageNo, cohorts.day),
     fromProvince(filters.province),
     fromAgency(filters.originAgency),
     inDorm(filters.dorm, cohorts.dorms),
@@ -175,7 +178,12 @@ export async function listStudents(
   const given = pageWithin(page, matching);
   if (matching === 0) return { students: [], matching, page: given };
   const rows = await db
-    .select({ ...ROW, dorm: dormInSql(cohorts.dorms) })
+    .select({
+      ...ROW,
+      semester: semesterInSql(cohorts.day),
+      stage: stageInSql(cohorts.day),
+      dorm: dormInSql(cohorts.dorms),
+    })
     .from(students)
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
     .leftJoin(mentorGroupMembers, eq(mentorGroupMembers.studentId, students.id))

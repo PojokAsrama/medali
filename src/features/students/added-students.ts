@@ -9,6 +9,8 @@ import {
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { campusDay } from "@/academic-periods/campus-day";
+import { semesterInSql, stageInSql } from "@/academic-periods/semester-in-sql";
 import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import {
@@ -23,7 +25,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import type { OwnRoom, RoomInDorm } from "@/dorms/student-room";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import {
@@ -180,14 +182,14 @@ export interface AddedStudentPage {
 /**
  * One page of the students put in through Pengguna mahasiswa that
  * match a search, the newest first, and how many match in all. Each comes
- * with their group in force, joined in the same read. `dormCohorts` are
+ * with their group in force, joined in the same read. `dormDay` are
  * the angkatan years that live in the dorm today. `mayBeShownRoom` says
  * whether the account may see the floor and the room of a student.
  */
 export async function listAddedStudents(
   db: Database,
   query: string,
-  dormCohorts: number[],
+  dormDay: DormDay,
   page = 1,
   mayBeShownRoom = false,
 ): Promise<AddedStudentPage> {
@@ -204,7 +206,7 @@ export async function listAddedStudents(
     .select({
       ...ROW,
       ...GROUP_COLUMNS,
-      dorm: dormInSql(dormCohorts),
+      dorm: dormInSql(dormDay),
       companionRoom: COMPANION_ROOM,
     })
     .from(students)
@@ -231,7 +233,8 @@ export async function listAddedStudents(
   return { students: rows.map(listedStudent), matching, page: given };
 }
 
-const INPUT = {
+/** What the form holds of a student, with where they are on `day`. */
+const inputOn = (day: string) => ({
   nim: students.nim,
   name: students.name,
   email: accounts.email,
@@ -246,25 +249,29 @@ const INPUT = {
   province: students.province,
   originAgency: students.originAgency,
   status: students.status,
+  semester: semesterInSql(day),
+  stage: stageInSql(day),
   isAffirmation: students.isAffirmation,
   isSeedling: students.isSeedling,
   isInternational: students.isInternational,
   isBlended: students.isBlended,
   mentorGroupId: mentorGroupMembers.groupId,
   version: students.version,
-};
+});
 
 /**
  * What the form holds for one student put in through Pengguna
- * mahasiswa, with the group they are in, or null when there is no such
- * student or they were removed.
+ * mahasiswa, with the group they are in and the Semester and Tahapan
+ * they are in on `day`, or null when there is no such student or they
+ * were removed.
  */
 export async function findAddedStudent(
   db: Database,
   nim: string,
+  day: string = campusDay(),
 ): Promise<StoredStudent | null> {
   const [found] = await db
-    .select(INPUT)
+    .select(inputOn(day))
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
     .leftJoin(mentorGroupMembers, eq(mentorGroupMembers.studentId, students.id))
@@ -275,13 +282,13 @@ export async function findAddedStudent(
 
 /**
  * The numbers at the top of Pengguna mahasiswa. Removed students are
- * left out. `dormCohorts` are the angkatan years that live in the dorm today.
+ * left out. `dormDay` are the angkatan years that live in the dorm today.
  */
 export async function countStudents(
   db: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<StudentCounts> {
-  const isResident = sql`${dormInSql(dormCohorts)} is not null`;
+  const isResident = sql`${dormInSql(dormDay)} is not null`;
   const addedActive = sql`${putInHere} and ${isActive}`;
   const [counted] = await db
     .select({

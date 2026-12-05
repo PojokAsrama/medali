@@ -1,33 +1,32 @@
 import { and, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
-import type { StageCohorts } from "@/academic-periods/stage-cohorts";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { students } from "@/db/schema";
 import { dormsOfGroup } from "@/dorms/dorm-groups";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { type DashboardFilters, NO_AGENCY } from "./dashboard-address";
 import { type DormChoice, EVERY_DORM, NO_DORM } from "./dorm-choices";
 
 const NOBODY = sql`false`;
 
-/** Which angkatan is where now, read once for every condition of the filters. */
+/** The days the filters read, once for every condition of the filters. */
 export interface DashboardCohorts {
-  /** The angkatan years in each tahap, for the Tahapan filter. */
-  stages: StageCohorts;
   /**
-   * The angkatan years in a semester that lives in the dorm, for the
-   * Asrama filter. None while no academic period runs.
+   * The day the Tahapan filter reads each student's own Tahapan on. Null
+   * while no academic period runs: nobody is in a tahap then.
    */
-  dorms: number[];
+  stages: string | null;
+  /** The day the Asrama filter reads the dorm rule on. */
+  dorms: DormDay;
 }
 
 function inStage(
   stageNo: number | null,
-  stages: StageCohorts,
+  stageDay: string | null,
 ): SQL | undefined {
   if (stageNo === null) return undefined;
-  const years = stages.get(stageNo) ?? [];
-  if (years.length === 0) return NOBODY;
-  return inArray(students.cohortYear, [...years]);
+  if (stageDay === null) return NOBODY;
+  return eq(stageInSql(stageDay), stageNo);
 }
 
 function fromAgency(agency: string | null): SQL | undefined {
@@ -37,12 +36,9 @@ function fromAgency(agency: string | null): SQL | undefined {
 }
 
 /** The students of an Asrama choice, by the dorm the residents rule gives. */
-function ofDorm(
-  choice: DormChoice | null,
-  dormCohorts: number[],
-): SQL | undefined {
+function ofDorm(choice: DormChoice | null, dormDay: DormDay): SQL | undefined {
   if (choice === null) return undefined;
-  const dorm = dormInSql(dormCohorts);
+  const dorm = dormInSql(dormDay);
   if (choice === EVERY_DORM) return sql`${dorm} is not null`;
   if (choice === NO_DORM) return sql`${dorm} is null`;
   return inArray(dorm, [...dormsOfGroup(choice)]);

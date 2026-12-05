@@ -16,8 +16,7 @@ const inTestDatabase = withTestDatabase();
 
 /*
  * A period far from those of any other file of checks, so these wait for
- * none of them. Angkatan 2400 is in semester 1 in it, angkatan 2399 in
- * semester 3.
+ * none of them.
  */
 const ODD_2400 = {
   startYear: 2400,
@@ -34,7 +33,7 @@ interface TestRows {
   roomId: string;
 }
 
-/** A Reguler woman of semester 3, kakak pendamping of Cipta Bakti in a room. */
+/** A Reguler woman in Penumbuhan, kakak pendamping of Cipta Bakti in a room. */
 async function addPlacedCompanion(db: Database): Promise<TestRows> {
   await db.insert(academicPeriods).values(ODD_2400);
   const [program] = await db
@@ -54,6 +53,8 @@ async function addPlacedCompanion(db: Database): Promise<TestRows> {
       entryPath: "regular",
       sex: "female",
       cohortYear: 2399,
+      semester: 3,
+      stage: 2,
     })
     .returning();
   const [room] = await db
@@ -117,7 +118,7 @@ describe("settleCompanionDuty", () => {
     ["is on leave", { status: "on_leave" }],
     ["is not active", { status: "inactive" }],
     ["was removed", { deletedAt: new Date() }],
-    ["is of an angkatan in semester 1", { cohortYear: 2400 }],
+    ["is in Tahapan Penanaman", { semester: 1, stage: 1 }],
     ["is a man, while serving Cipta Bakti", { sex: "male" }],
   ] as [string, Change][])(
     "ends the duty, and the room is left, when the student %s",

@@ -750,6 +750,13 @@
       "when": 1796453448636,
       "tag": "0106_dorm-activity-other-hours",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796481735400,
+      "tag": "0107_student-semester-and-stage",
+      "breakpoints": true
     }
   ]
 }

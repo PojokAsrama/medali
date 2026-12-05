@@ -1,11 +1,13 @@
 import { eq } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import {
   type DutyBar,
   dutyBar,
+  dutyStageOn,
   endCompanionDuty,
-  readSemester,
 } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -122,7 +124,7 @@ export async function stopCompanion(
  * ends, as naming and a change to the student data do. The student is
  * held before the kakak pendamping, in the same order everywhere.
  */
-async function lockStudent(tx: Database, studentId: string) {
+async function lockStudent(tx: Database, studentId: string, day: string) {
   if (!isUuid(studentId)) return null;
   const [student] = await tx
     .select({
@@ -131,7 +133,7 @@ async function lockStudent(tx: Database, studentId: string) {
       sex: students.sex,
       isInternational: students.isInternational,
       isSeedling: students.isSeedling,
-      cohortYear: students.cohortYear,
+      stage: stageInSql(day),
       deletedAt: students.deletedAt,
     })
     .from(students)
@@ -143,14 +145,14 @@ async function lockStudent(tx: Database, studentId: string) {
 async function restart(
   tx: Database,
   studentId: string,
-  day?: string,
+  day: string = campusDay(),
 ): Promise<Parsed<string>> {
-  const student = await lockStudent(tx, studentId);
+  const student = await lockStudent(tx, studentId, day);
   if (!student) return COMPANION_NOT_FOUND;
   const companion = await lockCompanion(tx, studentId);
   if (!companion) return COMPANION_NOT_FOUND;
-  const semester = await readSemester(tx, student.cohortYear, day);
-  const bar = dutyBar(student, companion.dorm, semester);
+  const stage = await dutyStageOn(tx, student.stage, day);
+  const bar = dutyBar(student, companion.dorm, stage);
   if (bar === "removed") return COMPANION_NOT_FOUND;
   if (companion.isActive) return ALREADY_ACTIVE;
   if (bar) return restartRefusal(bar, companion.dorm);

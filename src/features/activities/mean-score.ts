@@ -7,7 +7,12 @@ import {
   scorePercent,
   totalScore,
 } from "./attendance-score";
-import { isInSemester, type PeriodParts, wasStudentIn } from "./participants";
+import {
+  isMeantByPpks,
+  type Participant,
+  type PeriodParts,
+  wasStudentIn,
+} from "./participants";
 import type { UploadRange } from "./upload-range";
 
 /** A schedule of the running period, with what the score reads of it. */
@@ -27,13 +32,13 @@ export interface CountedSchedule extends UploadRange {
 export type KeptStatus = "valid" | "dispensation";
 
 /**
- * Students of one angkatan who stand the same at every schedule: their
+ * Students of one angkatan and one Tahapan of their own who stand the
+ * same at every schedule: their
  * valid attendances and dispensations, by the key of the schedule, and
  * who are marked alike at the meetings of the period. They all have the
  * same score, so it is counted once for all of them.
  */
-export interface StudentGroup {
-  cohortYear: number;
+export interface StudentGroup extends Participant {
   kept: Readonly<Record<string, KeptStatus>>;
   /** The keys of the schedules of special or additional activities that name them. */
   chosenIn: readonly string[];
@@ -42,20 +47,22 @@ export interface StudentGroup {
 }
 
 /**
- * Whether a schedule of the period can be meant for the students of an
- * angkatan: one of a PPKS activity is meant for every student in its
- * semester, one of a special or additional activity only for students in
- * the period, as they see it only then, and only for those it names.
+ * Whether a schedule of the period can be meant for a student: one of a
+ * PPKS activity is meant for every student its semester is meant for, in
+ * the period that runs by their own Tahapan; one of a special or
+ * additional activity only for students in the period, as they see it
+ * only then, and only for those it names.
  */
 export function isOpenToCohort(
-  cohortYear: number,
+  student: Participant,
   schedule: CountedSchedule,
   period: PeriodParts,
+  running: PeriodParts | null,
 ): boolean {
   if (schedule.semester !== null) {
-    return isInSemester(cohortYear, schedule.semester, period);
+    return isMeantByPpks(student, schedule.semester, period, running);
   }
-  return wasStudentIn(cohortYear, period);
+  return wasStudentIn(student.cohortYear, period);
 }
 
 /** Whether a schedule counts only for the students it names. */
@@ -68,8 +75,9 @@ function isMeantFor(
   group: StudentGroup,
   schedule: CountedSchedule,
   period: PeriodParts,
+  running: PeriodParts | null,
 ): boolean {
-  if (!isOpenToCohort(group.cohortYear, schedule, period)) return false;
+  if (!isOpenToCohort(group, schedule, period, running)) return false;
   if (!isForNamedOnly(schedule)) return true;
   return group.chosenIn.includes(schedule.id);
 }
@@ -86,9 +94,10 @@ function scoredFor(
   group: StudentGroup,
   schedules: readonly CountedSchedule[],
   period: PeriodParts,
+  running: PeriodParts | null,
 ): ScoredSchedule[] {
   return schedules
-    .filter((schedule) => isMeantFor(group, schedule, period))
+    .filter((schedule) => isMeantFor(group, schedule, period, running))
     .map((schedule) => ({
       ...schedule,
       attendance: group.kept[schedule.id] ?? null,
@@ -98,15 +107,17 @@ function scoredFor(
 /**
  * Nilai kehadiran kegiatan of each student of a group, on a day on
  * campus: the schedules of the period meant for them and their marks at
- * the meetings of the period, together.
+ * the meetings of the period, together. `running` is the period that
+ * runs on `today`, or null.
  */
 export function groupScore(
   group: StudentGroup,
   schedules: readonly CountedSchedule[],
   period: PeriodParts,
   today: string,
+  running: PeriodParts | null,
 ): AttendanceScore {
-  const scored = scoredFor(group, schedules, period);
+  const scored = scoredFor(group, schedules, period, running);
   return totalScore({
     activities: attendanceScore(scored, today),
     meetings: meetingScore(group.marks),
@@ -116,21 +127,23 @@ export function groupScore(
 /**
  * The mean of Nilai kehadiran kegiatan over the students who have one,
  * on a day on campus. Each student's score is counted by the same rule
- * as on their own page, over the schedules of the period meant for
- * their angkatan and those of special or additional activities they take
+ * as on their own page, over the schedules of the period that runs on
+ * `today` meant for them and those of special or additional activities they take
  * part in, and over their marks at the meetings of the period. A student
  * with nothing counted yet has no score and is left out of the mean.
  */
 export function meanScore(
   groups: readonly StudentGroup[],
   schedules: readonly CountedSchedule[],
-  period: PeriodParts,
+  running: PeriodParts,
   today: string,
 ): MeanScore {
   let total = 0;
   let students = 0;
   for (const group of groups) {
-    const percent = scorePercent(groupScore(group, schedules, period, today));
+    const percent = scorePercent(
+      groupScore(group, schedules, running, today, running),
+    );
     if (percent === null) continue;
     total += percent * group.students;
     students += group.students;

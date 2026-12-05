@@ -24,11 +24,8 @@ const inTestDatabase = withTestDatabase();
 
 const EVERYONE: RowLimit = { kind: "all" };
 
-/**
- * No academic period runs in these checks, so no angkatan is in a tahap
- * and none lives in the dorm.
- */
-const NO_STAGES: ListCohorts = { stages: new Map(), dorms: [] };
+/** No academic period runs in these checks, so no angkatan lives in the dorm. */
+const NO_STAGES: ListCohorts = { day: "2026-11-10", dorms: null };
 
 function onlyProgram(id: number): RowLimit {
   return { kind: "some", studyProgramIds: [id], menteesOf: [], studentIds: [] };
@@ -103,6 +100,8 @@ describe("listStudents", () => {
           cohortYear: 2024,
           className: "2-01",
           province: "Bali",
+          semester: 1,
+          stage: 1,
           mentorName: null,
           dorm: "wismantara_putri",
         },

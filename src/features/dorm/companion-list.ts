@@ -1,6 +1,7 @@
 import { asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { semesterInSql } from "@/academic-periods/semester-in-sql";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
-import { studentSemester } from "@/academic-periods/student-semester";
 import type { Database } from "@/db/connect";
 import {
   dormCompanions,
@@ -42,23 +43,23 @@ export interface CompanionPage {
   page: number;
 }
 
-const ROW = {
+const rowOn = (day: string) => ({
   studentId: dormCompanions.studentId,
   name: students.name,
   nim: students.nim,
   studyProgram: studyPrograms.name,
-  cohortYear: students.cohortYear,
+  semester: semesterInSql(day),
   dorm: dormCompanions.dorm,
   roomId: dormRooms.id,
   roomFloor: dormRooms.floor,
   roomNumber: dormRooms.number,
   note: dormCompanions.note,
   isActive: dormCompanions.isActive,
-};
+});
 
-function readRows(db: Database, visible: SQL, page: number) {
+function readRows(db: Database, visible: SQL, page: number, day: string) {
   return db
-    .select(ROW)
+    .select(rowOn(day))
     .from(dormCompanions)
     .innerJoin(students, eq(students.id, dormCompanions.studentId))
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
@@ -99,20 +100,20 @@ async function countCompanions(db: Database, visible: SQL) {
 /**
  * One page of the kakak pendamping among the students an account may see,
  * the active ones first, with how many there are and how many are active.
- * The semester is that of the day, today when none is given.
+ * The semester is the student's own on the day, today when none is given.
  */
 export async function listCompanions(
   db: Database,
   visible: SQL,
   page: number,
-  day?: string,
+  day: string = campusDay(),
 ): Promise<CompanionPage> {
   const { matching, active } = await countCompanions(db, visible);
   const given = pageWithin(page, matching);
   if (matching === 0) return { companions: [], matching, active, page: given };
 
   const [rows, period] = await Promise.all([
-    readRows(db, visible, given),
+    readRows(db, visible, given, day),
     readRunningPeriod(db, day),
   ]);
   const companions = rows.map((row) => ({
@@ -120,7 +121,7 @@ export async function listCompanions(
     name: row.name,
     nim: row.nim,
     studyProgram: row.studyProgram,
-    semester: period ? studentSemester(row.cohortYear, period) : null,
+    semester: period ? row.semester : null,
     dorm: row.dorm,
     room: roomOf(row),
     note: row.note,

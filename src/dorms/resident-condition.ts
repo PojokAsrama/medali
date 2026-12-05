@@ -1,5 +1,6 @@
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import {
   dormCompanions,
   dormResidentChoices,
@@ -7,6 +8,14 @@ import {
   students,
 } from "@/db/schema";
 import type { DormId } from "./dorms";
+import { DORM_STAGE } from "./resident-rule";
+
+/**
+ * The day the dorm rule is read on, for each student's own Tahapan that
+ * day. Null while no academic period runs: no Reguler student lives in
+ * the dorm then, only Internasional and Pembibitan students do.
+ */
+export type DormDay = string | null;
 
 /** A name of its own, so a read that joins the duties too is not confused. */
 const DUTY_NAME = "active_duty";
@@ -33,22 +42,22 @@ const CHOSEN_DORM = sql`(select coalesce(${choice.dorm}::text, ${NON_RESIDENT})
   from ${dormResidentChoices} as ${sql.identifier(CHOICE_NAME)}
   where ${choice.studentId} = ${students.id})`;
 
-function inFirstYear(dormCohorts: number[]): SQL | undefined {
-  if (dormCohorts.length === 0) return sql`false`;
+function inFirstYear(dormDay: DormDay): SQL | undefined {
+  if (dormDay === null) return sql`false`;
   return and(
     eq(students.entryPath, "regular"),
-    inArray(students.cohortYear, dormCohorts),
+    eq(stageInSql(dormDay), DORM_STAGE),
   );
 }
 
 /**
- * The dorm of the usual rule for an active student row: Reguler in a dorm
- * angkatan, Internasional and Pembibitan too, in Dana Rakca or Cipta
+ * The dorm of the usual rule for an active student row: Reguler in
+ * Tahapan Penanaman on the day, Internasional and Pembibitan too, in Dana Rakca or Cipta
  * Bakti; else Internasional and Pembibitan in Wismantara.
  */
-function usualDorm(dormCohorts: number[]): SQL {
+function usualDorm(dormDay: DormDay): SQL {
   return sql`(case
-    when ${inFirstYear(dormCohorts)} then
+    when ${inFirstYear(dormDay)} then
       case when ${students.sex} = 'male'
         then 'dana_rakca' else 'cipta_bakti' end
     when ${students.isInternational} or ${students.isSeedling} then
@@ -62,10 +71,10 @@ function usualDorm(dormCohorts: number[]): SQL {
  * The dorm an active student row lives in as if they were no kakak
  * pendamping: where a choice made by hand puts them, else the usual rule.
  */
-function homeDorm(dormCohorts: number[]): SQL {
+function homeDorm(dormDay: DormDay): SQL {
   return sql`(case ${CHOSEN_DORM}
     when ${NON_RESIDENT} then null
-    else coalesce(${CHOSEN_DORM}::dorm, ${usualDorm(dormCohorts)})
+    else coalesce(${CHOSEN_DORM}::dorm, ${usualDorm(dormDay)})
   end)`;
 }
 
@@ -82,12 +91,11 @@ function ofActiveStudent(dorm: SQL): SQL<DormId | null> {
  * of many students: the same answer as `dormOf`, which a check confirms.
  * An Aktif kakak pendamping lives in the dorm they serve, anyone else
  * where a choice made by hand puts them, else by the usual rule. Null for
- * a student who lives in no dorm or is removed. The angkatan years given
- * are those in a semester that lives in the dorm.
+ * a student who lives in no dorm or is removed, on the day given.
  */
-export function dormInSql(dormCohorts: number[]): SQL<DormId | null> {
+export function dormInSql(dormDay: DormDay): SQL<DormId | null> {
   return ofActiveStudent(
-    sql`coalesce(${ACTIVE_DUTY_DORM}, ${homeDorm(dormCohorts)})`,
+    sql`coalesce(${ACTIVE_DUTY_DORM}, ${homeDorm(dormDay)})`,
   );
 }
 
@@ -96,8 +104,8 @@ export function dormInSql(dormCohorts: number[]): SQL<DormId | null> {
  * kakak pendamping and nothing was chosen by hand: whether they may be
  * named one is decided by it.
  */
-export function usualDormInSql(dormCohorts: number[]): SQL<DormId | null> {
-  return ofActiveStudent(usualDorm(dormCohorts));
+export function usualDormInSql(dormDay: DormDay): SQL<DormId | null> {
+  return ofActiveStudent(usualDorm(dormDay));
 }
 
 /**
@@ -106,33 +114,30 @@ export function usualDormInSql(dormCohorts: number[]): SQL<DormId | null> {
  * Anyone else takes one in the dorm a choice made by hand puts them in,
  * else in that of the usual rule.
  */
-export function roomDormInSql(dormCohorts: number[]): SQL<DormId | null> {
+export function roomDormInSql(dormDay: DormDay): SQL<DormId | null> {
   return sql<DormId | null>`(case
     when ${ACTIVE_DUTY_DORM} is not null then null
-    else ${ofActiveStudent(homeDorm(dormCohorts))}
+    else ${ofActiveStudent(homeDorm(dormDay))}
   end)`;
 }
 
 /** The students who live in any of the dorms, for the `where` of a read. */
-export function livesInAny(
-  dorms: readonly DormId[],
-  dormCohorts: number[],
-): SQL {
+export function livesInAny(dorms: readonly DormId[], dormDay: DormDay): SQL {
   if (dorms.length === 0) return sql`false`;
-  return inArray(dormInSql(dormCohorts), [...dorms]);
+  return inArray(dormInSql(dormDay), [...dorms]);
 }
 
 /** The students who live in one dorm, for the `where` of a read. */
-export function livesIn(dorm: DormId, dormCohorts: number[]): SQL {
-  return sql`${dormInSql(dormCohorts)} = ${dorm}`;
+export function livesIn(dorm: DormId, dormDay: DormDay): SQL {
+  return sql`${dormInSql(dormDay)} = ${dorm}`;
 }
 
 /**
  * The residents of one dorm who take a place in its rooms: all but its
  * kakak pendamping. For the `where` of a read.
  */
-export function takesRoomIn(dorm: DormId, dormCohorts: number[]): SQL {
-  return sql`${roomDormInSql(dormCohorts)} = ${dorm}`;
+export function takesRoomIn(dorm: DormId, dormDay: DormDay): SQL {
+  return sql`${roomDormInSql(dormDay)} = ${dorm}`;
 }
 
 /**

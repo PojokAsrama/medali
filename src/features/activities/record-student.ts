@@ -1,4 +1,6 @@
 import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
@@ -63,6 +65,8 @@ export interface ActiveStudent {
   id: string;
   name: string;
   cohortYear: number;
+  /** Their own Tahapan on the day read. */
+  stage: number;
   /** Null for a student with no class. */
   className: string | null;
 }
@@ -75,6 +79,7 @@ export interface ActiveStudent {
 export async function readActiveStudent(
   db: Database,
   id: unknown,
+  day: string = campusDay(),
 ): Promise<ActiveStudent | null> {
   if (typeof id !== "string" || !isUuid(id)) return null;
   const [student] = await db
@@ -82,6 +87,7 @@ export async function readActiveStudent(
       id: students.id,
       name: students.name,
       cohortYear: students.cohortYear,
+      stage: stageInSql(day),
       className: students.className,
     })
     .from(students)

@@ -153,6 +153,7 @@ describe("the Asrama line of a student's detail", () => {
         nim: "9900400302",
         name: "Detail Uji Pembibitan",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
       });
       const man = await addTestStudent(db, program, {
@@ -160,6 +161,7 @@ describe("the Asrama line of a student's detail", () => {
         name: "Detail Uji Internasional",
         sex: "male",
         cohortYear: 2023,
+        stage: 2,
         isInternational: true,
       });
       await placeInRoom(db, woman, "wismantara_putri");
@@ -183,6 +185,7 @@ describe("the Asrama line of a student's detail", () => {
         nim: "9900400304",
         name: "Detail Uji Semester Lanjut",
         cohortYear: 2023,
+        stage: 2,
       });
 
       expect(await residenceFor(db, account(["head_of_unit"]), id)).toBeNull();
@@ -236,6 +239,7 @@ async function addWismantaraCompanion(db: Database) {
     nim: "9900400307",
     name: "Detail Uji Pendamping",
     cohortYear: 2023,
+    stage: 2,
     isSeedling: true,
   });
   const [room] = await db
@@ -338,6 +342,7 @@ async function addSeniorCompanion(db: Database, roomId: string | null = null) {
     nim: "9900400308",
     name: "Detail Uji Kakak",
     cohortYear: 2025,
+    stage: 2,
   });
   await db
     .insert(dormCompanions)

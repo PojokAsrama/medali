@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { hasCompanions } from "./companion-dorms";
 import { listNonResidents, type NonResidents } from "./non-residents";
 import { type RoomCompanions, readRoomCompanions } from "./room-companions";
@@ -44,7 +44,7 @@ function readCompanions(
 /**
  * Reads what the screen shows on a day, today when none is given. It only
  * reads: opening the screen changes nothing. When no academic period runs
- * no angkatan counts as living in the dorm.
+ * no Reguler student counts as living in the dorm.
  */
 export async function loadRooms(
   db: Database,
@@ -52,18 +52,17 @@ export async function loadRooms(
   visible: SQL,
   day?: string,
 ): Promise<RoomsView> {
-  const cohorts = await readDormCohorts(db, day);
-  const dormCohorts = cohorts ?? [];
-  const scope: ResidentScope = { dorm: params.dorm, dormCohorts, visible };
+  const dormDay = await readDormDay(db, day);
+  const scope: ResidentScope = { dorm: params.dorm, dormDay, visible };
   const [rooms, residents, counts, unplaced, companions] = await Promise.all([
-    readRooms(db, params.dorm, dormCohorts),
+    readRooms(db, params.dorm, dormDay),
     readFloorResidents(db, scope, params.floor),
     countResidents(db, scope),
     listUnplaced(db, scope, params.query),
     readCompanions(db, params, visible),
   ]);
   return {
-    periodRuns: cohorts !== null,
+    periodRuns: dormDay !== null,
     rooms,
     residents,
     counts,
@@ -83,7 +82,7 @@ export async function loadNonResidents(
   visible: SQL,
   day?: string,
 ): Promise<NonResidents | null> {
-  const dormCohorts = await readDormCohorts(db, day);
-  if (dormCohorts === null) return null;
-  return listNonResidents(db, { dormCohorts, visible }, query);
+  const dormDay = await readDormDay(db, day);
+  if (dormDay === null) return null;
+  return listNonResidents(db, { dormDay, visible }, query);
 }

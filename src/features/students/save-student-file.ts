@@ -1,3 +1,4 @@
+import { enteredOn } from "@/academic-periods/entered-semester";
 import { may } from "@/auth/access";
 import { refusedWhenEmailInUse } from "@/auth/account-email";
 import type { Database } from "@/db/connect";
@@ -86,7 +87,11 @@ export async function saveStudentFile(
     inputBy: actor.id,
     inputSource: uploadSource(sourceName(file.name)),
   };
-  const students = ready.map(({ student }) => ({ ...student, ...input }));
+  const students = ready.map(({ student }) => ({
+    ...student,
+    ...enteredOn(student, null, context.today),
+    ...input,
+  }));
   const batch = { inputAt: input.inputAt, inputBy: actor.id, students };
   const saving = await refusedWhenEmailInUse(
     async () =>

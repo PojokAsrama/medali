@@ -1,5 +1,5 @@
 import { and, count } from "drizzle-orm";
-import { heldByStage } from "@/academic-periods/stage-cohorts";
+import { stageInSql } from "@/academic-periods/semester-in-sql";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
@@ -8,7 +8,7 @@ import { HAS_STAGE } from "./stage-origin-conditions";
 import { found } from "./student-list";
 import { NO_AGENCY, type StudentListFilters } from "./student-list-address";
 
-/** By the number of the tahap. Empty while no academic period runs. */
+/** By the number of the students' own Tahapan. */
 export async function countStages(
   db: Database,
   limit: RowLimit,
@@ -16,13 +16,17 @@ export async function countStages(
   cohorts: ListCohorts,
 ): Promise<Map<number, number>> {
   const others = found(limit, { ...filters, stageNo: null }, cohorts);
-  const rows = await db
-    .select({ year: students.cohortYear, held: count() })
+  // The Tahapan is worked out once per student, so it can be grouped by.
+  const ofStudents = db
+    .select({ stage: stageInSql(cohorts.day).as("stage") })
     .from(students)
     .where(and(others, HAS_STAGE))
-    .groupBy(students.cohortYear);
-  const heldByCohort = new Map(rows.map((row) => [row.year, row.held]));
-  return heldByStage(heldByCohort, cohorts.stages);
+    .as("of_students");
+  const rows = await db
+    .select({ stage: ofStudents.stage, held: count() })
+    .from(ofStudents)
+    .groupBy(ofStudents.stage);
+  return new Map(rows.map((row) => [row.stage, row.held]));
 }
 
 /** By the name of the provinsi. Students without one are under none. */

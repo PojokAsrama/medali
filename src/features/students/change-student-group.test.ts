@@ -49,6 +49,8 @@ function studentOf(nim: string, studyProgramId: number): StudentInput {
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,

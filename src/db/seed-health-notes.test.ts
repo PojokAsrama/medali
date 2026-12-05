@@ -2,7 +2,7 @@
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { dormInSql } from "@/dorms/resident-condition";
 import { menteesOf } from "@/mentoring/mentees-of";
 import { SAMPLE_ACCOUNTS, samplePeriods } from "./sample-data";
@@ -40,7 +40,7 @@ describe("the sample health notes", { timeout: 20_000 }, () => {
       const today = campusDay(now);
       const [running] = samplePeriods(today);
       if (!running) throw new Error("There is no sample period.");
-      const cohorts = (await readDormCohorts(db, today)) ?? [];
+      const cohorts = await readDormDay(db, today);
       const dorm = dormInSql(cohorts);
 
       const notes = await db
@@ -68,7 +68,7 @@ describe("the sample health notes", { timeout: 20_000 }, () => {
         expect(note.savedAt.getTime()).toBeLessThanOrEqual(now.getTime());
       }
 
-      const residents = await noteResidents(db, running);
+      const residents = await noteResidents(db);
       const noted = new Set(
         SAMPLE_DORM_HEALTH_NOTES.map((note) => note.resident),
       );

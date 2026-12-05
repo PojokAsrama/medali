@@ -94,7 +94,7 @@ async function addProgram(
   );
   await db
     .update(students)
-    .set({ cohortYear: 3913 })
+    .set({ cohortYear: 3913, stage: 1 })
     .where(inArray(students.id, people.studentIds));
   for (const [place, level] of levels.entries()) {
     const studentId = people.studentIds[place];
@@ -138,7 +138,7 @@ async function addRecords(db: Database) {
   ]);
   await db
     .update(students)
-    .set({ cohortYear: 3909 })
+    .set({ cohortYear: 3909, stage: 2 })
     .where(eq(students.id, idOf(a.studentIds, 8)));
   await db
     .update(students)

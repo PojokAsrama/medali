@@ -47,7 +47,6 @@ import { readGroupChoices } from "@/features/siku/siku-picks";
 import { StaffSikuScreen } from "@/features/siku/staff-siku-screen";
 import { StudentSikuPanel } from "@/features/siku/student-siku-panel";
 import { askedDetailOrBrief } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 
 /**
@@ -160,7 +159,6 @@ export default async function SikuPage(props: PageProps<"/penilaian/siku">) {
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={await runningPeriodNow()}
           openedFrom="siku_lists"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

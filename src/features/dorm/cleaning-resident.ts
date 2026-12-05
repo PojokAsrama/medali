@@ -9,7 +9,7 @@ import {
   dormRooms,
 } from "@/db/schema";
 import { readCompanionDorm } from "@/dorms/companion-dorm";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { type ShownResult, shownResult } from "./cleaning-assessment";
 import { type CleaningStatus, RESIDENT_DUTIES_SHOWN } from "./cleaning-ids";
@@ -89,8 +89,8 @@ async function countResidents(
   dorm: DormId,
   today: string,
 ): Promise<number> {
-  const dormCohorts = (await readDormCohorts(db, today)) ?? [];
-  const rooms = await readOccupiedRooms(db, dorm, dormCohorts);
+  const dormDay = await readDormDay(db, today);
+  const rooms = await readOccupiedRooms(db, dorm, dormDay);
   return rooms.find((each) => each.id === room.id)?.residents ?? 0;
 }
 

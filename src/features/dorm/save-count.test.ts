@@ -61,14 +61,14 @@ interface Records {
 async function addRecords(db: Database, roles: RoleId[] = ["bam_bphk"]) {
   await db.insert(academicPeriods).values(ODD_2710);
   const program = await addTestProgram(db, "Prodi Uji Hitung Kehadiran");
-  const student = (nim: string, name: string, cohortYear = 2710) =>
-    addTestStudent(db, program, { nim, name, cohortYear });
+  const student = (nim: string, name: string, stage = 1) =>
+    addTestStudent(db, program, { nim, name, stage });
   const counter = await addTestActor(db, "BAM Uji Hitung", roles);
   const records: Records = {
     counter,
     ani: await student("9937720001", "Ani Penghuni Uji"),
     cici: await student("9937720002", "Cici Penghuni Uji"),
-    senior: await student("9937720003", "Senior Uji", 2709),
+    senior: await student("9937720003", "Senior Uji", 2),
     activityId: await addTestActivity(db, counter.id, { versions: [FROM] }),
   };
   return records;
@@ -488,10 +488,10 @@ describe("saveCount", () => {
         ["student", "bam_spiritual"],
         records.ani,
       );
-      // Semester 3 from now on, so she lives in no dorm any more.
+      // Penumbuhan from now on, so she lives in no dorm any more.
       await db
         .update(students)
-        .set({ cohortYear: 2709 })
+        .set({ stage: 2 })
         .where(eq(students.id, records.ani));
 
       const saved = await saveCount(
