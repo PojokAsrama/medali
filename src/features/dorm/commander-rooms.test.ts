@@ -19,14 +19,20 @@ import { addTestActor } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
-/* Angkatan 7496 is in semester 1 in this period, so it lives in the dorm. */
+/*
+ * The residents of these checks are in Semester 2 Penanaman in this
+ * period, so they live in the dorm.
+ */
 const ODD_7496 = {
   startYear: 7496,
   term: "odd",
   startsOn: "7496-08-01",
   endsOn: "7497-01-31",
 } as const;
-/* A year later the same angkatan is in semester 3, so it no longer lives in the dorm. */
+/*
+ * When the next period begins they move on to Penumbuhan, so they no
+ * longer live in the dorm.
+ */
 const ODD_7497 = {
   startYear: 7497,
   term: "odd",
@@ -49,6 +55,10 @@ async function addFloor(db: Database, numbers: string[]): Promise<void> {
       nim,
       name: `Penghuni Uji ${nim}`,
       cohortYear: 7496,
+      semester: 2,
+      stage: 1,
+      semesterInStage: 2,
+      semesterSetOn: ODD_7496.startsOn,
     });
     const roomId = await addTestRoom(db, { number, floor: 2 });
     await db.insert(dormRoomPlaces).values({ studentId, roomId });
