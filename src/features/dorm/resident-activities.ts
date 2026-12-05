@@ -7,6 +7,7 @@ import type { Database } from "@/db/connect";
 import { dormActivities, dormActivityVersions } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import {
+  heldOn,
   nextOccurrences,
   type Occurrence,
   takingPlaceOn,
@@ -77,7 +78,7 @@ export async function readResidentActivities(
     activities: {
       dorm,
       now,
-      today: takingPlaceOn(rows, now.day),
+      today: takingPlaceOn(rows, now.day).map((row) => heldOn(row, now.day)),
       coming: nextOccurrences(rows, now.day, COMING_SHOWN),
     },
   };

@@ -1,5 +1,5 @@
 {
-  "id": "02f6d48a-d0d4-4ea9-87e6-4ef962db7c96",
+  "id": "02fb83f9-dc88-4333-8573-3a2c7b556321",
   "prevId": "6a3d90f4-55a7-49a1-9175-28e62babe7c8",
   "version": "7",
   "dialect": "postgresql",
@@ -4420,6 +4420,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "other_hours": {
+          "name": "other_hours",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'"
+        },
         "organiser": {
           "name": "organiser",
           "type": "dorm_activity_organiser",
@@ -4562,6 +4569,10 @@
         "dorm_activity_versions_study_programs_without_empty": {
           "name": "dorm_activity_versions_study_programs_without_empty",
           "value": "array_position(\"dorm_activity_versions\".\"study_program_ids\", null) is null"
+        },
+        "dorm_activity_versions_other_hours_daily_or_weekly": {
+          "name": "dorm_activity_versions_other_hours_daily_or_weekly",
+          "value": "jsonb_typeof(\"dorm_activity_versions\".\"other_hours\") = 'array' and (\"dorm_activity_versions\".\"pattern\" in ('daily', 'weekly') or \"dorm_activity_versions\".\"other_hours\" = '[]'::jsonb)"
         },
         "dorm_activity_versions_month_day_in_range": {
           "name": "dorm_activity_versions_month_day_in_range",
@@ -14120,34 +14131,6 @@
           "notNull": true,
           "default": "'active'"
         },
-        "semester": {
-          "name": "semester",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "stage": {
-          "name": "stage",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "semester_in_stage": {
-          "name": "semester_in_stage",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "semester_set_on": {
-          "name": "semester_set_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "(now() at time zone 'Asia/Jakarta')::date"
-        },
         "version": {
           "name": "version",
           "type": "integer",
@@ -14265,20 +14248,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "students_semester_1_to_8": {
-          "name": "students_semester_1_to_8",
-          "value": "\"students\".\"semester\" between 1 and 8"
-        },
-        "students_stage_1_to_4": {
-          "name": "students_stage_1_to_4",
-          "value": "\"students\".\"stage\" between 1 and 4"
-        },
-        "students_semester_in_stage_1_or_2": {
-          "name": "students_semester_in_stage_1_or_2",
-          "value": "\"students\".\"semester_in_stage\" in (1, 2)"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.study_programs": {

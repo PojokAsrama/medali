@@ -8,6 +8,7 @@ import {
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import { type ActivitiesParams, activitiesAddress } from "./activities-address";
+import { hoursOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { SHOWN_DORMS } from "./commander-words";
 import { CountForm } from "./count-form";
@@ -42,7 +43,7 @@ function ActivityChips({
               aria-current={activity.id === chosenId ? "true" : undefined}
               scroll={false}
             >
-              {activity.startTime} · {activity.name}
+              {hoursOn(activity, params.day).startTime} · {activity.name}
             </Link>
           </li>
         ))}
