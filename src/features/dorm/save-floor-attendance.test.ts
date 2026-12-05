@@ -1140,6 +1140,8 @@ describe("Haid and Mandi wajib only for those who may see them", () => {
   it("shows BAM - BPHK the kept Mandi wajib as Izin in Penghitungan kehadiran, and Kabid Sisfo as it is", async () => {
     await inTestDatabase(async (db) => {
       const records = await withGhusl(db);
+      await addEarlierGhusl(db, records, records.ani, "7492-10-01");
+      await addEarlierGhusl(db, records, records.ani, "7492-10-02");
       const floor = { dorm: "dana_rakca", floor: 3 } as const;
       const kabid = await addTestActor(db, "Kabid Uji", ["bam_kabid_sisfo"]);
 
@@ -1152,11 +1154,19 @@ describe("Haid and Mandi wajib only for those who may see them", () => {
       );
 
       expect(hidden).toMatchObject({
-        floor: { seesReasons: false, choices: { [records.budi]: "excused" } },
+        floor: {
+          seesReasons: false,
+          choices: { [records.budi]: "excused" },
+          ghuslUsedUp: [],
+        },
       });
-      expect(JSON.stringify(hidden)).not.toContain("ghusl");
+      expect(JSON.stringify(hidden)).not.toContain('"ghusl"');
       expect(seen).toMatchObject({
-        floor: { seesReasons: true, choices: { [records.budi]: "ghusl" } },
+        floor: {
+          seesReasons: true,
+          choices: { [records.budi]: "ghusl" },
+          ghuslUsedUp: [records.ani],
+        },
       });
     });
   });

@@ -34,15 +34,20 @@ function shownChoices(choices: KeptChoices, sees: boolean): FloorChoices {
   return shown;
 }
 
-/** Those of the residents who had Mandi wajib up to the limit this month in other counts. */
+/**
+ * Those of the residents who had Mandi wajib up to the limit this month
+ * in other counts. None for an account that may not see the reasons of
+ * the floor: who used it up tells why they were away.
+ */
 async function readGhuslUsedUp(
   db: Database,
   activity: ActivityRow,
   residents: Participant[],
   day: string,
   countId: string | null,
+  seesReasons: boolean,
 ): Promise<string[]> {
-  if (!activity.allowsGhusl) return [];
+  if (!seesReasons || !activity.allowsGhusl) return [];
   const ids = residents.map((resident) => resident.id);
   const used = await readGhuslUsed(db, ids, day, countId);
   return ids.filter((id) => (used.get(id) ?? 0) >= GHUSL_MONTHLY_LIMIT);
@@ -71,6 +76,7 @@ async function panelOf(
     residents,
     day,
     countId,
+    seesReasons,
   );
   return {
     kind: "open",
