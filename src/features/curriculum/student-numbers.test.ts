@@ -51,28 +51,29 @@ describe("semesterCounts", () => {
 describe("autoTarget", () => {
   const counts = semesterCounts(PLACES, ODD_2026);
 
-  it("is the active students of the activity's semester", () => {
+  it("is the active students whose own Tahapan is the tahap of the activity's semester", () => {
     expect(autoTarget(counts, 3)).toBe(110);
-  });
-
-  it("takes the semester before when the semester has no active student", () => {
     expect(autoTarget(counts, 4)).toBe(110);
     expect(autoTarget(counts, 2)).toBe(120);
   });
 
-  it("does not take the semester before when the semester has students", () => {
+  it("counts both semesters of the tahap, and no other", () => {
     const counted = semesterCounts(
       [
+        { semester: 6, stage: 3, students: 2 },
         { semester: 7, stage: 4, students: 4 },
         { semester: 8, stage: 4, students: 6 },
+        { semester: 3, stage: 4, students: 1 },
       ],
       ODD_2026,
     );
 
-    expect(autoTarget(counted, 8)).toBe(6);
+    expect(autoTarget(counted, 7)).toBe(11);
+    expect(autoTarget(counted, 8)).toBe(11);
+    expect(autoTarget(counted, 5)).toBe(2);
   });
 
-  it("is 0 for semester 1 without active students, as it has none before it", () => {
+  it("is 0 for a tahap without active students", () => {
     expect(autoTarget(semesterCounts([], ODD_2026), 1)).toBe(0);
   });
 

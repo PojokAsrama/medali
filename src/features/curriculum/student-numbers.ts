@@ -1,4 +1,5 @@
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
+import { levelOf } from "@/academic-periods/stages";
 
 /*
  * How many active students each semester and tahap holds. Read by the
@@ -54,13 +55,11 @@ export function semesterCounts(
 
 /**
  * The Target peserta of a PPKS activity that has none typed: the active
- * students of its semester. A semester without any, such as one whose
- * new angkatan is not put in yet, takes the semester before it.
+ * students whose own Tahapan is the tahap of its semester, as those are
+ * the students it is meant for.
  */
 export function autoTarget(counts: SemesterCounts, semester: number): number {
-  const inSemester = studentsIn(counts, semester);
-  if (inSemester > 0) return inSemester;
-  return studentsIn(counts, semester - 1);
+  return tahapCount(counts, levelOf(semester));
 }
 
 /** The active students whose own Tahapan is a tahap. */
