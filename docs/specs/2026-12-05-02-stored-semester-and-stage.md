@@ -55,7 +55,7 @@ None.
 
 1. [x] Keep each student's current Semester and Tahapan, filled once from
    today's values.
-2. [ ] Move Aktif students on once when the first page of a new academic
+2. [x] Move Aktif students on once when the first page of a new academic
    period is opened.
 3. [ ] Make the dorm rule, the Dashboard, Kurikulum, PPKS activities and
    the student pages read the kept values.

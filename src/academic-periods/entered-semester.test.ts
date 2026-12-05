@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enteredOn, placeOn, semesterInStageOf } from "./entered-semester";
+import { enteredOn, movedOn, semesterInStageOf } from "./entered-semester";
 
 describe("semesterInStageOf", () => {
   it.each([
@@ -61,68 +61,26 @@ describe("enteredOn", () => {
   });
 });
 
-describe("placeOn", () => {
-  /** Periods that begin on these days, one after another. */
-  const STARTS = ["2026-08-01", "2027-02-01", "2027-08-01", "2028-02-01"];
-
-  function entered(semester: number, stage: number, semesterInStage = 1) {
-    return { semester, stage, semesterInStage, semesterSetOn: "2026-10-12" };
+describe("movedOn", () => {
+  function place(semester: number, stage: number, semesterInStage = 1) {
+    return { semester, stage, semesterInStage };
   }
 
-  it("keeps what was entered until a new period begins", () => {
-    expect(placeOn(entered(3, 1), true, STARTS, "2027-01-31")).toEqual({
-      semester: 3,
-      stage: 1,
-      semesterInStage: 1,
-    });
+  it("keeps the place when no period began", () => {
+    expect(movedOn(place(3, 1), 0)).toEqual(place(3, 1));
   });
 
-  it("moves an Aktif student on one semester for each period that begins, to the next Tahapan after two in one", () => {
-    const from = entered(3, 1);
-
-    expect(placeOn(from, true, STARTS, "2027-02-01")).toEqual({
-      semester: 4,
-      stage: 1,
-      semesterInStage: 2,
-    });
-    expect(placeOn(from, true, STARTS, "2027-08-01")).toEqual({
-      semester: 5,
-      stage: 2,
-      semesterInStage: 1,
-    });
+  it("moves on one semester for each period that began, to the next Tahapan after two in one", () => {
+    expect(movedOn(place(3, 1), 1)).toEqual(place(4, 1, 2));
+    expect(movedOn(place(3, 1), 2)).toEqual(place(5, 2, 1));
   });
 
-  it("moves a student entered in the second semester of a Tahapan to the next one at the next period", () => {
-    expect(placeOn(entered(2, 1, 2), true, STARTS, "2027-02-01")).toEqual({
-      semester: 3,
-      stage: 2,
-      semesterInStage: 1,
-    });
+  it("moves a student in the second semester of a Tahapan to the next one", () => {
+    expect(movedOn(place(2, 1, 2), 1)).toEqual(place(3, 2, 1));
   });
 
   it("stays at Semester 8 and Pematangan once there", () => {
-    expect(placeOn(entered(7, 4), true, STARTS, "2028-02-01")).toMatchObject({
-      semester: 8,
-      stage: 4,
-    });
-    expect(placeOn(entered(8, 3, 2), true, STARTS, "2028-02-01")).toMatchObject(
-      { semester: 8, stage: 4 },
-    );
-  });
-
-  it("does not move a student who is not Aktif", () => {
-    expect(placeOn(entered(3, 1), false, STARTS, "2028-02-01")).toEqual({
-      semester: 3,
-      stage: 1,
-      semesterInStage: 1,
-    });
-  });
-
-  it("counts no period that began on or before the day the values were set", () => {
-    const setOnStart = { ...entered(1, 1), semesterSetOn: "2027-02-01" };
-
-    expect(placeOn(setOnStart, true, STARTS, "2027-03-01")).toMatchObject({
-      semester: 1,
-    });
+    expect(movedOn(place(7, 4), 3)).toEqual(place(8, 4, 2));
+    expect(movedOn(place(8, 3, 2), 3)).toEqual(place(8, 4, 2));
   });
 });
