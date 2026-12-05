@@ -87,6 +87,41 @@ describe("addActivity", () => {
     });
   });
 
+  it("keeps Jam lain pada hari tertentu, and refuses a hand-made row of a day the activity does not take place on", async () => {
+    await inTestDatabase(async (db) => {
+      const manager = await addTestActor(db, "Pengelola Jam Lain", [
+        "dorm_manager",
+      ]);
+      const weekend = {
+        otherWeekdays: ["0:0", "0:6"],
+        otherStartTimes: ["07:30"],
+        otherEndTimes: ["08:30"],
+      };
+
+      const refused = await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...SENT_ROUTINE,
+        pattern: "weekly",
+        weekdays: ["1", "6"],
+        ...weekend,
+      });
+      const added = await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...SENT_ROUTINE,
+        ...weekend,
+      });
+
+      expect(refused).toEqual({
+        ok: false,
+        error:
+          "Minggu bukan hari kegiatan ini. Hapus centang Minggu di jam lain.",
+      });
+      expect(added.ok).toBe(true);
+      const [version] = await db.select().from(dormActivityVersions);
+      expect(version?.otherHours).toEqual([
+        { weekdays: [0, 6], startTime: "07:30", endTime: "08:30" },
+      ]);
+    });
+  });
+
   it("keeps Agama peserta and Prodi peserta, and refuses a study program that is not there", async () => {
     await inTestDatabase(async (db) => {
       const manager = await addTestActor(db, "Pengelola Prodi", [

@@ -104,6 +104,36 @@ describe("changeActivity of a repeating activity", () => {
     });
   });
 
+  it("keeps other hours from today on, and leaves the days before today without them", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      const id = await addTestActivity(db, actor.id);
+
+      const changed = await changeActivity(
+        db,
+        actor,
+        id,
+        await versionOf(db, id),
+        {
+          ...SENT_ROUTINE,
+          otherWeekdays: ["0:0", "0:6"],
+          otherStartTimes: ["07:30"],
+          otherEndTimes: ["08:30"],
+        },
+        TODAY,
+      );
+
+      expect(changed.ok).toBe(true);
+      const versions = await versionsOf(db, id);
+      expect(
+        versions.map((version) => [version.shownUntil, version.otherHours]),
+      ).toEqual([
+        [YESTERDAY, []],
+        [null, [{ weekdays: [0, 6], startTime: "07:30", endTime: "08:30" }]],
+      ]);
+    });
+  });
+
   it("lets BAM - BPHK change an activity Pengelola Asrama made, its days off among it, from today on", async () => {
     await inTestDatabase(async (db) => {
       const owner = await manager(db);

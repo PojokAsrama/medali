@@ -747,8 +747,15 @@
     {
       "idx": 106,
       "version": "7",
-      "when": 1796453468370,
-      "tag": "0106_cleaning-photos",
+      "when": 1796453448636,
+      "tag": "0106_dorm-activity-other-hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796459911925,
+      "tag": "0107_cleaning-photos",
       "breakpoints": true
     }
   ]
