@@ -24,7 +24,7 @@ of 7 and 12 counted violations.
   pelanggaran" with name, level, points and follow-up (Binsik, TKS or
   UPK), and can add, change or switch off a type. Each change is kept
   with who and when.
-- When this change arrives, then the list holds the 35 types of the
+- When this change arrives, then the list holds the 36 types of the
   current BAM list, as decided below.
 - When BAM records a violation, then "Alasan pelanggaran" is chosen from
   the types that are on; free text is no longer allowed. The points of

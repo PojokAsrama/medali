@@ -49,7 +49,7 @@ describe("the starting list of violation types", () => {
     await inTestDatabase(async (db) => {
       const list = await startingList(db);
 
-      expect(list).toHaveLength(34);
+      expect(list).toHaveLength(36);
       expect(list[0]).toEqual({
         name: "Terlambat makan komando",
         level: "late",
@@ -58,9 +58,23 @@ describe("the starting list of violation types", () => {
         active: true,
       });
       expect(list[5]).toEqual({
+        name: "Terlambat kembali dari izin (ITMK)",
+        level: "late",
+        points: 1,
+        followUp: "binsik",
+        active: true,
+      });
+      expect(list[6]).toEqual({
         name: "Tidak mengikuti makan komando",
         level: "light",
         points: 5,
+        followUp: "tks",
+        active: true,
+      });
+      expect(list[33]).toEqual({
+        name: "Tidak mengumpulkan timestamp izin (ITMK)",
+        level: "medium",
+        points: 15,
         followUp: "tks",
         active: true,
       });
@@ -75,14 +89,14 @@ describe("the starting list of violation types", () => {
     });
   });
 
-  it("has 5 Terlambat types of 1 point, 21 Ringan, 6 Sedang and 2 Berat", async () => {
+  it("has 6 Terlambat types of 1 point, 21 Ringan, 7 Sedang and 2 Berat", async () => {
     await inTestDatabase(async (db) => {
       const list = await startingList(db);
       const levels = list.map((type) => type.level);
 
-      expect(levels.filter((level) => level === "late")).toHaveLength(5);
+      expect(levels.filter((level) => level === "late")).toHaveLength(6);
       expect(levels.filter((level) => level === "light")).toHaveLength(21);
-      expect(levels.filter((level) => level === "medium")).toHaveLength(6);
+      expect(levels.filter((level) => level === "medium")).toHaveLength(7);
       expect(levels.filter((level) => level === "heavy")).toHaveLength(2);
       for (const type of list.filter((each) => each.level === "late")) {
         expect(type.points).toBe(1);

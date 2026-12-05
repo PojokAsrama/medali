@@ -50,6 +50,7 @@ INSERT INTO dorm_violation_types (name, level, points, follow_up) VALUES
   ('Terlambat kegiatan wajib UPK (bintal, likici, mentoring, oraum, dll)', 'late', 1, 'binsik'),
   ('Terlambat apel dan/atau pengecekan', 'late', 1, 'binsik'),
   ('Terlambat ibadah komando', 'late', 1, 'binsik'),
+  ('Terlambat kembali dari izin (ITMK)', 'late', 1, 'binsik'),
   ('Tidak mengikuti makan komando', 'light', 5, 'tks'),
   ('Tidak mengenakan atribut lengkap saat kegiatan', 'light', 2, 'binsik'),
   ('Tidak mengikuti kegiatan wajib UPK (bintal, likici, mentoring, oraum, dll)', 'light', 5, 'tks'),
@@ -77,5 +78,6 @@ INSERT INTO dorm_violation_types (name, level, points, follow_up) VALUES
   ('Membawa kendaraan tanpa izin', 'medium', 15, 'upk'),
   ('Membawa hewan peliharaan', 'medium', 15, 'tks'),
   ('Izin tidak sesuai prosedur', 'medium', 15, 'tks'),
+  ('Tidak mengumpulkan timestamp izin (ITMK)', 'medium', 15, 'tks'),
   ('Meninggalkan asrama dan/atau lingkungan PKN STAN tanpa izin UPK', 'heavy', 90, 'upk'),
   ('Manipulasi bukti, dokumen, atau sejenisnya', 'heavy', 60, 'tks');
