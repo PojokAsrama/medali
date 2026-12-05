@@ -40,4 +40,4 @@ None.
 
 1. [x] Leave the values out of the log when a database query fails, with
    a check.
-2. [ ] Write in the lasting docs what the log may and may not show.
+2. [x] Write in the lasting docs what the log may and may not show.
