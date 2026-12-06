@@ -1,5 +1,5 @@
 {
-  "id": "bb2ffdc2-12ef-44ec-a084-8e9565e22b0c",
+  "id": "22b47603-86ca-4c07-923b-0e5e7344315a",
   "prevId": "2f855145-b1d9-4943-9969-7b0ebab52d72",
   "version": "7",
   "dialect": "postgresql",
@@ -5745,179 +5745,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.dorm_cleaning_photo_ticks": {
-      "name": "dorm_cleaning_photo_ticks",
-      "schema": "",
-      "columns": {
-        "photo_id": {
-          "name": "photo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "student_id": {
-          "name": "student_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "dorm_cleaning_photo_ticks_photo_id_dorm_cleaning_photos_id_fk": {
-          "name": "dorm_cleaning_photo_ticks_photo_id_dorm_cleaning_photos_id_fk",
-          "tableFrom": "dorm_cleaning_photo_ticks",
-          "tableTo": "dorm_cleaning_photos",
-          "columnsFrom": [
-            "photo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dorm_cleaning_photo_ticks_student_id_students_id_fk": {
-          "name": "dorm_cleaning_photo_ticks_student_id_students_id_fk",
-          "tableFrom": "dorm_cleaning_photo_ticks",
-          "tableTo": "students",
-          "columnsFrom": [
-            "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "dorm_cleaning_photo_ticks_photo_id_student_id_pk": {
-          "name": "dorm_cleaning_photo_ticks_photo_id_student_id_pk",
-          "columns": [
-            "photo_id",
-            "student_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.dorm_cleaning_photos": {
-      "name": "dorm_cleaning_photos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "duty_id": {
-          "name": "duty_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "side": {
-          "name": "side",
-          "type": "dorm_cleaning_photo_side",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sent_by": {
-          "name": "sent_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "photo_key": {
-          "name": "photo_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_removed_at": {
-          "name": "file_removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "dorm_cleaning_photos_one_per_side": {
-          "name": "dorm_cleaning_photos_one_per_side",
-          "columns": [
-            {
-              "expression": "duty_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "side",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dorm_cleaning_photos_duty_id_dorm_cleaning_duties_id_fk": {
-          "name": "dorm_cleaning_photos_duty_id_dorm_cleaning_duties_id_fk",
-          "tableFrom": "dorm_cleaning_photos",
-          "tableTo": "dorm_cleaning_duties",
-          "columnsFrom": [
-            "duty_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dorm_cleaning_photos_sent_by_students_id_fk": {
-          "name": "dorm_cleaning_photos_sent_by_students_id_fk",
-          "tableFrom": "dorm_cleaning_photos",
-          "tableTo": "students",
-          "columnsFrom": [
-            "sent_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "dorm_cleaning_photos_photoKey_unique": {
-          "name": "dorm_cleaning_photos_photoKey_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "photo_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.dorm_cleaning_places": {
       "name": "dorm_cleaning_places",
       "schema": "",
@@ -6011,90 +5838,6 @@
         "dorm_cleaning_places_removal_mark_is_whole": {
           "name": "dorm_cleaning_places_removal_mark_is_whole",
           "value": "(\"dorm_cleaning_places\".\"deleted_at\" is null) = (\"dorm_cleaning_places\".\"deleted_by\" is null) and (\"dorm_cleaning_places\".\"deleted_at\" is null) = (\"dorm_cleaning_places\".\"removed_from\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.dorm_cleaning_proof_hours": {
-      "name": "dorm_cleaning_proof_hours",
-      "schema": "",
-      "columns": {
-        "dorm": {
-          "name": "dorm",
-          "type": "dorm",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "opens_at": {
-          "name": "opens_at",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "on_time_until": {
-          "name": "on_time_until",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "closes_at": {
-          "name": "closes_at",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "set_by": {
-          "name": "set_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "set_at": {
-          "name": "set_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "dorm_cleaning_proof_hours_set_by_accounts_id_fk": {
-          "name": "dorm_cleaning_proof_hours_set_by_accounts_id_fk",
-          "tableFrom": "dorm_cleaning_proof_hours",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "set_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "dorm_cleaning_proof_hours_dorm_starts_on_pk": {
-          "name": "dorm_cleaning_proof_hours_dorm_starts_on_pk",
-          "columns": [
-            "dorm",
-            "starts_on"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dorm_cleaning_proof_hours_in_order": {
-          "name": "dorm_cleaning_proof_hours_in_order",
-          "value": "\"dorm_cleaning_proof_hours\".\"opens_at\" < \"dorm_cleaning_proof_hours\".\"on_time_until\" and \"dorm_cleaning_proof_hours\".\"on_time_until\" <= \"dorm_cleaning_proof_hours\".\"closes_at\""
         }
       },
       "isRLSEnabled": false
@@ -6894,6 +6637,18 @@
         "file_size": {
           "name": "file_size",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_removed_at": {
+          "name": "file_removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "photos_removed_at": {
+          "name": "photos_removed_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -12066,13 +11821,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "cleaning_photos": {
-          "name": "cleaning_photos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         }
       },
       "indexes": {},
@@ -15390,14 +15138,6 @@
         "accepted",
         "rejected",
         "closed"
-      ]
-    },
-    "public.dorm_cleaning_photo_side": {
-      "name": "dorm_cleaning_photo_side",
-      "schema": "public",
-      "values": [
-        "before",
-        "after"
       ]
     },
     "public.dorm_cleaning_result": {

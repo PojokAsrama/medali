@@ -113,6 +113,9 @@ export function LeaveCardView({
             />
           </Fact>
         )}
+        {card.attachmentRemoved && (
+          <Fact title="Lampiran">{card.attachmentRemoved}</Fact>
+        )}
         {card.recommendations.map((recommendation) => (
           <Fact
             key={recommendation.reviewer}

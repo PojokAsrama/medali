@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { type AccountForAccess, rowLimitForAction } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { students } from "@/db/schema";
+import { dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { memoryStore } from "@/files/memory-store";
@@ -74,6 +74,7 @@ async function addRecords(db: Database) {
       studyProgramId: otherProgram,
     }),
     mentor: accountOf("mentor", ["mentor"]),
+    leaveId,
     reportId,
     store,
   };
@@ -159,6 +160,21 @@ describe("openDeparturePhoto", () => {
       expect(
         await openReturnPhoto(db, store, records.ani, null, reportId),
       ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("says the photo was removed once the photos of its leave were removed", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, leaveId, reportId, store } = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ photosRemovedAt: new Date() })
+        .where(eq(dormLeaves.id, leaveId));
+
+      expect(await openDeparturePhoto(db, store, ani, null, reportId)).toEqual({
+        ok: false,
+        refusal: "removed",
+      });
     });
   });
 });

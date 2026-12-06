@@ -32,22 +32,25 @@ interface KeptAttachment {
   contentType: string;
 }
 
-/** The picture of a request, when its student is among `which`, or null. */
+/** The picture of a request, when its student is among `which`, or null; "removed" once it was removed. */
 async function attachmentWithin(
   db: Database,
   which: SQL,
   leaveId: string,
-): Promise<KeptAttachment | null> {
+): Promise<KeptAttachment | "removed" | null> {
   const [leave] = await db
     .select({
       key: dormLeaves.fileKey,
       name: dormLeaves.fileName,
       contentType: dormLeaves.fileContentType,
+      removedAt: dormLeaves.fileRemovedAt,
     })
     .from(dormLeaves)
     .innerJoin(students, eq(students.id, dormLeaves.studentId))
     .where(and(eq(dormLeaves.id, leaveId), which));
-  if (!leave || leave.key === null) return null;
+  if (!leave) return null;
+  if (leave.removedAt !== null) return "removed";
+  if (leave.key === null) return null;
   if (leave.name === null || leave.contentType === null) return null;
   return { key: leave.key, name: leave.name, contentType: leave.contentType };
 }
@@ -95,6 +98,7 @@ export async function openLeaveAttachment(
 
   const kept = await attachmentWithin(db, which, id);
   if (kept === null) return refused("not-found");
+  if (kept === "removed") return refused("removed");
   const bytes = await keptBytes(store, kept.key);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");

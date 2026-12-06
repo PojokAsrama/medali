@@ -1474,6 +1474,16 @@ export const dormLeaves = pgTable(
     fileContentType: text(),
     /** In bytes. */
     fileSize: integer(),
+    /**
+     * When the picture was removed once the leave was decided or
+     * cancelled; from then on it is never served.
+     */
+    fileRemovedAt: timestamp({ withTimezone: true }),
+    /**
+     * When the photos of leaving and of the return were removed after an
+     * on-time return; from then on they are never served.
+     */
+    photosRemovedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     index("dorm_leaves_student").on(table.studentId, table.startsAt),

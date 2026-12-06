@@ -103,6 +103,7 @@ describe("refusalResponse", () => {
     ["not-allowed", 403],
     ["not-found", 404],
     ["unreachable", 503],
+    ["removed", 410],
   ] as const)("answers %s with %i and nothing of a file", (refusal, status) => {
     const response = refusalResponse(refusal);
 

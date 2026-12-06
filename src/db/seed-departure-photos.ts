@@ -1,4 +1,4 @@
-import { eq, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   DEPARTURE_PHOTO_FILE_NAME,
   DEPARTURE_PHOTO_FOLDER,
@@ -8,7 +8,7 @@ import type { FileStore } from "@/files/file-store";
 import { keepFile } from "@/files/keep-file";
 import type { Database } from "./connect";
 import { samplePhotoBytes } from "./sample-attendance-photo";
-import { dormDepartureReports } from "./schema";
+import { dormDepartureReports, dormLeaves } from "./schema";
 import { inSmallGroups } from "./seed-return-photos";
 
 async function addSampleDeparturePhoto(
@@ -36,7 +36,8 @@ async function addSampleDeparturePhoto(
  * Gives the drawn sample picture, which has no person in it, to every
  * report of leaving the dorm without a photo, and says how many got one.
  * That is the sample reports alone: the photo a resident sends is kept
- * before their report is saved. Each gets a copy of its own. Run a
+ * before their report is saved. The reports of leave whose photos were removed
+ * get none again. Each gets a copy of its own. Run a
  * second time it finds none left. It is for sample data only, so it is
  * never run on the campus server.
  */
@@ -47,7 +48,13 @@ export async function addSampleDeparturePhotos(
   const without = await db
     .select({ id: dormDepartureReports.id })
     .from(dormDepartureReports)
-    .where(isNull(dormDepartureReports.photoKey));
+    .innerJoin(dormLeaves, eq(dormLeaves.id, dormDepartureReports.leaveId))
+    .where(
+      and(
+        isNull(dormDepartureReports.photoKey),
+        isNull(dormLeaves.photosRemovedAt),
+      ),
+    );
   const photo = { name: DEPARTURE_PHOTO_FILE_NAME, bytes: samplePhotoBytes() };
   await inSmallGroups(
     without.map(({ id }) => id),
