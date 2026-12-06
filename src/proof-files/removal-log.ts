@@ -5,11 +5,12 @@ import type { CountsByKind } from "./proof-kinds";
 export interface RemovalLine {
   by: string;
   at: Date;
-  keepDays: number;
+  /** The days set for "Hapus berkas lama"; null for a removal from a screen that checks the files. */
+  keepDays: number | null;
   counts: CountsByKind;
 }
 
-/** Writes who removed old proof files, when, with which days set, and how many of each kind. */
+/** Writes who removed proof files, when, with which days set, and how many of each kind. */
 export async function writeRemovalLine(
   db: Database,
   line: RemovalLine,

@@ -28,4 +28,5 @@ export const TEST_EMPTY_VERIFICATION: Verification = {
   filters: { scheduleId: null, status: "waiting" },
   askedPage: 1,
   list: { cards: [], matching: 0, page: 1 },
+  keptValidPhotos: 0,
 };

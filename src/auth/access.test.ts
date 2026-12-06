@@ -4075,6 +4075,28 @@ describe("may", () => {
     }
   });
 
+  it("lets Pegawai UPK remove validated attendance photos, and no other role, Penilai Mahasiswa among them", () => {
+    expect(may(["upk_staff"], "remove_validated_attendance_photos")).toBe(true);
+    const others = ROLE_IDS.filter((role) => role !== "upk_staff");
+    expect(others).toEqual(
+      expect.arrayContaining(["head_of_unit", "assessor", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_validated_attendance_photos")).toBe(false);
+    }
+  });
+
+  it("lets Penilai Mahasiswa remove the attachments of accepted clarifications, and no other role, Pegawai UPK among them", () => {
+    expect(may(["assessor"], "remove_accepted_clarification_files")).toBe(true);
+    const others = ROLE_IDS.filter((role) => role !== "assessor");
+    expect(others).toEqual(
+      expect.arrayContaining(["head_of_unit", "upk_staff", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_accepted_clarification_files")).toBe(false);
+    }
+  });
+
   it("answers no to an action that is not on the list", () => {
     // An action name that may arrive from outside the typed code.
     const unknown = "delete_everything" as Action;

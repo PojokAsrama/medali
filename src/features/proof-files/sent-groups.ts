@@ -1,13 +1,13 @@
 import { count, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import type { SentGroup } from "./proof-counts";
-import { PROOF_KINDS } from "./proof-kinds";
+import { PROOF_KINDS } from "@/proof-files/proof-kinds";
 import {
   campusDayOf,
   keepsFile,
   PROOF_SOURCES,
   type ProofSource,
-} from "./proof-sources";
+} from "@/proof-files/proof-sources";
+import type { SentGroup } from "./proof-counts";
 
 /**
  * The kept files of one kind, counted by status, day sent, removed

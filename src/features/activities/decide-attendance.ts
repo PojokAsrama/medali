@@ -95,7 +95,7 @@ function refused(error: string): DecisionAnswer {
 }
 
 /** The card of an attendance as it stands now, or null when it is no card. */
-async function readCard(db: Database, id: string, keepsPhotos: boolean) {
+export async function readCard(db: Database, id: string, keepsPhotos: boolean) {
   const [stored] = await storedCards(
     db,
     and(IS_CARD, eq(activityAttendances.id, id)),

@@ -1,4 +1,4 @@
-import { type CountsByKind, noCounts } from "./proof-kinds";
+import { type CountsByKind, noCounts } from "@/proof-files/proof-kinds";
 import { isRemovable, type KeepingRule, type KeptProof } from "./removable";
 
 /** The kept files of one kind that share a status, a day sent and a mark. */
