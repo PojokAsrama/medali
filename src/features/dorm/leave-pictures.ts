@@ -17,15 +17,20 @@ const REMOVED_AFTER: Partial<Record<LeaveStatus, string>> = {
   cancelled: "dibatalkan",
 };
 
+/** Why the picture of a leave of a status is gone. */
+export function removedAfterWords(status: LeaveStatus): string {
+  const after = REMOVED_AFTER[status];
+  if (after === undefined) return FILE_REMOVED;
+  return `Lampiran dihapus setelah izin ${after}`;
+}
+
 /** Why the picture of a leave is gone, or null while it is kept. */
 export function attachmentRemovedWords(leave: {
   status: LeaveStatus;
   fileRemovedAt: Date | null;
 }): string | null {
   if (leave.fileRemovedAt === null) return null;
-  const after = REMOVED_AFTER[leave.status];
-  if (after === undefined) return FILE_REMOVED;
-  return `Lampiran dihapus setelah izin ${after}`;
+  return removedAfterWords(leave.status);
 }
 
 /** Why the photos of leaving and of the return are gone, or null while they are kept. */

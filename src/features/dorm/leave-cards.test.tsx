@@ -41,6 +41,7 @@ const CARD: LeaveCard = {
   status: "approved",
   start: "14 Okt 2026, 09.00",
   end: "14 Okt 2026, 16.00",
+  endsAt: "2026-10-14T16:00",
   length: "7 jam",
   purpose: "Membeli buku kuliah",
   destination: "Bintaro",
@@ -89,7 +90,7 @@ const COMPLIANCE: LeaveRights = {
 const NOTHING_DONE = {
   leave: null,
   report: null,
-  recorded: false,
+  recordedAt: null,
   recommendations: null,
 };
 
@@ -565,9 +566,72 @@ describe("cardAfter", () => {
   });
 
   it("makes leave Selesai, and no longer out, once its return is recorded here", () => {
-    const after = cardAfter(OUT, { ...NOTHING_DONE, recorded: true });
+    const after = cardAfter(OUT, {
+      ...NOTHING_DONE,
+      recordedAt: "2026-10-14T17:00",
+    });
 
     expect(after.status).toBe("completed");
     expect(after.isOut).toBe(false);
+  });
+
+  it("says the picture was removed once the request is approved or rejected here", () => {
+    const attachment = {
+      name: "bukti-izin.jpg",
+      isPdf: false,
+      facts: "Gambar · 12 KB",
+    };
+    const waiting: LeaveCard = { ...CARD, status: "submitted", attachment };
+
+    const approved = cardAfter(waiting, { ...NOTHING_DONE, leave: "approved" });
+    const rejected = cardAfter(waiting, { ...NOTHING_DONE, leave: "rejected" });
+    const recommended = cardAfter(waiting, {
+      ...NOTHING_DONE,
+      leave: "recommended",
+    });
+
+    expect(approved.attachment).toBeNull();
+    expect(approved.attachmentRemoved).toBe(
+      "Lampiran dihapus setelah izin disetujui",
+    );
+    expect(rejected.attachmentRemoved).toBe(
+      "Lampiran dihapus setelah izin ditolak",
+    );
+    expect(recommended.attachment).toEqual(attachment);
+    expect(
+      cardAfter(CARD, { ...NOTHING_DONE, leave: "approved" }).attachmentRemoved,
+    ).toBeNull();
+  });
+
+  it("says the photos were removed once an on-time return is validated or recorded here, and keeps them for a late one", () => {
+    const onTimeReport = withReport({
+      status: "verified",
+      timeliness: { late: false, words: "Tepat waktu" },
+    });
+    const lateReport = withReport({ status: "verified" });
+    const removed = "Foto dihapus setelah kembali tepat waktu";
+
+    expect(
+      cardAfter(onTimeReport, { ...NOTHING_DONE, report: "validated" })
+        .photosRemoved,
+    ).toBe(removed);
+    expect(
+      cardAfter(lateReport, { ...NOTHING_DONE, report: "validated" })
+        .photosRemoved,
+    ).toBeNull();
+    expect(
+      cardAfter(OUT, { ...NOTHING_DONE, recordedAt: "2026-10-14T16:00" })
+        .photosRemoved,
+    ).toBe(removed);
+    expect(
+      cardAfter(OUT, { ...NOTHING_DONE, recordedAt: "2026-10-14T16:01" })
+        .photosRemoved,
+    ).toBeNull();
+    expect(
+      cardAfter(
+        { ...OUT, departure: null },
+        { ...NOTHING_DONE, recordedAt: "2026-10-14T15:00" },
+      ).photosRemoved,
+    ).toBeNull();
   });
 });
