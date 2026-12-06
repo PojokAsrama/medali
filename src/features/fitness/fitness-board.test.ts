@@ -5,6 +5,7 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { readDormDay } from "@/dorms/dorm-day";
 import { dormInSql } from "@/dorms/resident-condition";
 import { addTestStudent } from "@/dorms/test-records";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
@@ -16,7 +17,6 @@ import {
 } from "./fitness-address";
 import { readFitnessList, readFitnessNumbers } from "./fitness-board";
 import { fitnessVisibleTo, healthReadableTo } from "./fitness-readers";
-import { dormCohortsOn } from "./health-subject";
 import {
   addTestActor,
   addTestGroup,
@@ -392,7 +392,7 @@ describe("the final category on the tab", () => {
         fitnessVisibleTo(kepala),
         STARTING_LIMITS,
         START_PARAMS,
-        healthReadableTo(kepala, []),
+        healthReadableTo(kepala, null),
       );
 
       expect(idsOf(list)).toEqual([ids.a2, ids.a1, ids.a3, ids.b1, ids.b2]);
@@ -419,7 +419,7 @@ describe("the final category on the tab", () => {
           fitnessVisibleTo(kepala),
           STARTING_LIMITS,
           { ...START_PARAMS, filter },
-          healthReadableTo(kepala, []),
+          healthReadableTo(kepala, null),
         );
 
       expect(idsOf(await read("attention"))).toEqual([ids.a2, ids.a1, ids.a3]);
@@ -437,7 +437,7 @@ describe("the final category on the tab", () => {
         visible,
         STARTING_LIMITS,
         { ...START_PARAMS, filter: "untested" },
-        healthReadableTo(kepala, []),
+        healthReadableTo(kepala, null),
       );
       const numbers = await readFitnessNumbers(
         db,
@@ -465,7 +465,7 @@ describe("the final category on the tab", () => {
           fitnessVisibleTo(actor),
           STARTING_LIMITS,
           START_PARAMS,
-          healthReadableTo(actor, []),
+          healthReadableTo(actor, null),
         );
 
         const a1 = list.rows.find((row) => row.id === ids.a1);
@@ -487,7 +487,7 @@ describe("the final category on the tab", () => {
         fitnessVisibleTo(both),
         STARTING_LIMITS,
         START_PARAMS,
-        healthReadableTo(both, []),
+        healthReadableTo(both, null),
       );
 
       const byId = new Map(list.rows.map((row) => [row.id, row]));
@@ -536,15 +536,15 @@ async function addBoardWithResidents(db: Database) {
     advice: "Asrama R2.",
   });
   const penilai = await addTestActor(db, "Penilai Uji Jasmani", ["assessor"]);
-  const cohorts = await dormCohortsOn(db, TODAY);
+  const dormDay = await readDormDay(db, TODAY);
   const residents = await db
     .select({ id: students.id })
     .from(students)
-    .where(sql`${dormInSql(cohorts)} is not null`);
+    .where(sql`${dormInSql(dormDay)} is not null`);
   return {
     ...board,
     penilai,
-    cohorts,
+    dormDay,
     residentIds: residents.map((row) => row.id),
     ids: { ...board.ids, r1, r2 },
   };
@@ -553,7 +553,7 @@ async function addBoardWithResidents(db: Database) {
 describe("a dorm resident's note on the tab", () => {
   it("gives Penilai Mahasiswa a resident's category only, and the note of a student outside the dorm", async () => {
     await inTestDatabase(async (db) => {
-      const { penilai, cohorts, residentIds, ids } =
+      const { penilai, dormDay, residentIds, ids } =
         await addBoardWithResidents(db);
       expect(residentIds).toEqual(expect.arrayContaining([ids.r1, ids.r2]));
       expect(residentIds).not.toContain(ids.a1);
@@ -563,7 +563,7 @@ describe("a dorm resident's note on the tab", () => {
         fitnessVisibleTo(penilai),
         STARTING_LIMITS,
         START_PARAMS,
-        healthReadableTo(penilai, cohorts),
+        healthReadableTo(penilai, dormDay),
       );
 
       const byId = new Map(list.rows.map((row) => [row.id, row]));
@@ -586,14 +586,14 @@ describe("a dorm resident's note on the tab", () => {
 
   it("sends Penilai Mahasiswa no resident's note text by search, filter or page", async () => {
     await inTestDatabase(async (db) => {
-      const { penilai, cohorts, ids } = await addBoardWithResidents(db);
+      const { penilai, dormDay, ids } = await addBoardWithResidents(db);
       const read = (params: Partial<FitnessParams>) =>
         readFitnessList(
           db,
           fitnessVisibleTo(penilai),
           STARTING_LIMITS,
           { ...START_PARAMS, ...params },
-          healthReadableTo(penilai, cohorts),
+          healthReadableTo(penilai, dormDay),
         );
 
       const asked = [
@@ -616,14 +616,14 @@ describe("a dorm resident's note on the tab", () => {
 
   it("gives Kepala Unit a resident's note, and Pengasuh that of an own mentee", async () => {
     await inTestDatabase(async (db) => {
-      const { kepala, mentor, cohorts, ids } = await addBoardWithResidents(db);
+      const { kepala, mentor, dormDay, ids } = await addBoardWithResidents(db);
       const read = (account: typeof kepala) =>
         readFitnessList(
           db,
           fitnessVisibleTo(account),
           STARTING_LIMITS,
           START_PARAMS,
-          healthReadableTo(account, cohorts),
+          healthReadableTo(account, dormDay),
         );
 
       const forKepala = new Map(
@@ -644,7 +644,7 @@ describe("a dorm resident's note on the tab", () => {
 
   it("gives Penilai Mahasiswa who is also Pengasuh the notes of their own resident mentees only", async () => {
     await inTestDatabase(async (db) => {
-      const { mentor, cohorts, ids } = await addBoardWithResidents(db);
+      const { mentor, dormDay, ids } = await addBoardWithResidents(db);
       const roles: RoleId[] = ["assessor", "mentor"];
       const both = { ...mentor, roles };
 
@@ -653,7 +653,7 @@ describe("a dorm resident's note on the tab", () => {
         fitnessVisibleTo(both),
         STARTING_LIMITS,
         START_PARAMS,
-        healthReadableTo(both, cohorts),
+        healthReadableTo(both, dormDay),
       );
 
       const byId = new Map(list.rows.map((row) => [row.id, row]));

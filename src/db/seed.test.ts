@@ -2,6 +2,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
+import { studentSemester } from "@/academic-periods/student-semester";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
 import { readLivedInRoom } from "@/features/dorm/own-room";
@@ -84,6 +85,26 @@ describe("fillWithSampleData", { timeout: 20_000 }, () => {
           placedInDorm.map((place) => readStudentDorm(db, place.studentId)),
         );
         expect(livesIn).toEqual(placedInDorm.map(() => dorm));
+      }
+    });
+  });
+
+  it("gives every sample student the Semester and Tahapan of their angkatan in the running period, set today", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const today = campusDay();
+      const [running] = samplePeriods(today);
+      if (!running) throw new Error("There are no sample periods.");
+      const added = await db.select().from(students);
+      for (const student of added) {
+        const semester = studentSemester(student.cohortYear, running);
+        expect(student).toMatchObject({
+          semester,
+          stage: Math.ceil(semester / 2),
+          semesterInStage: semester % 2 === 1 ? 1 : 2,
+          semesterSetOn: today,
+        });
       }
     });
   });
@@ -199,6 +220,17 @@ describe("fillWithSampleData", { timeout: 20_000 }, () => {
       for (const line of logged) {
         expect(line.action).toBe("added");
         expect(line.by).toBe(SAMPLE_ACCOUNTS[0]?.name);
+      }
+    });
+  });
+
+  it("marks every sample period as having moved the students on", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const periods = await db.select().from(academicPeriods);
+      for (const period of periods) {
+        expect(period.studentsMovedOnAt).not.toBeNull();
       }
     });
   });

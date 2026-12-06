@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
+import { SEMESTERS } from "@/academic-periods/entered-semester";
+import { STAGES } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
 import shared from "@/ui/data-screen.module.css";
 import { text, texts } from "@/ui/form-data";
@@ -45,11 +47,19 @@ import { MentorGroupField } from "./mentor-group-field";
 import { type ListPlace, newStudentsAddress } from "./new-students-address";
 import { type ResidentFields, residentNote } from "./resident-note";
 import { SelectField } from "./select-field";
-import type { RunningPeriod } from "./semester-now";
+import { type RunningPeriod, semesterHint } from "./semester-now";
 import type { StoredStudent } from "./student-input";
 import { useNotify } from "./student-notice";
 
 const BIRTH_PLACE_HINT = "Misalnya Kota Bandung";
+
+const SEMESTER_CHOICES = SEMESTERS.map(
+  (semester) => [String(semester), `Semester ${semester}`] as const,
+);
+
+const STAGE_CHOICES = STAGES.map(
+  (name, place) => [String(place + 1), name] as const,
+);
 
 function sameAsShown(values: readonly (string | number)[]) {
   return values.map((value) => [String(value), String(value)] as const);
@@ -112,7 +122,7 @@ export interface StudentFormProps {
   groups: GroupChoice[];
   /** The search and the page of the list, kept when the form is left. */
   place: ListPlace;
-  /** The academic period that runs now, which says the semester of an angkatan. */
+  /** The academic period that runs now: while none does, no Reguler student lives in the dorm. */
   period: RunningPeriod;
 }
 
@@ -120,7 +130,7 @@ function residentFields(form: FormData): ResidentFields {
   return {
     entryPath: text(form, "entryPath"),
     sex: text(form, "sex"),
-    cohortYear: text(form, "cohortYear"),
+    stage: text(form, "stage"),
     status: text(form, "status"),
     categories: texts(form, "categories"),
   };
@@ -334,6 +344,19 @@ export function StudentForm({
           name="status"
           choices={Object.entries(STATUS_LABELS)}
           chosen={shown.status}
+        />
+        <SelectField
+          label="Semester"
+          name="semester"
+          choices={[["", "Pilih semester"], ...SEMESTER_CHOICES]}
+          chosen={shown.semester}
+          hint={semesterHint(period)}
+        />
+        <SelectField
+          label="Tahapan"
+          name="stage"
+          choices={[["", "Pilih tahapan"], ...STAGE_CHOICES]}
+          chosen={shown.stage}
         />
         <Categories chosen={shown.categories} />
         <MentorGroupField

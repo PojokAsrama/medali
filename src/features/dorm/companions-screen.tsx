@@ -1,7 +1,7 @@
 import type { SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { database } from "@/db/database";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import type { TabLinksProps } from "@/ui/tab-links";
@@ -19,9 +19,9 @@ async function readCandidates(
   visible: SQL,
   query: string,
 ): Promise<Candidates | null> {
-  const dormCohorts = await readDormCohorts(db);
-  if (dormCohorts === null) return null;
-  return listCandidates(db, { dormCohorts, visible }, query);
+  const dormDay = await readDormDay(db);
+  if (dormDay === null) return null;
+  return listCandidates(db, { dormDay, visible }, query);
 }
 
 export async function CompanionsScreen({

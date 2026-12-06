@@ -1,5 +1,3 @@
-import { levelOf } from "@/academic-periods/stages";
-import { studentSemester } from "@/academic-periods/student-semester";
 import { rerataTenths, type Scores } from "@/character-scores/assessment-score";
 import { MEDALI_VALUES, type ValueKey } from "@/ui/medali-values";
 import type { CountedPeriod } from "./student-numbers";
@@ -10,12 +8,12 @@ import type { CountedPeriod } from "./student-numbers";
  */
 
 /**
- * Assessed active students who stand alike for the scores: of one
- * angkatan, with the same total of the six scores of their latest
+ * Assessed active students who stand alike for the scores: in one
+ * Tahapan of their own, with the same total of the six scores of their latest
  * assessment. `sums` adds up each of their latest scores.
  */
 export interface ScoreGroup {
-  cohortYear: number;
+  stage: number;
   total: number;
   students: number;
   sums: Scores;
@@ -34,9 +32,9 @@ function toOneDecimal(tenths: number): number {
 }
 
 /**
- * The averages of the assessed students whose semester falls in a tahap,
+ * The averages of the assessed students whose own Tahapan is a tahap,
  * from their latest assessment. Null when the tahap has none, and while
- * no period runs, as no student has a semester then.
+ * no period runs.
  */
 export function tahapScores(
   groups: readonly ScoreGroup[],
@@ -48,8 +46,7 @@ export function tahapScores(
   let tenths = 0;
   const sums = { M: 0, E: 0, D: 0, A: 0, L: 0, I: 0 };
   for (const group of groups) {
-    const semester = studentSemester(group.cohortYear, period);
-    if (levelOf(semester) !== tahapNo) continue;
+    if (group.stage !== tahapNo) continue;
     students += group.students;
     tenths += rerataTenths(group.total) * group.students;
     for (const { key } of MEDALI_VALUES) sums[key] += group.sums[key];

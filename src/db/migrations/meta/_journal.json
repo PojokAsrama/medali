@@ -754,8 +754,22 @@
     {
       "idx": 107,
       "version": "7",
-      "when": 1796459911925,
-      "tag": "0107_cleaning-photos",
+      "when": 1796481735400,
+      "tag": "0107_student-semester-and-stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796486355093,
+      "tag": "0108_stored-semester-and-stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796528099347,
+      "tag": "0109_cleaning-photos",
       "breakpoints": true
     }
   ]

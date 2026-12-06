@@ -28,6 +28,8 @@ const student: StoredStudent = {
   province: "Bali",
   originAgency: null,
   status: "on_leave",
+  semester: 4,
+  stage: 2,
   isAffirmation: true,
   isSeedling: false,
   isInternational: false,
@@ -51,6 +53,8 @@ const typed: StudentFormFields = {
   province: "Riau",
   originAgency: "",
   status: "active",
+  semester: "1",
+  stage: "1",
   categories: ["isSeedling"],
   mentorGroupId: GROUP_ID,
 };
@@ -72,6 +76,8 @@ describe("formValues", () => {
       province: "",
       originAgency: "",
       status: "active",
+      semester: "",
+      stage: "",
       categories: [],
       mentorGroupId: "",
     });
@@ -93,6 +99,8 @@ describe("formValues", () => {
       province: "Bali",
       originAgency: "",
       status: "on_leave",
+      semester: "4",
+      stage: "2",
       categories: ["isAffirmation", "isBlended"],
       mentorGroupId: GROUP_ID,
     });

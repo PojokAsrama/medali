@@ -75,7 +75,7 @@ function fill(db: Database, actor: Actor, roomId: string) {
 
 /**
  * The running period, a room of Wismantara Putri for 2, and three
- * residents. They are Pembibitan, who live in the dorm in any semester.
+ * residents. They are Pembibitan in Penumbuhan, who live in Wismantara.
  */
 async function addTestRows(db: Database): Promise<TestRows> {
   await db.insert(academicPeriods).values(ODD_2090);
@@ -85,6 +85,7 @@ async function addTestRows(db: Database): Promise<TestRows> {
     const id = await addTestStudent(db, program, {
       nim: `992626000${place}`,
       name: `Penghuni Uji ${place}`,
+      stage: 2,
       isSeedling: true,
     });
     women.push(id);
@@ -106,7 +107,7 @@ async function placeAsCompanion(db: Database, studentId: string) {
 async function waitingIn(db: Database): Promise<string[]> {
   const scope: ResidentScope = {
     dorm: DORM,
-    dormCohorts: [],
+    dormDay: null,
     visible: EVERYONE,
   };
   const unplaced = await listUnplaced(db, scope, "");
@@ -356,6 +357,7 @@ describe("a stale place in another room", () => {
       const moved = await addTestStudent(db, program, {
         nim: "9926260000",
         name: "Penghuni Uji Pindah",
+        stage: 2,
         isSeedling: true,
       });
       await placeTestResident(db, menRoom, moved);

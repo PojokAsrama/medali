@@ -2,6 +2,7 @@
 // Sample NIMs of this file: 9990010000 to 9990010099.
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
@@ -19,7 +20,10 @@ import { addTestActor } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
-/* Angkatan 7490 is in semester 1 in this period, so it lives in the dorm. */
+/*
+ * The residents of these checks are in Semester 2 Penanaman in this
+ * period, so they live in the dorm.
+ */
 const ODD_7490 = {
   startYear: 7490,
   term: "odd",
@@ -28,7 +32,10 @@ const ODD_7490 = {
 } as const;
 const DAY = "7490-10-12";
 
-/* A year later the same angkatan is in semester 3, so it no longer lives in the dorm. */
+/*
+ * When the next period begins they move on to Penumbuhan, so they no
+ * longer live in the dorm.
+ */
 const ODD_7491 = {
   startYear: 7491,
   term: "odd",
@@ -43,6 +50,10 @@ async function addResident(db: Database, nim: string, roomNumber: string) {
     name: `Penghuni Uji ${nim}`,
     sex: "male",
     cohortYear: 7490,
+    semester: 2,
+    stage: 1,
+    semesterInStage: 2,
+    semesterSetOn: ODD_7490.startsOn,
   });
   const roomId = await addTestRoom(db, {
     dorm: "dana_rakca",
@@ -127,6 +138,7 @@ describe("readCommandedFloor", () => {
       await db.insert(academicPeriods).values([ODD_7490, ODD_7491]);
       const studentId = await addResident(db, "9990010004", "534");
       const nextYear = "7491-10-12";
+      await moveStudentsOn(db, nextYear);
 
       expect(
         await readCommandedFloor(

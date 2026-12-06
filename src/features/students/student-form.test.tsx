@@ -52,6 +52,8 @@ const STUDENT: StoredStudent = {
   province: null,
   originAgency: null,
   status: "active",
+  semester: 3,
+  stage: 1,
   isAffirmation: false,
   isSeedling: false,
   isInternational: false,
@@ -82,9 +84,98 @@ test("the browser's own check is off, so the app's message is the one shown", ()
   expect(/<form[^>]* novalidate=""/i.test(formFor([]))).toBe(true);
 });
 
-test("the note names the dorm the student being filled in will live in", () => {
-  expect(formFor([2026])).toContain("Masuk penghuni Asrama Dana Rakca.");
-  expect(formFor([2025])).toContain("Bukan penghuni asrama.");
+/** The form for a stored student, with what is changed of them. */
+function editFormFor(change: Partial<StoredStudent>): string {
+  return renderToStaticMarkup(
+    <StudentForm
+      programs={PROGRAMS}
+      cohortYears={[2026]}
+      editing={{ ...STUDENT, ...change }}
+      groups={[]}
+      place={{ query: "", page: 1 }}
+      period={ODD_2026}
+    />,
+  );
+}
+
+test("the note names the dorm the student being filled in will live in, by their Tahapan", () => {
+  expect(formFor([2026])).not.toContain("penghuni");
+  expect(editFormFor({ stage: 1 })).toContain(
+    "Masuk penghuni Asrama Cipta Bakti.",
+  );
+  expect(editFormFor({ stage: 2 })).toContain("Bukan penghuni asrama.");
+});
+
+/** The options of one list of the form. */
+function choiceOf(form: string, name: string): string {
+  const list = new RegExp(`<select name="${name}"[^>]*>(.*?)</select>`);
+  return form.match(list)?.[1] ?? "";
+}
+
+test("a new student has Semester and Tahapan to be chosen, from Semester 1 to 8 and Penanaman to Pematangan", () => {
+  const form = formFor([2026]);
+
+  expect(choiceOf(form, "semester")).toBe(
+    '<option value="" selected="">Pilih semester</option>' +
+      [1, 2, 3, 4, 5, 6, 7, 8]
+        .map((no) => `<option value="${no}">Semester ${no}</option>`)
+        .join(""),
+  );
+  expect(choiceOf(form, "stage")).toBe(
+    '<option value="" selected="">Pilih tahapan</option>' +
+      '<option value="1">Penanaman</option>' +
+      '<option value="2">Penumbuhan</option>' +
+      '<option value="3">Pengembangan</option>' +
+      '<option value="4">Pematangan</option>',
+  );
+});
+
+test("the form to change a student stands on their Semester and Tahapan", () => {
+  const form = renderToStaticMarkup(
+    <StudentForm
+      programs={PROGRAMS}
+      cohortYears={[2026]}
+      editing={STUDENT}
+      groups={GROUPS}
+      place={{ query: "", page: 1 }}
+      period={ODD_2026}
+    />,
+  );
+
+  expect(choiceOf(form, "semester")).toContain(
+    '<option value="3" selected="">Semester 3</option>',
+  );
+  expect(choiceOf(form, "stage")).toContain(
+    '<option value="1" selected="">Penanaman</option>',
+  );
+});
+
+test("under Semester, the add and edit forms say the semester is for the academic period that runs", () => {
+  const line =
+    /<p id="semester-hint" class="[^"]*">Semester untuk periode akademik yang berjalan: Ganjil 2026\/2027<\/p>/;
+
+  for (const form of [formFor([2026]), editFormFor({})]) {
+    expect(form).toContain('<select name="semester"');
+    expect(form).toContain('aria-describedby="semester-hint"');
+    expect(form).toMatch(line);
+  }
+});
+
+test("under Semester, the form says when no academic period runs", () => {
+  const form = renderToStaticMarkup(
+    <StudentForm
+      programs={PROGRAMS}
+      cohortYears={[2026]}
+      editing={null}
+      groups={[]}
+      place={{ query: "", page: 1 }}
+      period={null}
+    />,
+  );
+
+  expect(form).toMatch(
+    /<p id="semester-hint" class="[^"]*">Belum ada periode akademik yang berjalan\.<\/p>/,
+  );
 });
 
 test("the note says nothing while no angkatan is chosen", () => {

@@ -1,4 +1,7 @@
 import { campusDay } from "@/academic-periods/campus-day";
+import { semesterInStageOf } from "@/academic-periods/entered-semester";
+import { levelOf } from "@/academic-periods/stages";
+import { studentSemester } from "@/academic-periods/student-semester";
 import { addStudent, addStudents } from "@/features/students/add-student";
 import type { Database } from "./connect";
 import {
@@ -129,12 +132,27 @@ async function hasAccounts(db: Database): Promise<boolean> {
   return found !== undefined;
 }
 
+/**
+ * Adds the sample periods. Those that have begun by today have moved the
+ * students on already: the sample students are given their Semester and
+ * Tahapan of today.
+ */
 async function addSamplePeriods(
   db: Database,
   periods: SamplePeriod[],
+  today: string,
   by: string,
 ): Promise<void> {
-  const added = await db.insert(academicPeriods).values(periods).returning();
+  const movedOnAt = new Date();
+  const added = await db
+    .insert(academicPeriods)
+    .values(
+      periods.map((period) => ({
+        ...period,
+        studentsMovedOnAt: period.startsOn <= today ? movedOnAt : null,
+      })),
+    )
+    .returning();
   await db.insert(academicPeriodChanges).values(
     added.map((period) => ({
       periodId: period.id,
@@ -146,10 +164,30 @@ async function addSamplePeriods(
   );
 }
 
+/**
+ * The Semester and Tahapan of a sample student: those of their angkatan
+ * in the running period, set today.
+ */
+function sampleSemesterOf(
+  cohortYear: number,
+  running: SamplePeriod,
+  today: string,
+) {
+  const semester = studentSemester(cohortYear, running);
+  const stage = levelOf(semester);
+  return {
+    semester,
+    stage,
+    semesterInStage: semesterInStageOf(semester, stage),
+    semesterSetOn: today,
+  };
+}
+
 /** Adds the students in their first year of a period, who fill the dorms. */
 async function addSampleFirstYears(
   db: Database,
   period: SamplePeriod,
+  today: string,
   programIds: Map<string, number>,
   by: string,
 ): Promise<void> {
@@ -158,6 +196,7 @@ async function addSampleFirstYears(
     db,
     firstYears.map(({ studyProgram, ...student }) => ({
       ...student,
+      ...sampleSemesterOf(student.cohortYear, period, today),
       studyProgramId: programId(programIds, studyProgram),
     })),
     by,
@@ -224,11 +263,16 @@ export async function fillWithSampleData(db: Database): Promise<void> {
       sampleActor ??= id;
     }
     if (sampleActor === null) throw new Error("There are no sample accounts.");
+    const today = campusDay();
+    const periods = samplePeriods(today);
+    const [running] = periods;
+    if (!running) throw new Error("There are no sample periods.");
     for (const { studyProgram, ...student } of SAMPLE_STUDENTS) {
       const studyProgramId = programId(programIds, studyProgram);
+      const semester = sampleSemesterOf(student.cohortYear, running, today);
       const added = await addStudent(
         tx,
-        { ...student, studyProgramId },
+        { ...student, ...semester, studyProgramId },
         sampleActor,
       );
       if (!added) {
@@ -246,11 +290,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
         ...changed,
       })),
     );
-    const today = campusDay();
-    const periods = samplePeriods(today);
-    const [running] = periods;
-    if (!running) throw new Error("There are no sample periods.");
-    await addSamplePeriods(tx, periods, sampleActor);
+    await addSamplePeriods(tx, periods, today, sampleActor);
     const schedules = await addSampleActivitySchedules(
       tx,
       periods,
@@ -260,25 +300,20 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleExtraSchedules(tx, periods, today, sampleActor);
     await addSampleActivityAttendances(tx, schedules, SAMPLE_STUDENTS, today);
     await addSampleClarifications(tx, schedules, SAMPLE_STUDENTS, today);
-    await addSampleFirstYears(tx, running, programIds, sampleActor);
-    await addSampleDorms(tx, running);
+    await addSampleFirstYears(tx, running, today, programIds, sampleActor);
+    await addSampleDorms(tx);
     await addSampleKordums(tx, sampleActor);
     const dormActivities = await addSampleDormActivities(
       tx,
       today,
       sampleActor,
     );
-    const dormCounts = await addSampleDormCounts(
-      tx,
-      dormActivities,
-      running,
-      today,
-    );
-    await addSampleDormLeaves(tx, running, today);
+    const dormCounts = await addSampleDormCounts(tx, dormActivities, today);
+    await addSampleDormLeaves(tx, today);
     await addSampleDormCleaning(tx, today);
-    await addSampleDormViolations(tx, running);
+    await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
-    await addSampleDormClarifications(tx, dormCounts, running);
+    await addSampleDormClarifications(tx, dormCounts);
     const grouped = [
       ...SAMPLE_STUDENTS,
       ...sampleGroupedFirstYears(running.startYear),
@@ -304,9 +339,9 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleCounsellingSharings(tx, today);
     await addSampleFitnessScores(tx, groups, today);
     await addSampleHealthNotes(tx, today);
-    await addSampleDormHealthNotes(tx, running, today);
-    await addSampleMentalHealthMarks(tx, running, today);
-    await addSampleDormHealthStatuses(tx, running, today);
+    await addSampleDormHealthNotes(tx, today);
+    await addSampleMentalHealthMarks(tx, today);
+    await addSampleDormHealthStatuses(tx, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
   });

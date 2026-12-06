@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import { NON_RESIDENTS_SHOWN } from "./room-limits";
 import { matchesSearch } from "./room-list";
 
@@ -23,7 +23,7 @@ export interface NonResidents {
 /** Which students a read is about. */
 export interface NonResidentScope {
   /** The angkatan years in a semester that lives in the dorm. */
-  dormCohorts: number[];
+  dormDay: DormDay;
   /** The student rows the account may see, as a condition. */
   visible: SQL;
 }
@@ -51,7 +51,7 @@ export async function listNonResidents(
       and(
         scope.visible,
         eq(students.status, "active"),
-        isNull(dormInSql(scope.dormCohorts)),
+        isNull(dormInSql(scope.dormDay)),
         matchesSearch(query),
       ),
     )

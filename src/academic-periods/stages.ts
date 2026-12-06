@@ -17,3 +17,10 @@ export function stageNameOf(semester: number): string {
   if (name === undefined) throw new Error(`Semester ${semester} has no tahap.`);
   return name;
 }
+
+/** The name of a tahap by its number, 1 for Penanaman. */
+export function stageName(stage: number): string {
+  const name = STAGES[stage - 1];
+  if (name === undefined) throw new Error(`There is no tahap ${stage}.`);
+  return name;
+}

@@ -74,7 +74,7 @@ function viewOf(more: Partial<DashboardView> = {}): DashboardView {
     programs: [{ id: 1, name: "D3 Pajak" }],
     stagesShown: true,
     period: { startYear: 2026, term: "odd" },
-    held: { cohortYears: [2025], provinces: ["Bali"], agencies: [] },
+    held: { provinces: ["Bali"], agencies: [] },
     counts: {
       matching: 40,
       stages: new Map([[2, 40]]),

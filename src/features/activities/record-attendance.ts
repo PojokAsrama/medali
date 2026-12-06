@@ -193,6 +193,7 @@ export async function recordAttendance(
           db,
           { ...student, isActive: true },
           sent.scheduleId,
+          campusDay(at),
         )
       : null;
   const hasStarted = schedule !== null && schedule.startsOn <= campusDay(at);

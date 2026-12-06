@@ -4,9 +4,9 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormCompanions, students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_NAMES } from "@/dorms/dorms";
-import { usualDormInSql } from "@/dorms/resident-condition";
+import { type DormDay, usualDormInSql } from "@/dorms/resident-condition";
 import type { Parsed } from "@/parsed";
 import { hasCompanions } from "./companion-dorms";
 import {
@@ -58,14 +58,10 @@ function refusal(
  * placing a resident does. The student is held before the kakak
  * pendamping, in the same order everywhere.
  */
-async function lockStudent(
-  tx: Database,
-  dormCohorts: number[],
-  studentId: string,
-) {
+async function lockStudent(tx: Database, dormDay: DormDay, studentId: string) {
   if (!isUuid(studentId)) return null;
   const [student] = await tx
-    .select({ name: students.name, usualDorm: usualDormInSql(dormCohorts) })
+    .select({ name: students.name, usualDorm: usualDormInSql(dormDay) })
     .from(students)
     .where(eq(students.id, studentId))
     // Enough to keep the other saves that give this student a room out,
@@ -76,13 +72,13 @@ async function lockStudent(
 
 async function place(
   tx: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   roomId: string,
   studentId: string,
 ): Promise<Parsed<string>> {
   const room = await lockRoom(tx, roomId);
   if (!room) return NOT_FOUND;
-  const student = await lockStudent(tx, dormCohorts, studentId);
+  const student = await lockStudent(tx, dormDay, studentId);
   if (!student) return COMPANION_NOT_FOUND;
   const companion = await lockCompanion(tx, studentId);
   if (!companion) return COMPANION_NOT_FOUND;
@@ -95,7 +91,7 @@ async function place(
   // again, as a second room, once they live there again. That is also
   // the place of a resident of Wismantara: as an Aktif kakak pendamping
   // they live in the dorm they serve only.
-  await freeStalePlaces(tx, dormCohorts, room.id, [studentId]);
+  await freeStalePlaces(tx, dormDay, room.id, [studentId]);
   const usualDorm = student.usualDorm;
   if (usualDorm !== null && hasCompanions(usualDorm)) {
     return LIVES_WITH_COMPANIONS;
@@ -127,10 +123,10 @@ export async function placeCompanion(
   if (!may(actor.roles, "manage_dorm_rooms")) return NOT_ALLOWED;
   const roomId = parseId(sent.roomId);
   if (!roomId.ok) return roomId;
-  const dormCohorts = await readDormCohorts(db, day);
-  if (dormCohorts === null) return NO_PERIOD;
+  const dormDay = await readDormDay(db, day);
+  if (dormDay === null) return NO_PERIOD;
   return db.transaction((tx) =>
-    place(tx, dormCohorts, roomId.value, sent.studentId),
+    place(tx, dormDay, roomId.value, sent.studentId),
   );
 }
 

@@ -1,17 +1,14 @@
-import { studentSemester } from "@/academic-periods/student-semester";
 import { DORM_NAMES } from "@/dorms/dorms";
 import { dormOf, type ResidentFacts } from "@/dorms/resident-rule";
 import { ENTRY_PATH_LABELS, SEX_LABELS, STATUS_LABELS } from "./labels";
 import type { RunningPeriod } from "./semester-now";
-import type { StudentFields } from "./student-input";
+import { parseStage, type StudentFields } from "./student-input";
 
 /** The fields of the student form that say where the student will live. */
 export type ResidentFields = Pick<
   StudentFields,
-  "entryPath" | "sex" | "cohortYear" | "status" | "categories"
+  "entryPath" | "sex" | "stage" | "status" | "categories"
 >;
-
-const YEAR = /^\d{4}$/;
 
 function isChoiceOf<Choice extends string>(
   labels: Record<Choice, string>,
@@ -38,8 +35,9 @@ function residentFacts(fields: ResidentFields): ResidentFacts | null {
 /**
  * The note of the student form: whether the student being filled in will
  * live in the dorm, and in which. Null while a field it needs is not
- * filled, so the form says nothing then. While no academic period runs no
- * semester is known, as everywhere the resident rule is read.
+ * filled, so the form says nothing then. It goes by the Tahapan chosen.
+ * While no academic period runs no Reguler student lives in the dorm, as
+ * everywhere the resident rule is read.
  */
 export function residentNote(
   fields: ResidentFields,
@@ -47,11 +45,10 @@ export function residentNote(
 ): string | null {
   const facts = residentFacts(fields);
   if (facts === null) return null;
-  if (!YEAR.test(fields.cohortYear)) return null;
-  const cohortYear = Number(fields.cohortYear);
-  const semester = period ? studentSemester(cohortYear, period) : null;
+  const stage = parseStage(fields.stage);
+  if (!stage.ok) return null;
   // A student being put in is no kakak pendamping yet.
-  const dorm = dormOf(facts, semester, null, null);
+  const dorm = dormOf(facts, period ? stage.value : null, null, null);
   if (dorm === null) return "Bukan penghuni asrama.";
   return `Masuk penghuni ${DORM_NAMES[dorm]}.`;
 }

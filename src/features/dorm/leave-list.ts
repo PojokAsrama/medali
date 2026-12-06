@@ -24,7 +24,7 @@ import {
   dormRooms,
   students,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownMoment } from "@/ui/day";
@@ -336,13 +336,13 @@ export async function readLeaveBoard(
   attachments?: SQL | null,
 ): Promise<LeaveBoard> {
   const condition = matching(filters, visible, now);
-  const [counts, total, dormCohorts] = await Promise.all([
+  const [counts, total, dormDay] = await Promise.all([
     readCounts(db, visible, now),
     countWhere(db, condition),
-    readDormCohorts(db, campusDay(now)),
+    readDormDay(db, campusDay(now)),
   ]);
   const shownPage = pageWithin(page, total, LEAVE_CARDS_PAGE_SIZE);
-  const dorm = dormInSql(dormCohorts ?? []);
+  const dorm = dormInSql(dormDay);
   const rows = await readPage(
     db,
     condition,

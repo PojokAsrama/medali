@@ -35,6 +35,8 @@ function newStudent(
     province: null,
     originAgency: null,
     status,
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
@@ -64,7 +66,7 @@ describe("listAddedStudents", () => {
       await inputStudent(db, staff, newStudent("9900003201", program), groupId);
       await inputStudent(db, staff, newStudent("9900003202", program));
 
-      const listed = await listAddedStudents(db, "99000032", []);
+      const listed = await listAddedStudents(db, "99000032", null);
 
       const groups = listed.students.map(({ nim, group }) => [nim, group]);
       expect(groups.sort()).toEqual([
@@ -90,7 +92,7 @@ describe("countStudents", () => {
   it("counts as without a group the Aktif students put in here who are in none", async () => {
     await inTestDatabase(async (db) => {
       const { program, staff, groupId } = await addGroup(db, "HITUNGKP");
-      const before = await countStudents(db, []);
+      const before = await countStudents(db, null);
       await inputStudent(db, staff, newStudent("9900003211", program), groupId);
       await inputStudent(db, staff, newStudent("9900003212", program));
       await inputStudent(db, staff, newStudent("9900003213", program));
@@ -107,7 +109,7 @@ describe("countStudents", () => {
       await addTestStudent(db, program, { nim: "9900003216", name: "Induk" });
       await removeStudent(db, staff, "9900003213");
 
-      const after = await countStudents(db, []);
+      const after = await countStudents(db, null);
 
       expect(after.addedWithoutGroup - before.addedWithoutGroup).toBe(1);
       expect(after.total - before.total).toBe(5);

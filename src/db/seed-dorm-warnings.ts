@@ -197,7 +197,7 @@ export async function addSampleDormWarnings(
   period: SamplePeriod,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   const { violations, letters } = sampleDormWarnings(now, period.startsOn);
   const manager = await sampleAccount(db, "dorm_manager");
   await addViolations(db, violations, residents, {

@@ -52,6 +52,9 @@ async function addRecords(db: Database) {
       nim: `99896600${nim}`,
       name: `Mahasiswa Uji Bagian ${nim}`,
       cohortYear: 5209,
+      semester: 3,
+      stage: 2,
+      semesterSetOn: TODAY,
       className: nim === "01" ? "1-01" : null,
     });
   const ids = {

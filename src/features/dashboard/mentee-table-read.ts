@@ -1,6 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
-import { studentSemester } from "@/academic-periods/student-semester";
 import type { Scores } from "@/character-scores/assessment-score";
 import { latestAssessments } from "@/character-scores/latest-assessments";
 import type { Database } from "@/db/connect";
@@ -24,7 +23,7 @@ function readRows(db: Database, scope: MenteeScope) {
       name: students.name,
       nim: students.nim,
       className: students.className,
-      cohortYear: students.cohortYear,
+      semester: students.semester,
       opensDetail: opensDetailOf(scope.detail),
       total: latest.total,
       M: latest.scoreM,
@@ -53,7 +52,7 @@ function scoresOf(row: Found): Scores | null {
 
 /**
  * "Anak asuh" of Dashboard anak asuh: every Aktif anak asuh, each with
- * the semester of the running period, or none while no period runs.
+ * their own semester, or none while no period runs.
  */
 export async function readMenteeTable(
   db: Database,
@@ -66,7 +65,7 @@ export async function readMenteeTable(
     name: row.name,
     nim: row.nim,
     className: row.className,
-    semester: period === null ? null : studentSemester(row.cohortYear, period),
+    semester: period === null ? null : row.semester,
     scores: scoresOf(row),
     opensDetail: row.opensDetail,
   }));

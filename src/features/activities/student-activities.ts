@@ -110,12 +110,12 @@ export async function readStudentActivities(
   historyPage: number,
   keepsFiles: boolean,
 ): Promise<StudentActivitiesAnswer> {
+  const now = { day: campusDay(at), time: campusTime(at) };
   const student = await readOwnStudent(db, account);
   if (student === null) return { kind: "refused" };
-  const now = { day: campusDay(at), time: campusTime(at) };
   const periods = await readAcademicPeriods(db);
   const semesters = student.isActive
-    ? semestersByPeriod(student.cohortYear, periods)
+    ? semestersByPeriod(student, periods, now.day)
     : [];
   const running = runningPeriodOn(periods, now.day);
   const ofRunning = semesters.filter(
@@ -158,7 +158,7 @@ export async function readStudentActivities(
     kind: "found",
     activities: {
       now,
-      semester: ofRunning[0]?.semester ?? null,
+      semester: ofRunning.length > 0 ? student.semester : null,
       score: {
         activities: attendanceScore(countedOwn.map(scored), now.day),
         meetings: meetingScore(marks),

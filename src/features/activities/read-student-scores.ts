@@ -1,7 +1,10 @@
 import type { SQL } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
 import { runningPeriodOn } from "@/academic-periods/running-period";
-import { readAcademicPeriods } from "@/academic-periods/stored-periods";
+import {
+  readAcademicPeriods,
+  readRunningPeriod,
+} from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import type { AttendanceScore } from "./attendance-score";
 import { groupScore } from "./mean-score";
@@ -35,14 +38,12 @@ export async function readStudentScoresIn(
 ): Promise<Map<string, AttendanceScore>> {
   const scores = new Map<string, AttendanceScore>();
   const schedules = await readCounted(db, period.id);
-  const standings = await readStudentStandings(
-    db,
-    visible,
-    schedules,
-    period.id,
-  );
+  const [standings, running] = await Promise.all([
+    readStudentStandings(db, visible, schedules, period.id),
+    readRunningPeriod(db, today),
+  ]);
   for (const standing of standings) {
-    const score = groupScore(standing, schedules, period, today);
+    const score = groupScore(standing, schedules, period, today, running);
     scores.set(standing.studentId, score);
   }
   return scores;
