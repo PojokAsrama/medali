@@ -28,7 +28,7 @@ const FAULTS: Record<string, string> = {
 };
 
 /** The name of what the browser threw; some browsers throw no Error. */
-function nameOf(error: unknown): string {
+export function nameOf(error: unknown): string {
   if (typeof error !== "object" || error === null) return "";
   if (!("name" in error)) return "";
   return String(error.name);

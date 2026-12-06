@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { JPEG } from "@/files/file-kinds";
 import shared from "@/ui/data-screen.module.css";
 import { shrunkSize } from "@/ui/photo-size";
-import { type CameraFacing, switchCamera } from "./camera-facing";
+import { type CameraFacing, keptStream, switchCamera } from "./camera-facing";
 import { CAMERA_FAILED, cameraFault, NO_CAMERA_HERE } from "./camera-fault";
 import styles from "./leave.module.css";
 
@@ -89,6 +89,8 @@ export function PhotoCamera({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const openedAtOnce = useRef(false);
+  // Whether the camera was closed, as a camera may still be on its way then.
+  const closedRef = useRef(false);
   const [stage, setStage] = useState<Stage>("shut");
   const [photo, setPhoto] = useState<TakenPhoto | null>(null);
   const [fault, setFault] = useState<string | null>(null);
@@ -100,7 +102,13 @@ export function PhotoCamera({
   const mirrored = mirrorsFront && facingNow === "user";
 
   // The camera is let go of when the camera closes.
-  useEffect(() => () => stopCamera(streamRef.current), []);
+  useEffect(() => {
+    closedRef.current = false;
+    return () => {
+      closedRef.current = true;
+      stopCamera(streamRef.current);
+    };
+  }, []);
   // The preview is kept by the browser until it is let go of.
   useEffect(() => {
     if (photo === null) return;
@@ -116,10 +124,12 @@ export function PhotoCamera({
   async function start(which: CameraFacing, strictly: boolean): Promise<void> {
     const video = videoRef.current;
     if (video === null) throw new Error("The camera view is gone.");
-    const stream = await navigator.mediaDevices.getUserMedia({
+    const opened = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: strictly ? { exact: which } : which },
       audio: false,
     });
+    const stream = keptStream(opened, closedRef.current);
+    if (stream === null) return;
     streamRef.current = stream;
     facingRef.current = which;
     setFacingNow(which);
@@ -143,6 +153,7 @@ export function PhotoCamera({
   }
 
   async function open(): Promise<void> {
+    closedRef.current = false;
     setFault(null);
     setPhoto(null);
     const video = videoRef.current;
@@ -195,6 +206,7 @@ export function PhotoCamera({
   }
 
   function cancel(): void {
+    closedRef.current = true;
     shut();
     onCancel();
   }
