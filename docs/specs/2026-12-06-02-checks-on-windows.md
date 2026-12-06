@@ -33,5 +33,5 @@ None.
 
 ## Steps
 
-1. [ ] The part that finds the screen parts always writes file places
+1. [x] The part that finds the screen parts always writes file places
    with `/`, so the same checks pass on Windows and Linux.
