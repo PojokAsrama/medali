@@ -764,6 +764,13 @@
       "when": 1796486355093,
       "tag": "0108_stored-semester-and-stage",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796530897298,
+      "tag": "0109_leave-pictures-removed",
+      "breakpoints": true
     }
   ]
 }

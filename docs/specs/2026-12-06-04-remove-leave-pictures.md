@@ -62,7 +62,7 @@ agreed that removed pictures cannot be brought back.
 
 ## Steps
 
-1. Record when a leave's pictures were removed, and show the removal
+1. [x] Record when a leave's pictures were removed, and show the removal
    notes on the leave card and in "Riwayat izin saya".
 2. Remove the attachment when a leave is approved, rejected or cancelled.
 3. Remove the "Keluar" and "Masuk" photos when an on-time return is

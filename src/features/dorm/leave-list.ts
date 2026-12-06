@@ -299,6 +299,7 @@ function cardOf(
   return {
     ...shown,
     attachment: row.attachmentOpen ? shown.attachment : null,
+    attachmentRemoved: row.attachmentOpen ? shown.attachmentRemoved : null,
     studentId: leave.studentId,
     name: row.name,
     nim: row.nim,

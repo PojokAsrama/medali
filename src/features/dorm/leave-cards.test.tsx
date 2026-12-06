@@ -48,6 +48,8 @@ const CARD: LeaveCard = {
   decisionNote: "",
   covered: [],
   attachment: null,
+  attachmentRemoved: null,
+  photosRemoved: null,
   name: "Penghuni Contoh",
   nim: "9937970001",
   room: "Asrama Dana Rakca, kamar 101",
@@ -132,6 +134,20 @@ describe("the picture of a request on a card", () => {
   it("shows no Lampiran on a request sent without a picture", () => {
     expect(shown(CARD, MANAGER)).not.toContain("<dt>Lampiran</dt>");
   });
+
+  it("says why the picture was removed under Lampiran", () => {
+    const card = shown(
+      {
+        ...CARD,
+        attachmentRemoved: "Lampiran dihapus setelah izin disetujui",
+      },
+      NONE,
+    );
+
+    expect(card).toContain(
+      "<dt>Lampiran</dt><dd>Lampiran dihapus setelah izin disetujui</dd>",
+    );
+  });
 });
 
 describe("Keluar and Masuk on a card", () => {
@@ -172,6 +188,24 @@ describe("Keluar and Masuk on a card", () => {
 
     expect(card).toContain("Foto tidak tersimpan di sini.");
     expect(card).not.toContain("/asrama/izin/foto-keluar/");
+  });
+
+  it("say the photos were removed after an on-time return, and keep the server's times", () => {
+    const card = shown(
+      {
+        ...CARD,
+        status: "completed",
+        photosRemoved: "Foto dihapus setelah kembali tepat waktu",
+      },
+      NONE,
+    );
+
+    expect(card).not.toContain("/asrama/izin/foto");
+    expect(card.split("Foto dihapus setelah kembali tepat waktu")).toHaveLength(
+      3,
+    );
+    expect(card).toContain("<span>14 Okt 2026, 09.04</span>");
+    expect(card).toContain("<span>14 Okt 2026, 16.12</span>");
   });
 
   it("are not shown on ITMK, nor on leave that waits, was rejected or cancelled", () => {
