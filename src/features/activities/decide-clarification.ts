@@ -7,6 +7,7 @@ import {
   activityClarifications,
   activitySchedules,
 } from "@/db/schema";
+import type { FileStore } from "@/files/file-store";
 import { waitForOtherAttendanceWrites } from "./attendance-lock";
 import type { AttendanceStatus } from "./attendance-status";
 import {
@@ -28,6 +29,7 @@ import {
 } from "./clarification-rows";
 import { mayDecideClarifications } from "./may-decide-clarifications";
 import { holdNewest, replaceNewest, type Target } from "./record-attendance";
+import { removeDecidedClarificationFiles } from "./remove-activity-pictures";
 
 /** How a decision on one clarification ended. */
 type DecisionEnd =
@@ -172,6 +174,16 @@ function decideOne(
   });
 }
 
+/** Removes from `store` what a decided clarification no longer needs: its file. */
+async function removePictures(
+  db: Database,
+  store: FileStore | null,
+  clarificationId: string,
+): Promise<void> {
+  const which = eq(activityClarifications.id, clarificationId);
+  await removeDecidedClarificationFiles(db, store, which);
+}
+
 function refused(error: string): ClarificationAnswer {
   return { state: { error, done: null }, card: null };
 }
@@ -185,7 +197,8 @@ async function readCard(db: Database, id: string, keepsFiles: boolean) {
 /**
  * Accepts a clarification as present or as a dispensation, or rejects
  * it, for an account that may decide clarifications; anyone else is
- * refused before anything is read. The answer holds the card as it
+ * refused before anything is read. A decided one loses its file at
+ * once. The answer holds the card as it
  * stands afterwards, also when someone else decided it first, so the
  * screen shows what is true now. `clarificationId`, `kind` and `note`
  * come from outside and are not trusted, and `at` is the moment on the
@@ -196,7 +209,7 @@ export async function decideClarification(
   account: AccountForAccess,
   sent: { clarificationId: unknown; kind: unknown; note: unknown },
   at: Date,
-  keepsFiles: boolean,
+  store: FileStore | null,
 ): Promise<ClarificationAnswer> {
   if (!mayDecideClarifications(account)) return refused(DECIDE_NOT_ALLOWED);
   const { clarificationId } = sent;
@@ -211,7 +224,8 @@ export async function decideClarification(
     at,
   });
   if (end.kind === "not-found") return refused(CLARIFICATION_NOT_FOUND);
-  const card = await readCard(db, clarificationId, keepsFiles);
+  if (end.kind === "decided") await removePictures(db, store, clarificationId);
+  const card = await readCard(db, clarificationId, store !== null);
   if (end.kind === "already-decided") {
     return {
       state: { error: CLARIFICATION_DECIDED_BY_OTHER, done: null },

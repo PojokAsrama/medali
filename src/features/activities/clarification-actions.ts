@@ -46,7 +46,7 @@ export async function decideClarificationAction(
     decider,
     { clarificationId, kind, note },
     new Date(),
-    fileStorage() !== null,
+    fileStorage(),
   );
   revalidatePath(CLARIFICATIONS_ADDRESS);
   return answer;

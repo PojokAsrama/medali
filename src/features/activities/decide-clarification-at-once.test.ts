@@ -104,7 +104,7 @@ describe("two Penilai Mahasiswa deciding the same clarification at the same mome
           records.one,
           { clarificationId, kind: "present", note: "" },
           at,
-          true,
+          null,
         ),
       (db) =>
         decideClarification(
@@ -112,7 +112,7 @@ describe("two Penilai Mahasiswa deciding the same clarification at the same mome
           records.two,
           { clarificationId, kind: "reject", note: "Lampiran tidak terbaca." },
           at,
-          true,
+          null,
         ),
     );
 
@@ -168,7 +168,7 @@ describe("an acceptance and a record made by hand for the same student and sched
           records.one,
           { clarificationId, kind: "present", note: "" },
           at,
-          true,
+          null,
         ),
     );
 
