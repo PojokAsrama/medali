@@ -41,7 +41,7 @@ None.
 
 ## Steps
 
-1. [ ] Count all filter-bar choices in at most 2 database questions, with
+1. [x] Count all filter-bar choices in at most 2 database questions, with
    the same numbers as before.
 2. [ ] Ask the questions that do not depend on each other at the same time,
    so opening the page waits at most 3 rounds.
