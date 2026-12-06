@@ -6,7 +6,7 @@ const FOLDER = "src/features/activities";
 const browserFiles = browserFilesIn(FOLDER);
 
 describe("the screen parts of Kegiatan karakter that run in the browser", () => {
-  it("are found: the board, the form and the removal button, the student's cards with their upload, their history with the form of a clarification, the photo cards with their decision, the record made by hand, and the clarification cards with their decision and their filters", () => {
+  it("are found: the board, the form and the removal button, the student's cards with their upload, their history with the form of a clarification, the photo cards with their decision, the button that removes a photo or an attachment, the record made by hand, and the clarification cards with their decision and their filters", () => {
     expect(browserFiles.sort()).toEqual([
       `${FOLDER}/card-decision.tsx`,
       `${FOLDER}/clarification-cards.tsx`,
@@ -18,6 +18,7 @@ describe("the screen parts of Kegiatan karakter that run in the browser", () => 
       `${FOLDER}/manual-record-form.tsx`,
       `${FOLDER}/photo-cards.tsx`,
       `${FOLDER}/photo-sender.tsx`,
+      `${FOLDER}/remove-file-button.tsx`,
       `${FOLDER}/remove-schedule-button.tsx`,
       `${FOLDER}/schedule-board.tsx`,
       `${FOLDER}/schedule-form.tsx`,

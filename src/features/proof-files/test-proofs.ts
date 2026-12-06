@@ -30,7 +30,7 @@ import {
 } from "@/features/dorm/test-violations";
 import { addTestRequest, photosOf } from "@/features/siku/test-requests";
 import type { MemoryStore } from "@/files/memory-store";
-import type { ProofKind } from "./proof-kinds";
+import type { ProofKind } from "@/proof-files/proof-kinds";
 
 /** Made-up records with a kept file of each kind, for the checks of this area. */
 

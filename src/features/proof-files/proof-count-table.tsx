@@ -1,6 +1,6 @@
+import { PROOF_KIND_TITLES, PROOF_KINDS } from "@/proof-files/proof-kinds";
 import shared from "@/ui/data-screen.module.css";
 import type { ProofCounts } from "./proof-counts";
-import { PROOF_KIND_TITLES, PROOF_KINDS } from "./proof-kinds";
 
 /**
  * One row per kind of proof file: how many are kept and how many may go

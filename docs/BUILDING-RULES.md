@@ -86,6 +86,10 @@ while building.
   is told, such as the "Dasar" of a Penugasan sent from it, whether a
   student has an Instansi asal, and the badge of a suspended or
   dismissed student with its rule, read by every area that needs it.
+- `src/proof-files/`: the kinds of proof file, where each kind is kept
+  with its removal mark, how a marked file leaves the file storage, and
+  the log of removed proof files, read by every area that removes proof
+  files.
 - `src/auth/`: sign-in, the one list of what each role may do, and which
   students an account may see by it.
 - `src/campus/`: what the campus server package checks and does when it

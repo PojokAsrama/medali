@@ -20,6 +20,7 @@ import { readRecordActivities } from "./record-activities";
 import { recordAttendance } from "./record-attendance";
 import { searchRecordStudents } from "./record-student";
 import { rejectionNote } from "./rejection-reasons";
+import { removeValidatedPhoto } from "./remove-validated-photos";
 import { validateTicked } from "./validate-ticked";
 import { VERIFICATION_ADDRESS } from "./verification-address";
 import type { DecisionAnswer } from "./verification-card";
@@ -27,6 +28,13 @@ import type { DecisionAnswer } from "./verification-card";
 async function attendanceVerifier(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "verify_attendance")) forbidden();
+  return account;
+}
+
+async function photoRemover(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "remove_validated_attendance_photos"))
+    forbidden();
   return account;
 }
 
@@ -124,6 +132,22 @@ export async function recordAttendanceAction(
     database(),
     verifier,
     sentRecord(sent),
+    new Date(),
+  );
+  revalidatePath(VERIFICATION_ADDRESS);
+  return answer;
+}
+
+/** "Hapus foto" on a validated card. The cards are read again whatever the answer. */
+export async function removeValidatedPhotoAction(
+  attendanceId: string,
+): Promise<DecisionAnswer> {
+  const remover = await photoRemover();
+  const answer = await removeValidatedPhoto(
+    database(),
+    fileStorage(),
+    remover,
+    attendanceId,
     new Date(),
   );
   revalidatePath(VERIFICATION_ADDRESS);

@@ -32,3 +32,19 @@ export function unreachableStore(): FileStore {
   }
   return { put: fail, get: fail, remove: fail, list: fail };
 }
+
+/** A storage that refuses to remove once some files went. */
+export function storeFailingAfter(
+  store: MemoryStore,
+  removals: number,
+): FileStore {
+  let left = removals;
+  return {
+    ...store,
+    async remove(key) {
+      if (left === 0) throw new Error("The storage stopped.");
+      left -= 1;
+      await store.remove(key);
+    },
+  };
+}

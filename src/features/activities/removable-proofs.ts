@@ -28,3 +28,11 @@ export function mayRemoveAttachment(
 ): boolean {
   return card.status === REMOVABLE_ATTACHMENT_STATUS && card.file !== null;
 }
+
+export const PHOTO_CANNOT_BE_UNDONE =
+  "Foto yang dihapus tidak dapat dikembalikan.";
+
+/** What "Hapus foto" asks before the photo of a student goes. */
+export function photoQuestion(name: string): string {
+  return `Hapus foto presensi ${name}?\n${PHOTO_CANNOT_BE_UNDONE}`;
+}

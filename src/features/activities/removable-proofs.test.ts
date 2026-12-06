@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { AttendanceStatus } from "./attendance-status";
 import type { ClarificationStatus } from "./clarification-reasons";
-import { mayRemoveAttachment, mayRemovePhoto } from "./removable-proofs";
+import {
+  mayRemoveAttachment,
+  mayRemovePhoto,
+  photoQuestion,
+} from "./removable-proofs";
 
 const FILE = { name: "surat.pdf", isPdf: true, facts: "PDF · 12 KB" };
 
@@ -37,4 +41,12 @@ describe("mayRemoveAttachment", () => {
       expect(mayRemoveAttachment({ status, file: FILE })).toBe(false);
     },
   );
+});
+
+describe("photoQuestion", () => {
+  it("names the student and says the photo cannot be brought back", () => {
+    expect(photoQuestion("Mahasiswa Uji")).toBe(
+      "Hapus foto presensi Mahasiswa Uji?\nFoto yang dihapus tidak dapat dikembalikan.",
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROOF_KINDS, type ProofKind } from "./proof-kinds";
+import { PROOF_KINDS, type ProofKind } from "@/proof-files/proof-kinds";
 import {
   DECIDED_STATUSES,
   isRemovable,

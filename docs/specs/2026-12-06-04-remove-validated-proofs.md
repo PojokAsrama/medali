@@ -82,7 +82,7 @@ Klarifikasi kehadiran.
 
 - [x] 1. The rule for which photos and attachments may be removed, and
   the rights for both roles, with checks.
-- [ ] 2. "Hapus foto" on a validated card.
+- [x] 2. "Hapus foto" on a validated card.
 - [ ] 3. "Hapus semua foto tervalidasi (n)".
 - [ ] 4. "Hapus lampiran" on an accepted clarification.
 - [ ] 5. "Hapus semua lampiran diterima (n)".
