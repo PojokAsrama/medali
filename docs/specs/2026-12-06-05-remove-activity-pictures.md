@@ -66,7 +66,7 @@ removed pictures cannot be brought back.
 
 ## Steps
 
-1. Record when an attendance photo or a clarification attachment was
+1. [x] Record when an attendance photo or a clarification attachment was
    removed, and show the notes on the verification card, the
    clarification card and the student's history.
 2. Remove the photo on "Validasi" and on a manual record.
