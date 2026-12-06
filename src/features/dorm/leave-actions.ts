@@ -204,6 +204,7 @@ async function reviewAs(
 ): Promise<ReviewAnswer> {
   const reviewed = await reviewLeave(
     database(),
+    fileStorage(),
     actor,
     String(id),
     String(review),

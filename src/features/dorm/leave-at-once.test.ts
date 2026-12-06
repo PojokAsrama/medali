@@ -136,7 +136,7 @@ describe("a review of BAM - KI and a decision of Pengelola Asrama at the same mo
     const { id, manager, reviewer } = await reviewed(5);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => reviewLeave(db, reviewer, id, "reject", "Lampiran salah."),
+      (db) => reviewLeave(db, null, reviewer, id, "reject", "Lampiran salah."),
       (db) => decideLeave(db, null, manager, id, "approve", ""),
     );
 
@@ -153,7 +153,7 @@ describe("a review of BAM - KI and a decision of Pengelola Asrama at the same mo
 
     const both = await own.atOnce<Parsed<unknown>>(
       (db) => decideLeave(db, null, manager, id, "approve", ""),
-      (db) => reviewLeave(db, reviewer, id, "reject", "Lampiran salah."),
+      (db) => reviewLeave(db, null, reviewer, id, "reject", "Lampiran salah."),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "approved" });
