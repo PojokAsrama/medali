@@ -8,7 +8,7 @@ import {
   dormRoomPlaces,
   students,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { takesRoomIn } from "@/dorms/resident-condition";
 import type { FileStore } from "@/files/file-store";
@@ -84,7 +84,7 @@ export async function readRoomResidentNames(
   room: DormRoom,
   day: string,
 ): Promise<RoomResident[]> {
-  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
+  const dormDay = await readDormDay(db, day);
   return db
     .select({ id: students.id, name: students.name })
     .from(dormRoomPlaces)
@@ -93,7 +93,7 @@ export async function readRoomResidentNames(
       and(
         eq(dormRoomPlaces.roomId, room.id),
         isNull(students.deletedAt),
-        takesRoomIn(room.dorm, dormCohorts),
+        takesRoomIn(room.dorm, dormDay),
       ),
     )
     .orderBy(asc(students.name));
