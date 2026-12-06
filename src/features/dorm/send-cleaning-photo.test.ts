@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 7730 to 7730.
+// Sample Tahun akademik of this file: 7741 to 7741.
 // Sample NIMs of this file: 9977200000 to 9977200099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -39,13 +39,13 @@ import { campusAt } from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
 
-const DAY = "7730-10-13";
+const DAY = "7741-10-13";
 const MORNING = campusAt(`${DAY}T05:30`);
 
 function setUp(db: Database) {
   return addProofSetting(
     db,
-    7730,
+    7741,
     DAY,
     ["9977200001", "9977200002", "9977200003"],
     ["BK101", "BK102"],
@@ -79,7 +79,7 @@ describe("sendCleaningPhoto", () => {
         ),
       ).toEqual({
         ok: true,
-        value: proofSentWords("before", "13 Okt 7730, 05.30"),
+        value: proofSentWords("before", "13 Okt 7741, 05.30"),
       });
       const later = campusAt(`${DAY}T05:50`);
       expect(
@@ -224,7 +224,7 @@ describe("sendCleaningPhoto", () => {
   it("refuses a tick of someone whose old place in the room is left behind", async () => {
     await inTestDatabase(async (db) => {
       const { ani, roomId, dutyId } = await setUp(db);
-      const program = await addTestProgram(db, "Prodi Uji Bukti Lama 7730");
+      const program = await addTestProgram(db, "Prodi Uji Bukti Lama 7741");
       // Past Tahapan Penanaman, a Reguler student no longer lives in the dorm.
       const former = await addTestStudent(db, program, {
         nim: "9977200004",
@@ -268,7 +268,7 @@ describe("sendCleaningPhoto", () => {
         ani,
         sentOf(dutyId, "before"),
         testCleaningPhoto(),
-        campusAt("7730-10-14T05:30"),
+        campusAt("7741-10-14T05:30"),
       );
 
       expect(sent).toEqual(PROOF_NOT_TODAY);
@@ -303,14 +303,14 @@ describe("sendCleaningPhoto", () => {
       await db.insert(dormCleaningProofHours).values([
         {
           ...set,
-          startsOn: "7730-10-01",
+          startsOn: "7741-10-01",
           opensAt: "04:30",
           onTimeUntil: "05:00",
           closesAt: "07:00",
         },
         {
           ...set,
-          startsOn: "7730-10-14",
+          startsOn: "7741-10-14",
           opensAt: "06:00",
           onTimeUntil: "07:00",
           closesAt: "10:00",
