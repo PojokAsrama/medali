@@ -1,23 +1,27 @@
 // Sample Tahun akademik of this file: 3422 to 3422.
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
+import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { activityClarifications } from "@/db/schema";
+import { activityClarifications, proofFileRemovals } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   type MemoryStore,
   memoryStore,
   storeFailingAfter,
 } from "@/files/memory-store";
+import { readAttendanceNumbers } from "./attendance-numbers";
 import { CLARIFICATION_NOT_FOUND } from "./clarification-decision";
 import type { ClarificationStatus } from "./clarification-reasons";
+import { openClarificationFile } from "./open-clarification-file";
 import {
   ATTACHMENT_NOT_REMOVABLE,
   ATTACHMENT_REMOVAL_STOPPED,
   ATTACHMENT_REMOVED,
   countKeptAcceptedAttachments,
   NO_ATTACHMENT_STORAGE,
+  REMOVE_ATTACHMENT_NOT_ALLOWED,
   removeAcceptedAttachment,
   removeAllAcceptedAttachments,
 } from "./remove-accepted-attachments";
@@ -29,6 +33,7 @@ import {
   addTestProgram,
   addTestSchedule,
   addTestStudentAccount,
+  type TestStudentAccount,
 } from "./test-records";
 
 /*
@@ -75,7 +80,7 @@ async function addAttachment(
   store: MemoryStore,
   nim: string,
   status: ClarificationStatus,
-): Promise<{ id: string; key: string }> {
+): Promise<{ id: string; key: string; student: TestStudentAccount }> {
   const student = await addTestStudentAccount(db, records.programId, {
     nim,
     name: "Mahasiswa Uji Hapus Lampiran",
@@ -92,7 +97,7 @@ async function addAttachment(
     status,
     fileKey: key,
   });
-  return { id, key };
+  return { id, key, student };
 }
 
 async function storedOf(db: Database, id: string) {
@@ -386,6 +391,164 @@ describe("removeAllAcceptedAttachments", () => {
         expect((await storedOf(db, file.id))?.fileKey).toBeNull();
       }
       expect(await countKeptAcceptedAttachments(db)).toBe(0);
+    });
+  });
+});
+
+/** An account of each role, and the student who sent the file. */
+function everyAccount(
+  actorId: string,
+  student: AccountForAccess,
+): AccountForAccess[] {
+  const roles = ROLE_IDS.map((role) => ({
+    id: actorId,
+    roles: [role],
+    studyProgramId: null,
+    studentId: null,
+  }));
+  return [...roles, student];
+}
+
+describe("the log of removed attachments", () => {
+  it("gets one line for a press: who, when, how many clarification attachments, and no days and no student", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const file = await addAttachment(
+        db,
+        records,
+        store,
+        "9989550051",
+        "accepted",
+      );
+
+      await removeAcceptedAttachment(db, store, records.assessor, file.id, AT);
+
+      const lines = await db.select().from(proofFileRemovals);
+      expect(lines).toEqual([
+        {
+          id: expect.any(String),
+          removedBy: records.assessorId,
+          removedAt: AT,
+          keepDays: null,
+          attendancePhotos: 0,
+          sikuPhotos: 0,
+          returnPhotos: 0,
+          activityClarificationFiles: 1,
+          dormClarificationFiles: 0,
+          appealProofs: 0,
+          cleaningPhotos: 0,
+        },
+      ]);
+      expect(JSON.stringify(lines)).not.toContain(
+        "Mahasiswa Uji Hapus Lampiran",
+      );
+    });
+  });
+
+  it("gets no line when nothing went", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      await removeAllAcceptedAttachments(
+        db,
+        memoryStore(),
+        records.assessor,
+        AT,
+      );
+
+      expect(await db.select().from(proofFileRemovals)).toEqual([]);
+    });
+  });
+});
+
+describe("a removal of attachments by anyone but Penilai Mahasiswa", () => {
+  it.each(ROLE_IDS.filter((role) => role !== "assessor"))(
+    "is refused for %s, and removes nothing and logs nothing",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const store = memoryStore();
+        const file = await addAttachment(
+          db,
+          records,
+          store,
+          "9989550061",
+          "accepted",
+        );
+        const other = await addTestActor(db, "Pegawai Uji Lain", [role]);
+        const account = { ...other, studyProgramId: null, studentId: null };
+
+        const one = await removeAcceptedAttachment(
+          db,
+          store,
+          account,
+          file.id,
+          AT,
+        );
+        const all = await removeAllAcceptedAttachments(db, store, account, AT);
+
+        expect(one).toEqual({
+          state: { error: REMOVE_ATTACHMENT_NOT_ALLOWED, done: null },
+          card: null,
+        });
+        expect(all).toEqual({
+          ok: false,
+          error: REMOVE_ATTACHMENT_NOT_ALLOWED,
+        });
+        expect(store.files.has(file.key)).toBe(true);
+        expect((await storedOf(db, file.id))?.fileRemovedAt).toBeNull();
+        expect(await db.select().from(proofFileRemovals)).toEqual([]);
+      });
+    },
+  );
+});
+
+describe("a removed attachment", () => {
+  it("is not found by its old link, for every role and for its student", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const file = await addAttachment(
+        db,
+        records,
+        store,
+        "9989550071",
+        "accepted",
+      );
+      expect(
+        (await openClarificationFile(db, store, records.assessor, file.id)).ok,
+      ).toBe(true);
+
+      await removeAcceptedAttachment(db, store, records.assessor, file.id, AT);
+
+      for (const account of everyAccount(records.assessorId, file.student)) {
+        const opened = await openClarificationFile(db, store, account, file.id);
+        expect(opened.ok).toBe(false);
+      }
+      expect(
+        await openClarificationFile(db, store, records.assessor, file.id),
+      ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("leaves the attendance numbers and Nilai kehadiran as they were", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      await addAttachment(db, records, store, "9989550081", "accepted");
+      const numbers = () =>
+        readAttendanceNumbers(
+          db,
+          sql`true`,
+          { kind: "ppks", level: null },
+          "3422-10-01",
+        );
+      const before = await numbers();
+
+      await removeAllAcceptedAttachments(db, store, records.assessor, AT);
+
+      expect(await numbers()).toEqual(before);
     });
   });
 });

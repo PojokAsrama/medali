@@ -1,23 +1,27 @@
 // Sample Tahun akademik of this file: 3421 to 3421.
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
+import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { activityAttendances } from "@/db/schema";
+import { activityAttendances, proofFileRemovals } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   type MemoryStore,
   memoryStore,
   storeFailingAfter,
 } from "@/files/memory-store";
+import { readAttendanceNumbers } from "./attendance-numbers";
 import type { AttendanceStatus } from "./attendance-status";
 import { CARD_NOT_FOUND } from "./decide-attendance";
+import { openAttendancePhoto } from "./open-attendance-photo";
 import {
   countKeptValidatedPhotos,
   NO_PHOTO_STORAGE,
   PHOTO_NOT_REMOVABLE,
   PHOTO_REMOVAL_STOPPED,
   PHOTO_REMOVED,
+  REMOVE_PHOTO_NOT_ALLOWED,
   removeAllValidatedPhotos,
   removeValidatedPhoto,
 } from "./remove-validated-photos";
@@ -29,6 +33,7 @@ import {
   addTestProgram,
   addTestSchedule,
   addTestStudentAccount,
+  type TestStudentAccount,
 } from "./test-records";
 
 /*
@@ -73,7 +78,7 @@ async function addPhoto(
   store: MemoryStore,
   nim: string,
   status: AttendanceStatus,
-): Promise<{ id: string; key: string }> {
+): Promise<{ id: string; key: string; student: TestStudentAccount }> {
   const student = await addTestStudentAccount(db, records.programId, {
     nim,
     name: "Mahasiswa Uji Hapus Foto",
@@ -90,7 +95,7 @@ async function addPhoto(
     status,
     photoKey: key,
   });
-  return { id, key };
+  return { id, key, student };
 }
 
 async function storedOf(db: Database, id: string) {
@@ -353,6 +358,151 @@ describe("removeAllValidatedPhotos", () => {
         expect((await storedOf(db, photo.id))?.photoKey).toBeNull();
       }
       expect(await countKeptValidatedPhotos(db)).toBe(0);
+    });
+  });
+});
+
+/** An account of each role, and the student who sent the file. */
+function everyAccount(
+  actorId: string,
+  student: AccountForAccess,
+): AccountForAccess[] {
+  const roles = ROLE_IDS.map((role) => ({
+    id: actorId,
+    roles: [role],
+    studyProgramId: null,
+    studentId: null,
+  }));
+  return [...roles, student];
+}
+
+describe("the log of removed photos", () => {
+  it("gets one line for a press: who, when, how many attendance photos, and no days and no student", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      await addPhoto(db, records, store, "9989540051", "valid");
+      await addPhoto(db, records, store, "9989540052", "valid");
+
+      await removeAllValidatedPhotos(db, store, records.staff, AT);
+
+      const lines = await db.select().from(proofFileRemovals);
+      expect(lines).toEqual([
+        {
+          id: expect.any(String),
+          removedBy: records.staffId,
+          removedAt: AT,
+          keepDays: null,
+          attendancePhotos: 2,
+          sikuPhotos: 0,
+          returnPhotos: 0,
+          activityClarificationFiles: 0,
+          dormClarificationFiles: 0,
+          appealProofs: 0,
+          cleaningPhotos: 0,
+        },
+      ]);
+      expect(JSON.stringify(lines)).not.toContain("Mahasiswa Uji Hapus Foto");
+    });
+  });
+
+  it("gets no line when nothing went, nor when the press that finishes a stopped one marks nothing new", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const photo = await addPhoto(db, records, store, "9989540053", "valid");
+      await removeValidatedPhoto(
+        db,
+        storeFailingAfter(store, 0),
+        records.staff,
+        photo.id,
+        AT,
+      );
+
+      await removeValidatedPhoto(db, store, records.staff, photo.id, AT);
+      await removeAllValidatedPhotos(db, store, records.staff, AT);
+
+      expect(await db.select().from(proofFileRemovals)).toHaveLength(1);
+    });
+  });
+});
+
+describe("a removal of photos by anyone but Pegawai UPK", () => {
+  it.each(ROLE_IDS.filter((role) => role !== "upk_staff"))(
+    "is refused for %s, and removes nothing and logs nothing",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const store = memoryStore();
+        const photo = await addPhoto(db, records, store, "9989540061", "valid");
+        const other = await addTestActor(db, "Pegawai Uji Lain", [role]);
+        const account = { ...other, studyProgramId: null, studentId: null };
+
+        const one = await removeValidatedPhoto(
+          db,
+          store,
+          account,
+          photo.id,
+          AT,
+        );
+        const all = await removeAllValidatedPhotos(db, store, account, AT);
+
+        expect(one).toEqual({
+          state: { error: REMOVE_PHOTO_NOT_ALLOWED, done: null },
+          card: null,
+        });
+        expect(all).toEqual({ ok: false, error: REMOVE_PHOTO_NOT_ALLOWED });
+        expect(store.files.has(photo.key)).toBe(true);
+        expect((await storedOf(db, photo.id))?.fileRemovedAt).toBeNull();
+        expect(await db.select().from(proofFileRemovals)).toEqual([]);
+      });
+    },
+  );
+});
+
+describe("a removed photo", () => {
+  it("is not found by its old link, for every role and for its student", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const photo = await addPhoto(db, records, store, "9989540071", "valid");
+      expect(
+        (await openAttendancePhoto(db, store, records.staff, photo.id)).ok,
+      ).toBe(true);
+
+      await removeValidatedPhoto(db, store, records.staff, photo.id, AT);
+
+      for (const account of everyAccount(records.staffId, photo.student)) {
+        const opened = await openAttendancePhoto(db, store, account, photo.id);
+        expect(opened.ok).toBe(false);
+      }
+      const asStaff = await openAttendancePhoto(
+        db,
+        store,
+        records.staff,
+        photo.id,
+      );
+      expect(asStaff).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("leaves the attendance numbers and Nilai kehadiran as they were", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      await addPhoto(db, records, store, "9989540081", "valid");
+      const numbers = () =>
+        readAttendanceNumbers(
+          db,
+          sql`true`,
+          { kind: "ppks", level: null },
+          "3421-10-01",
+        );
+      const before = await numbers();
+
+      await removeAllValidatedPhotos(db, store, records.staff, AT);
+
+      expect(await numbers()).toEqual(before);
     });
   });
 });

@@ -86,4 +86,20 @@ Klarifikasi kehadiran.
 - [x] 3. "Hapus semua foto tervalidasi (n)".
 - [x] 4. "Hapus lampiran" on an accepted clarification.
 - [x] 5. "Hapus semua lampiran diterima (n)".
-- [ ] 6. The log lines and the refusals.
+- [x] 6. The log lines and the refusals.
+
+## Decisions made while building
+
+1. The log line goes to the log of removed proof files that "Hapus
+   berkas lama" already writes to, with the number of days left empty,
+   as these files are removed by a press and not by their age.
+2. Each confirm names the student: "Hapus foto presensi (name)?" and
+   "Hapus lampiran klarifikasi (name)?", then "Foto yang dihapus tidak
+   dapat dikembalikan." or "Lampiran yang dihapus tidak dapat
+   dikembalikan."
+3. "Hapus semua foto tervalidasi (n)" and "Hapus semua lampiran
+   diterima (n)" stay on screen, switched off at 0, so their message
+   stays after a press. Where no file storage is set, n is 0.
+4. A file whose removal stopped half way already shows "Berkas sudah
+   dihapus pada (date)" and is never served. It still counts in (n),
+   and "Hapus semua ..." finishes it.

@@ -55,7 +55,10 @@ export async function removeAllValidatedPhotos(
     return { ok: false, error: REMOVE_PHOTO_NOT_ALLOWED };
   }
   if (store === null) return { ok: false, error: NO_PHOTO_STORAGE };
-  const removed = await removeKept(db, store, PHOTOS, REMOVABLE, at);
+  const removed = await removeKept(db, store, PHOTOS, REMOVABLE, {
+    by: account.id,
+    at,
+  });
   if (removed === "stopped") return { ok: false, error: PHOTO_REMOVAL_STOPPED };
   return { ok: true, value: removed };
 }
@@ -92,7 +95,10 @@ export async function removeValidatedPhoto(
     return { state: { error: NO_PHOTO_STORAGE, done: null }, card: before };
   }
   const only = and(REMOVABLE, eq(activityAttendances.id, attendanceId));
-  const removed = await removeKept(db, store, PHOTOS, only, at);
+  const removed = await removeKept(db, store, PHOTOS, only, {
+    by: account.id,
+    at,
+  });
   const card = await readCard(db, attendanceId, true);
   if (removed === "stopped") {
     return { state: { error: PHOTO_REMOVAL_STOPPED, done: null }, card };
