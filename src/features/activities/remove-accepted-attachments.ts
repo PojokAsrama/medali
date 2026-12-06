@@ -57,10 +57,17 @@ export async function removeAllAcceptedAttachments(
     return { ok: false, error: REMOVE_ATTACHMENT_NOT_ALLOWED };
   }
   if (store === null) return { ok: false, error: NO_ATTACHMENT_STORAGE };
-  const removed = await removeKept(db, store, ATTACHMENTS, REMOVABLE, {
-    by: account.id,
-    at,
-  });
+  const removed = await removeKept(
+    db,
+    store,
+    ATTACHMENTS,
+    REMOVABLE,
+    undefined,
+    {
+      by: account.id,
+      at,
+    },
+  );
   if (removed === "stopped") {
     return { ok: false, error: ATTACHMENT_REMOVAL_STOPPED };
   }
@@ -102,8 +109,8 @@ export async function removeAcceptedAttachment(
       card: before,
     };
   }
-  const only = and(REMOVABLE, eq(activityClarifications.id, clarificationId));
-  const removed = await removeKept(db, store, ATTACHMENTS, only, {
+  const ofCard = eq(activityClarifications.id, clarificationId);
+  const removed = await removeKept(db, store, ATTACHMENTS, REMOVABLE, ofCard, {
     by: account.id,
     at,
   });

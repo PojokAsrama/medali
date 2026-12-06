@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
 import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { activityAttendances, proofFileRemovals } from "@/db/schema";
+import {
+  activityAttendances,
+  activitySchedules,
+  proofFileRemovals,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   type MemoryStore,
@@ -320,6 +324,78 @@ describe("removeAllValidatedPhotos", () => {
 
       expect(removed).toEqual({ ok: false, error: NO_PHOTO_STORAGE });
       expect((await storedOf(db, photo.id))?.fileRemovedAt).toBeNull();
+    });
+  });
+
+  it("finishes a marked photo whose attendance became Dispensasi or whose schedule was removed after the storage stopped", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const photos = [
+        await addPhoto(db, records, store, "9989540091", "valid"),
+        await addPhoto(db, records, store, "9989540092", "valid"),
+      ];
+      await removeAllValidatedPhotos(
+        db,
+        storeFailingAfter(store, 0),
+        records.staff,
+        AT,
+      );
+      const [changed, other] = photos;
+      if (!changed || !other) throw new Error("The photos were not added.");
+      await db
+        .update(activityAttendances)
+        .set({ status: "dispensation" })
+        .where(eq(activityAttendances.id, changed.id));
+      await db
+        .update(activitySchedules)
+        .set({ deletedAt: AT, deletedBy: records.staffId })
+        .where(eq(activitySchedules.id, records.scheduleId));
+      expect(await countKeptValidatedPhotos(db)).toBe(2);
+
+      const finished = await removeAllValidatedPhotos(
+        db,
+        store,
+        records.staff,
+        AT,
+      );
+
+      expect(finished).toEqual({ ok: true, value: 2 });
+      for (const photo of photos) {
+        expect(store.files.has(photo.key)).toBe(false);
+        expect((await storedOf(db, photo.id))?.photoKey).toBeNull();
+      }
+      expect(await countKeptValidatedPhotos(db)).toBe(0);
+    });
+  });
+
+  it("finishes a single press by the card alone, even when the attendance changed between the mark and the removal", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const photo = await addPhoto(db, records, store, "9989540093", "valid");
+      await removeValidatedPhoto(
+        db,
+        storeFailingAfter(store, 0),
+        records.staff,
+        photo.id,
+        AT,
+      );
+      await db
+        .update(activityAttendances)
+        .set({ status: "dispensation" })
+        .where(eq(activityAttendances.id, photo.id));
+
+      const finished = await removeAllValidatedPhotos(
+        db,
+        store,
+        records.staff,
+        AT,
+      );
+
+      expect(finished).toEqual({ ok: true, value: 1 });
+      expect(store.files.has(photo.key)).toBe(false);
+      expect(await countKeptValidatedPhotos(db)).toBe(0);
     });
   });
 
