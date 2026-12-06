@@ -10,6 +10,7 @@ import {
 } from "@/files/memory-store";
 import { validateReturn, verifyReturn } from "./decide-return";
 import { recordReturn } from "./record-return";
+import { removeDueLeavePictures } from "./remove-leave-pictures";
 import { addTestResidents, leaveById } from "./test-leave";
 import { addTestActor } from "./test-records";
 import {
@@ -211,6 +212,103 @@ describe("the photos of a return", () => {
       expect(kept?.status).toBe("completed");
       expect(kept?.photosRemovedAt).toBeInstanceOf(Date);
       expect(await namedKeys(db, leaveId)).toHaveLength(3);
+    });
+  });
+});
+
+describe("removeDueLeavePictures", () => {
+  it("removes at the start of the app the pictures of every leave that no longer needs them, old ones and those a failed removal left, and keeps the others", async () => {
+    await inTestDatabase(async (db) => {
+      const [ani] = await addTestResidents(db, 7730, "Prodi Uji Hapus Awal", [
+        "9990090011",
+      ]);
+      if (!ani) throw new Error("The resident was not added.");
+      const manager = await addTestActor(db, "Pengelola Uji Hapus Awal", [
+        "dorm_manager",
+      ]);
+      const picture = {
+        fileName: "bukti.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: 1,
+      };
+      const leaveOn = (
+        day: number,
+        more: Parameters<typeof addApprovedLeave>[4],
+      ) =>
+        addApprovedLeave(
+          db,
+          ani.studentId,
+          manager.id,
+          {
+            kind: "outing",
+            startsAt: `7730-11-1${day}T09:00`,
+            endsAt: `7730-11-1${day}T16:00`,
+          },
+          more,
+        );
+      const approved = await leaveOn(1, { ...picture, fileKey: "lampiran/a" });
+      const waiting = await leaveOn(2, {
+        ...picture,
+        fileKey: "lampiran/b",
+        status: "submitted",
+        decidedBy: null,
+        decidedAt: null,
+      });
+      const marked = await leaveOn(3, {
+        ...picture,
+        fileKey: "lampiran/c",
+        fileRemovedAt: campusAt("7730-11-13T08:00"),
+      });
+      const back = (day: number, time: string) =>
+        leaveOn(day, {
+          status: "completed",
+          returnedAt: campusAt(`7730-11-1${day}T${time}`),
+        });
+      const onTime = await back(4, "15:00");
+      const late = await back(5, "16:30");
+      const onTimeDeparture = await addTestDeparture(
+        db,
+        onTime,
+        "7730-11-14T09:05",
+      );
+      const lateDeparture = await addTestDeparture(
+        db,
+        late,
+        "7730-11-15T09:05",
+      );
+      const store = memoryStore();
+      await keepPhotos(store, [
+        "lampiran/a",
+        "lampiran/b",
+        "lampiran/c",
+        `departure-photos/${onTimeDeparture}`,
+        `departure-photos/${lateDeparture}`,
+      ]);
+
+      await removeDueLeavePictures(db, store);
+
+      expect([...store.files.keys()].sort()).toEqual([
+        `departure-photos/${lateDeparture}`,
+        "lampiran/b",
+      ]);
+      expect((await leaveById(db, approved))?.fileRemovedAt).toBeInstanceOf(
+        Date,
+      );
+      expect((await leaveById(db, approved))?.fileKey).toBeNull();
+      expect((await leaveById(db, marked))?.fileKey).toBeNull();
+      expect((await leaveById(db, waiting))?.fileRemovedAt).toBeNull();
+      expect((await leaveById(db, onTime))?.photosRemovedAt).toBeInstanceOf(
+        Date,
+      );
+      expect((await leaveById(db, late))?.photosRemovedAt).toBeNull();
+    });
+  });
+
+  it("removes nothing and says so where file keeping is off", async () => {
+    await inTestDatabase(async (db) => {
+      expect(await removeDueLeavePictures(db, null)).toBe(
+        "The file storage settings are empty; no leave picture is removed.",
+      );
     });
   });
 });

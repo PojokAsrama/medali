@@ -218,3 +218,23 @@ export async function removeLeavePhotos(
   await markPhotos(db, which);
   await finishPhotos(db, store, which);
 }
+
+/**
+ * What the start of the app does, on the campus server and on the
+ * previews: removes the pictures of every leave that no longer needs
+ * them, those decided or back before pictures were removed at once
+ * among them, and finishes those a failed removal left marked. Says in
+ * one line what was done. `store` is null while its settings are empty:
+ * nothing is removed then.
+ */
+export async function removeDueLeavePictures(
+  db: Database,
+  store: FileStore | null,
+): Promise<string> {
+  if (store === null) {
+    return "The file storage settings are empty; no leave picture is removed.";
+  }
+  await removeLeaveAttachments(db, store);
+  await removeLeavePhotos(db, store);
+  return "Leave pictures that are no longer needed are removed.";
+}

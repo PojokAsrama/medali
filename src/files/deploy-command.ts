@@ -6,6 +6,7 @@ import { sampleDeparturePhotosAdded } from "@/db/seed-departure-photos";
 import { sampleLeaveAttachmentsAdded } from "@/db/seed-leave-attachments";
 import { sampleReturnPhotosAdded } from "@/db/seed-return-photos";
 import { sampleRequestPhotosAdded } from "@/db/seed-siku-request-photos";
+import { removeDueLeavePictures } from "@/features/dorm/remove-leave-pictures";
 import {
   currentStage,
   deployBranch,
@@ -56,7 +57,10 @@ async function deploy(): Promise<string> {
       connection.db,
       fileStorage(),
     );
-    return `${emptied}\n${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}`;
+    // Last, so the sample leave that no longer needs its pictures loses
+    // them as leave on the campus server does.
+    const removed = await removeDueLeavePictures(connection.db, fileStorage());
+    return `${emptied}\n${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${removed}`;
   } finally {
     await connection.close();
   }

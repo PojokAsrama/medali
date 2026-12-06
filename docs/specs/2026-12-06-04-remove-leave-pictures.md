@@ -67,6 +67,6 @@ agreed that removed pictures cannot be brought back.
 2. [x] Remove the attachment when a leave is approved, rejected or cancelled.
 3. [x] Remove the "Keluar" and "Masuk" photos when an on-time return is
    recorded.
-4. Clean up on start: remove the pictures of leaves that qualify and
+4. [x] Clean up on start: remove the pictures of leaves that qualify and
    still have them.
 5. Opening a removed picture says "Lampiran sudah dihapus."
