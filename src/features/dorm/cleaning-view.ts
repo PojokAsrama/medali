@@ -4,6 +4,8 @@ import type { DormId } from "@/dorms/dorms";
 import { type CleaningParams, shownDorms } from "./cleaning-address";
 import type { DutyProof } from "./cleaning-photo";
 import { type CleaningPlace, readCleaningPlaces } from "./cleaning-place-list";
+import { DEFAULT_PROOF_HOURS, type ProofHours } from "./cleaning-proof-hours";
+import { readProofHoursOn } from "./cleaning-proof-hours-store";
 import { readProofs } from "./cleaning-proof-store";
 import { type OccupiedRoom, readOccupiedRoomsOf } from "./cleaning-rooms";
 import {
@@ -32,6 +34,8 @@ export interface DormSchedule {
   ownRooms: OwnRoomPage;
   /** How many of those rooms clean their own room on the date. */
   scheduledRooms: number;
+  /** The hours of sending proof on the date, by which a proof came on time. */
+  proofHours: ProofHours;
 }
 
 /** What the Pembersihan asrama screen shows to staff. */
@@ -56,13 +60,14 @@ async function readDormSchedule(
   params: CleaningParams,
   rooms: OccupiedRoom[],
   placesOnDay: CleaningPlace[],
+  proofHours: ProofHours,
 ): Promise<DormSchedule> {
   const [ownRooms, scheduledRooms] = await Promise.all([
     readOwnRoomPage(db, dorm, params.day, params.page),
     countScheduledRooms(db, dorm, params.day, rooms),
   ]);
   const places = placesOnDay.filter((place) => place.dorm === dorm);
-  return { dorm, places, rooms, ownRooms, scheduledRooms };
+  return { dorm, places, rooms, ownRooms, scheduledRooms, proofHours };
 }
 
 /** The photos sent for the duties shown, of the senders `visible` holds. */
@@ -100,6 +105,7 @@ export async function loadCleaning(
     dutiesOnDay,
     waiting,
     ranking,
+    hoursByDorm,
   ] = await Promise.all([
     readCleaningPlaces(db, dorms),
     readOccupiedRoomsOf(db, dorms, today),
@@ -108,6 +114,7 @@ export async function loadCleaning(
     countDutiesOn(db, dorms, params.day),
     countWaiting(db, dorms),
     readRanking(db, dorms, params.scorePage),
+    readProofHoursOn(db, dorms, params.day),
   ]);
   const schedules = await Promise.all(
     dorms.map((dorm) =>
@@ -117,6 +124,7 @@ export async function loadCleaning(
         params,
         roomsByDorm.get(dorm) ?? [],
         placesOnDay,
+        hoursByDorm.get(dorm) ?? DEFAULT_PROOF_HOURS,
       ),
     ),
   );

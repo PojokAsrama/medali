@@ -1,5 +1,5 @@
 {
-  "id": "44c19bd4-4ae2-4e5a-aa97-073afd3b308f",
+  "id": "bb2ffdc2-12ef-44ec-a084-8e9565e22b0c",
   "prevId": "2f855145-b1d9-4943-9969-7b0ebab52d72",
   "version": "7",
   "dialect": "postgresql",
@@ -6011,6 +6011,90 @@
         "dorm_cleaning_places_removal_mark_is_whole": {
           "name": "dorm_cleaning_places_removal_mark_is_whole",
           "value": "(\"dorm_cleaning_places\".\"deleted_at\" is null) = (\"dorm_cleaning_places\".\"deleted_by\" is null) and (\"dorm_cleaning_places\".\"deleted_at\" is null) = (\"dorm_cleaning_places\".\"removed_from\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dorm_cleaning_proof_hours": {
+      "name": "dorm_cleaning_proof_hours",
+      "schema": "",
+      "columns": {
+        "dorm": {
+          "name": "dorm",
+          "type": "dorm",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opens_at": {
+          "name": "opens_at",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "on_time_until": {
+          "name": "on_time_until",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closes_at": {
+          "name": "closes_at",
+          "type": "time",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "set_by": {
+          "name": "set_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "set_at": {
+          "name": "set_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dorm_cleaning_proof_hours_set_by_accounts_id_fk": {
+          "name": "dorm_cleaning_proof_hours_set_by_accounts_id_fk",
+          "tableFrom": "dorm_cleaning_proof_hours",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "set_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dorm_cleaning_proof_hours_dorm_starts_on_pk": {
+          "name": "dorm_cleaning_proof_hours_dorm_starts_on_pk",
+          "columns": [
+            "dorm",
+            "starts_on"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_cleaning_proof_hours_in_order": {
+          "name": "dorm_cleaning_proof_hours_in_order",
+          "value": "\"dorm_cleaning_proof_hours\".\"opens_at\" < \"dorm_cleaning_proof_hours\".\"on_time_until\" and \"dorm_cleaning_proof_hours\".\"on_time_until\" <= \"dorm_cleaning_proof_hours\".\"closes_at\""
         }
       },
       "isRLSEnabled": false

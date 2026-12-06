@@ -4,6 +4,7 @@ import { toneBadge } from "@/ui/tone-badge";
 import styles from "./cleaning.module.css";
 import type { DutyProof, ProofPhoto } from "./cleaning-photo";
 import { cleaningPhotoAddress } from "./cleaning-photo";
+import type { ProofHours } from "./cleaning-proof-hours";
 import { proofTimeliness, TIMELINESS_WORDS } from "./cleaning-proof-rules";
 import leave from "./leave.module.css";
 import { PhotoSide, type ShownPhoto } from "./report-photos";
@@ -28,13 +29,20 @@ function shownPhoto(photo: ProofPhoto | null, alt: string): ShownPhoto | null {
 }
 
 /**
- * Whether the proof of a duty came on time, by its photo after:
- * "Terkirim · tepat waktu" up to 06.00, "Terkirim · terlambat" later;
- * nothing while no photo after was sent.
+ * Whether the proof of a duty came on time, by its photo after and the
+ * hours of its dorm on its day: "Terkirim · tepat waktu" up to batas
+ * tepat waktu, "Terkirim · terlambat" later; nothing while no photo after
+ * was sent.
  */
-export function ProofTimelinessBadge({ proof }: { proof: DutyProof }) {
+export function ProofTimelinessBadge({
+  proof,
+  hours,
+}: {
+  proof: DutyProof;
+  hours: ProofHours;
+}) {
   if (proof.after === null) return null;
-  const timeliness = proofTimeliness(proof.after.sentAt);
+  const timeliness = proofTimeliness(proof.after.sentAt, hours);
   const tone = timeliness === "on_time" ? "good" : "warning";
   return (
     <span className={toneBadge(tone)}>{TIMELINESS_WORDS[timeliness]}</span>

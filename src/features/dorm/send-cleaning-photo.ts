@@ -25,6 +25,7 @@ import {
   TICK_NOT_RESIDENT,
 } from "./cleaning-messages";
 import { CLEANING_PHOTO_FOLDER } from "./cleaning-photo";
+import { readProofHours } from "./cleaning-proof-hours-store";
 import { proofFault } from "./cleaning-proof-rules";
 import {
   hasBeforePhoto,
@@ -155,7 +156,11 @@ async function answerAfterLoss(
   if (kept !== null) return kept;
   const duty = await readRoomDuty(db, photo.dutyId, roomId);
   if (!duty) return PROOF_DUTY_NOT_FOUND;
-  const fault = proofFault(duty, at);
+  const fault = proofFault(
+    duty,
+    at,
+    await readProofHours(db, duty.dorm, duty.day),
+  );
   if (fault !== null) return fault;
   if (photo.side === "after") return BEFORE_PHOTO_FIRST;
   return PROOF_JUDGED;
@@ -203,7 +208,11 @@ export async function sendCleaningPhoto(
   if (before !== null) return before;
   const duty = await readRoomDuty(db, sent.dutyId, room.id);
   if (!duty) return PROOF_DUTY_NOT_FOUND;
-  const fault = proofFault(duty, at);
+  const fault = proofFault(
+    duty,
+    at,
+    await readProofHours(db, duty.dorm, duty.day),
+  );
   if (fault !== null) return fault;
   if (side === "after" && !(await hasBeforePhoto(db, duty.id))) {
     return BEFORE_PHOTO_FIRST;

@@ -25,6 +25,7 @@ import { OWN_ROOM_PAGE_SIZE } from "./cleaning-ids";
 import { CleaningJudgeForm } from "./cleaning-judge-form";
 import { NOT_PLOTTED } from "./cleaning-messages";
 import { type DutyProof, NO_PROOF } from "./cleaning-photo";
+import type { ProofHours } from "./cleaning-proof-hours";
 import { ProofPhotos, ProofTimelinessBadge } from "./cleaning-proof-photos";
 import type { OccupiedRoom } from "./cleaning-rooms";
 import {
@@ -55,6 +56,8 @@ export interface ScheduleScope {
   ownRoom: RoomKey | null;
   /** The photos sent for each duty, by its id. */
   proofs: Record<string, DutyProof>;
+  /** The hours of sending proof of the dorm on the date shown. */
+  proofHours: ProofHours;
 }
 
 /** Whether the schedule has a column of buttons for the account. */
@@ -136,10 +139,10 @@ function RoomCell({
 }
 
 /** Sebelum and Sesudah of a duty, whether it came on time, or Belum kirim. */
-function ProofCell({ proof }: { proof: DutyProof }) {
+function ProofCell({ proof, hours }: { proof: DutyProof; hours: ProofHours }) {
   return (
     <td data-title="Bukti">
-      <ProofTimelinessBadge proof={proof} />
+      <ProofTimelinessBadge proof={proof} hours={hours} />
       <ProofPhotos proof={proof} />
     </td>
   );
@@ -178,7 +181,7 @@ function DutyRow({
       <td data-title="Status">
         <CleaningStatusBadge status={duty.status} />
       </td>
-      <ProofCell proof={proof} />
+      <ProofCell proof={proof} hours={scope.proofHours} />
       <AssessmentCell duty={duty} />
       {hasActions(scope) && (
         <td className={shared.rowActions}>

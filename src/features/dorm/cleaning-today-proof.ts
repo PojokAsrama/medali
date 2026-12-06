@@ -5,6 +5,8 @@ import type { Database } from "@/db/connect";
 import { dormCleaningDuties, dormCleaningPlaces, dormRooms } from "@/db/schema";
 import type { CleaningStatus } from "./cleaning-ids";
 import { type DutyProof, NO_PROOF } from "./cleaning-photo";
+import type { ProofHours } from "./cleaning-proof-hours";
+import { readProofHours } from "./cleaning-proof-hours-store";
 import {
   type RoomResident,
   readProofs,
@@ -33,6 +35,8 @@ export interface TodayDuty {
 export interface TodayProofs {
   duties: TodayDuty[];
   residents: RoomResident[];
+  /** The hours of sending proof in the resident's dorm today. */
+  hours: ProofHours;
 }
 
 async function readDutiesOn(db: Database, roomId: string, today: string) {
@@ -61,8 +65,8 @@ async function readDutiesOn(db: Database, roomId: string, today: string) {
 
 /**
  * The duties the room of a resident has on `today`, the day on campus,
- * each with its photo before and photo after, and the residents of the
- * room. Null for an account without the right to send proof, for a
+ * each with its photo before and photo after, the residents of the
+ * room, and the hours of sending proof in its dorm today. Null for an account without the right to send proof, for a
  * student who lives in no dorm or has no room, and for a room without a
  * duty today.
  */
@@ -79,12 +83,13 @@ export async function readTodayProofs(
   if (!room) return null;
   const duties = await readDutiesOn(db, room.id, today);
   if (duties.length === 0) return null;
-  const [proofs, residents] = await Promise.all([
+  const [proofs, residents, hours] = await Promise.all([
     readProofs(
       db,
       duties.map((duty) => duty.id),
     ),
     readRoomResidentNames(db, { id: room.id, dorm }, today),
+    readProofHours(db, dorm, today),
   ]);
   return {
     duties: duties.map((duty) => ({
@@ -92,5 +97,6 @@ export async function readTodayProofs(
       proof: proofs.get(duty.id) ?? NO_PROOF,
     })),
     residents,
+    hours,
   };
 }

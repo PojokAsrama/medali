@@ -26,10 +26,11 @@ export async function readRoomDuty(
   db: Database,
   dutyId: string,
   roomId: string,
-): Promise<(ProofDuty & { id: string }) | undefined> {
+): Promise<(ProofDuty & { id: string; dorm: DormId }) | undefined> {
   const [duty] = await db
     .select({
       id: dormCleaningDuties.id,
+      dorm: dormCleaningDuties.dorm,
       day: dormCleaningDuties.day,
       status: dormCleaningDuties.status,
     })

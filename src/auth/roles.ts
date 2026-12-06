@@ -22,6 +22,7 @@ export const ACTIONS = [
   "validate_dorm_cleaning",
   "send_dorm_cleaning_proof",
   "view_dorm_cleaning_photos",
+  "manage_cleaning_proof_hours",
   "view_dorm_activities",
   "manage_dorm_activities",
   "erase_dorm_activities",
@@ -168,6 +169,7 @@ export const ACTION_TITLES: Record<Action, string> = {
   validate_dorm_cleaning: "Memvalidasi penilaian pembersihan asrama",
   send_dorm_cleaning_proof: "Mengirim bukti pembersihan kamar sendiri",
   view_dorm_cleaning_photos: "Melihat foto bukti pembersihan asrama",
+  manage_cleaning_proof_hours: "Mengatur jam kirim bukti pembersihan asrama",
   view_dorm_activities: "Melihat jadwal kegiatan asrama",
   manage_dorm_activities:
     "Menghapus kegiatan asrama dan menandai hari tanpa kegiatan",
@@ -457,6 +459,7 @@ const BPHK_ACTIONS = [
   "view_dorm_cleaning_photos",
   "manage_dorm_cleaning",
   "judge_dorm_cleaning",
+  "manage_cleaning_proof_hours",
   "view_dorm_leave",
   "verify_dorm_return",
   "record_dorm_return",

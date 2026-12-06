@@ -6,10 +6,12 @@ import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead, TabNote } from "@/ui/tabbed-head";
 import { dayWords } from "./activity-words";
 import styles from "./cleaning.module.css";
-import type { CleaningParams } from "./cleaning-address";
+import { type CleaningParams, shownDorms } from "./cleaning-address";
 import type { DutyRights } from "./cleaning-assessment";
 import { CleaningDaySwitch } from "./cleaning-day-switch";
 import { CleaningPlacesBoard, type DormPlaces } from "./cleaning-places-board";
+import { ProofHoursPanel } from "./cleaning-proof-hours-panel";
+import { readDormProofHours } from "./cleaning-proof-hours-store";
 import { CleaningRanking } from "./cleaning-ranking";
 import { isChangeable, placeRows } from "./cleaning-rows";
 import { CleaningScheduleBoard } from "./cleaning-schedule-board";
@@ -86,6 +88,7 @@ export async function CleaningScreen({
   ownPart,
   ownRoom,
   photosVisible,
+  maySetProofHours,
 }: {
   tabs: TabLinksProps;
   params: CleaningParams;
@@ -98,9 +101,16 @@ export async function CleaningScreen({
   ownRoom: RoomKey | null;
   /** The senders whose cleaning photos the account may see; null for none. */
   photosVisible: SQL | null;
+  /** Whether the account sets "Jam kirim bukti" of the dorms. */
+  maySetProofHours: boolean;
 }) {
   const mayManage = rights.manage;
-  const view = await loadCleaning(database(), params, today, photosVisible);
+  const [view, proofHours] = await Promise.all([
+    loadCleaning(database(), params, today, photosVisible),
+    maySetProofHours
+      ? readDormProofHours(database(), shownDorms(params), today)
+      : null,
+  ]);
   const groups: DormPlaces[] = view.schedules.map((schedule) => ({
     dorm: schedule.dorm,
     places: view.places.filter((place) => place.dorm === schedule.dorm),
@@ -124,6 +134,7 @@ export async function CleaningScreen({
       {ownPart}
       <CleaningSwitch params={params} today={today} />
       <CleaningNumbers view={view} day={params.day} />
+      {proofHours !== null && <ProofHoursPanel dorms={proofHours} />}
       <p className={styles.note}>
         Satu tugas pembersihan dikerjakan oleh satu kelompok, yaitu seluruh
         penghuni satu kamar. BAM menilai <b>Memenuhi</b> atau{" "}
@@ -170,6 +181,7 @@ export async function CleaningScreen({
               rights,
               ownRoom,
               proofs: view.proofs,
+              proofHours: schedule.proofHours,
             }}
             rows={placeRows(schedule.places, view.placeDuties)}
             ownRooms={schedule.ownRooms}

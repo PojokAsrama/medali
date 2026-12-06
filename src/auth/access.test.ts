@@ -466,6 +466,23 @@ describe("may", () => {
     }
   });
 
+  it("lets only BAM - BPHK and BAM - Kabid Sisfo set the cleaning proof hours", () => {
+    const setters: RoleId[] = ["bam_bphk", "bam_kabid_sisfo"];
+    for (const role of setters) {
+      expect(may([role], "manage_cleaning_proof_hours")).toBe(true);
+    }
+    const others = ROLE_IDS.filter((role) => !setters.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_household", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "manage_cleaning_proof_hours")).toBe(false);
+    }
+    expect(ACTION_TITLES.manage_cleaning_proof_hours).toBe(
+      "Mengatur jam kirim bukti pembersihan asrama",
+    );
+  });
+
   it("gives a right to read cleaning to every role with the tab Pembersihan asrama", () => {
     for (const role of ROLE_IDS) {
       const reads =

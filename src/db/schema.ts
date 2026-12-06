@@ -1969,6 +1969,36 @@ export const dormCleaningPhotoTicks = pgTable(
 );
 
 /**
+ * "Jam kirim bukti" of a dorm from a day on: when proof of a cleaning
+ * duty may be sent, from `opensAt` up to and with `closesAt`, and up to
+ * which time a photo after is on time. Set by BAM for the next day, so a
+ * day's duties keep the hours they started with; a day takes the row with
+ * the latest `startsOn` on or before it. Saved again for the same day, it
+ * replaces that row. A dorm without a row keeps 05.00, 06.00 and 09.00.
+ */
+export const dormCleaningProofHours = pgTable(
+  "dorm_cleaning_proof_hours",
+  {
+    dorm: dorm().notNull(),
+    startsOn: date().notNull(),
+    opensAt: time().notNull(),
+    onTimeUntil: time().notNull(),
+    closesAt: time().notNull(),
+    setBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dorm, table.startsOn] }),
+    check(
+      "dorm_cleaning_proof_hours_in_order",
+      sql`${table.opensAt} < ${table.onTimeUntil} and ${table.onTimeUntil} <= ${table.closesAt}`,
+    ),
+  ],
+);
+
+/**
  * A violation of the dorm rules BAM recorded for a resident, with its
  * reason, its punishment and the moment it is announced. Rows saved by
  * one press of "Simpan dan jadwalkan publikasi" share the key its form

@@ -42,10 +42,3 @@ export const RANKING_PAGE_SIZE = 20;
 export const CLEANING_PHOTO_SIDES = ["before", "after"] as const;
 
 export type CleaningPhotoSide = (typeof CLEANING_PHOTO_SIDES)[number];
-
-/** When proof of a duty may be sent on its day, in campus time: from, up to and with. */
-export const PROOF_OPENS_AT = "05:00";
-export const PROOF_CLOSES_AT = "09:00";
-
-/** A photo after up to and with this time is on time; later is late. */
-export const PROOF_ON_TIME_UNTIL = "06:00";

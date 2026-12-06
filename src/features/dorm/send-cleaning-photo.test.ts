@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { dormCleaningDuties } from "@/db/schema";
+import { dormCleaningDuties, dormCleaningProofHours } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestProgram,
@@ -13,15 +13,16 @@ import {
 import { memoryStore } from "@/files/memory-store";
 import {
   BEFORE_PHOTO_FIRST,
-  PROOF_CLOSED,
   PROOF_DUTY_NOT_FOUND,
   PROOF_JUDGED,
   PROOF_NOT_ALLOWED,
-  PROOF_NOT_OPEN,
   PROOF_NOT_TODAY,
+  proofClosed,
+  proofNotOpen,
   proofSentWords,
   TICK_NOT_RESIDENT,
 } from "./cleaning-messages";
+import { DEFAULT_PROOF_HOURS } from "./cleaning-proof-hours";
 import { RETURN_PHOTO_FAULTS } from "./return-photo";
 import {
   type SentCleaningPhoto,
@@ -288,10 +289,53 @@ describe("sendCleaningPhoto", () => {
           campusAt(`${DAY}T${time}`),
         );
 
-      expect(await send("04:59")).toEqual(PROOF_NOT_OPEN);
-      expect(await send("09:01")).toEqual(PROOF_CLOSED);
+      expect(await send("04:59")).toEqual(proofNotOpen(DEFAULT_PROOF_HOURS));
+      expect(await send("09:01")).toEqual(proofClosed(DEFAULT_PROOF_HOURS));
       expect(store.files.size).toBe(0);
       expect((await send("09:00")).ok).toBe(true);
+    });
+  });
+
+  it("takes a proof within the hours set for the dorm on the duty's day, not those set for a later day", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, dutyId } = await setUp(db);
+      const set = { dorm: "cipta_bakti", setBy: manager.id } as const;
+      await db.insert(dormCleaningProofHours).values([
+        {
+          ...set,
+          startsOn: "7730-10-01",
+          opensAt: "04:30",
+          onTimeUntil: "05:00",
+          closesAt: "07:00",
+        },
+        {
+          ...set,
+          startsOn: "7730-10-14",
+          opensAt: "06:00",
+          onTimeUntil: "07:00",
+          closesAt: "10:00",
+        },
+      ]);
+      const store = memoryStore();
+      const send = (time: string) =>
+        sendCleaningPhoto(
+          db,
+          store,
+          ani,
+          sentOf(dutyId, "before"),
+          testCleaningPhoto(),
+          campusAt(`${DAY}T${time}`),
+        );
+      const hours = {
+        opensAt: "04:30",
+        onTimeUntil: "05:00",
+        closesAt: "07:00",
+      };
+
+      expect(await send("04:29")).toEqual(proofNotOpen(hours));
+      expect(await send("07:01")).toEqual(proofClosed(hours));
+      expect(store.files.size).toBe(0);
+      expect((await send("04:30")).ok).toBe(true);
     });
   });
 

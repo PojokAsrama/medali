@@ -75,6 +75,7 @@ export default async function DormCleaningPage(
             ? visibleTo(rowLimitForAction(account, "view_dorm_cleaning_photos"))
             : null
         }
+        maySetProofHours={may(account.roles, "manage_cleaning_proof_hours")}
       />
     );
   }
