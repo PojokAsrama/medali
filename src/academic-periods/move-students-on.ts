@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { academicPeriods, students } from "@/db/schema";
 import { campusDay } from "./campus-day";
@@ -64,19 +64,30 @@ function readAktifSetBefore(tx: Database, lastStart: string) {
     .for("no key update");
 }
 
+interface Move {
+  place: PlaceInStage;
+  /** Whether the place differs from the one they had: then it is a change. */
+  moved: boolean;
+  ids: string[];
+}
+
 /** The students to move, put together by the place they move on to. */
 async function placesToMoveTo(
   tx: Database,
   periodStarts: readonly string[],
-): Promise<Map<string, { place: PlaceInStage; ids: string[] }>> {
+): Promise<Map<string, Move>> {
   const lastStart = periodStarts.at(-1);
-  const byPlace = new Map<string, { place: PlaceInStage; ids: string[] }>();
+  const byPlace = new Map<string, Move>();
   if (lastStart === undefined) return byPlace;
   for (const student of await readAktifSetBefore(tx, lastStart)) {
     const steps = periodsBegunSince(periodStarts, student.semesterSetOn);
     const place = movedOn(student, steps);
-    const key = `${place.semester}-${place.stage}-${place.semesterInStage}`;
-    const group = byPlace.get(key) ?? { place, ids: [] };
+    const moved =
+      place.semester !== student.semester ||
+      place.stage !== student.stage ||
+      place.semesterInStage !== student.semesterInStage;
+    const key = `${place.semester}-${place.stage}-${place.semesterInStage}-${moved}`;
+    const group = byPlace.get(key) ?? { place, moved, ids: [] };
     group.ids.push(student.id);
     byPlace.set(key, group);
   }
@@ -88,7 +99,9 @@ async function placesToMoveTo(
  * begun by the day on campus, if it has not moved them on yet: one
  * semester for each period that began after their values were set, and
  * the day they were moved becomes the day they were set. A student who is
- * not Aktif does not move. Each period is marked, so it never moves anyone
+ * not Aktif does not move. A student whose place changes has it counted as
+ * a change to their record, so a form opened before the move cannot put
+ * the old place back. Each period is marked, so it never moves anyone
  * again, even when its days are changed afterwards.
  *
  * Called before anything is shown to someone who is signed in, so the
@@ -104,10 +117,12 @@ export async function moveStudentsOn(
     const periods = await lockPeriodsToMoveOn(tx, day);
     if (periods.length === 0) return;
     const starts = periods.map((period) => period.startsOn);
-    for (const { place, ids } of (await placesToMoveTo(tx, starts)).values()) {
+    const moves = await placesToMoveTo(tx, starts);
+    for (const { place, moved, ids } of moves.values()) {
+      const version = moved ? { version: sql`${students.version} + 1` } : {};
       await tx
         .update(students)
-        .set({ ...place, semesterSetOn: day })
+        .set({ ...place, semesterSetOn: day, ...version })
         .where(inArray(students.id, ids));
     }
     await tx

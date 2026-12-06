@@ -1,6 +1,9 @@
+// Sample Tahun akademik of this file: 7720 to 7720.
 // Sample NIMs of this file: 9900003500 to 9900003599.
 import { describe, expect, it } from "vitest";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
+import { academicPeriods } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { findAddedStudent } from "./added-students";
 import { changeStudent, STUDENT_CHANGED } from "./change-student";
@@ -118,6 +121,40 @@ describe("changeStudent and the version of the record", () => {
 
       expect(refused.ok).toBe(false);
       expect((await findAddedStudent(db, made.student.nim))?.version).toBe(1);
+    });
+  });
+  it("refuses a form opened before the students moved on to a new period, and keeps the move", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addStudentAndGroup(db, "9900003504");
+      await db.insert(academicPeriods).values({
+        startYear: 7720,
+        term: "odd",
+        startsOn: "7720-08-01",
+        endsOn: "7721-01-31",
+      });
+      const sent = { mentorGroupId: null, openedGroupId: null };
+
+      await moveStudentsOn(db, "7720-08-01");
+      const late = await changeStudent(db, made.staff, made.student, {
+        ...sent,
+        version: 1,
+      });
+      const afterMove = await findAddedStudent(db, made.student.nim);
+      const reloaded = await changeStudent(
+        db,
+        made.staff,
+        { ...made.student, name: "Versi Uji Dimuat Ulang", semester: 2 },
+        { ...sent, version: 2 },
+      );
+
+      expect(late).toEqual(STUDENT_CHANGED);
+      expect(afterMove).toMatchObject({ semester: 2, version: 2 });
+      expect(reloaded).toEqual(SAVED);
+      expect(await findAddedStudent(db, made.student.nim)).toMatchObject({
+        name: "Versi Uji Dimuat Ulang",
+        semester: 2,
+        version: 3,
+      });
     });
   });
 });

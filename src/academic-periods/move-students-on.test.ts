@@ -101,6 +101,28 @@ async function movedOnAtOf(db: Database, id: string) {
 }
 
 describe("moveStudentsOn", () => {
+  it("counts the move as a change to the record of each student who moved, and only theirs", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriod(db, ODD);
+      const ids = await addStudents(db, [
+        { semester: 1, stage: 1 },
+        { semester: 8, stage: 4, semesterInStage: 2 },
+        { semester: 1, stage: 1, status: "on_leave" },
+      ]);
+
+      await moveStudentsOn(db, "7710-08-01");
+
+      const rows = await db
+        .select({ id: students.id, version: students.version })
+        .from(students)
+        .where(inArray(students.id, ids));
+      const versions = ids.map(
+        (id) => rows.find((row) => row.id === id)?.version,
+      );
+      expect(versions).toEqual([2, 1, 1]);
+    });
+  });
+
   it("moves each Aktif student on once when a period has begun, and marks it", async () => {
     await inTestDatabase(async (db) => {
       const period = await addPeriod(db, ODD);

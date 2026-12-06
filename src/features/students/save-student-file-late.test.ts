@@ -1,7 +1,10 @@
+// Sample Tahun akademik of this file: 7721 to 7721.
 // Sample NIMs of this file: 9900000900 to 9900000999.
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import {
+  academicPeriods,
   accounts,
   studentBatches,
   studentBatchFiles,
@@ -316,6 +319,74 @@ describe("saveStudentFile, when a registered student is changed between the chec
         { nim: "9900000931", className: "7-07", version: 2 },
         { nim: "9900000932", className: "1-01", version: 2 },
       ]);
+    });
+  });
+
+  it("skips a row of a student who moved on to a new period between the check and the save", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, "Prodi Uji Telat");
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const movedId = await addTestStudent(db, program, {
+        nim: "9900000941",
+        name: "Naik Uji",
+        semesterSetOn: "2026-09-01",
+      });
+      vi.mocked(checkStudentFile).mockResolvedValue({
+        ok: true,
+        value: {
+          ready: [],
+          skipped: [],
+          registered: [],
+          updated: [
+            {
+              row: 2,
+              student: registered(movedId, "9900000941", 1),
+              update: { fields: { className: "1-01" }, email: null },
+            },
+          ],
+          unchanged: [],
+          incomplete: [],
+          repeated: 0,
+        },
+      });
+      await db.insert(academicPeriods).values({
+        startYear: 7721,
+        term: "odd",
+        startsOn: "7721-08-01",
+        endsOn: "7722-01-31",
+      });
+
+      await moveStudentsOn(db, "7721-08-01");
+      const saved = await saveStudentFile(
+        db,
+        memoryStore(),
+        actor,
+        FILE,
+        contextWith(program),
+      );
+
+      expect(saved.ok && saved.value).toMatchObject({
+        updated: 0,
+        preview: {
+          firstSkipped: [
+            {
+              row: 2,
+              nim: "9900000941",
+              reason:
+                "Data mahasiswa ini baru saja diubah orang lain. Unggah berkas lagi untuk baris ini.",
+            },
+          ],
+        },
+      });
+      const [kept] = await db
+        .select({
+          className: students.className,
+          semester: students.semester,
+          version: students.version,
+        })
+        .from(students)
+        .where(eq(students.id, movedId));
+      expect(kept).toEqual({ className: null, semester: 2, version: 2 });
     });
   });
 
