@@ -79,8 +79,8 @@ describe("a cancel and a decision of one request at the same moment", () => {
     const { asker, id, manager } = await waitingRequest(2);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => cancelLeave(db, asker, id, MOMENT),
-      (db) => decideLeave(db, manager, id, "approve", ""),
+      (db) => cancelLeave(db, null, asker, id, MOMENT),
+      (db) => decideLeave(db, null, manager, id, "approve", ""),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: null });
@@ -92,8 +92,8 @@ describe("a cancel and a decision of one request at the same moment", () => {
     const { asker, id, manager } = await waitingRequest(3);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => decideLeave(db, manager, id, "approve", ""),
-      (db) => cancelLeave(db, asker, id, MOMENT),
+      (db) => decideLeave(db, null, manager, id, "approve", ""),
+      (db) => cancelLeave(db, null, asker, id, MOMENT),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "approved" });
@@ -109,8 +109,8 @@ describe("one decision pressed twice at the same moment", () => {
     const { id, manager } = await waitingRequest(4);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => decideLeave(db, manager, id, "approve", ""),
-      (db) => decideLeave(db, manager, id, "reject", "Ditekan dua kali."),
+      (db) => decideLeave(db, null, manager, id, "approve", ""),
+      (db) => decideLeave(db, null, manager, id, "reject", "Ditekan dua kali."),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "approved" });
@@ -137,7 +137,7 @@ describe("a review of BAM - KI and a decision of Pengelola Asrama at the same mo
 
     const both = await own.atOnce<Parsed<unknown>>(
       (db) => reviewLeave(db, reviewer, id, "reject", "Lampiran salah."),
-      (db) => decideLeave(db, manager, id, "approve", ""),
+      (db) => decideLeave(db, null, manager, id, "approve", ""),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "rejected" });
@@ -152,7 +152,7 @@ describe("a review of BAM - KI and a decision of Pengelola Asrama at the same mo
     const { id, manager, reviewer } = await reviewed(6);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => decideLeave(db, manager, id, "approve", ""),
+      (db) => decideLeave(db, null, manager, id, "approve", ""),
       (db) => reviewLeave(db, reviewer, id, "reject", "Lampiran salah."),
     );
 

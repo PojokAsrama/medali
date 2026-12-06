@@ -179,7 +179,7 @@ describe("reviewLeave by BAM - KI", () => {
   it("refuses a review on a request that no longer waits", async () => {
     await inTestDatabase(async (db) => {
       const { id, compliance, manager } = await addRecords(db);
-      await decideLeave(db, manager, id, "approve", "");
+      await decideLeave(db, null, manager, id, "approve", "");
 
       expect(await reviewLeave(db, compliance, id, "recommend", "")).toEqual(
         tooLateToDecide("approved"),
@@ -209,7 +209,7 @@ describe("reviewLeave by BAM - KI", () => {
       const { id, compliance, manager } = await addRecords(db);
       await reviewLeave(db, compliance, id, "recommend", "");
 
-      expect(await decideLeave(db, manager, id, "approve", "")).toEqual({
+      expect(await decideLeave(db, null, manager, id, "approve", "")).toEqual({
         ok: true,
         value: "approved",
       });

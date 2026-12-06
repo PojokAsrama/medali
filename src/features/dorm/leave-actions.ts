@@ -106,7 +106,12 @@ export async function askLeaveAction(
 /** "Batalkan" on a request of the account's own student. */
 export async function cancelLeaveAction(id: string): Promise<FormState> {
   const actor = await resident();
-  const cancelled = await cancelLeave(database(), actor, String(id));
+  const cancelled = await cancelLeave(
+    database(),
+    fileStorage(),
+    actor,
+    String(id),
+  );
   // A refusal stays beside its button, which a reload would take away.
   if (!cancelled.ok) return { error: cancelled.error, done: null };
   revalidatePath(LEAVE_ADDRESS);
@@ -137,6 +142,7 @@ export async function decideLeaveAction(
   const actor = await decider();
   const decided = await decideLeave(
     database(),
+    fileStorage(),
     actor,
     String(id),
     String(decision),

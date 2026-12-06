@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { dormLeaves } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { memoryStore } from "@/files/memory-store";
+import { memoryStore, unreachableStore } from "@/files/memory-store";
 import { askLeave } from "./ask-leave";
 import { decideLeave, NO_DECISION, NOTE_TOO_LONG } from "./decide-leave";
 import {
@@ -31,16 +31,17 @@ async function addRecords(db: Database) {
     "dorm_manager",
   ]);
   const id = crypto.randomUUID();
+  const store = memoryStore();
   const saved = await askLeave(
     db,
-    memoryStore(),
+    store,
     ani,
     id,
     sentOuting("2890-10-13"),
     MOMENT,
   );
   if (!saved.ok) throw new Error(saved.error);
-  return { ani, manager, id };
+  return { ani, manager, id, store };
 }
 
 describe("decideLeave", () => {
@@ -50,6 +51,7 @@ describe("decideLeave", () => {
 
       const decided = await decideLeave(
         db,
+        null,
         manager,
         id,
         "approve",
@@ -75,7 +77,7 @@ describe("decideLeave", () => {
         .set({ startsAt: new Date("2000-01-01T02:00:00Z") })
         .where(eq(dormLeaves.id, id));
 
-      expect(await decideLeave(db, manager, id, "approve", "")).toEqual({
+      expect(await decideLeave(db, null, manager, id, "approve", "")).toEqual({
         ok: true,
         value: "approved",
       });
@@ -86,9 +88,10 @@ describe("decideLeave", () => {
     await inTestDatabase(async (db) => {
       const { manager, id } = await addRecords(db);
 
-      const bare = await decideLeave(db, manager, id, "reject", "   ");
+      const bare = await decideLeave(db, null, manager, id, "reject", "   ");
       const noted = await decideLeave(
         db,
+        null,
         manager,
         id,
         "reject",
@@ -108,12 +111,13 @@ describe("decideLeave", () => {
       const { ani, id } = await addRecords(db);
       const bam = await addTestActor(db, "BAM Uji Putus Izin", ["bam_bphk"]);
 
-      expect(await decideLeave(db, bam, id, "approve", "")).toEqual(
+      expect(await decideLeave(db, null, bam, id, "approve", "")).toEqual(
         DECIDE_NOT_ALLOWED,
       );
       expect(
         await decideLeave(
           db,
+          null,
           { id: bam.id, roles: ani.roles },
           id,
           "approve",
@@ -127,9 +131,16 @@ describe("decideLeave", () => {
   it("refuses a request that no longer waits, saying where it stands", async () => {
     await inTestDatabase(async (db) => {
       const { manager, id } = await addRecords(db);
-      await decideLeave(db, manager, id, "approve", "");
+      await decideLeave(db, null, manager, id, "approve", "");
 
-      const again = await decideLeave(db, manager, id, "reject", "Tidak jadi.");
+      const again = await decideLeave(
+        db,
+        null,
+        manager,
+        id,
+        "reject",
+        "Tidak jadi.",
+      );
 
       expect(again).toEqual(tooLateToDecide("approved"));
       expect(again).toEqual({
@@ -148,6 +159,7 @@ describe("decideLeave", () => {
 
       const tooLong = await decideLeave(
         db,
+        null,
         manager,
         id,
         "reject",
@@ -155,6 +167,7 @@ describe("decideLeave", () => {
       );
       const longest = await decideLeave(
         db,
+        null,
         manager,
         id,
         "reject",
@@ -170,12 +183,80 @@ describe("decideLeave", () => {
     await inTestDatabase(async (db) => {
       const { manager, id } = await addRecords(db);
 
-      expect(await decideLeave(db, manager, id, "cancel", "")).toEqual(
+      expect(await decideLeave(db, null, manager, id, "cancel", "")).toEqual(
         NO_DECISION,
       );
       expect(
-        await decideLeave(db, manager, crypto.randomUUID(), "approve", ""),
+        await decideLeave(
+          db,
+          null,
+          manager,
+          crypto.randomUUID(),
+          "approve",
+          "",
+        ),
       ).toEqual(LEAVE_NOT_FOUND);
+    });
+  });
+});
+
+describe("the picture of a decided request", () => {
+  it("is removed from the file storage once the request is approved or rejected", async () => {
+    for (const [decision, note] of [
+      ["approve", ""],
+      ["reject", "Tidak sesuai jadwal."],
+    ] as const) {
+      await inTestDatabase(async (db) => {
+        const { manager, id, store } = await addRecords(db);
+        expect(store.files.size).toBe(1);
+
+        await decideLeave(db, store, manager, id, decision, note);
+
+        expect(store.files.size).toBe(0);
+        const kept = await leaveById(db, id);
+        expect(kept?.fileKey).toBeNull();
+        expect(kept?.fileRemovedAt).toBeInstanceOf(Date);
+        expect(kept?.fileName).not.toBeNull();
+      });
+    }
+  });
+
+  it("keeps the decision when the file storage does not answer, with the picture marked to go at the next start", async () => {
+    await inTestDatabase(async (db) => {
+      const { manager, id } = await addRecords(db);
+
+      const decided = await decideLeave(
+        db,
+        unreachableStore(),
+        manager,
+        id,
+        "approve",
+        "",
+      );
+
+      expect(decided).toEqual({ ok: true, value: "approved" });
+      const kept = await leaveById(db, id);
+      expect(kept?.status).toBe("approved");
+      expect(kept?.fileKey).not.toBeNull();
+      expect(kept?.fileRemovedAt).toBeInstanceOf(Date);
+    });
+  });
+
+  it("stays while the decision is refused", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, id, store } = await addRecords(db);
+
+      await decideLeave(
+        db,
+        store,
+        { id: manager.id, roles: ani.roles },
+        id,
+        "approve",
+        "",
+      );
+
+      expect(store.files.size).toBe(1);
+      expect((await leaveById(db, id))?.fileRemovedAt).toBeNull();
     });
   });
 });
