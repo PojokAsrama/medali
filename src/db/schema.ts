@@ -74,6 +74,7 @@ import {
 } from "@/features/dorm/clarification-ids";
 import {
   CLEANING_NOTE_MAX_LENGTH,
+  CLEANING_PHOTO_SIDES,
   CLEANING_RESULTS,
   CLEANING_STATUSES,
   CLEANING_STEPS,
@@ -349,6 +350,10 @@ export const dormCleaningResult = pgEnum(
 );
 
 export const dormCleaningStep = pgEnum("dorm_cleaning_step", CLEANING_STEPS);
+export const dormCleaningPhotoSide = pgEnum(
+  "dorm_cleaning_photo_side",
+  CLEANING_PHOTO_SIDES,
+);
 
 export const dormViolationPunishment = pgEnum(
   "dorm_violation_punishment",
@@ -854,6 +859,7 @@ export const proofFileRemovals = pgTable("proof_file_removals", {
   activityClarificationFiles: integer().notNull(),
   dormClarificationFiles: integer().notNull(),
   appealProofs: integer().notNull(),
+  cleaningPhotos: integer().notNull().default(0),
 });
 
 /**
@@ -1922,6 +1928,84 @@ export const dormCleaningChanges = pgTable(
     note: text().notNull(),
   },
   (table) => [index("dorm_cleaning_changes_duty").on(table.dutyId)],
+);
+
+/**
+ * A photo a resident sent as proof of a cleaning duty of their room: the
+ * place before, then the cleaned place after. The key is made by the form that
+ * sent it, so a photo sent twice is kept once. A duty has at most one of
+ * each; one sent again before the duty is judged replaces the earlier.
+ * The time is the server's. Its file may be removed as old proof once
+ * the duty is validated, marked with when.
+ */
+export const dormCleaningPhotos = pgTable(
+  "dorm_cleaning_photos",
+  {
+    id: uuid().primaryKey(),
+    dutyId: uuid()
+      .notNull()
+      .references(() => dormCleaningDuties.id, { onDelete: "cascade" }),
+    side: dormCleaningPhotoSide().notNull(),
+    sentBy: uuid()
+      .notNull()
+      .references(() => students.id),
+    /** Where the photo is in the file storage. Empty once removed as old proof. */
+    photoKey: text().unique(),
+    /** When the photo was removed as old proof; from then on it is never served. */
+    fileRemovedAt: timestamp({ withTimezone: true }),
+    /** When the photo arrived, by the server's clock. */
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("dorm_cleaning_photos_one_per_side").on(
+      table.dutyId,
+      table.side,
+    ),
+  ],
+);
+
+/** The residents ticked on a photo after cleaning as having taken part. */
+export const dormCleaningPhotoTicks = pgTable(
+  "dorm_cleaning_photo_ticks",
+  {
+    photoId: uuid()
+      .notNull()
+      .references(() => dormCleaningPhotos.id, { onDelete: "cascade" }),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+  },
+  (table) => [primaryKey({ columns: [table.photoId, table.studentId] })],
+);
+
+/**
+ * "Jam kirim bukti" of a dorm from a day on: when proof of a cleaning
+ * duty may be sent, from `opensAt` up to and with `closesAt`, and up to
+ * which time a photo after is on time. Set by BAM for the next day, so a
+ * day's duties keep the hours they started with; a day takes the row with
+ * the latest `startsOn` on or before it. Saved again for the same day, it
+ * replaces that row. A dorm without a row keeps 05.00, 06.00 and 09.00.
+ */
+export const dormCleaningProofHours = pgTable(
+  "dorm_cleaning_proof_hours",
+  {
+    dorm: dorm().notNull(),
+    startsOn: date().notNull(),
+    opensAt: time().notNull(),
+    onTimeUntil: time().notNull(),
+    closesAt: time().notNull(),
+    setBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dorm, table.startsOn] }),
+    check(
+      "dorm_cleaning_proof_hours_in_order",
+      sql`${table.opensAt} < ${table.onTimeUntil} and ${table.onTimeUntil} <= ${table.closesAt}`,
+    ),
+  ],
 );
 
 /**

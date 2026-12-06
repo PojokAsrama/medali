@@ -7,7 +7,7 @@ import {
 } from "./return-card";
 
 /** One photo as a side of the card shows it, or why there is none. */
-interface ShownPhoto {
+export interface ShownPhoto {
   /** The address it is shown from, or null when none is kept here. */
   address: string | null;
   /** Said in its place when none is kept here. */
@@ -51,7 +51,7 @@ function returnPhoto(card: LeaveCard): ShownPhoto | null {
  * with the resident's name and the server's time of the report over it,
  * or what is said while there is no report.
  */
-function PhotoSide({
+export function PhotoSide({
   title,
   photo,
   name,

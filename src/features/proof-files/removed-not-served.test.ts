@@ -4,12 +4,14 @@ import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { openAttendancePhoto } from "@/features/activities/open-attendance-photo";
 import { openClarificationFile } from "@/features/activities/open-clarification-file";
 import { addTestPeriods } from "@/features/activities/test-records";
 import { openAppealProof } from "@/features/dorm/open-appeal-proof";
 import { openDormClarificationFile } from "@/features/dorm/open-clarification-file";
+import { openCleaningPhoto } from "@/features/dorm/open-cleaning-photo";
 import { openReturnPhoto } from "@/features/dorm/open-return-photo";
 import { openRequestPhoto } from "@/features/siku/open-request-photo";
 import type { FileStore } from "@/files/file-store";
@@ -51,7 +53,22 @@ const OPENERS: Record<ProofKind, Opener> = {
   activity_clarification: openClarificationFile,
   dorm_clarification: openDormClarificationFile,
   appeal_proof: openAppealProof,
+  cleaning_photo: (db, store, account, id) =>
+    openCleaningPhoto(
+      db,
+      store,
+      account,
+      ownOrStaff(account),
+      id,
+      "3402-09-10",
+    ),
 };
+
+/** A student opens the photo they sent; staff open every photo. */
+function ownOrStaff(account: Opening) {
+  if (account.studentId === null) return EVERYONE;
+  return eq(students.id, account.studentId);
+}
 
 function isStaff(account: Opening) {
   return account.studentId === null ? EVERYONE : null;

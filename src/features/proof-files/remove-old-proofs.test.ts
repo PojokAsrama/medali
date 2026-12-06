@@ -128,7 +128,7 @@ describe("removeOldProofs", () => {
 
       const removed = await removeOldProofs(db, store, actor, NOW);
 
-      expect(removed).toEqual({ ok: true, value: 6 });
+      expect(removed).toEqual({ ok: true, value: 7 });
       for (const kind of PROOF_KINDS) {
         for (const place of placesOf(kind, old[kind].key)) {
           expect(store.files.has(place)).toBe(false);
@@ -184,7 +184,7 @@ describe("removeOldProofs", () => {
 
       const removed = await removeOldProofs(db, store, actor, NOW);
 
-      expect(removed).toEqual({ ok: true, value: 8 });
+      expect(removed).toEqual({ ok: true, value: 9 });
       const goneKinds = ["attendance_photo", "activity_clarification"] as const;
       for (const kind of goneKinds) {
         expect(store.files.has(ofRemoved[kind].key)).toBe(false);
@@ -313,7 +313,7 @@ describe("removeOldProofs", () => {
 
       const finished = await removeOldProofs(db, store, actor, NOW);
 
-      expect(finished).toEqual({ ok: true, value: 5 });
+      expect(finished).toEqual({ ok: true, value: 6 });
       for (const kind of PROOF_KINDS) {
         const record = await recordOf(db, kind, old[kind].id);
         expect(record?.keys).toEqual(noPlaces(kind));
@@ -346,6 +346,7 @@ describe("the log of removed proof files", () => {
           activityClarificationFiles: 1,
           dormClarificationFiles: 1,
           appealProofs: 1,
+          cleaningPhotos: 1,
         },
       ]);
       expect(JSON.stringify(lines)).not.toContain("Mahasiswa Uji Berkas");

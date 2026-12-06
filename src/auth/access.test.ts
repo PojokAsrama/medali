@@ -438,6 +438,51 @@ describe("may", () => {
     }
   });
 
+  it("lets Mahasiswa send proof of their own room's cleaning, and no one else", () => {
+    expect(may(["student"], "send_dorm_cleaning_proof")).toBe(true);
+    expect(ACTION_TITLES.send_dorm_cleaning_proof).toBe(
+      "Mengirim bukti pembersihan kamar sendiri",
+    );
+    const others = ROLE_IDS.filter((role) => role !== "student");
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_household", "bam_bphk"]),
+    );
+    for (const role of others) {
+      expect(may([role], "send_dorm_cleaning_proof")).toBe(false);
+    }
+  });
+
+  it.each(cleaningViewers)("lets %s see the cleaning photos", (role) => {
+    expect(may([role], "view_dorm_cleaning_photos")).toBe(true);
+  });
+
+  it("refuses every other role to see the cleaning photos, Mahasiswa and BAM - KI among them", () => {
+    const others = ROLE_IDS.filter((role) => !cleaningViewers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["student", "bam_compliance", "mentor"]),
+    );
+    for (const role of others) {
+      expect(may([role], "view_dorm_cleaning_photos")).toBe(false);
+    }
+  });
+
+  it("lets only BAM - BPHK and BAM - Kabid Sisfo set the cleaning proof hours", () => {
+    const setters: RoleId[] = ["bam_bphk", "bam_kabid_sisfo"];
+    for (const role of setters) {
+      expect(may([role], "manage_cleaning_proof_hours")).toBe(true);
+    }
+    const others = ROLE_IDS.filter((role) => !setters.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_household", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "manage_cleaning_proof_hours")).toBe(false);
+    }
+    expect(ACTION_TITLES.manage_cleaning_proof_hours).toBe(
+      "Mengatur jam kirim bukti pembersihan asrama",
+    );
+  });
+
   it("gives a right to read cleaning to every role with the tab Pembersihan asrama", () => {
     for (const role of ROLE_IDS) {
       const reads =
@@ -3970,6 +4015,7 @@ describe("may", () => {
       "report_dorm_return",
       "ask_dorm_clarification",
       "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
       "view_own_dorm_violations",
       "appeal_own_dorm_violation",
       "view_own_siku",

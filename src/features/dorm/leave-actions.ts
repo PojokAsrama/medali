@@ -6,7 +6,7 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
-import { type SentFile, shapeFault } from "@/files/file-check";
+import type { SentFile } from "@/files/file-check";
 import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
@@ -32,13 +32,12 @@ import { recordReturn } from "./record-return";
 import { type DecidedStatus, REPORT_DECIDED_WORDS } from "./return-messages";
 import {
   DEPARTURE_PHOTO_FILE_NAME,
-  RETURN_PHOTO_FAULTS,
   RETURN_PHOTO_FILE_NAME,
-  RETURN_PHOTO_RULE,
 } from "./return-photo";
 import { reviewLeave } from "./review-leave";
 import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
+import { sentCameraPhoto } from "./sent-camera-photo";
 
 /**
  * The signed-in account when it may ask for leave. Any other is refused
@@ -325,27 +324,6 @@ export async function validateReturnAction(
 }
 
 /**
- * The photo of a report from the camera, named by the server, as the
- * name the browser gives is not asked. Refused by its size before it is
- * read.
- */
-async function sentPhoto(
-  form: FormData,
-  name: string,
-): Promise<Parsed<SentFile>> {
-  const photo = form.get("photo");
-  if (!(photo instanceof File)) {
-    return { ok: false, error: RETURN_PHOTO_FAULTS["wrong-kind"] };
-  }
-  const wrongShape = shapeFault(name, photo.size, RETURN_PHOTO_RULE);
-  if (wrongShape) return { ok: false, error: RETURN_PHOTO_FAULTS[wrongShape] };
-  return {
-    ok: true,
-    value: { name, bytes: new Uint8Array(await photo.arrayBuffer()) },
-  };
-}
-
-/**
  * "Kirim laporan kembali". Whose leave it is comes from the account, and
  * the time of the report from the server's clock, never a field.
  */
@@ -353,7 +331,7 @@ export async function sendReturnReportAction(
   form: FormData,
 ): Promise<Parsed<string>> {
   const actor = await reporter();
-  const photo = await sentPhoto(form, RETURN_PHOTO_FILE_NAME);
+  const photo = await sentCameraPhoto(form, RETURN_PHOTO_FILE_NAME);
   if (!photo.ok) return photo;
   const sent = await sendReturnReport(
     database(),
@@ -376,7 +354,7 @@ export async function sendDepartureReportAction(
   form: FormData,
 ): Promise<Parsed<string>> {
   const actor = await reporter();
-  const photo = await sentPhoto(form, DEPARTURE_PHOTO_FILE_NAME);
+  const photo = await sentCameraPhoto(form, DEPARTURE_PHOTO_FILE_NAME);
   if (!photo.ok) return photo;
   const sent = await sendDepartureReport(
     database(),

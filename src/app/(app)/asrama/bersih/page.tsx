@@ -1,14 +1,17 @@
 import { forbidden } from "next/navigation";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may } from "@/auth/access";
+import { may, rowLimitForAction } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
+import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { readCleaningParams } from "@/features/dorm/cleaning-address";
+import { CleaningProofPanel } from "@/features/dorm/cleaning-proof-panel";
 import { readOwnCleaning } from "@/features/dorm/cleaning-resident";
 import { CleaningResidentView } from "@/features/dorm/cleaning-resident-view";
 import { CleaningScreen } from "@/features/dorm/cleaning-screen";
 import { cleaningScreensOf } from "@/features/dorm/cleaning-screens";
+import { readTodayProofs } from "@/features/dorm/cleaning-today-proof";
 import { readLivedInRoom } from "@/features/dorm/own-room";
 import { OwnRoomLine } from "@/features/dorm/own-room-line";
 import { residentHeader } from "@/features/dorm/resident-header";
@@ -23,7 +26,19 @@ async function residentPartOf(account: Account, today: string) {
   if (!cleaningScreensOf(account.roles).own) return null;
   const own = await readOwnCleaning(database(), account, today);
   if (own.kind === "refused") return null;
-  return <CleaningResidentView own={own} />;
+  const proofs = await readTodayProofs(database(), account, today);
+  return (
+    <>
+      {proofs !== null && account.studentId !== null && (
+        <CleaningProofPanel
+          proofs={proofs}
+          senderId={account.studentId}
+          now={new Date()}
+        />
+      )}
+      <CleaningResidentView own={own} />
+    </>
+  );
 }
 
 /**
@@ -55,6 +70,12 @@ export default async function DormCleaningPage(
         }}
         ownPart={residentPart}
         ownRoom={await readLivedInRoom(database(), account.studentId, today)}
+        photosVisible={
+          may(account.roles, "view_dorm_cleaning_photos")
+            ? visibleTo(rowLimitForAction(account, "view_dorm_cleaning_photos"))
+            : null
+        }
+        maySetProofHours={may(account.roles, "manage_cleaning_proof_hours")}
       />
     );
   }
