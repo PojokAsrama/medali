@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { AttendanceStatus } from "./attendance-status";
 import type { ClarificationStatus } from "./clarification-reasons";
 import {
+  allPhotosQuestion,
   mayRemoveAttachment,
   mayRemovePhoto,
   photoQuestion,
+  photosRemovedWords,
+  removeAllPhotosWords,
 } from "./removable-proofs";
 
 const FILE = { name: "surat.pdf", isPdf: true, facts: "PDF · 12 KB" };
@@ -48,5 +51,17 @@ describe("photoQuestion", () => {
     expect(photoQuestion("Mahasiswa Uji")).toBe(
       "Hapus foto presensi Mahasiswa Uji?\nFoto yang dihapus tidak dapat dikembalikan.",
     );
+  });
+});
+
+describe("the words of removing every validated photo", () => {
+  it("count the photos on the button, in the question and in the message", () => {
+    expect(removeAllPhotosWords(1200)).toBe(
+      "Hapus semua foto tervalidasi (1.200)",
+    );
+    expect(allPhotosQuestion(3)).toBe(
+      "Hapus 3 foto presensi yang sudah divalidasi?\nFoto yang dihapus tidak dapat dikembalikan.",
+    );
+    expect(photosRemovedWords(3)).toBe("3 foto dihapus.");
   });
 });

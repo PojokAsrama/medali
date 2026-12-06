@@ -1,9 +1,10 @@
-import { and, eq, isNotNull, isNull, not, type SQL } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull, not, type SQL } from "drizzle-orm";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { activityAttendances } from "@/db/schema";
 import type { FileStore } from "@/files/file-store";
+import type { Parsed } from "@/parsed";
 import { finishMarked } from "@/proof-files/finish-marked";
 import { keepsFile, PROOF_SOURCES } from "@/proof-files/proof-sources";
 import { CARD_NOT_FOUND, readCard } from "./decide-attendance";
@@ -68,6 +69,40 @@ async function removePhotos(
 ): Promise<number | "stopped"> {
   await markPhotos(db, only, at);
   return finishMarked(db, store, PHOTOS, and(REMOVABLE, only));
+}
+
+/**
+ * How many validated photos are still kept in the storage, those marked
+ * by a press that stopped among them: what "Hapus semua foto
+ * tervalidasi (n)" would remove.
+ */
+export async function countKeptValidatedPhotos(db: Database): Promise<number> {
+  const [counted] = await db
+    .select({ photos: count() })
+    .from(activityAttendances)
+    .where(and(REMOVABLE, keepsFile(PHOTOS)));
+  return counted?.photos ?? 0;
+}
+
+/**
+ * "Hapus semua foto tervalidasi (n)": removes every validated photo still
+ * kept from the file storage, as "Hapus foto" does for one. Anyone
+ * without the right is refused before anything is read. Gives back how
+ * many photos went.
+ */
+export async function removeAllValidatedPhotos(
+  db: Database,
+  store: FileStore | null,
+  account: AccountForAccess,
+  at: Date,
+): Promise<Parsed<number>> {
+  if (!may(account.roles, "remove_validated_attendance_photos")) {
+    return { ok: false, error: REMOVE_PHOTO_NOT_ALLOWED };
+  }
+  if (store === null) return { ok: false, error: NO_PHOTO_STORAGE };
+  const removed = await removePhotos(db, store, undefined, at);
+  if (removed === "stopped") return { ok: false, error: PHOTO_REMOVAL_STOPPED };
+  return { ok: true, value: removed };
 }
 
 function refused(error: string): DecisionAnswer {

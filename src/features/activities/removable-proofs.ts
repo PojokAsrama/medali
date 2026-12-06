@@ -36,3 +36,18 @@ export const PHOTO_CANNOT_BE_UNDONE =
 export function photoQuestion(name: string): string {
   return `Hapus foto presensi ${name}?\n${PHOTO_CANNOT_BE_UNDONE}`;
 }
+
+/** The press that removes every validated photo still kept. */
+export function removeAllPhotosWords(photos: number): string {
+  return `Hapus semua foto tervalidasi (${photos.toLocaleString("id-ID")})`;
+}
+
+/** What "Hapus semua foto tervalidasi (n)" asks before the photos go. */
+export function allPhotosQuestion(photos: number): string {
+  const count = photos.toLocaleString("id-ID");
+  return `Hapus ${count} foto presensi yang sudah divalidasi?\n${PHOTO_CANNOT_BE_UNDONE}`;
+}
+
+export function photosRemovedWords(photos: number): string {
+  return `${photos.toLocaleString("id-ID")} foto dihapus.`;
+}

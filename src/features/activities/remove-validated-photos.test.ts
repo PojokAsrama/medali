@@ -13,10 +13,12 @@ import {
 import type { AttendanceStatus } from "./attendance-status";
 import { CARD_NOT_FOUND } from "./decide-attendance";
 import {
+  countKeptValidatedPhotos,
   NO_PHOTO_STORAGE,
   PHOTO_NOT_REMOVABLE,
   PHOTO_REMOVAL_STOPPED,
   PHOTO_REMOVED,
+  removeAllValidatedPhotos,
   removeValidatedPhoto,
 } from "./remove-validated-photos";
 import {
@@ -236,6 +238,121 @@ describe("removeValidatedPhoto", () => {
         photoKey: null,
         fileRemovedAt: AT,
       });
+    });
+  });
+});
+
+describe("removeAllValidatedPhotos", () => {
+  it("removes every validated photo still kept, and no other", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const valid = [
+        await addPhoto(db, records, store, "9989540011", "valid"),
+        await addPhoto(db, records, store, "9989540012", "valid"),
+      ];
+      const others = [
+        await addPhoto(db, records, store, "9989540013", "waiting"),
+        await addPhoto(db, records, store, "9989540014", "rejected"),
+        await addPhoto(db, records, store, "9989540015", "dispensation"),
+      ];
+      expect(await countKeptValidatedPhotos(db)).toBe(2);
+
+      const removed = await removeAllValidatedPhotos(
+        db,
+        store,
+        records.staff,
+        AT,
+      );
+
+      expect(removed).toEqual({ ok: true, value: 2 });
+      for (const photo of valid) {
+        expect(store.files.has(photo.key)).toBe(false);
+        expect(await storedOf(db, photo.id)).toMatchObject({
+          status: "valid",
+          photoKey: null,
+          fileRemovedAt: AT,
+        });
+      }
+      for (const photo of others) {
+        expect(store.files.has(photo.key)).toBe(true);
+        expect((await storedOf(db, photo.id))?.fileRemovedAt).toBeNull();
+      }
+      expect(await countKeptValidatedPhotos(db)).toBe(0);
+    });
+  });
+
+  it("removes nothing the second time", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      await addPhoto(db, records, store, "9989540021", "valid");
+      await removeAllValidatedPhotos(db, store, records.staff, AT);
+
+      const again = await removeAllValidatedPhotos(
+        db,
+        store,
+        records.staff,
+        AT,
+      );
+
+      expect(again).toEqual({ ok: true, value: 0 });
+    });
+  });
+
+  it("removes nothing where there is no file storage", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const photo = await addPhoto(db, records, store, "9989540031", "valid");
+
+      const removed = await removeAllValidatedPhotos(
+        db,
+        null,
+        records.staff,
+        AT,
+      );
+
+      expect(removed).toEqual({ ok: false, error: NO_PHOTO_STORAGE });
+      expect((await storedOf(db, photo.id))?.fileRemovedAt).toBeNull();
+    });
+  });
+
+  it("leaves every photo it did not remove marked, still counted, and the next press finishes them", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const photos = [
+        await addPhoto(db, records, store, "9989540041", "valid"),
+        await addPhoto(db, records, store, "9989540042", "valid"),
+      ];
+
+      const stopped = await removeAllValidatedPhotos(
+        db,
+        storeFailingAfter(store, 1),
+        records.staff,
+        AT,
+      );
+
+      expect(stopped).toEqual({ ok: false, error: PHOTO_REMOVAL_STOPPED });
+      for (const photo of photos) {
+        expect((await storedOf(db, photo.id))?.fileRemovedAt).toEqual(AT);
+      }
+      expect(await countKeptValidatedPhotos(db)).toBe(2);
+
+      const finished = await removeAllValidatedPhotos(
+        db,
+        store,
+        records.staff,
+        AT,
+      );
+
+      expect(finished.ok).toBe(true);
+      for (const photo of photos) {
+        expect(store.files.has(photo.key)).toBe(false);
+        expect((await storedOf(db, photo.id))?.photoKey).toBeNull();
+      }
+      expect(await countKeptValidatedPhotos(db)).toBe(0);
     });
   });
 });

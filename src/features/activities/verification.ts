@@ -4,6 +4,7 @@ import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { countedAtEither } from "./counted-students";
 import { mayVerify } from "./may-verify";
+import { countKeptValidatedPhotos } from "./remove-validated-photos";
 import type {
   VerificationFilters,
   VerificationParams,
@@ -29,6 +30,8 @@ export interface Verification {
    */
   askedPage: number;
   list: CardList;
+  /** How many validated photos are still kept; none where no file storage is. */
+  keptValidPhotos: number;
 }
 
 export type VerificationAnswer =
@@ -52,13 +55,21 @@ export async function readVerification(
   const now = { day: campusDay(at), time: campusTime(at) };
   const { filters, page } = params;
   const counted = await countedAtEither(db);
-  const [numbers, choices, list] = await Promise.all([
+  const [numbers, choices, list, keptValidPhotos] = await Promise.all([
     readVerificationNumbers(db, now, counted),
     readScheduleChoices(db),
     readCards(db, filters, page, keepsPhotos, counted),
+    keepsPhotos ? countKeptValidatedPhotos(db) : 0,
   ]);
   return {
     kind: "found",
-    verification: { numbers, choices, filters, askedPage: page, list },
+    verification: {
+      numbers,
+      choices,
+      filters,
+      askedPage: page,
+      list,
+      keptValidPhotos,
+    },
   };
 }

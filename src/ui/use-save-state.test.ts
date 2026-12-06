@@ -98,6 +98,7 @@ const SENT_BY_THE_BROWSER: Record<string, string> = {
   "src/features/mentor-groups/cancel-replacement-button.tsx":
     "Only a hidden field.",
   "src/features/proof-files/remove-old-button.tsx": "A button with no field.",
+  "src/features/activities/remove-all-button.tsx": "A button with no field.",
   "src/features/students/remove-student-button.tsx": "Only a hidden field.",
   "src/features/dorm/place-form.tsx":
     "The pick is the send, so it returns to empty to be sent again.",
