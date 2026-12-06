@@ -7,8 +7,10 @@ import {
   activityAttendances,
   activitySchedules,
 } from "@/db/schema";
+import type { FileStore } from "@/files/file-store";
 import { countedAtEither } from "./counted-students";
 import { mayVerify } from "./may-verify";
+import { removeValidatedPhotos } from "./remove-activity-pictures";
 import { rejectedWords } from "./student-activity-words";
 import type { DecisionAnswer } from "./verification-card";
 import {
@@ -107,7 +109,8 @@ async function readCard(db: Database, id: string, keepsPhotos: boolean) {
 /**
  * Validates or rejects the photo of one attendance, for an account that
  * may verify attendance; anyone else is refused before anything is
- * read. The answer holds the card as it stands afterwards, also when
+ * read. A validated photo is removed from `store` at once. The answer
+ * holds the card as it stands afterwards, also when
  * someone else decided it first, so the screen shows what is true now.
  * `attendanceId` comes from outside and is not trusted, and `at` is the
  * moment on the server's clock.
@@ -118,13 +121,20 @@ export async function decideAttendance(
   attendanceId: string,
   decision: Decision,
   at: Date,
-  keepsPhotos: boolean,
+  store: FileStore | null,
 ): Promise<DecisionAnswer> {
   if (!mayVerify(account)) return refused(VERIFY_NOT_ALLOWED);
   if (!isUuid(attendanceId)) return refused(CARD_NOT_FOUND);
   const end = await decideOne(db, account.id, attendanceId, decision, at);
   if (end === "not-found") return refused(CARD_NOT_FOUND);
-  const card = await readCard(db, attendanceId, keepsPhotos);
+  if (end === "decided") {
+    await removeValidatedPhotos(
+      db,
+      store,
+      eq(activityAttendances.id, attendanceId),
+    );
+  }
+  const card = await readCard(db, attendanceId, store !== null);
   if (end === "already-decided") {
     return { state: { error: DECIDED_BY_OTHER, done: null }, card };
   }

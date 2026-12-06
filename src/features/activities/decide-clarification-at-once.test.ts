@@ -161,7 +161,7 @@ describe("an acceptance and a record made by hand for the same student and sched
     };
 
     const both = await own.atOnce<{ state: { error: string | null } }>(
-      (db) => recordAttendance(db, records.staff, record, at),
+      (db) => recordAttendance(db, records.staff, record, at, null),
       (db) =>
         decideClarification(
           db,

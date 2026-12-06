@@ -69,7 +69,7 @@ removed pictures cannot be brought back.
 1. [x] Record when an attendance photo or a clarification attachment was
    removed, and show the notes on the verification card, the
    clarification card and the student's history.
-2. Remove the photo on "Validasi" and on a manual record.
+2. [x] Remove the photo on "Validasi" and on a manual record.
 3. Remove the clarification attachment when the clarification is decided.
 4. Remove rejected photos once their clarification time is over or their
    clarification is decided, and waiting photos of a removed schedule.
