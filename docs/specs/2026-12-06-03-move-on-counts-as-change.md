@@ -42,5 +42,5 @@ None.
 
 ## Steps
 
-1. [ ] Count each student's move-on as a change to their record, with
+1. [x] Count each student's move-on as a change to their record, with
    checks for the edit form and the student file.
