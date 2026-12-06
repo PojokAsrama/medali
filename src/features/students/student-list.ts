@@ -155,27 +155,29 @@ export interface StudentPage {
   page: number;
 }
 
-/**
- * One page of the students an account may see that match the filters, by
- * name. A student is in one group at most and a group has one mentor of
- * today at most, so the mentor joins add no row.
- */
-export async function listStudents(
+async function countMatching(
   db: Database,
-  limit: RowLimit,
-  filters: StudentListFilters,
-  page: number,
-  cohorts: ListCohorts,
-): Promise<StudentPage> {
-  const condition = found(limit, filters, cohorts);
+  condition: SQL | undefined,
+): Promise<number> {
   const [counted] = await db
     .select({ matching: count() })
     .from(students)
     .where(condition);
-  const matching = counted?.matching ?? 0;
-  const given = pageWithin(page, matching);
-  if (matching === 0) return { students: [], matching, page: given };
-  const rows = await db
+  return counted?.matching ?? 0;
+}
+
+/**
+ * One page of the students that match, by name. A student is in one group
+ * at most and a group has one mentor of today at most, so the mentor
+ * joins add no row.
+ */
+async function readPage(
+  db: Database,
+  condition: SQL | undefined,
+  page: number,
+  cohorts: ListCohorts,
+): Promise<ListedStudent[]> {
+  return db
     .select({
       ...ROW,
       semester: students.semester,
@@ -190,8 +192,32 @@ export async function listStudents(
     .where(condition)
     .orderBy(asc(students.name), asc(students.nim))
     .limit(PAGE_SIZE)
-    .offset((given - 1) * PAGE_SIZE);
-  return { students: rows, matching, page: given };
+    .offset((page - 1) * PAGE_SIZE);
+}
+
+/**
+ * One page of the students an account may see that match the filters, by
+ * name. The page asked for is read together with the count; only a page
+ * past the last is read again, as the last.
+ */
+export async function listStudents(
+  db: Database,
+  limit: RowLimit,
+  filters: StudentListFilters,
+  page: number,
+  cohorts: ListCohorts,
+): Promise<StudentPage> {
+  const condition = found(limit, filters, cohorts);
+  const [matching, rows] = await Promise.all([
+    countMatching(db, condition),
+    readPage(db, condition, page, cohorts),
+  ]);
+  const given = pageWithin(page, matching);
+  if (given === page || matching === 0) {
+    return { students: rows, matching, page: given };
+  }
+  const last = await readPage(db, condition, given, cohorts);
+  return { students: last, matching, page: given };
 }
 
 /** The angkatan of the students an account may see, the newest first. */
