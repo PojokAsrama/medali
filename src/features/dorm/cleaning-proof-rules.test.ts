@@ -59,7 +59,7 @@ describe("proofFault", () => {
 });
 
 describe("proofTimeliness", () => {
-  it("is tepat waktu for a selfie after up to 06.00, and terlambat from 06.01", () => {
+  it("is tepat waktu for a photo after up to 06.00, and terlambat from 06.01", () => {
     expect(proofTimeliness(campusAt("2026-10-12T05:10"))).toBe("on_time");
     expect(proofTimeliness(campusAt("2026-10-12T06:00", "59"))).toBe("on_time");
     expect(proofTimeliness(campusAt("2026-10-12T06:01"))).toBe("late");

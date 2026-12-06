@@ -62,7 +62,7 @@ export async function hasBeforePhoto(
   return before !== undefined;
 }
 
-/** A resident of a room, as the ticks of a selfie after name them. */
+/** A resident of a room, as the ticks of a photo after name them. */
 export interface RoomResident {
   id: string;
   name: string;

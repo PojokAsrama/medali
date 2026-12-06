@@ -45,7 +45,7 @@ export interface SentCleaningPhoto {
   /** The key the form made for the photo. */
   photoId: string;
   side: string;
-  /** The residents ticked on a selfie after; nothing for a photo before. */
+  /** The residents ticked on a photo after; nothing for a photo before. */
   ticked: string[];
 }
 
@@ -102,8 +102,8 @@ function tickedOf(
 /**
  * Adds a photo while its duty still waits to be judged, holding the duty
  * so two residents sending at once are saved one after the other. A
- * photo before replaces the whole earlier proof, a selfie after only the
- * earlier selfie, which needs a photo before. Gives back the files of
+ * photo before replaces the whole earlier proof, a photo after only the
+ * earlier photo after, which needs a photo before. Gives back the files of
  * what it replaced, or null when nothing was added.
  */
 function addPhoto(
@@ -162,12 +162,12 @@ async function answerAfterLoss(
 }
 
 /**
- * "Kirim" on the camera of "Foto sebelum" or "Selfie sesudah": keeps a
+ * "Kirim" on the camera of "Foto sebelum" or "Foto sesudah": keeps a
  * photo of a resident as proof of a cleaning duty of the room they live
  * in, on the duty's day, while it waits to be judged. Whose room it is
  * comes from the account: a duty of another room answers as one that
  * does not exist. The time of the photo is `at`, the moment on the
- * server's clock: what the phone says is not asked. A selfie after needs
+ * server's clock: what the phone says is not asked. A photo after needs
  * a photo before, and names the residents of the room who took part. A
  * photo sent again replaces the earlier one, whose file is removed.
  * `photoId` is the key the form made: a photo sent twice is kept once.

@@ -75,7 +75,7 @@ type TickRow = typeof dormCleaningPhotoTicks.$inferInsert;
 
 /**
  * The proof of a sample duty judged Memenuhi: a photo before and a
- * selfie after, sent by the first resident of its room with every
+ * photo after, sent by the first resident of its room with every
  * resident ticked, on time; the one that still waits for Pengelola
  * Asrama came late. Their files come with the sample photos.
  */
@@ -285,7 +285,7 @@ async function addDutiesOf(
  * Pengelola Asrama to the rooms with residents in turn: those of the past
  * days judged by the sample BAM - Kerumahtanggaan and validated, but one
  * that waits, with the repeat of each one not met, and the photos before
- * and selfies after of each one met. Run after the sample
+ * and photos after of each one met. Run after the sample
  * rooms are filled. `today` is today on campus.
  */
 export async function addSampleDormCleaning(

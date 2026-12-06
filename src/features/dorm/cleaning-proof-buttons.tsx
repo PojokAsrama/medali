@@ -10,17 +10,15 @@ import { sendCleaningPhotoAction } from "./cleaning-proof-actions";
 import type { RoomResident } from "./cleaning-proof-store";
 import { PhotoCamera } from "./photo-camera";
 
-/** What each camera of a proof says and which camera of the phone it uses. */
+/** What each camera of a proof says. Both open with the back camera. */
 const CAMERAS = {
   before: {
-    facing: "environment",
-    note: "Foto tempat yang akan dibersihkan dengan kamera belakang.",
+    note: "Foto area yang akan dibersihkan, cukup areanya, tanpa orang.",
     preview: "Pratinjau foto sebelum",
   },
   after: {
-    facing: "user",
-    note: "Selfie bersama penghuni yang ikut membersihkan, lalu centang siapa saja yang ikut.",
-    preview: "Pratinjau selfie sesudah",
+    note: "Foto area yang sama setelah bersih, cukup areanya, tanpa orang. Lalu centang siapa saja yang ikut membersihkan.",
+    preview: "Pratinjau foto sesudah",
   },
 } as const satisfies Record<CleaningPhotoSide, unknown>;
 
@@ -70,8 +68,9 @@ function Ticks({
 }
 
 /**
- * "Foto sebelum" and "Selfie sesudah" of one duty of today: each opens
- * the camera inside the page. The selfie waits for the photo before, and
+ * "Foto sebelum" and "Foto sesudah" of one duty of today: each opens
+ * the camera inside the page with the back camera, and "Balik" switches
+ * to the front one. The photo after waits for the photo before, and
  * asks who of the room took part, the sender ticked at the start. What
  * a sent photo says stays here; the photos above show it once the page
  * is drawn again.
@@ -112,7 +111,9 @@ export function CleaningProofButtons({
     return (
       <PhotoCamera
         key={open}
-        facing={camera.facing}
+        facing="environment"
+        canSwitch
+        mirrorsFront
         note={camera.note}
         sendLabel="Kirim"
         previewAlt={camera.preview}
@@ -153,12 +154,12 @@ export function CleaningProofButtons({
             setOpen("after");
           }}
         >
-          Selfie sesudah
+          Foto sesudah
         </button>
       </div>
       {!hasBefore && (
         <p className={styles.note}>
-          Kirim Foto sebelum dulu, lalu Selfie sesudah.
+          Kirim Foto sebelum dulu, lalu Foto sesudah.
         </p>
       )}
     </>

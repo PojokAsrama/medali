@@ -186,7 +186,7 @@ function DutyRow({
           {offers.judge && (
             <CleaningJudgeForm
               dutyId={duty.id}
-              hasAfterSelfie={proof.after !== null}
+              hasAfterPhoto={proof.after !== null}
               onSaid={onSaid}
             />
           )}

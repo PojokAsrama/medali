@@ -6,12 +6,12 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
 import { placeTestResident } from "@/dorms/test-records";
-import { NEEDS_AFTER_SELFIE } from "./cleaning-messages";
+import { NEEDS_AFTER_PHOTO } from "./cleaning-messages";
 import { judgeDuty } from "./judge-cleaning";
 import { OWN_RECORD } from "./own-record";
 import {
+  addTestAfterPhoto,
   addTestDuty,
-  addTestSelfie,
   changesOfDuty,
   dutyById,
   judgedBy,
@@ -101,8 +101,8 @@ describe("judgeDuty", () => {
         { room: "NJ152", place: "Lorong Uji Nilai NJ152" },
         { day: OWN_TODAY },
       );
-      await addTestSelfie(db, duty.id, "9989700050");
-      await addTestSelfie(db, other.id, "9989700051");
+      await addTestAfterPhoto(db, duty.id, "9989700050");
+      await addTestAfterPhoto(db, other.id, "9989700051");
       const met = { result: "met", note: "" };
 
       expect(
@@ -117,7 +117,7 @@ describe("judgeDuty", () => {
   it("makes a duty of today Dinilai BAM with Memenuhi, who and when, and logs it", async () => {
     await inTestDatabase(async (db) => {
       const { duty, bam } = await setUp(db, "NJ101");
-      await addTestSelfie(db, duty.id, "9989700052");
+      await addTestAfterPhoto(db, duty.id, "9989700052");
 
       const judged = await judgeDuty(
         db,
@@ -150,7 +150,7 @@ describe("judgeDuty", () => {
     });
   });
 
-  it("refuses Memenuhi for a duty without a selfie after, and saves nothing", async () => {
+  it("refuses Memenuhi for a duty without a photo after, and saves nothing", async () => {
     await inTestDatabase(async (db) => {
       const { duty, bam } = await setUp(db, "NJ109");
 
@@ -161,7 +161,7 @@ describe("judgeDuty", () => {
         TODAY,
       );
 
-      expect(judged).toEqual(NEEDS_AFTER_SELFIE);
+      expect(judged).toEqual(NEEDS_AFTER_PHOTO);
       await expectUnjudged(db, duty.id);
     });
   });
@@ -266,7 +266,7 @@ describe("judgeDuty", () => {
         sentBackBy: manager.id,
         sentBackAt: new Date(),
       });
-      await addTestSelfie(db, duty.id, "9989700053");
+      await addTestAfterPhoto(db, duty.id, "9989700053");
 
       const judged = await judgeDuty(
         db,

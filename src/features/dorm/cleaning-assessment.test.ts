@@ -149,11 +149,11 @@ describe("isNeverJudged", () => {
 });
 
 describe("resultsOffered", () => {
-  it("offers Memenuhi and Tidak memenuhi once the room sent its selfie after", () => {
+  it("offers Memenuhi and Tidak memenuhi once the room sent its photo after", () => {
     expect(resultsOffered(true)).toEqual(["met", "not_met"]);
   });
 
-  it("offers only Tidak memenuhi while there is no selfie after", () => {
+  it("offers only Tidak memenuhi while there is no photo after", () => {
     expect(resultsOffered(false)).toEqual(["not_met"]);
   });
 });

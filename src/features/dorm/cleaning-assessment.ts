@@ -87,11 +87,11 @@ export function shownResult(duty: {
 }
 
 /**
- * What BAM may judge a duty: Memenuhi only once its room sent the selfie
+ * What BAM may judge a duty: Memenuhi only once its room sent the photo
  * after as proof, Tidak memenuhi always.
  */
-export function resultsOffered(hasAfterSelfie: boolean): CleaningResult[] {
-  if (!hasAfterSelfie) return ["not_met"];
+export function resultsOffered(hasAfterPhoto: boolean): CleaningResult[] {
+  if (!hasAfterPhoto) return ["not_met"];
   return [...CLEANING_RESULTS];
 }
 

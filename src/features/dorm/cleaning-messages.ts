@@ -219,7 +219,7 @@ export const PROOF_JUDGED = {
 
 export const BEFORE_PHOTO_FIRST = {
   ok: false,
-  error: "Kirim Foto sebelum dulu, lalu Selfie sesudah.",
+  error: "Kirim Foto sebelum dulu, lalu Foto sesudah.",
 } as const;
 
 export const TICK_NOT_RESIDENT = {
@@ -237,7 +237,7 @@ export function proofSentWords(
   side: "before" | "after",
   sentAt: string,
 ): string {
-  const photo = side === "before" ? "Foto sebelum" : "Selfie sesudah";
+  const photo = side === "before" ? "Foto sebelum" : "Foto sesudah";
   return `${photo} terkirim ${sentAt}.`;
 }
 
@@ -252,9 +252,9 @@ export const PROOF_CLOSED = {
     "Kirim bukti pembersihan sudah ditutup pukul 09.00 WIB, jadi tidak ada yang tersimpan.",
 } as const;
 
-/** What Memenuhi answers for a duty whose room sent no selfie after. */
-export const NEEDS_AFTER_SELFIE = {
+/** What Memenuhi answers for a duty whose room sent no photo after. */
+export const NEEDS_AFTER_PHOTO = {
   ok: false,
   error:
-    "Kamar ini belum mengirim selfie sesudah, jadi tugas ini hanya dapat dinilai Tidak memenuhi.",
+    "Kamar ini belum mengirim foto sesudah, jadi tugas ini hanya dapat dinilai Tidak memenuhi.",
 } as const;

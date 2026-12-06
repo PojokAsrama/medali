@@ -61,7 +61,7 @@ async function readDutiesOn(db: Database, roomId: string, today: string) {
 
 /**
  * The duties the room of a resident has on `today`, the day on campus,
- * each with its photo before and selfie after, and the residents of the
+ * each with its photo before and photo after, and the residents of the
  * room. Null for an account without the right to send proof, for a
  * student who lives in no dorm or has no room, and for a room without a
  * duty today.

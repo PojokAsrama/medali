@@ -51,7 +51,7 @@ export function proofFault(duty: ProofDuty, at: Date) {
   return null;
 }
 
-/** Whether a proof came on time: by its selfie after, up to and with 06.00. */
+/** Whether a proof came on time: by its photo after, up to and with 06.00. */
 export type ProofTimeliness = "on_time" | "late";
 
 export function proofTimeliness(afterSentAt: Date): ProofTimeliness {

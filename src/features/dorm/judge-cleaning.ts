@@ -18,7 +18,7 @@ import {
   JUDGED_FIRST,
   JUDGED_TOO_EARLY,
   JUDGED_WORDS,
-  NEEDS_AFTER_SELFIE,
+  NEEDS_AFTER_PHOTO,
 } from "./cleaning-messages";
 import { OWN_RECORD } from "./own-record";
 import { isOwnRoomDuty } from "./own-room";
@@ -32,17 +32,17 @@ export interface SentJudgement {
   note: unknown;
 }
 
-/** Whether the room of a duty sent its selfie after. */
-const HAS_AFTER_SELFIE: SQL = sql`exists (select 1 from ${dormCleaningPhotos} where ${dormCleaningPhotos.dutyId} = ${dormCleaningDuties.id} and ${dormCleaningPhotos.side} = 'after')`;
+/** Whether the room of a duty sent its photo after. */
+const HAS_AFTER_PHOTO: SQL = sql`exists (select 1 from ${dormCleaningPhotos} where ${dormCleaningPhotos.dutyId} = ${dormCleaningDuties.id} and ${dormCleaningPhotos.side} = 'after')`;
 
-/** Memenuhi only for a duty with a selfie after; Tidak memenuhi always. */
+/** Memenuhi only for a duty with a photo after; Tidak memenuhi always. */
 function mayBeJudged(result: Judgement["result"]): SQL | undefined {
-  return result === "met" ? HAS_AFTER_SELFIE : undefined;
+  return result === "met" ? HAS_AFTER_PHOTO : undefined;
 }
 
 /**
  * Why a duty was not judged: it is not there, not due yet, judged first,
- * or judged Memenuhi without a selfie after.
+ * or judged Memenuhi without a photo after.
  */
 async function whyNotJudged(
   tx: Database,
@@ -55,7 +55,7 @@ async function whyNotJudged(
     .where(eq(dormCleaningDuties.id, dutyId));
   if (!kept) return ASSESSED_DUTY_NOT_FOUND;
   if (kept.day > today) return JUDGED_TOO_EARLY;
-  if (kept.status === "scheduled") return NEEDS_AFTER_SELFIE;
+  if (kept.status === "scheduled") return NEEDS_AFTER_PHOTO;
   return JUDGED_FIRST;
 }
 
@@ -100,7 +100,7 @@ async function judgeIn(
  * "Memenuhi" or "Tidak memenuhi" of BAM - BPHK or BAM - Kerumahtanggaan
  * on a duty that is Terjadwal, from its date on, with its Catatan and its
  * line in the log, all or nothing. Tidak memenuhi needs a note; Memenuhi
- * needs the selfie after the room sent as proof. Refused
+ * needs the photo after the room sent as proof. Refused
  * to a role without the right, Pengelola Asrama and BAM - KI among them,
  * and for a duty of the room the account's own student lives in.
  * The database changes a duty only while it is Terjadwal, so of two

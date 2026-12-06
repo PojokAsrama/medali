@@ -123,7 +123,7 @@ async function expectSampleJudgements(
 }
 
 /**
- * Each duty judged Memenuhi has its photo before and its selfie after,
+ * Each duty judged Memenuhi has its photo before and its photo after,
  * sent by a resident of its room with every resident ticked: on time,
  * but late for each that still waits for Pengelola Asrama. Their files
  * come with the sample photos.

@@ -179,7 +179,7 @@
   min-width: 0;
 }
 
-/* The residents to tick on a selfie after: they fold onto more lines on a phone. */
+/* The residents to tick on a photo after: they fold onto more lines on a phone. */
 .ticks {
   display: flex;
   flex-wrap: wrap;
@@ -191,7 +191,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Who was ticked on a selfie after, under the photos. */
+/* Who was ticked on a photo after, under the photos. */
 .ticked {
   display: block;
   color: var(--muted);

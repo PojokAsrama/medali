@@ -303,6 +303,11 @@
   background: var(--surface2);
 }
 
+/* The front camera shows as in a mirror, as the photo it takes. */
+.mirrored {
+  transform: scaleX(-1);
+}
+
 /* Room under the words for the stamp over them, where no photo is kept. */
 .photoFrame .noReportPhoto {
   padding-bottom: calc(var(--space-2xl) + var(--space-md));

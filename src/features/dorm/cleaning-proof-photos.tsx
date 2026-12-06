@@ -28,9 +28,9 @@ function shownPhoto(photo: ProofPhoto | null, alt: string): ShownPhoto | null {
 }
 
 /**
- * Whether the proof of a duty came on time, by its selfie after:
+ * Whether the proof of a duty came on time, by its photo after:
  * "Terkirim · tepat waktu" up to 06.00, "Terkirim · terlambat" later;
- * nothing while no selfie was sent.
+ * nothing while no photo after was sent.
  */
 export function ProofTimelinessBadge({ proof }: { proof: DutyProof }) {
   if (proof.after === null) return null;
@@ -43,9 +43,9 @@ export function ProofTimelinessBadge({ proof }: { proof: DutyProof }) {
 
 /**
  * "Sebelum" and "Sesudah" side by side: the photo of the place before
- * and the selfie after, each with the sender's name and the time the
+ * and the photo after, each with the sender's name and the time the
  * server received it over it, or "Belum kirim"; and under them who was
- * ticked on the selfie.
+ * ticked on the photo after.
  */
 export function ProofPhotos({ proof }: { proof: DutyProof }) {
   const { before, after } = proof;
@@ -60,7 +60,7 @@ export function ProofPhotos({ proof }: { proof: DutyProof }) {
         />
         <PhotoSide
           title="Sesudah"
-          photo={shownPhoto(after, "Selfie sesudah pembersihan")}
+          photo={shownPhoto(after, "Foto sesudah pembersihan")}
           name={after?.senderName ?? ""}
           none="Belum kirim"
         />

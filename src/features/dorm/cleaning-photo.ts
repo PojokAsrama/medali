@@ -14,7 +14,7 @@ export const CLEANING_PHOTO_FOLDER = "cleaning-photos";
 /** The name each photo of a proof of cleaning gets. */
 export const CLEANING_PHOTO_FILE_NAMES: Record<CleaningPhotoSide, string> = {
   before: `foto-sebelum-pembersihan${JPEG.extension}`,
-  after: `selfie-sesudah-pembersihan${JPEG.extension}`,
+  after: `foto-sesudah-pembersihan${JPEG.extension}`,
 };
 
 /** Where a photo of a proof of cleaning is opened. */
@@ -49,7 +49,7 @@ export interface ProofPhoto {
   ticked: string[];
 }
 
-/** The proof of one duty: its photo before and its selfie after, each null until sent. */
+/** The proof of one duty: its photo before and its photo after, each null until sent. */
 export type DutyProof = Record<CleaningPhotoSide, ProofPhoto | null>;
 
 export const NO_PROOF: DutyProof = { before: null, after: null };

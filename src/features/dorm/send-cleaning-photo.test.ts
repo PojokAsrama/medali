@@ -60,7 +60,7 @@ function sentOf(
 }
 
 describe("sendCleaningPhoto", () => {
-  it("keeps the photo before and the selfie after at the server's time, with who sent them and who was ticked", async () => {
+  it("keeps the photo before and the photo after at the server's time, with who sent them and who was ticked", async () => {
     await inTestDatabase(async (db) => {
       const { ani, bea, dutyId } = await setUp(db);
       const store = memoryStore();
@@ -109,7 +109,7 @@ describe("sendCleaningPhoto", () => {
     });
   });
 
-  it("refuses a selfie after without a photo before, and keeps no file", async () => {
+  it("refuses a photo after without a photo before, and keeps no file", async () => {
     await inTestDatabase(async (db) => {
       const { ani, dutyId } = await setUp(db);
       const store = memoryStore();

@@ -15,7 +15,7 @@ import { withTestDatabase } from "./test-database";
 
 const inTestDatabase = withTestDatabase();
 
-/** A photo before and a selfie after of a duty, without a file. */
+/** A photo before and a photo after of a duty, without a file. */
 async function addRecords(db: Database) {
   const setting = await addProofSetting(
     db,

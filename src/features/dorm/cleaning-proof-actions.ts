@@ -22,7 +22,7 @@ async function proofSender(): Promise<Account> {
 }
 
 /**
- * "Kirim" on the camera of "Foto sebelum" or "Selfie sesudah". Whose
+ * "Kirim" on the camera of "Foto sebelum" or "Foto sesudah". Whose
  * room it is comes from the account, and the time of the photo from the
  * server's clock, never a field.
  */

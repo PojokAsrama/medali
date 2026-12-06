@@ -56,7 +56,7 @@ function DutyProofCard({
 
 /**
  * "Kirim bukti pembersihan" for a resident whose room has a duty today:
- * each duty with its photo before and selfie after, whether it came on
+ * each duty with its photo before and photo after, whether it came on
  * time, and, from 05.00 to 09.00 WIB, the buttons that open the camera.
  * Any resident of the room may send; a new proof replaces the earlier
  * one until the duty is judged.
@@ -76,11 +76,11 @@ export function CleaningProofPanel({
     <section className={shared.panel}>
       <h2 className={shared.heading}>Kirim bukti pembersihan</h2>
       <p className={styles.sub}>
-        Foto tempat sebelum dibersihkan, lalu selfie sesudahnya bersama penghuni
-        yang ikut. Penghuni mana pun dari kamar ini dapat mengirim; kiriman baru
-        menggantikan yang lama sampai tugas dinilai BAM. Dibuka pukul 05.00
-        sampai 09.00 WIB; tepat waktu bila selfie sesudah terkirim paling lambat
-        pukul 06.00 WIB.
+        Foto area sebelum dibersihkan, lalu foto area yang sama sesudah bersih,
+        cukup areanya, tanpa orang; centang penghuni yang ikut. Penghuni mana
+        pun dari kamar ini dapat mengirim; kiriman baru menggantikan yang lama
+        sampai tugas dinilai BAM. Dibuka pukul 05.00 sampai 09.00 WIB; tepat
+        waktu bila foto sesudah terkirim paling lambat pukul 06.00 WIB.
       </p>
       {proofs.duties.map((duty) => (
         <DutyProofCard

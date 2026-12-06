@@ -9,8 +9,8 @@ import { judgeDuty } from "./judge-cleaning";
 import { removeRoom } from "./remove-room";
 import { lockRoom } from "./room-lock";
 import {
+  addTestAfterPhoto,
   addTestDuty,
-  addTestSelfie,
   changesOfDuty,
   dutyById,
   judgedBy,
@@ -121,7 +121,7 @@ describe("two decisions on one cleaning duty at the same moment", () => {
       { room: "NS105", place: "Lorong Uji Serentak NS105" },
       {},
     );
-    await addTestSelfie(own.db, duty.id, "9977202001");
+    await addTestAfterPhoto(own.db, duty.id, "9977202001");
     const bphk = await addTestActor(own.db, "BAM BPHK Serentak", ["bam_bphk"]);
     const household = await addTestActor(own.db, "BAM RT Serentak", [
       "bam_household",

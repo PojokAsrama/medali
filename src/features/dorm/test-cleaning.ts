@@ -98,10 +98,10 @@ export function repeatsOfDuty(db: Database, dutyId: string) {
 }
 
 /**
- * A photo before and a selfie after of a duty, sent by a new student with
+ * A photo before and a photo after of a duty, sent by a new student with
  * the NIM `nim`, of the file's own block. No file is kept for them.
  */
-export async function addTestSelfie(
+export async function addTestAfterPhoto(
   db: Database,
   dutyId: string,
   nim: string,

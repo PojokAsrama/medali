@@ -1888,7 +1888,7 @@ export const dormCleaningChanges = pgTable(
 
 /**
  * A photo a resident sent as proof of a cleaning duty of their room: the
- * place before, then a selfie after. The key is made by the form that
+ * place before, then the cleaned place after. The key is made by the form that
  * sent it, so a photo sent twice is kept once. A duty has at most one of
  * each; one sent again before the duty is judged replaces the earlier.
  * The time is the server's. Its file may be removed as old proof once
@@ -1920,7 +1920,7 @@ export const dormCleaningPhotos = pgTable(
   ],
 );
 
-/** The residents ticked on a selfie after cleaning as having taken part. */
+/** The residents ticked on a photo after cleaning as having taken part. */
 export const dormCleaningPhotoTicks = pgTable(
   "dorm_cleaning_photo_ticks",
   {

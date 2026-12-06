@@ -38,7 +38,7 @@ export const SEND_BACK_MIN_LETTERS = 5;
 /** How many rooms one page of "Skor kebersihan kamar" lists. */
 export const RANKING_PAGE_SIZE = 20;
 
-/** The two photos of a proof of cleaning: the place before, and a selfie after. */
+/** The two photos of a proof of cleaning: the place before, and the cleaned place after. */
 export const CLEANING_PHOTO_SIDES = ["before", "after"] as const;
 
 export type CleaningPhotoSide = (typeof CLEANING_PHOTO_SIDES)[number];
@@ -47,5 +47,5 @@ export type CleaningPhotoSide = (typeof CLEANING_PHOTO_SIDES)[number];
 export const PROOF_OPENS_AT = "05:00";
 export const PROOF_CLOSES_AT = "09:00";
 
-/** A selfie after up to and with this time is on time; later is late. */
+/** A photo after up to and with this time is on time; later is late. */
 export const PROOF_ON_TIME_UNTIL = "06:00";

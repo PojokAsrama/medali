@@ -11,23 +11,23 @@ import { CLEANING_NOTE_MAX_LENGTH, type CleaningResult } from "./cleaning-ids";
 
 /**
  * Catatan with "Memenuhi" and "Tidak memenuhi" for a duty BAM may judge;
- * only "Tidak memenuhi" while the room sent no selfie after.
+ * only "Tidak memenuhi" while the room sent no photo after.
  * What a judgement says goes up to the schedule, as the row changes with
  * it; a refusal stays here.
  */
 export function CleaningJudgeForm({
   dutyId,
-  hasAfterSelfie,
+  hasAfterPhoto,
   onSaid,
 }: {
   dutyId: string;
-  hasAfterSelfie: boolean;
+  hasAfterPhoto: boolean;
   onSaid: (text: string) => void;
 }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startSending] = useTransition();
-  const offered = resultsOffered(hasAfterSelfie);
+  const offered = resultsOffered(hasAfterPhoto);
 
   function send(result: CleaningResult) {
     startSending(async () => {
@@ -70,7 +70,7 @@ export function CleaningJudgeForm({
       </button>
       {!offered.includes("met") && (
         <p className={styles.quiet}>
-          Tanpa selfie sesudah, tugas ini hanya dapat dinilai Tidak memenuhi.
+          Tanpa foto sesudah, tugas ini hanya dapat dinilai Tidak memenuhi.
         </p>
       )}
       <FormMessage state={{ error, done: null }} />

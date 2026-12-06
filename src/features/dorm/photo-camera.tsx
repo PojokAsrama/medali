@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { JPEG } from "@/files/file-kinds";
 import shared from "@/ui/data-screen.module.css";
 import { shrunkSize } from "@/ui/photo-size";
+import { type CameraFacing, switchCamera } from "./camera-facing";
 import { CAMERA_FAILED, cameraFault, NO_CAMERA_HERE } from "./camera-fault";
 import styles from "./leave.module.css";
 
@@ -12,9 +13,6 @@ const JPEG_QUALITY = 0.72;
 
 /** Where the camera stands: shut, opening, showing what it sees, or a photo taken. */
 type Stage = "shut" | "opening" | "live" | "taken";
-
-/** Which camera of the phone: the one on the screen's side, or the back one. */
-export type CameraFacing = "user" | "environment";
 
 interface TakenPhoto {
   blob: Blob;
@@ -25,8 +23,11 @@ function stopCamera(stream: MediaStream | null): void {
   for (const track of stream?.getTracks() ?? []) track.stop();
 }
 
-/** What the camera shows now, made smaller and drawn as a JPEG. */
-function frameOf(video: HTMLVideoElement): Promise<Blob | null> {
+/** What the camera shows now, made smaller and drawn as a JPEG, mirrored or not. */
+function frameOf(
+  video: HTMLVideoElement,
+  mirrored: boolean,
+): Promise<Blob | null> {
   const size = shrunkSize({
     width: video.videoWidth,
     height: video.videoHeight,
@@ -36,6 +37,10 @@ function frameOf(video: HTMLVideoElement): Promise<Blob | null> {
   canvas.height = size.height;
   const context = canvas.getContext("2d");
   if (context === null) return Promise.resolve(null);
+  if (mirrored) {
+    context.translate(size.width, 0);
+    context.scale(-1, 1);
+  }
   context.drawImage(video, 0, 0, size.width, size.height);
   return new Promise((resolve) => {
     canvas.toBlob(resolve, JPEG.contentType, JPEG_QUALITY);
@@ -50,6 +55,8 @@ function frameOf(video: HTMLVideoElement): Promise<Blob | null> {
  * says why and how to allow it. While the photo is on its way every
  * button waits, so a second press sends nothing more. `send` answers what
  * went wrong, or null once it is sent. `children` shows under the photo.
+ * Where it may switch, "Balik" changes between the front and the back
+ * camera while it shows what it sees.
  */
 export function PhotoCamera({
   facing,
@@ -57,10 +64,13 @@ export function PhotoCamera({
   sendLabel,
   previewAlt,
   opensAtOnce = false,
+  canSwitch = false,
+  mirrorsFront = false,
   send,
   onCancel,
   children,
 }: {
+  /** The camera it opens with. */
   facing: CameraFacing;
   /** What is said above the camera. */
   note: ReactNode;
@@ -68,6 +78,10 @@ export function PhotoCamera({
   previewAlt: string;
   /** Whether the camera opens as soon as it shows, without "Buka kamera". */
   opensAtOnce?: boolean;
+  /** Whether "Balik" switches between the front and the back camera. */
+  canSwitch?: boolean;
+  /** Whether the front camera shows and takes the photo as in a mirror. */
+  mirrorsFront?: boolean;
   send: (photo: Blob) => Promise<string | null>;
   onCancel: () => void;
   children?: ReactNode;
@@ -79,6 +93,11 @@ export function PhotoCamera({
   const [photo, setPhoto] = useState<TakenPhoto | null>(null);
   const [fault, setFault] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  // The camera in use: a ref for the steps still waiting, a state for the view.
+  const facingRef = useRef<CameraFacing>(facing);
+  const [facingNow, setFacingNow] = useState<CameraFacing>(facing);
+  const mirrored = mirrorsFront && facingNow === "user";
 
   // The camera is let go of when the camera closes.
   useEffect(() => () => stopCamera(streamRef.current), []);
@@ -93,6 +112,36 @@ export function PhotoCamera({
     streamRef.current = null;
   }
 
+  /** Opens that camera into the view; strictly, or another one may come. */
+  async function start(which: CameraFacing, strictly: boolean): Promise<void> {
+    const video = videoRef.current;
+    if (video === null) throw new Error("The camera view is gone.");
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: strictly ? { exact: which } : which },
+      audio: false,
+    });
+    streamRef.current = stream;
+    facingRef.current = which;
+    setFacingNow(which);
+    video.srcObject = stream;
+    await video.play();
+  }
+
+  async function switchSide(): Promise<void> {
+    if (switching) return;
+    setSwitching(true);
+    setFault(null);
+    try {
+      setFault(await switchCamera(facingRef.current, shut, start));
+    } catch (error) {
+      shut();
+      setFault(cameraFault(error));
+      setStage("shut");
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   async function open(): Promise<void> {
     setFault(null);
     setPhoto(null);
@@ -103,13 +152,7 @@ export function PhotoCamera({
     }
     setStage("opening");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing },
-        audio: false,
-      });
-      streamRef.current = stream;
-      video.srcObject = stream;
-      await video.play();
+      await start(facingRef.current, false);
       setStage("live");
     } catch (error) {
       shut();
@@ -129,7 +172,7 @@ export function PhotoCamera({
   async function take(): Promise<void> {
     const video = videoRef.current;
     if (video === null || video.videoWidth === 0) return;
-    const blob = await frameOf(video);
+    const blob = await frameOf(video, mirrored);
     shut();
     if (blob === null) {
       setFault(CAMERA_FAILED);
@@ -162,7 +205,11 @@ export function PhotoCamera({
       <p className={styles.note}>{note}</p>
       <video
         ref={videoRef}
-        className={styles.cameraView}
+        className={
+          mirrored
+            ? `${styles.cameraView} ${styles.mirrored}`
+            : styles.cameraView
+        }
         hidden={stage !== "live"}
         playsInline
         muted
@@ -178,8 +225,24 @@ export function PhotoCamera({
       {children}
       <div className={shared.actions}>
         {stage === "live" && (
-          <button type="button" className={shared.button} onClick={take}>
+          <button
+            type="button"
+            className={shared.button}
+            disabled={switching}
+            onClick={take}
+          >
             Ambil foto
+          </button>
+        )}
+        {stage === "live" && canSwitch && (
+          <button
+            type="button"
+            className={shared.quiet}
+            disabled={switching}
+            aria-label="Balik: ganti kamera depan/belakang"
+            onClick={switchSide}
+          >
+            Balik
           </button>
         )}
         {stage === "taken" && (
