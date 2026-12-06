@@ -80,7 +80,7 @@ Klarifikasi kehadiran.
 
 ## Steps
 
-- [ ] 1. The rule for which photos and attachments may be removed, and
+- [x] 1. The rule for which photos and attachments may be removed, and
   the rights for both roles, with checks.
 - [ ] 2. "Hapus foto" on a validated card.
 - [ ] 3. "Hapus semua foto tervalidasi (n)".

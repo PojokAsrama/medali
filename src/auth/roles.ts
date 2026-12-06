@@ -99,6 +99,8 @@ export const ACTIONS = [
   "send_attendance_photo",
   "verify_attendance",
   "decide_activity_clarifications",
+  "remove_validated_attendance_photos",
+  "remove_accepted_clarification_files",
   "view_siku",
   "adjust_siku",
   "view_own_siku",
@@ -275,6 +277,10 @@ export const ACTION_TITLES: Record<Action, string> = {
   verify_attendance: "Verifikasi presensi",
   decide_activity_clarifications:
     "Verifikasi dan validasi klarifikasi kegiatan karakter",
+  remove_validated_attendance_photos:
+    "Menghapus foto presensi kegiatan karakter yang sudah divalidasi",
+  remove_accepted_clarification_files:
+    "Menghapus lampiran klarifikasi kegiatan karakter yang sudah diterima",
   view_siku: "Melihat penilaian SIKU",
   adjust_siku:
     "Penilaian SIKU: menambah, mengurangi, dan membatalkan penyesuaian nilai SIKU",
@@ -895,6 +901,7 @@ export const ROLES: Record<RoleId, Role> = {
       "change_curriculum",
       "manage_activities",
       "verify_attendance",
+      "remove_validated_attendance_photos",
       "view_mentor_groups",
       "view_mentors",
       "view_mentor_evaluations",
@@ -946,6 +953,7 @@ export const ROLES: Record<RoleId, Role> = {
     },
     actions: [
       "decide_activity_clarifications",
+      "remove_accepted_clarification_files",
       "view_siku",
       "adjust_siku",
       "decide_siku_additions",
