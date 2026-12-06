@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 7712 to 7712.
+// Sample Tahun akademik of this file: 7732 to 7732.
 // Sample NIMs of this file: 9977203000 to 9977203099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -19,8 +19,8 @@ const inTestDatabase = withTestDatabase();
 async function addRecords(db: Database) {
   const setting = await addProofSetting(
     db,
-    7712,
-    "7712-10-13",
+    7732,
+    "7732-10-13",
     ["9977203001", "9977203002", "9977203003"],
     ["BK301", "BK302"],
   );

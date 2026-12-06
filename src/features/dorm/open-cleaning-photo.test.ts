@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 7711 to 7711.
+// Sample Tahun akademik of this file: 7731 to 7731.
 // Sample NIMs of this file: 9977210000 to 9977210099.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -18,7 +18,7 @@ import { campusAt } from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
 
-const DAY = "7711-10-13";
+const DAY = "7731-10-13";
 
 function accountOf(
   id: string,
@@ -37,7 +37,7 @@ function seenBy(account: AccountForAccess) {
 async function addRecords(db: Database) {
   const setting = await addProofSetting(
     db,
-    7711,
+    7731,
     DAY,
     ["9977210001", "9977210002", "9977210003"],
     ["BK201", "BK202"],
@@ -136,7 +136,7 @@ describe("openCleaningPhoto", () => {
       const [own] = await db
         .select({ id: studyPrograms.id })
         .from(studyPrograms)
-        .where(eq(studyPrograms.name, "Prodi Uji Bukti 7711"));
+        .where(eq(studyPrograms.name, "Prodi Uji Bukti 7731"));
       if (!own) throw new Error("The program was not found.");
       const open = (studyProgramId: number) => {
         const account = accountOf(head.id, ["head_of_program"], {
