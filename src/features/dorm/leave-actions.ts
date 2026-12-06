@@ -256,6 +256,7 @@ export async function recordReturnAction(
   const actor = await recorder();
   const recorded = await recordReturn(
     database(),
+    fileStorage(),
     actor,
     String(leaveId),
     String(returnedAt),
@@ -312,6 +313,7 @@ export async function validateReturnAction(
   const actor = await validator();
   const decided = await validateReturn(
     database(),
+    fileStorage(),
     actor,
     String(reportId),
     String(decision),

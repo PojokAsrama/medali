@@ -156,10 +156,19 @@ describe("two returns of one leave at the same moment", () => {
 
     const both = await own.atOnce<Parsed<unknown>>(
       (db) =>
-        recordReturn(db, bam, leaveId, "2930-10-13T16:10", ON_TIME_NOTE, AFTER),
+        recordReturn(
+          db,
+          null,
+          bam,
+          leaveId,
+          "2930-10-13T16:10",
+          ON_TIME_NOTE,
+          AFTER,
+        ),
       (db) =>
         recordReturn(
           db,
+          null,
           manager,
           leaveId,
           "2930-10-13T16:15",
@@ -184,6 +193,7 @@ describe("two returns of one leave at the same moment", () => {
       (db) =>
         recordReturn(
           db,
+          null,
           manager,
           leaveId,
           "2930-10-13T16:10",
@@ -248,10 +258,19 @@ describe("two decisions on one report at the same moment", () => {
 
     const both = await own.atOnce<Parsed<unknown>>(
       (db) =>
-        validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE),
+        validateReturn(
+          db,
+          null,
+          manager,
+          reportId,
+          "validate",
+          "",
+          ON_TIME_NOTE,
+        ),
       (db) =>
         validateReturn(
           db,
+          null,
           manager,
           reportId,
           "reject",
@@ -268,7 +287,7 @@ describe("two decisions on one report at the same moment", () => {
   it("keeps one validation pressed twice: the second waits, then is refused as decided first", async () => {
     const { manager, leaveId, reportId } = await reportOf(5, "verified");
     const press = (db: Parameters<typeof validateReturn>[0]) =>
-      validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE);
+      validateReturn(db, null, manager, reportId, "validate", "", ON_TIME_NOTE);
 
     const both = await own.atOnce<Parsed<unknown>>(press, press);
 
