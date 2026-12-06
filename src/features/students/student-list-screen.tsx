@@ -1,19 +1,14 @@
 import { campusDay } from "@/academic-periods/campus-day";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
-import { listStudyPrograms } from "@/db/study-programs";
-import type { Sanction } from "@/discipline-penalties/sanction";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { PageHead } from "@/ui/page-head";
 import type { AskedDetail } from "./asked-detail";
-import { runningPeriodNow } from "./running-period-now";
-import { countChoices } from "./student-choice-counts";
 import {
   type MorePanelsOf,
   StudentDetailDialog,
 } from "./student-detail-dialog";
-import { listCohortYears, listStudents } from "./student-list";
 import {
   STUDENT_LIST_ADDRESS,
   type StudentListParams,
@@ -23,7 +18,7 @@ import {
 import { StudentListBar } from "./student-list-bar";
 import { StudentListFilterRow } from "./student-list-filters";
 import { StudentListPager } from "./student-list-pager";
-import { readListScores, scoreFilterOf } from "./student-list-scores";
+import { readStudentList, type SanctionsOf } from "./student-list-reads";
 import { StudentListTable } from "./student-list-table";
 import type { GroupAddressOf, MentorAddressOf } from "./student-mentor-group";
 
@@ -50,35 +45,13 @@ export async function StudentListScreen({
    * The badge of each suspended or dismissed student among these, read
    * once for the page, as the account may see it.
    */
-  sanctionsOf: (
-    ids: readonly string[],
-  ) => Promise<ReadonlyMap<string, Sanction>>;
+  sanctionsOf: SanctionsOf;
   /** What other areas add beside the status in the detail. */
   headTagsOf: MorePanelsOf;
 }) {
-  const db = database();
   const { filters } = params;
-  const [cohortYears, programs, period] = await Promise.all([
-    listCohortYears(db, limit),
-    listStudyPrograms(db),
-    runningPeriodNow(),
-  ]);
-  // The angkatan of the rows the account sees are enough: every filter
-  // finds within those rows only.
-  const today = campusDay();
-  const cohorts = {
-    dorms: period === null ? null : today,
-    scored: await scoreFilterOf(db, limit, filters, today),
-  };
-  const [list, counts] = await Promise.all([
-    listStudents(db, limit, filters, params.page, cohorts),
-    countChoices(db, limit, filters, cohorts),
-  ]);
-  const ids = list.students.map((student) => student.id);
-  const [scores, sanctions] = await Promise.all([
-    readListScores(db, limit, ids, today),
-    sanctionsOf(ids),
-  ]);
+  const { cohortYears, programs, list, counts, scores, sanctions } =
+    await readStudentList(database(), limit, params, campusDay(), sanctionsOf);
   return (
     <>
       <PageHead title="Mahasiswa">
