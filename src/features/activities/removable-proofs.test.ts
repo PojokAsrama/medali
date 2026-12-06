@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { AttendanceStatus } from "./attendance-status";
 import type { ClarificationStatus } from "./clarification-reasons";
 import {
+  allAttachmentsQuestion,
   allPhotosQuestion,
   attachmentQuestion,
+  attachmentsRemovedWords,
   mayRemoveAttachment,
   mayRemovePhoto,
   photoQuestion,
   photosRemovedWords,
+  removeAllAttachmentsWords,
   removeAllPhotosWords,
 } from "./removable-proofs";
 
@@ -72,5 +75,17 @@ describe("attachmentQuestion", () => {
     expect(attachmentQuestion("Mahasiswa Uji")).toBe(
       "Hapus lampiran klarifikasi Mahasiswa Uji?\nLampiran yang dihapus tidak dapat dikembalikan.",
     );
+  });
+});
+
+describe("the words of removing every accepted attachment", () => {
+  it("count the attachments on the button, in the question and in the message", () => {
+    expect(removeAllAttachmentsWords(1200)).toBe(
+      "Hapus semua lampiran diterima (1.200)",
+    );
+    expect(allAttachmentsQuestion(2)).toBe(
+      "Hapus 2 lampiran klarifikasi yang sudah diterima?\nLampiran yang dihapus tidak dapat dikembalikan.",
+    );
+    expect(attachmentsRemovedWords(2)).toBe("2 lampiran dihapus.");
   });
 });

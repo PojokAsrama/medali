@@ -16,8 +16,10 @@ import {
   ATTACHMENT_NOT_REMOVABLE,
   ATTACHMENT_REMOVAL_STOPPED,
   ATTACHMENT_REMOVED,
+  countKeptAcceptedAttachments,
   NO_ATTACHMENT_STORAGE,
   removeAcceptedAttachment,
+  removeAllAcceptedAttachments,
 } from "./remove-accepted-attachments";
 import {
   addTestActivity,
@@ -261,6 +263,129 @@ describe("removeAcceptedAttachment", () => {
         fileKey: null,
         fileRemovedAt: AT,
       });
+    });
+  });
+});
+
+describe("removeAllAcceptedAttachments", () => {
+  it("removes every accepted attachment still kept, and no other", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const accepted = [
+        await addAttachment(db, records, store, "9989550011", "accepted"),
+        await addAttachment(db, records, store, "9989550012", "accepted"),
+      ];
+      const others = [
+        await addAttachment(db, records, store, "9989550013", "submitted"),
+        await addAttachment(db, records, store, "9989550014", "rejected"),
+      ];
+      expect(await countKeptAcceptedAttachments(db)).toBe(2);
+
+      const removed = await removeAllAcceptedAttachments(
+        db,
+        store,
+        records.assessor,
+        AT,
+      );
+
+      expect(removed).toEqual({ ok: true, value: 2 });
+      for (const file of accepted) {
+        expect(store.files.has(file.key)).toBe(false);
+        expect(await storedOf(db, file.id)).toMatchObject({
+          status: "accepted",
+          fileKey: null,
+          fileRemovedAt: AT,
+        });
+      }
+      for (const file of others) {
+        expect(store.files.has(file.key)).toBe(true);
+        expect((await storedOf(db, file.id))?.fileRemovedAt).toBeNull();
+      }
+      expect(await countKeptAcceptedAttachments(db)).toBe(0);
+    });
+  });
+
+  it("removes nothing the second time", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      await addAttachment(db, records, store, "9989550021", "accepted");
+      await removeAllAcceptedAttachments(db, store, records.assessor, AT);
+
+      const again = await removeAllAcceptedAttachments(
+        db,
+        store,
+        records.assessor,
+        AT,
+      );
+
+      expect(again).toEqual({ ok: true, value: 0 });
+    });
+  });
+
+  it("removes nothing where there is no file storage", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const file = await addAttachment(
+        db,
+        records,
+        store,
+        "9989550031",
+        "accepted",
+      );
+
+      const removed = await removeAllAcceptedAttachments(
+        db,
+        null,
+        records.assessor,
+        AT,
+      );
+
+      expect(removed).toEqual({ ok: false, error: NO_ATTACHMENT_STORAGE });
+      expect((await storedOf(db, file.id))?.fileRemovedAt).toBeNull();
+    });
+  });
+
+  it("leaves every attachment it did not remove marked, still counted, and the next press finishes them", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      const files = [
+        await addAttachment(db, records, store, "9989550041", "accepted"),
+        await addAttachment(db, records, store, "9989550042", "accepted"),
+      ];
+
+      const stopped = await removeAllAcceptedAttachments(
+        db,
+        storeFailingAfter(store, 1),
+        records.assessor,
+        AT,
+      );
+
+      expect(stopped).toEqual({
+        ok: false,
+        error: ATTACHMENT_REMOVAL_STOPPED,
+      });
+      for (const file of files) {
+        expect((await storedOf(db, file.id))?.fileRemovedAt).toEqual(AT);
+      }
+      expect(await countKeptAcceptedAttachments(db)).toBe(2);
+
+      const finished = await removeAllAcceptedAttachments(
+        db,
+        store,
+        records.assessor,
+        AT,
+      );
+
+      expect(finished.ok).toBe(true);
+      for (const file of files) {
+        expect(store.files.has(file.key)).toBe(false);
+        expect((await storedOf(db, file.id))?.fileKey).toBeNull();
+      }
+      expect(await countKeptAcceptedAttachments(db)).toBe(0);
     });
   });
 });

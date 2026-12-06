@@ -4,8 +4,9 @@ import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { activityClarifications } from "@/db/schema";
 import type { FileStore } from "@/files/file-store";
+import type { Parsed } from "@/parsed";
 import { PROOF_SOURCES } from "@/proof-files/proof-sources";
-import { removeKept } from "@/proof-files/remove-kept";
+import { countKept, removeKept } from "@/proof-files/remove-kept";
 import {
   CLARIFICATION_NOT_FOUND,
   type ClarificationAnswer,
@@ -30,6 +31,38 @@ const REMOVABLE = and(
   eq(activityClarifications.status, REMOVABLE_ATTACHMENT_STATUS),
   not(ATTACHMENTS.isScheduleRemoved),
 );
+
+/**
+ * How many accepted attachments are still kept in the storage, those
+ * marked by a press that stopped among them: what "Hapus semua lampiran
+ * diterima (n)" would remove.
+ */
+export function countKeptAcceptedAttachments(db: Database): Promise<number> {
+  return countKept(db, ATTACHMENTS, REMOVABLE);
+}
+
+/**
+ * "Hapus semua lampiran diterima (n)": removes every accepted attachment
+ * still kept from the file storage, as "Hapus lampiran" does for one.
+ * Anyone without the right is refused before anything is read. Gives
+ * back how many attachments went.
+ */
+export async function removeAllAcceptedAttachments(
+  db: Database,
+  store: FileStore | null,
+  account: AccountForAccess,
+  at: Date,
+): Promise<Parsed<number>> {
+  if (!may(account.roles, "remove_accepted_clarification_files")) {
+    return { ok: false, error: REMOVE_ATTACHMENT_NOT_ALLOWED };
+  }
+  if (store === null) return { ok: false, error: NO_ATTACHMENT_STORAGE };
+  const removed = await removeKept(db, store, ATTACHMENTS, REMOVABLE, at);
+  if (removed === "stopped") {
+    return { ok: false, error: ATTACHMENT_REMOVAL_STOPPED };
+  }
+  return { ok: true, value: removed };
+}
 
 function refused(error: string): ClarificationAnswer {
   return { state: { error, done: null }, card: null };

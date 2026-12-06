@@ -9,11 +9,16 @@ import { database } from "@/db/database";
 import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
+import type { FormState } from "@/ui/form-message";
 import type { ClarificationAnswer } from "./clarification-decision";
 import { CLARIFICATIONS_ADDRESS } from "./clarification-list-address";
 import { decideClarification } from "./decide-clarification";
 import { STUDENT_ACTIVITIES_ADDRESS } from "./history-address";
-import { removeAcceptedAttachment } from "./remove-accepted-attachments";
+import { attachmentsRemovedWords } from "./removable-proofs";
+import {
+  removeAcceptedAttachment,
+  removeAllAcceptedAttachments,
+} from "./remove-accepted-attachments";
 import { sendClarification } from "./send-clarification";
 
 /** A student asks under the right they have for their own attendance. */
@@ -103,4 +108,20 @@ export async function removeAcceptedAttachmentAction(
   );
   revalidatePath(CLARIFICATIONS_ADDRESS);
   return answer;
+}
+
+/** "Hapus semua lampiran diterima (n)". The numbers and the cards are read again whatever the answer. */
+export async function removeAllAcceptedAttachmentsAction(
+  _before: FormState,
+): Promise<FormState> {
+  const remover = await attachmentRemover();
+  const removed = await removeAllAcceptedAttachments(
+    database(),
+    fileStorage(),
+    remover,
+    new Date(),
+  );
+  revalidatePath(CLARIFICATIONS_ADDRESS);
+  if (!removed.ok) return { error: removed.error, done: null };
+  return { error: null, done: attachmentsRemovedWords(removed.value) };
 }

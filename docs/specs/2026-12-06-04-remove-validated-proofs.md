@@ -85,5 +85,5 @@ Klarifikasi kehadiran.
 - [x] 2. "Hapus foto" on a validated card.
 - [x] 3. "Hapus semua foto tervalidasi (n)".
 - [x] 4. "Hapus lampiran" on an accepted clarification.
-- [ ] 5. "Hapus semua lampiran diterima (n)".
+- [x] 5. "Hapus semua lampiran diterima (n)".
 - [ ] 6. The log lines and the refusals.

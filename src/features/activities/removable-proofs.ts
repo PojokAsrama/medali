@@ -59,3 +59,18 @@ export const ATTACHMENT_CANNOT_BE_UNDONE =
 export function attachmentQuestion(name: string): string {
   return `Hapus lampiran klarifikasi ${name}?\n${ATTACHMENT_CANNOT_BE_UNDONE}`;
 }
+
+/** The press that removes every accepted attachment still kept. */
+export function removeAllAttachmentsWords(files: number): string {
+  return `Hapus semua lampiran diterima (${files.toLocaleString("id-ID")})`;
+}
+
+/** What "Hapus semua lampiran diterima (n)" asks before the attachments go. */
+export function allAttachmentsQuestion(files: number): string {
+  const count = files.toLocaleString("id-ID");
+  return `Hapus ${count} lampiran klarifikasi yang sudah diterima?\n${ATTACHMENT_CANNOT_BE_UNDONE}`;
+}
+
+export function attachmentsRemovedWords(files: number): string {
+  return `${files.toLocaleString("id-ID")} lampiran dihapus.`;
+}
