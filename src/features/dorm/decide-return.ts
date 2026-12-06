@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormLeaves, dormReturnReports } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
+import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import { lettersIn } from "@/ui/letters-in";
 import { NOTE_TOO_LONG } from "./decide-leave";
@@ -12,6 +13,7 @@ import { DECISION_NOTE_MAX_LENGTH } from "./leave-ids";
 import { type Decided, REJECTION_NEEDS_NOTE } from "./leave-messages";
 import { isOwnRecord, OWN_RECORD } from "./own-record";
 import type { SentReturnNote } from "./record-return";
+import { removeLeavePhotos } from "./remove-leave-pictures";
 import {
   type DecidedStatus,
   NO_VALIDATE_DECISION,
@@ -197,6 +199,15 @@ async function validate(
   return { ok: true, value: decision.status };
 }
 
+/** The leave a report is of, as a condition on leave. */
+function leaveOfReport(db: Database, reportId: string): SQL {
+  const leave = db
+    .select({ id: dormReturnReports.leaveId })
+    .from(dormReturnReports)
+    .where(eq(dormReturnReports.id, reportId));
+  return inArray(dormLeaves.id, leave);
+}
+
 /**
  * "Validasi kembali" and "Tolak" of Pengelola Asrama, on a report that
  * BAM - BPHK verified. A validation makes the leave Selesai, with the
@@ -207,10 +218,11 @@ async function validate(
  * Refused for a role that may not validate, BAM - BPHK among them. The
  * database changes the report only while BAM's verification is its
  * last decision, so of two decisions at once the second waits for the
- * first, then is refused.
+ * first, then is refused. An on-time return loses its photos at once.
  */
 export async function validateReturn(
   db: Database,
+  store: FileStore | null,
   actor: Decider,
   reportId: string,
   decision: string,
@@ -233,7 +245,11 @@ export async function validateReturn(
   const kept = returnNoteOf(sentNote.choice, sentNote.text);
   if (!kept.ok) return kept;
   const returnNote = kept.value;
-  return db.transaction((tx) =>
+  const validated = await db.transaction((tx) =>
     validate(tx, actor, reportId, decided, returnNote),
   );
+  if (validated.ok) {
+    await removeLeavePhotos(db, store, leaveOfReport(db, reportId));
+  }
+  return validated;
 }

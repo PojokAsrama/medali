@@ -29,9 +29,12 @@ async function photoKeyWithin(
   db: Database,
   which: SQL,
   reportId: string,
-): Promise<string | null> {
+): Promise<string | "removed" | null> {
   const [report] = await db
-    .select({ photoKey: dormReturnReports.photoKey })
+    .select({
+      photoKey: dormReturnReports.photoKey,
+      removedAt: dormLeaves.photosRemovedAt,
+    })
     .from(dormReturnReports)
     .innerJoin(dormLeaves, eq(dormLeaves.id, dormReturnReports.leaveId))
     .innerJoin(students, eq(students.id, dormLeaves.studentId))
@@ -42,7 +45,7 @@ async function photoKeyWithin(
         which,
       ),
     );
-  return report?.photoKey ?? null;
+  return keptPhoto(report);
 }
 
 /**
@@ -66,7 +69,19 @@ async function keptBytes(
 export type PhotoKeyReader = (
   which: SQL,
   reportId: string,
-) => Promise<string | null>;
+) => Promise<string | "removed" | null>;
+
+/**
+ * Where the photo of a report read with the photos of its leave is kept,
+ * "removed" once those were removed, or null for no report or no photo.
+ */
+export function keptPhoto(
+  report: { photoKey: string | null; removedAt: Date | null } | undefined,
+): string | "removed" | null {
+  if (report === undefined) return null;
+  if (report.removedAt !== null) return "removed";
+  return report.photoKey;
+}
 
 /**
  * The photo of a report of leaving or of a return, for the accounts that
@@ -96,6 +111,7 @@ export async function openReportPhoto(
 
   const photoKey = await readKey(which, id);
   if (photoKey === null) return refused("not-found");
+  if (photoKey === "removed") return refused("removed");
   const bytes = await keptBytes(store, photoKey);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");

@@ -44,9 +44,10 @@ async function addRecords(db: Database) {
   ]);
   if (!ani || !bea) throw new Error("The residents were not added.");
   const id = crypto.randomUUID();
+  const store = memoryStore();
   const saved = await askLeave(
     db,
-    memoryStore(),
+    store,
     ani,
     id,
     sentOuting("2923-10-13"),
@@ -60,7 +61,7 @@ async function addRecords(db: Database) {
   const manager = await addTestActor(db, "Pengelola Uji Periksa", [
     "dorm_manager",
   ]);
-  return { ani, bea, id, compliance, manager };
+  return { ani, bea, id, compliance, manager, store };
 }
 
 function recommendationsOf(db: Database, leaveId: string) {
@@ -77,6 +78,7 @@ describe("reviewLeave by BAM - KI", () => {
 
       const reviewed = await reviewLeave(
         db,
+        null,
         compliance,
         id,
         "reject",
@@ -98,15 +100,22 @@ describe("reviewLeave by BAM - KI", () => {
     await inTestDatabase(async (db) => {
       const { id, compliance } = await addRecords(db);
 
-      expect(await reviewLeave(db, compliance, id, "reject", "  ")).toEqual(
-        REJECTION_NEEDS_NOTE,
-      );
       expect(
-        await reviewLeave(db, compliance, id, "recommend", "a".repeat(501)),
+        await reviewLeave(db, null, compliance, id, "reject", "  "),
+      ).toEqual(REJECTION_NEEDS_NOTE);
+      expect(
+        await reviewLeave(
+          db,
+          null,
+          compliance,
+          id,
+          "recommend",
+          "a".repeat(501),
+        ),
       ).toEqual(NOTE_TOO_LONG);
-      expect(await reviewLeave(db, compliance, id, "approve", "")).toEqual(
-        NO_REVIEW,
-      );
+      expect(
+        await reviewLeave(db, null, compliance, id, "approve", ""),
+      ).toEqual(NO_REVIEW);
       expect((await leaveById(db, id))?.status).toBe("submitted");
       expect(await recommendationsOf(db, id)).toHaveLength(0);
     });
@@ -118,6 +127,7 @@ describe("reviewLeave by BAM - KI", () => {
 
       const reviewed = await reviewLeave(
         db,
+        null,
         compliance,
         id,
         "recommend",
@@ -142,14 +152,14 @@ describe("reviewLeave by BAM - KI", () => {
       const other = await reviewerOf(db, "BAM KI Lain Uji Periksa", [
         "bam_compliance",
       ]);
-      await reviewLeave(db, compliance, id, "recommend", "");
+      await reviewLeave(db, null, compliance, id, "recommend", "");
 
-      expect(await reviewLeave(db, other, id, "recommend", "")).toEqual(
+      expect(await reviewLeave(db, null, other, id, "recommend", "")).toEqual(
         ALREADY_RECOMMENDED,
       );
-      expect(await reviewLeave(db, compliance, id, "reject", "Salah.")).toEqual(
-        ALREADY_RECOMMENDED,
-      );
+      expect(
+        await reviewLeave(db, null, compliance, id, "reject", "Salah."),
+      ).toEqual(ALREADY_RECOMMENDED);
       expect(await recommendationsOf(db, id)).toHaveLength(1);
       expect((await leaveById(db, id))?.status).toBe("submitted");
     });
@@ -165,12 +175,12 @@ describe("reviewLeave by BAM - KI", () => {
         ani.studentId,
       );
 
-      expect(await reviewLeave(db, herself, id, "recommend", "")).toEqual(
+      expect(await reviewLeave(db, null, herself, id, "recommend", "")).toEqual(
         OWN_RECORD,
       );
-      expect(await reviewLeave(db, herself, id, "reject", "Batal.")).toEqual(
-        OWN_RECORD,
-      );
+      expect(
+        await reviewLeave(db, null, herself, id, "reject", "Batal."),
+      ).toEqual(OWN_RECORD);
       expect((await leaveById(db, id))?.status).toBe("submitted");
       expect(await recommendationsOf(db, id)).toHaveLength(0);
     });
@@ -179,14 +189,14 @@ describe("reviewLeave by BAM - KI", () => {
   it("refuses a review on a request that no longer waits", async () => {
     await inTestDatabase(async (db) => {
       const { id, compliance, manager } = await addRecords(db);
-      await decideLeave(db, manager, id, "approve", "");
+      await decideLeave(db, null, manager, id, "approve", "");
 
-      expect(await reviewLeave(db, compliance, id, "recommend", "")).toEqual(
-        tooLateToDecide("approved"),
-      );
-      expect(await reviewLeave(db, compliance, id, "reject", "Salah.")).toEqual(
-        tooLateToDecide("approved"),
-      );
+      expect(
+        await reviewLeave(db, null, compliance, id, "recommend", ""),
+      ).toEqual(tooLateToDecide("approved"));
+      expect(
+        await reviewLeave(db, null, compliance, id, "reject", "Salah."),
+      ).toEqual(tooLateToDecide("approved"));
       expect((await leaveById(db, id))?.decidedBy).toBe(manager.id);
     });
   });
@@ -196,10 +206,17 @@ describe("reviewLeave by BAM - KI", () => {
       const { compliance } = await addRecords(db);
 
       expect(
-        await reviewLeave(db, compliance, crypto.randomUUID(), "recommend", ""),
+        await reviewLeave(
+          db,
+          null,
+          compliance,
+          crypto.randomUUID(),
+          "recommend",
+          "",
+        ),
       ).toEqual(LEAVE_NOT_FOUND);
       expect(
-        await reviewLeave(db, compliance, "bukan-kunci", "recommend", ""),
+        await reviewLeave(db, null, compliance, "bukan-kunci", "recommend", ""),
       ).toEqual(LEAVE_NOT_FOUND);
     });
   });
@@ -207,9 +224,9 @@ describe("reviewLeave by BAM - KI", () => {
   it("lets Pengelola Asrama decide a recommended request as usual", async () => {
     await inTestDatabase(async (db) => {
       const { id, compliance, manager } = await addRecords(db);
-      await reviewLeave(db, compliance, id, "recommend", "");
+      await reviewLeave(db, null, compliance, id, "recommend", "");
 
-      expect(await decideLeave(db, manager, id, "approve", "")).toEqual({
+      expect(await decideLeave(db, null, manager, id, "approve", "")).toEqual({
         ok: true,
         value: "approved",
       });
@@ -228,9 +245,9 @@ describe("reviewLeave by any other role", () => {
         ]);
 
         for (const review of ["recommend", "reject"]) {
-          expect(await reviewLeave(db, actor, id, review, "Catatan.")).toEqual(
-            REVIEW_NOT_ALLOWED,
-          );
+          expect(
+            await reviewLeave(db, null, actor, id, review, "Catatan."),
+          ).toEqual(REVIEW_NOT_ALLOWED);
         }
         expect((await leaveById(db, id))?.status).toBe("submitted");
         expect(await recommendationsOf(db, id)).toHaveLength(0);
@@ -266,11 +283,19 @@ describe("reviewLeave by BAM - Kesehatan", () => {
       const toReject = await addSick(db, ani.studentId);
 
       expect(
-        await reviewLeave(db, health, toRecommend, "recommend", "Sesuai."),
+        await reviewLeave(
+          db,
+          null,
+          health,
+          toRecommend,
+          "recommend",
+          "Sesuai.",
+        ),
       ).toEqual({ ok: true, value: "recommended" });
       expect(
         await reviewLeave(
           db,
+          null,
           health,
           toReject,
           "reject",
@@ -293,9 +318,9 @@ describe("reviewLeave by BAM - Kesehatan", () => {
       const health = await reviewerOf(db, "BAM Kesehatan Uji", ["bam_health"]);
 
       for (const review of ["recommend", "reject"]) {
-        expect(await reviewLeave(db, health, id, review, "Catatan.")).toEqual(
-          LEAVE_NOT_FOUND,
-        );
+        expect(
+          await reviewLeave(db, null, health, id, review, "Catatan."),
+        ).toEqual(LEAVE_NOT_FOUND);
       }
       expect((await leaveById(db, id))?.status).toBe("submitted");
       expect(await recommendationsOf(db, id)).toHaveLength(0);
@@ -308,15 +333,41 @@ describe("reviewLeave by BAM - Kesehatan", () => {
       const health = await reviewerOf(db, "BAM Kesehatan Uji", ["bam_health"]);
       const id = await addSick(db, bea.studentId);
 
-      await reviewLeave(db, health, id, "recommend", "");
-      expect(await reviewLeave(db, compliance, id, "recommend", "")).toEqual({
+      await reviewLeave(db, null, health, id, "recommend", "");
+      expect(
+        await reviewLeave(db, null, compliance, id, "recommend", ""),
+      ).toEqual({
         ok: true,
         value: "recommended",
       });
-      expect(await reviewLeave(db, health, id, "reject", "Salah.")).toEqual(
-        ALREADY_RECOMMENDED,
-      );
+      expect(
+        await reviewLeave(db, null, health, id, "reject", "Salah."),
+      ).toEqual(ALREADY_RECOMMENDED);
       expect(await recommendationsOf(db, id)).toHaveLength(2);
+    });
+  });
+});
+
+describe("the picture of a request a reviewer rejects", () => {
+  it("is removed from the file storage at once, and stays when the request is recommended", async () => {
+    await inTestDatabase(async (db) => {
+      const { id, compliance, store } = await addRecords(db);
+
+      await reviewLeave(db, store, compliance, id, "reject", "Tidak sesuai.");
+
+      expect(store.files.size).toBe(0);
+      const kept = await leaveById(db, id);
+      expect(kept?.status).toBe("rejected");
+      expect(kept?.fileKey).toBeNull();
+      expect(kept?.fileRemovedAt).toBeInstanceOf(Date);
+    });
+    await inTestDatabase(async (db) => {
+      const { id, compliance, store } = await addRecords(db);
+
+      await reviewLeave(db, store, compliance, id, "recommend", "");
+
+      expect(store.files.size).toBe(1);
+      expect((await leaveById(db, id))?.fileRemovedAt).toBeNull();
     });
   });
 });

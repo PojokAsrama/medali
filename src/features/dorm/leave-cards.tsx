@@ -14,6 +14,7 @@ import type { LeaveCard, RecommendationWords } from "./leave-card";
 import { LeaveCardView } from "./leave-card-view";
 import { DECISION_NOTE_MAX_LENGTH, type LeaveReviewer } from "./leave-ids";
 import type { ReviewAnswer } from "./leave-messages";
+import { PHOTOS_REMOVED, removedAfterWords } from "./leave-pictures";
 import { reviewerFor } from "./leave-review";
 import { isOwnRecord } from "./own-record";
 import { OwnRecordNote } from "./own-record-note";
@@ -138,12 +139,18 @@ function LeaveDecide({
   );
 }
 
+/** What "Catat sudah kembali" answered, with the time it sent. */
+interface RecordAnswer {
+  state: FormState;
+  time: string;
+}
+
 /** What was kept of the decisions made on a card here. */
 export interface DoneHere {
   leave: LeaveDone | null;
   report: DecidedStatus | null;
-  /** Whether "Catat sudah kembali" was kept. */
-  recorded: boolean;
+  /** The time "Catat sudah kembali" kept, as a time on campus, or null. */
+  recordedAt: string | null;
   /** The request's recommendations once one was kept here; null otherwise. */
   recommendations: RecommendationWords[] | null;
 }
@@ -153,7 +160,8 @@ export interface DoneHere {
  * has its new status and no warning, a recommended one its
  * recommendations, a decided report its new status,
  * and leave whose report was validated or whose return was recorded is
- * Selesai, and no longer out.
+ * Selesai, and no longer out. Pictures the server removed with what was done
+ * here are gone from it.
  */
 export function cardAfter(card: LeaveCard, done: DoneHere): LeaveCard {
   let shown = card;
@@ -166,8 +174,40 @@ export function cardAfter(card: LeaveCard, done: DoneHere): LeaveCard {
   if (done.report !== null && shown.report !== null) {
     shown = { ...shown, report: { ...shown.report, status: done.report } };
   }
-  if (done.report === "validated" || done.recorded) {
+  if (done.report === "validated" || done.recordedAt !== null) {
     shown = { ...shown, status: "completed", isOut: false };
+  }
+  return withoutRemovedPictures(shown, done);
+}
+
+/** Whether the return kept here was on time, by the same rule as "Tepat waktu". */
+function isOnTimeHere(card: LeaveCard, done: DoneHere): boolean {
+  if (done.recordedAt !== null) return done.recordedAt <= card.endsAt;
+  if (done.report !== "validated" || card.report === null) return false;
+  return !card.report.timeliness.late;
+}
+
+function hasPhotos(card: LeaveCard): boolean {
+  return Boolean(card.departure?.hasPhoto || card.report?.hasPhoto);
+}
+
+/**
+ * The card without the pictures the server removed with what was done
+ * here: the picture of a request once it is decided, and the photos of
+ * an on-time return.
+ */
+function withoutRemovedPictures(card: LeaveCard, done: DoneHere): LeaveCard {
+  let shown = card;
+  const isDecided = done.leave === "approved" || done.leave === "rejected";
+  if (isDecided && shown.attachment !== null) {
+    shown = {
+      ...shown,
+      attachment: null,
+      attachmentRemoved: removedAfterWords(shown.status),
+    };
+  }
+  if (isOnTimeHere(shown, done) && hasPhotos(shown)) {
+    shown = { ...shown, photosRemoved: PHOTOS_REMOVED };
   }
   return shown;
 }
@@ -236,7 +276,7 @@ function RecordReturn({
   card: LeaveCard;
   isOwn: boolean;
   asOf: string;
-  onAnswer: (answer: FormState) => void;
+  onAnswer: (answer: FormState, time: string) => void;
 }) {
   if (isOwn) return <OwnRecordNote />;
   return (
@@ -273,11 +313,11 @@ function LeaveCardItem({
   );
   const [reportAnswer, setReportAnswer] =
     useState<Answer<DecidedStatus> | null>(null);
-  const [recordAnswer, setRecordAnswer] = useState<FormState | null>(null);
+  const [recordAnswer, setRecordAnswer] = useState<RecordAnswer | null>(null);
   const shown = cardAfter(card, {
     leave: leaveAnswer?.decided ?? null,
     report: reportAnswer?.decided ?? null,
-    recorded: Boolean(recordAnswer?.done),
+    recordedAt: recordAnswer?.state.done ? recordAnswer.time : null,
     recommendations: leaveAnswer?.recommendations ?? null,
   });
   return (
@@ -308,10 +348,10 @@ function LeaveCardItem({
           card={card}
           isOwn={isOwn}
           asOf={asOf}
-          onAnswer={setRecordAnswer}
+          onAnswer={(state, time) => setRecordAnswer({ state, time })}
         />
       )}
-      {recordAnswer && <FormMessage state={recordAnswer} />}
+      {recordAnswer && <FormMessage state={recordAnswer.state} />}
       {shown.report && (
         <ReturnReportView report={shown.report}>
           <ReportChecks

@@ -300,3 +300,23 @@ describe("openLeaveAttachment for BAM - Kesehatan", () => {
     });
   });
 });
+
+describe("openLeaveAttachment once the picture was removed", () => {
+  it("says the picture was removed, to the resident and to staff", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, leaveId, store } = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ fileRemovedAt: new Date(), fileKey: null })
+        .where(eq(dormLeaves.id, leaveId));
+
+      expect(await openLeaveAttachment(db, store, ani, null, leaveId)).toEqual({
+        ok: false,
+        refusal: "removed",
+      });
+      expect(
+        await openLeaveAttachment(db, store, manager, seenBy(manager), leaveId),
+      ).toEqual({ ok: false, refusal: "removed" });
+    });
+  });
+});

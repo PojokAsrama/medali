@@ -16,7 +16,7 @@ import {
  * "Waktu kembali" and "Catat sudah kembali" on the card of leave that is
  * out, with the return time beside them. The time starts at the moment
  * the page was read, and no later time is offered; the server checks it
- * again. What the server answered goes to `onAnswer`.
+ * again. What the server answered goes to `onAnswer`, with the time sent.
  */
 export function RecordReturnForm({
   leaveId,
@@ -32,7 +32,7 @@ export function RecordReturnForm({
   isLate: boolean;
   /** The moment the page was read, as a time on campus. */
   asOf: string;
-  onAnswer: (state: FormState) => void;
+  onAnswer: (state: FormState, time: string) => void;
 }) {
   const [time, setTime] = useState(asOf);
   const [note, setNote] = useState<NoteInput>(NO_NOTE_YET);
@@ -45,6 +45,7 @@ export function RecordReturnForm({
           () => recordReturnAction(leaveId, time, note.choice, note.text),
           refusedSave,
         ),
+        time,
       );
     });
   }

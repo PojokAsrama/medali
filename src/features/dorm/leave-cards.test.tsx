@@ -41,6 +41,7 @@ const CARD: LeaveCard = {
   status: "approved",
   start: "14 Okt 2026, 09.00",
   end: "14 Okt 2026, 16.00",
+  endsAt: "2026-10-14T16:00",
   length: "7 jam",
   purpose: "Membeli buku kuliah",
   destination: "Bintaro",
@@ -48,6 +49,8 @@ const CARD: LeaveCard = {
   decisionNote: "",
   covered: [],
   attachment: null,
+  attachmentRemoved: null,
+  photosRemoved: null,
   name: "Penghuni Contoh",
   nim: "9937970001",
   room: "Asrama Dana Rakca, kamar 101",
@@ -87,7 +90,7 @@ const COMPLIANCE: LeaveRights = {
 const NOTHING_DONE = {
   leave: null,
   report: null,
-  recorded: false,
+  recordedAt: null,
   recommendations: null,
 };
 
@@ -132,6 +135,20 @@ describe("the picture of a request on a card", () => {
   it("shows no Lampiran on a request sent without a picture", () => {
     expect(shown(CARD, MANAGER)).not.toContain("<dt>Lampiran</dt>");
   });
+
+  it("says why the picture was removed under Lampiran", () => {
+    const card = shown(
+      {
+        ...CARD,
+        attachmentRemoved: "Lampiran dihapus setelah izin disetujui",
+      },
+      NONE,
+    );
+
+    expect(card).toContain(
+      "<dt>Lampiran</dt><dd>Lampiran dihapus setelah izin disetujui</dd>",
+    );
+  });
 });
 
 describe("Keluar and Masuk on a card", () => {
@@ -172,6 +189,24 @@ describe("Keluar and Masuk on a card", () => {
 
     expect(card).toContain("Foto tidak tersimpan di sini.");
     expect(card).not.toContain("/asrama/izin/foto-keluar/");
+  });
+
+  it("say the photos were removed after an on-time return, and keep the server's times", () => {
+    const card = shown(
+      {
+        ...CARD,
+        status: "completed",
+        photosRemoved: "Foto dihapus setelah kembali tepat waktu",
+      },
+      NONE,
+    );
+
+    expect(card).not.toContain("/asrama/izin/foto");
+    expect(card.split("Foto dihapus setelah kembali tepat waktu")).toHaveLength(
+      3,
+    );
+    expect(card).toContain("<span>14 Okt 2026, 09.04</span>");
+    expect(card).toContain("<span>14 Okt 2026, 16.12</span>");
   });
 
   it("are not shown on ITMK, nor on leave that waits, was rejected or cancelled", () => {
@@ -531,9 +566,72 @@ describe("cardAfter", () => {
   });
 
   it("makes leave Selesai, and no longer out, once its return is recorded here", () => {
-    const after = cardAfter(OUT, { ...NOTHING_DONE, recorded: true });
+    const after = cardAfter(OUT, {
+      ...NOTHING_DONE,
+      recordedAt: "2026-10-14T17:00",
+    });
 
     expect(after.status).toBe("completed");
     expect(after.isOut).toBe(false);
+  });
+
+  it("says the picture was removed once the request is approved or rejected here", () => {
+    const attachment = {
+      name: "bukti-izin.jpg",
+      isPdf: false,
+      facts: "Gambar · 12 KB",
+    };
+    const waiting: LeaveCard = { ...CARD, status: "submitted", attachment };
+
+    const approved = cardAfter(waiting, { ...NOTHING_DONE, leave: "approved" });
+    const rejected = cardAfter(waiting, { ...NOTHING_DONE, leave: "rejected" });
+    const recommended = cardAfter(waiting, {
+      ...NOTHING_DONE,
+      leave: "recommended",
+    });
+
+    expect(approved.attachment).toBeNull();
+    expect(approved.attachmentRemoved).toBe(
+      "Lampiran dihapus setelah izin disetujui",
+    );
+    expect(rejected.attachmentRemoved).toBe(
+      "Lampiran dihapus setelah izin ditolak",
+    );
+    expect(recommended.attachment).toEqual(attachment);
+    expect(
+      cardAfter(CARD, { ...NOTHING_DONE, leave: "approved" }).attachmentRemoved,
+    ).toBeNull();
+  });
+
+  it("says the photos were removed once an on-time return is validated or recorded here, and keeps them for a late one", () => {
+    const onTimeReport = withReport({
+      status: "verified",
+      timeliness: { late: false, words: "Tepat waktu" },
+    });
+    const lateReport = withReport({ status: "verified" });
+    const removed = "Foto dihapus setelah kembali tepat waktu";
+
+    expect(
+      cardAfter(onTimeReport, { ...NOTHING_DONE, report: "validated" })
+        .photosRemoved,
+    ).toBe(removed);
+    expect(
+      cardAfter(lateReport, { ...NOTHING_DONE, report: "validated" })
+        .photosRemoved,
+    ).toBeNull();
+    expect(
+      cardAfter(OUT, { ...NOTHING_DONE, recordedAt: "2026-10-14T16:00" })
+        .photosRemoved,
+    ).toBe(removed);
+    expect(
+      cardAfter(OUT, { ...NOTHING_DONE, recordedAt: "2026-10-14T16:01" })
+        .photosRemoved,
+    ).toBeNull();
+    expect(
+      cardAfter(
+        { ...OUT, departure: null },
+        { ...NOTHING_DONE, recordedAt: "2026-10-14T15:00" },
+      ).photosRemoved,
+    ).toBeNull();
   });
 });

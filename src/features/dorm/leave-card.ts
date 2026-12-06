@@ -26,6 +26,8 @@ export interface RecommendationWords {
 }
 
 export interface LeaveCard extends LeaveRow {
+  /** The return time as a time on campus, such as 2026-10-14T16:00. */
+  endsAt: string;
   studentId: string;
   name: string;
   nim: string;
