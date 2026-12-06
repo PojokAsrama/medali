@@ -69,4 +69,4 @@ agreed that removed pictures cannot be brought back.
    recorded.
 4. [x] Clean up on start: remove the pictures of leaves that qualify and
    still have them.
-5. Opening a removed picture says "Lampiran sudah dihapus."
+5. [x] Opening a removed picture says "Lampiran sudah dihapus."

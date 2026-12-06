@@ -11,13 +11,18 @@ export type Refusal =
   | "not-signed-in"
   | "not-allowed"
   | "not-found"
-  | "unreachable";
+  | "unreachable"
+  | "removed";
+
+/** Said by the address of a file that was removed from the file storage. */
+export const FILE_REMOVED = "Lampiran sudah dihapus.";
 
 const REFUSALS: Record<Refusal, { status: number; says: string }> = {
   "not-signed-in": { status: 401, says: "Masuk dulu untuk membuka berkas." },
   "not-allowed": { status: 403, says: "Anda tidak berhak membuka berkas ini." },
   "not-found": { status: 404, says: "Berkas tidak ditemukan." },
   unreachable: { status: 503, says: "Berkas tidak dapat dibuka. Coba lagi." },
+  removed: { status: 410, says: FILE_REMOVED },
 };
 
 const FALLBACK_NAME = "berkas";

@@ -1,3 +1,4 @@
+import { FILE_REMOVED } from "@/files/download-response";
 import type { LeaveStatus } from "./leave-ids";
 
 /*
@@ -5,9 +6,6 @@ import type { LeaveStatus } from "./leave-ids";
  * the file storage. Read by the screen parts in the browser, so nothing
  * here may take from the database code.
  */
-
-/** Said by the address of a picture that was removed. */
-export const PICTURE_REMOVED = "Lampiran sudah dihapus.";
 
 export const PHOTOS_REMOVED = "Foto dihapus setelah kembali tepat waktu";
 
@@ -26,7 +24,7 @@ export function attachmentRemovedWords(leave: {
 }): string | null {
   if (leave.fileRemovedAt === null) return null;
   const after = REMOVED_AFTER[leave.status];
-  if (after === undefined) return PICTURE_REMOVED;
+  if (after === undefined) return FILE_REMOVED;
   return `Lampiran dihapus setelah izin ${after}`;
 }
 
