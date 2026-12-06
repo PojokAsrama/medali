@@ -84,6 +84,6 @@ Klarifikasi kehadiran.
   the rights for both roles, with checks.
 - [x] 2. "Hapus foto" on a validated card.
 - [x] 3. "Hapus semua foto tervalidasi (n)".
-- [ ] 4. "Hapus lampiran" on an accepted clarification.
+- [x] 4. "Hapus lampiran" on an accepted clarification.
 - [ ] 5. "Hapus semua lampiran diterima (n)".
 - [ ] 6. The log lines and the refusals.

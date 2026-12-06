@@ -3,6 +3,7 @@ import type { AttendanceStatus } from "./attendance-status";
 import type { ClarificationStatus } from "./clarification-reasons";
 import {
   allPhotosQuestion,
+  attachmentQuestion,
   mayRemoveAttachment,
   mayRemovePhoto,
   photoQuestion,
@@ -63,5 +64,13 @@ describe("the words of removing every validated photo", () => {
       "Hapus 3 foto presensi yang sudah divalidasi?\nFoto yang dihapus tidak dapat dikembalikan.",
     );
     expect(photosRemovedWords(3)).toBe("3 foto dihapus.");
+  });
+});
+
+describe("attachmentQuestion", () => {
+  it("names the student and says the attachment cannot be brought back", () => {
+    expect(attachmentQuestion("Mahasiswa Uji")).toBe(
+      "Hapus lampiran klarifikasi Mahasiswa Uji?\nLampiran yang dihapus tidak dapat dikembalikan.",
+    );
   });
 });

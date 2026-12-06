@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("./clarification-actions", () => ({
   decideClarificationAction: vi.fn(),
+  removeAcceptedAttachmentAction: vi.fn(),
 }));
 
 const TABS = {

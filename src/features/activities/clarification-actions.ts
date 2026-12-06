@@ -13,6 +13,7 @@ import type { ClarificationAnswer } from "./clarification-decision";
 import { CLARIFICATIONS_ADDRESS } from "./clarification-list-address";
 import { decideClarification } from "./decide-clarification";
 import { STUDENT_ACTIVITIES_ADDRESS } from "./history-address";
+import { removeAcceptedAttachment } from "./remove-accepted-attachments";
 import { sendClarification } from "./send-clarification";
 
 /** A student asks under the right they have for their own attendance. */
@@ -25,6 +26,13 @@ async function clarificationSender(): Promise<Account> {
 async function clarificationDecider(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "decide_activity_clarifications"))
+    forbidden();
+  return account;
+}
+
+async function attachmentRemover(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "remove_accepted_clarification_files"))
     forbidden();
   return account;
 }
@@ -79,4 +87,20 @@ export async function sendClarificationAction(
   );
   revalidatePath(STUDENT_ACTIVITIES_ADDRESS);
   return sent;
+}
+
+/** "Hapus lampiran" on an accepted card. The cards are read again whatever the answer. */
+export async function removeAcceptedAttachmentAction(
+  clarificationId: string,
+): Promise<ClarificationAnswer> {
+  const remover = await attachmentRemover();
+  const answer = await removeAcceptedAttachment(
+    database(),
+    fileStorage(),
+    remover,
+    clarificationId,
+    new Date(),
+  );
+  revalidatePath(CLARIFICATIONS_ADDRESS);
+  return answer;
 }

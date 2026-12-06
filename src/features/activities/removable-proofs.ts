@@ -51,3 +51,11 @@ export function allPhotosQuestion(photos: number): string {
 export function photosRemovedWords(photos: number): string {
   return `${photos.toLocaleString("id-ID")} foto dihapus.`;
 }
+
+export const ATTACHMENT_CANNOT_BE_UNDONE =
+  "Lampiran yang dihapus tidak dapat dikembalikan.";
+
+/** What "Hapus lampiran" asks before the attachment of a student goes. */
+export function attachmentQuestion(name: string): string {
+  return `Hapus lampiran klarifikasi ${name}?\n${ATTACHMENT_CANNOT_BE_UNDONE}`;
+}

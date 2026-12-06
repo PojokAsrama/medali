@@ -1,12 +1,12 @@
-import { and, count, eq, isNotNull, isNull, not, type SQL } from "drizzle-orm";
+import { and, eq, isNotNull, not } from "drizzle-orm";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { activityAttendances } from "@/db/schema";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
-import { finishMarked } from "@/proof-files/finish-marked";
-import { keepsFile, PROOF_SOURCES } from "@/proof-files/proof-sources";
+import { PROOF_SOURCES } from "@/proof-files/proof-sources";
+import { countKept, removeKept } from "@/proof-files/remove-kept";
 import { CARD_NOT_FOUND, readCard } from "./decide-attendance";
 import { REMOVABLE_PHOTO_STATUS } from "./removable-proofs";
 import type { DecisionAnswer } from "./verification-card";
@@ -31,57 +31,12 @@ const REMOVABLE = and(
 );
 
 /**
- * Marks the removable photos that are still kept, so none of them is
- * served again. `only` narrows them to some attendances. Gives back how
- * many were marked.
- */
-async function markPhotos(
-  db: Database,
-  only: SQL | undefined,
-  at: Date,
-): Promise<number> {
-  const marked = await db
-    .update(activityAttendances)
-    .set({ fileRemovedAt: at })
-    .where(
-      and(
-        REMOVABLE,
-        keepsFile(PHOTOS),
-        isNull(activityAttendances.fileRemovedAt),
-        only,
-      ),
-    )
-    .returning({ id: activityAttendances.id });
-  return marked.length;
-}
-
-/**
- * Marks the removable photos, then removes them from the storage and
- * clears their places. A photo marked by an earlier press that stopped
- * is finished too. Gives back how many left the storage, or that the
- * storage stopped.
- */
-async function removePhotos(
-  db: Database,
-  store: FileStore,
-  only: SQL | undefined,
-  at: Date,
-): Promise<number | "stopped"> {
-  await markPhotos(db, only, at);
-  return finishMarked(db, store, PHOTOS, and(REMOVABLE, only));
-}
-
-/**
  * How many validated photos are still kept in the storage, those marked
  * by a press that stopped among them: what "Hapus semua foto
  * tervalidasi (n)" would remove.
  */
-export async function countKeptValidatedPhotos(db: Database): Promise<number> {
-  const [counted] = await db
-    .select({ photos: count() })
-    .from(activityAttendances)
-    .where(and(REMOVABLE, keepsFile(PHOTOS)));
-  return counted?.photos ?? 0;
+export function countKeptValidatedPhotos(db: Database): Promise<number> {
+  return countKept(db, PHOTOS, REMOVABLE);
 }
 
 /**
@@ -100,7 +55,7 @@ export async function removeAllValidatedPhotos(
     return { ok: false, error: REMOVE_PHOTO_NOT_ALLOWED };
   }
   if (store === null) return { ok: false, error: NO_PHOTO_STORAGE };
-  const removed = await removePhotos(db, store, undefined, at);
+  const removed = await removeKept(db, store, PHOTOS, REMOVABLE, at);
   if (removed === "stopped") return { ok: false, error: PHOTO_REMOVAL_STOPPED };
   return { ok: true, value: removed };
 }
@@ -136,8 +91,8 @@ export async function removeValidatedPhoto(
   if (store === null) {
     return { state: { error: NO_PHOTO_STORAGE, done: null }, card: before };
   }
-  const only = eq(activityAttendances.id, attendanceId);
-  const removed = await removePhotos(db, store, only, at);
+  const only = and(REMOVABLE, eq(activityAttendances.id, attendanceId));
+  const removed = await removeKept(db, store, PHOTOS, only, at);
   const card = await readCard(db, attendanceId, true);
   if (removed === "stopped") {
     return { state: { error: PHOTO_REMOVAL_STOPPED, done: null }, card };
