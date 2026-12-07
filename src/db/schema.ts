@@ -568,6 +568,19 @@ export const activityClarificationStatus = pgEnum(
   ["submitted", "accepted", "rejected"],
 );
 
+/**
+ * Why the photo of an attendance or the file of a clarification was
+ * removed once it was no longer needed: the photo was validated, its
+ * clarification was closed, the clarification was decided, or its
+ * schedule was removed while the photo still waited.
+ */
+export const activityFileRemoval = pgEnum("activity_file_removal", [
+  "validated",
+  "clarification_closed",
+  "clarification_decided",
+  "schedule_removed",
+]);
+
 /** Why a student says they were not recorded as present, as the form lists it. */
 export const activityClarificationReason = pgEnum(
   "activity_clarification_reason",
@@ -3248,8 +3261,13 @@ export const activityAttendances = pgTable(
     status: activityAttendanceStatus().notNull(),
     /** Where the photo is in the file storage. Empty when none is kept. */
     photoKey: text().unique(),
-    /** When the photo was removed as old proof; from then on it is never served. */
+    /**
+     * When the photo was removed, as old proof or once it was no longer
+     * needed; from then on it is never served.
+     */
     fileRemovedAt: timestamp({ withTimezone: true }),
+    /** Why it was removed once no longer needed; empty for old proof. */
+    fileRemovedFor: activityFileRemoval(),
     sentAt: timestamp({ withTimezone: true }),
     /** What the history shows as Keterangan. Empty when nothing was noted. */
     note: text().notNull(),
@@ -3325,8 +3343,13 @@ export const activityClarifications = pgTable(
      * where no file storage is set.
      */
     fileKey: text().unique(),
-    /** When the file was removed as old proof; from then on it is never served. */
+    /**
+     * When the file was removed, as old proof or once the clarification
+     * was decided; from then on it is never served.
+     */
     fileRemovedAt: timestamp({ withTimezone: true }),
+    /** Why it was removed once decided; empty for old proof. */
+    fileRemovedFor: activityFileRemoval(),
     fileName: text().notNull(),
     fileContentType: text().notNull(),
     /** In bytes. */

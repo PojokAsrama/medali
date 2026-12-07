@@ -351,6 +351,29 @@ describe("readStudentActivities", () => {
     });
   });
 
+  it("says the file of the student's clarification was removed once it was decided", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { staffId, student } = records;
+      const scheduleId = await addTestSchedule(db, scheduleIn(records, -5));
+      await addTestClarification(db, staffId, {
+        scheduleId,
+        studentId: student.studentId,
+        status: "accepted",
+        fileKey: null,
+        fileRemovedAt: new Date("2362-04-01T03:00:00Z"),
+        fileRemovedFor: "clarification_decided",
+      });
+
+      const { clarifications } = await shownTo(db, student);
+
+      expect(clarifications[scheduleId]).toMatchObject({
+        file: null,
+        removed: "Lampiran dihapus setelah klarifikasi diputuskan",
+      });
+    });
+  });
+
   it("shows the student their own newest attendance, and never another student's", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

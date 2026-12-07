@@ -61,7 +61,7 @@ export interface ShownClarification {
   note: string;
   /** Null when no file of it is kept here. */
   file: SentClarificationFile | null;
-  /** What the row says once the file was removed as old proof, or null. */
+  /** What the row says once the file was removed, or null. */
   removed: string | null;
 }
 
@@ -76,7 +76,7 @@ export interface ClarificationCell {
   note: string;
   /** The file of the newest clarification, or null with none to open. */
   file: SentClarificationFile | null;
-  /** What the cell says once that file was removed as old proof, or null. */
+  /** What the cell says once that file was removed, or null. */
   removed: string | null;
   action: ClarificationAction | null;
 }

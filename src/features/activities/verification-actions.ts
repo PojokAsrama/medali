@@ -59,7 +59,7 @@ async function decide(
     attendanceId,
     decision,
     new Date(),
-    fileStorage() !== null,
+    fileStorage(),
   );
   revalidatePath(VERIFICATION_ADDRESS);
   return answer;
@@ -86,7 +86,7 @@ export async function validateTickedAction(
     verifier,
     attendanceIds,
     new Date(),
-    fileStorage() !== null,
+    fileStorage(),
   );
   revalidatePath(VERIFICATION_ADDRESS);
   return answer;
@@ -138,6 +138,7 @@ export async function recordAttendanceAction(
     verifier,
     sentRecord(sent),
     new Date(),
+    fileStorage(),
   );
   revalidatePath(VERIFICATION_ADDRESS);
   return answer;

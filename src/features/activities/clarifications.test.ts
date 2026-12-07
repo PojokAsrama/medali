@@ -249,6 +249,25 @@ describe("readClarifications", () => {
     });
   });
 
+  it("says the file of a decided one was removed once it was decided, in place of the file", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addSent(db, records, 0, {
+        status: "rejected",
+        fileKey: null,
+        fileRemovedAt: new Date("2150-09-12T03:00:00Z"),
+        fileRemovedFor: "clarification_decided",
+      });
+
+      const shown = await read(db, records.assessor, { status: "all" });
+
+      expect(shown.list.cards[0]).toMatchObject({
+        file: null,
+        removed: "Lampiran dihapus setelah klarifikasi diputuskan",
+      });
+    });
+  });
+
   it("starts at the ones that wait, the newest first, and narrows to each status or to every status", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db, 4);

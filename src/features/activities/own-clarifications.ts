@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { activityClarifications } from "@/db/schema";
-import { removedFileWords } from "@/ui/removed-file";
 import type { ShownClarification } from "./clarification-time";
+import { pictureRemovedWords } from "./picture-removal";
 
 /** Whether a file is kept is asked, not where: the place of a file stays on the server. */
 const SHOWN = {
@@ -13,6 +13,7 @@ const SHOWN = {
   fileName: activityClarifications.fileName,
   hasFile: isNotNull(activityClarifications.fileKey).mapWith(Boolean),
   removedAt: activityClarifications.fileRemovedAt,
+  removedFor: activityClarifications.fileRemovedFor,
 };
 
 /**
@@ -49,7 +50,7 @@ export async function readOwnClarifications(
       file: canBeOpened
         ? { clarificationId: row.id, name: row.fileName }
         : null,
-      removed: removedFileWords(row.removedAt),
+      removed: pictureRemovedWords(row.removedAt, row.removedFor),
     });
   }
   return newest;

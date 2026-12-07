@@ -98,6 +98,25 @@ describe("openAttendancePhoto", () => {
     });
   });
 
+  it("says the photo was removed once it was removed after its decision, also while its place is still named", async () => {
+    await inTestDatabase(async (db) => {
+      const { store, student, attendanceId } = await addRecords(db);
+      await db
+        .update(activityAttendances)
+        .set({ fileRemovedAt: WHILE_OPEN, fileRemovedFor: "validated" })
+        .where(eq(activityAttendances.id, attendanceId));
+
+      const opened = await openAttendancePhoto(
+        db,
+        store,
+        student,
+        attendanceId,
+      );
+
+      expect(opened).toEqual({ ok: false, refusal: "removed" });
+    });
+  });
+
   it("refuses a visitor who is not signed in", async () => {
     await inTestDatabase(async (db) => {
       const { store, attendanceId } = await addRecords(db);
