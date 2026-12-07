@@ -234,7 +234,7 @@ describe("accepting a clarification", () => {
     });
   });
 
-  it("as a dispensation changes the newest attendance in place, a rejected photo keeping its picture, and keeps the Catatan written with it", async () => {
+  it("as a dispensation changes the newest attendance in place, removes its rejected photo as the clarification is closed, and keeps the Catatan written with it", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       const attendanceId = await addTestAttendance(db, records.assessor.id, {
@@ -260,7 +260,8 @@ describe("accepting a clarification", () => {
           id: attendanceId,
           status: "dispensation",
           note: "Klarifikasi: Sakit",
-          photoKey: "attendance-photos/uji-putusan.jpg",
+          photoKey: null,
+          fileRemovedFor: "clarification_closed",
           decidedBy: records.assessor.id,
         },
       ]);

@@ -1,10 +1,24 @@
-import { and, eq, inArray, isNotNull, isNull, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Database } from "@/db/connect";
-import { activityAttendances, activityClarifications } from "@/db/schema";
+import {
+  activityAttendances,
+  activityClarifications,
+  activitySchedules,
+} from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { FileStore } from "@/files/file-store";
 import { removedFromStorage } from "@/files/removed-from-storage";
+import { clarificationTimeOpen } from "./clarification-time";
 import type { PictureRemoval } from "./picture-removal";
 
 const FAILURE = "Kegiatan karakter pictures were not all removed.";
@@ -99,6 +113,82 @@ export async function removeValidatedPhotos(
   if (store === null) return;
   const counts = inArray(activityAttendances.status, ["valid", "dispensation"]);
   await mark(db, PHOTOS, "validated", and(which, counts));
+  await finish(db, store, PHOTOS, which);
+}
+
+/**
+ * Whether a clarification of the same student and schedule was decided
+ * once the attendance was: it closed what the photo could be clarified for.
+ */
+const CLARIFICATION_DECIDED_SINCE = sql`exists (select 1 from ${activityClarifications} where ${activityClarifications.studentId} = ${activityAttendances.studentId} and ${activityClarifications.scheduleId} = ${activityAttendances.scheduleId} and ${activityClarifications.status} in ('accepted', 'rejected') and ${activityClarifications.decidedAt} >= ${activityAttendances.decidedAt})`;
+
+/** The kept rejected photos among `which` whose clarification time is over on `today`. */
+async function rejectedPastClarification(
+  db: Database,
+  today: string,
+  which: SQL | undefined,
+): Promise<string[]> {
+  const rows = await db
+    .select({
+      id: activityAttendances.id,
+      endsOn: activitySchedules.endsOn,
+      uploadCount: activitySchedules.uploadCount,
+      uploadUnit: activitySchedules.uploadUnit,
+    })
+    .from(activityAttendances)
+    .innerJoin(
+      activitySchedules,
+      eq(activitySchedules.id, activityAttendances.scheduleId),
+    )
+    .where(
+      and(
+        which,
+        eq(activityAttendances.status, "rejected"),
+        isNotNull(activityAttendances.photoKey),
+        isNull(activityAttendances.fileRemovedAt),
+      ),
+    );
+  const over = rows.filter((row) => !clarificationTimeOpen(row, today));
+  return over.map((row) => row.id);
+}
+
+/**
+ * Removes the photo of every decided attendance whose clarification is
+ * closed on `today`, a day on campus: a clarification sent after its
+ * decision was decided, or, for a rejected photo, the time to send one
+ * is over. A rejected photo stays while it may still be clarified.
+ */
+export async function removeClosedPhotos(
+  db: Database,
+  store: FileStore | null,
+  today: string,
+  which?: SQL,
+): Promise<void> {
+  if (store === null) return;
+  const decided = ne(activityAttendances.status, "waiting");
+  const closed = and(which, decided, CLARIFICATION_DECIDED_SINCE);
+  await mark(db, PHOTOS, "clarification_closed", closed);
+  const over = await rejectedPastClarification(db, today, which);
+  if (over.length > 0) {
+    const pastTime = inArray(activityAttendances.id, over);
+    await mark(db, PHOTOS, "clarification_closed", pastTime);
+  }
+  await finish(db, store, PHOTOS, which);
+}
+
+/**
+ * Removes the photo of every attendance that still waits at a schedule
+ * removed with "Hapus jadwal": nobody can decide it any more.
+ */
+export async function removeWaitingPhotosOfRemovedSchedules(
+  db: Database,
+  store: FileStore | null,
+  which?: SQL,
+): Promise<void> {
+  if (store === null) return;
+  const ofRemoved = sql`exists (select 1 from ${activitySchedules} where ${activitySchedules.id} = ${activityAttendances.scheduleId} and ${activitySchedules.deletedAt} is not null)`;
+  const waiting = eq(activityAttendances.status, "waiting");
+  await mark(db, PHOTOS, "schedule_removed", and(which, waiting, ofRemoved));
   await finish(db, store, PHOTOS, which);
 }
 

@@ -71,7 +71,7 @@ removed pictures cannot be brought back.
    clarification card and the student's history.
 2. [x] Remove the photo on "Validasi" and on a manual record.
 3. [x] Remove the clarification attachment when the clarification is decided.
-4. Remove rejected photos once their clarification time is over or their
+4. [x] Remove rejected photos once their clarification time is over or their
    clarification is decided, and waiting photos of a removed schedule.
 5. Clean up on start, old pictures included, and have the old address of
    a removed picture say "Lampiran sudah dihapus.".

@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
 import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -10,7 +11,10 @@ import {
 import type { FileStore } from "@/files/file-store";
 import { countedAtEither } from "./counted-students";
 import { mayVerify } from "./may-verify";
-import { removeValidatedPhotos } from "./remove-activity-pictures";
+import {
+  removeClosedPhotos,
+  removeValidatedPhotos,
+} from "./remove-activity-pictures";
 import { rejectedWords } from "./student-activity-words";
 import type { DecisionAnswer } from "./verification-card";
 import {
@@ -109,7 +113,8 @@ async function readCard(db: Database, id: string, keepsPhotos: boolean) {
 /**
  * Validates or rejects the photo of one attendance, for an account that
  * may verify attendance; anyone else is refused before anything is
- * read. A validated photo is removed from `store` at once. The answer
+ * read. A validated photo is removed from `store` at once, and so is a
+ * rejected one whose clarification time is already over. The answer
  * holds the card as it stands afterwards, also when
  * someone else decided it first, so the screen shows what is true now.
  * `attendanceId` comes from outside and is not trusted, and `at` is the
@@ -128,11 +133,9 @@ export async function decideAttendance(
   const end = await decideOne(db, account.id, attendanceId, decision, at);
   if (end === "not-found") return refused(CARD_NOT_FOUND);
   if (end === "decided") {
-    await removeValidatedPhotos(
-      db,
-      store,
-      eq(activityAttendances.id, attendanceId),
-    );
+    const which = eq(activityAttendances.id, attendanceId);
+    await removeClosedPhotos(db, store, campusDay(at), which);
+    await removeValidatedPhotos(db, store, which);
   }
   const card = await readCard(db, attendanceId, store !== null);
   if (end === "already-decided") {

@@ -1,8 +1,10 @@
 import { and, eq } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
 import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import {
+  activityAttendances,
   activityClarificationChanges,
   activityClarifications,
   activitySchedules,
@@ -29,7 +31,10 @@ import {
 } from "./clarification-rows";
 import { mayDecideClarifications } from "./may-decide-clarifications";
 import { holdNewest, replaceNewest, type Target } from "./record-attendance";
-import { removeDecidedClarificationFiles } from "./remove-activity-pictures";
+import {
+  removeClosedPhotos,
+  removeDecidedClarificationFiles,
+} from "./remove-activity-pictures";
 
 /** How a decision on one clarification ended. */
 type DecisionEnd =
@@ -174,14 +179,25 @@ function decideOne(
   });
 }
 
-/** Removes from `store` what a decided clarification no longer needs: its file. */
+/**
+ * Removes from `store` what a decided clarification no longer needs: its
+ * file, and the photos of the attendance it closed.
+ */
 async function removePictures(
   db: Database,
   store: FileStore | null,
   clarificationId: string,
+  at: Date,
 ): Promise<void> {
   const which = eq(activityClarifications.id, clarificationId);
   await removeDecidedClarificationFiles(db, store, which);
+  const target = await targetOf(db, clarificationId);
+  if (target === undefined) return;
+  const ofTarget = and(
+    eq(activityAttendances.studentId, target.studentId),
+    eq(activityAttendances.scheduleId, target.scheduleId),
+  );
+  await removeClosedPhotos(db, store, campusDay(at), ofTarget);
 }
 
 function refused(error: string): ClarificationAnswer {
@@ -198,7 +214,7 @@ async function readCard(db: Database, id: string, keepsFiles: boolean) {
  * Accepts a clarification as present or as a dispensation, or rejects
  * it, for an account that may decide clarifications; anyone else is
  * refused before anything is read. A decided one loses its file at
- * once. The answer holds the card as it
+ * once, and the photos it closed with it. The answer holds the card as it
  * stands afterwards, also when someone else decided it first, so the
  * screen shows what is true now. `clarificationId`, `kind` and `note`
  * come from outside and are not trusted, and `at` is the moment on the
@@ -224,7 +240,8 @@ export async function decideClarification(
     at,
   });
   if (end.kind === "not-found") return refused(CLARIFICATION_NOT_FOUND);
-  if (end.kind === "decided") await removePictures(db, store, clarificationId);
+  if (end.kind === "decided")
+    await removePictures(db, store, clarificationId, at);
   const card = await readCard(db, clarificationId, store !== null);
   if (end.kind === "already-decided") {
     return {

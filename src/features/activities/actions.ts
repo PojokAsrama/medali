@@ -113,7 +113,7 @@ export async function saveScheduleAction(
 
 export async function removeScheduleAction(id: string): Promise<FormState> {
   const manager = await activityManager();
-  const removed = await removeSchedule(database(), manager, id);
+  const removed = await removeSchedule(database(), manager, id, fileStorage());
   if (!removed.ok) return refusal(removed.error);
   rereadSchedules();
   return { error: null, done: REMOVED_WORDS };
