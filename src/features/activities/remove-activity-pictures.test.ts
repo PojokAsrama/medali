@@ -124,6 +124,7 @@ describe("removing rejected photos", () => {
         studentId: records.studentId,
         status: "rejected",
         note: "Lampiran tidak terbaca.",
+        sentAt: new Date("7800-09-03T03:00:00Z"),
         decidedAt: new Date("7800-09-04T03:00:00Z"),
       });
 
@@ -154,6 +155,27 @@ describe("removing rejected photos", () => {
 
       expect((await storedPhoto(db, rejected))?.removedFor).toBeNull();
       expect(await storedPhoto(db, waiting)).toEqual(KEPT);
+    });
+  });
+});
+
+describe("a clarification about an earlier photo", () => {
+  it("does not remove a newer rejected photo when it is decided after that rejection, as a clarification may still be sent for it", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addTestClarification(db, records.staff.id, {
+        scheduleId: records.scheduleId,
+        studentId: records.studentId,
+        status: "rejected",
+        note: "Lampiran tidak terbaca.",
+        sentAt: new Date("7800-09-01T09:00:00Z"),
+        decidedAt: new Date("7800-09-04T03:00:00Z"),
+      });
+      const newer = await addPhoto(db, records, "rejected");
+
+      await removeClosedPhotos(db, records.store, "7800-09-05");
+
+      expect(await storedPhoto(db, newer)).toEqual(KEPT);
     });
   });
 });

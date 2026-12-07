@@ -119,9 +119,12 @@ export async function removeValidatedPhotos(
 
 /**
  * Whether a clarification of the same student and schedule was decided
- * once the attendance was: it closed what the photo could be clarified for.
+ * once the attendance was, and closed what the photo could be clarified
+ * for. For a rejected photo, it was sent after the rejection: one about
+ * an earlier photo leaves a later rejection open to a clarification of
+ * its own. Any other attendance it decided itself, by accepting.
  */
-const CLARIFICATION_DECIDED_SINCE = sql`exists (select 1 from ${activityClarifications} where ${activityClarifications.studentId} = ${activityAttendances.studentId} and ${activityClarifications.scheduleId} = ${activityAttendances.scheduleId} and ${activityClarifications.status} in ('accepted', 'rejected') and ${activityClarifications.decidedAt} >= ${activityAttendances.decidedAt})`;
+const CLARIFICATION_DECIDED_SINCE = sql`exists (select 1 from ${activityClarifications} where ${activityClarifications.studentId} = ${activityAttendances.studentId} and ${activityClarifications.scheduleId} = ${activityAttendances.scheduleId} and ${activityClarifications.status} in ('accepted', 'rejected') and ${activityClarifications.decidedAt} >= ${activityAttendances.decidedAt} and (${activityClarifications.sentAt} >= ${activityAttendances.decidedAt} or ${activityAttendances.status} <> 'rejected'))`;
 
 /** The kept rejected photos among `which` whose clarification time is over on `today`. */
 async function rejectedPastClarification(
