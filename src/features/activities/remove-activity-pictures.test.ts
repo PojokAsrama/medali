@@ -33,7 +33,7 @@ import {
 
 /*
  * This file's own sample values: the Tahun akademik 7800, the program
- * UJIHAPUSFOTOKEG and the NIMs 9978000000 to 9978000099.
+ * UJIHAPUSFOTOKEG and the NIMs 9978100000 to 9978100099.
  */
 
 const inTestDatabase = withTestDatabase();
@@ -62,7 +62,7 @@ async function addRecords(db: Database): Promise<Records> {
   const periods = await addTestPeriods(db, 7800);
   const programId = await addTestProgram(db, "UJIHAPUSFOTOKEG");
   const student = await addTestStudentAccount(db, programId, {
-    nim: "9978000001",
+    nim: "9978100001",
     name: "Mahasiswa Uji Hapus Foto Kegiatan",
     cohortYear: 7799,
   });
