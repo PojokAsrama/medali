@@ -4,12 +4,21 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { activityAttendances, activityClarifications } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { type MemoryStore, memoryStore } from "@/files/memory-store";
+import {
+  type MemoryStore,
+  memoryStore,
+  unreachableStore,
+} from "@/files/memory-store";
 import {
   removeClosedPhotos,
   removeDueActivityPictures,
+  removeValidatedPhotos,
 } from "./remove-activity-pictures";
 import { removeSchedule } from "./remove-schedule";
+import {
+  countKeptValidatedPhotos,
+  removeAllValidatedPhotos,
+} from "./remove-validated-photos";
 import {
   addTestActivity,
   addTestActor,
@@ -310,6 +319,42 @@ describe("removeDueActivityPictures, at each start of the app", () => {
       expect(await removeDueActivityPictures(db, null, new Date())).toBe(
         "The file storage settings are empty; no Kegiatan karakter picture is removed.",
       );
+    });
+  });
+});
+
+describe("alongside Hapus semua foto tervalidasi", () => {
+  it("leaves it nothing to count for a photo removed at once, and finishes with it one a stopped storage left marked", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = await addPhoto(db, records, "waiting");
+      await db
+        .update(activityAttendances)
+        .set({
+          status: "valid",
+          decidedAt: new Date(),
+          decidedBy: records.staff.id,
+        })
+        .where(eq(activityAttendances.id, id));
+      await removeValidatedPhotos(db, unreachableStore());
+      expect(await countKeptValidatedPhotos(db)).toBe(1);
+
+      const staff = { ...records.staff, studyProgramId: null, studentId: null };
+      const pressed = await removeAllValidatedPhotos(
+        db,
+        records.store,
+        staff,
+        new Date(),
+      );
+
+      expect(pressed).toEqual({ ok: true, value: 1 });
+      expect(await storedPhoto(db, id)).toEqual({
+        photoKey: null,
+        removedFor: "validated",
+      });
+      expect(await countKeptValidatedPhotos(db)).toBe(0);
+      await removeValidatedPhotos(db, records.store);
+      expect(records.store.files.has(PHOTO_KEY)).toBe(false);
     });
   });
 });
