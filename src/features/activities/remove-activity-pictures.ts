@@ -9,6 +9,7 @@ import {
   sql,
 } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
 import {
   activityAttendances,
@@ -209,4 +210,27 @@ export async function removeDecidedClarificationFiles(
   const source = CLARIFICATION_FILES;
   await mark(db, source, "clarification_decided", and(which, decided));
   await finish(db, store, source, which);
+}
+
+/**
+ * What the start of the app does, on the campus server and on the
+ * previews: removes every Kegiatan karakter picture that is no longer
+ * needed on the day of `now`, those decided before pictures were removed
+ * at once among them, and finishes those a failed removal left marked.
+ * Says in one line what was done. `store` is null while its settings are
+ * empty: nothing is removed then.
+ */
+export async function removeDueActivityPictures(
+  db: Database,
+  store: FileStore | null,
+  now: Date,
+): Promise<string> {
+  if (store === null) {
+    return "The file storage settings are empty; no Kegiatan karakter picture is removed.";
+  }
+  await removeClosedPhotos(db, store, campusDay(now));
+  await removeValidatedPhotos(db, store);
+  await removeWaitingPhotosOfRemovedSchedules(db, store);
+  await removeDecidedClarificationFiles(db, store);
+  return "Kegiatan karakter pictures that are no longer needed are removed.";
 }

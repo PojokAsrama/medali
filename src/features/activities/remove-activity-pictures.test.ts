@@ -2,10 +2,13 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { activityAttendances } from "@/db/schema";
+import { activityAttendances, activityClarifications } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { type MemoryStore, memoryStore } from "@/files/memory-store";
-import { removeClosedPhotos } from "./remove-activity-pictures";
+import {
+  removeClosedPhotos,
+  removeDueActivityPictures,
+} from "./remove-activity-pictures";
 import { removeSchedule } from "./remove-schedule";
 import {
   addTestActivity,
@@ -181,6 +184,110 @@ describe("Hapus jadwal", () => {
       });
       expect(records.store.files.has(PHOTO_KEY)).toBe(false);
       expect((await storedPhoto(db, rejected))?.removedFor).toBeNull();
+    });
+  });
+});
+
+describe("removeDueActivityPictures, at each start of the app", () => {
+  it("removes every picture that is no longer needed, those decided before among them, and finishes one a failed storage left marked", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { store } = records;
+      const keys = ["sah", "tolak", "lampiran", "tertunda"].map(
+        (name) => `${PHOTO_KEY}-${name}`,
+      );
+      for (const key of keys) {
+        await store.put(key, { bytes: new Uint8Array([1]), contentType: "" });
+      }
+      const [validKey, rejectedKey, paperKey, markedKey] = keys;
+      const of = {
+        scheduleId: records.scheduleId,
+        studentId: records.studentId,
+      };
+      const valid = await addTestAttendance(db, records.staff.id, {
+        ...of,
+        status: "valid",
+        photoKey: validKey,
+        decidedAt: new Date("7800-09-02T03:00:00Z"),
+      });
+      const rejected = await addTestAttendance(db, records.staff.id, {
+        ...of,
+        status: "rejected",
+        photoKey: rejectedKey,
+        decidedAt: new Date("7800-09-02T03:00:00Z"),
+      });
+      const marked = await addTestAttendance(db, records.staff.id, {
+        ...of,
+        status: "dispensation",
+        photoKey: markedKey,
+        fileRemovedAt: new Date("7800-09-02T03:00:00Z"),
+        fileRemovedFor: "validated",
+      });
+      const paper = await addTestClarification(db, records.staff.id, {
+        ...of,
+        status: "accepted",
+        fileKey: paperKey,
+        decidedAt: new Date("7800-09-01T03:00:00Z"),
+      });
+
+      const said = await removeDueActivityPictures(
+        db,
+        store,
+        new Date(`${DAY_AFTER}T03:00:00Z`),
+      );
+
+      expect(said).toBe(
+        "Kegiatan karakter pictures that are no longer needed are removed.",
+      );
+      expect(await storedPhoto(db, valid)).toEqual({
+        photoKey: null,
+        removedFor: "validated",
+      });
+      expect(await storedPhoto(db, rejected)).toEqual(CLOSED);
+      expect(await storedPhoto(db, marked)).toEqual({
+        photoKey: null,
+        removedFor: "validated",
+      });
+      const [kept] = await db
+        .select({
+          fileKey: activityClarifications.fileKey,
+          removedFor: activityClarifications.fileRemovedFor,
+        })
+        .from(activityClarifications)
+        .where(eq(activityClarifications.id, paper));
+      expect(kept).toEqual({
+        fileKey: null,
+        removedFor: "clarification_decided",
+      });
+      expect(store.files.size).toBe(1);
+    });
+  });
+
+  it("leaves a picture marked as old proof to Berkas bukti", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = await addPhoto(db, records, "waiting");
+      await db
+        .update(activityAttendances)
+        .set({ fileRemovedAt: new Date() })
+        .where(eq(activityAttendances.id, id));
+
+      await removeDueActivityPictures(
+        db,
+        records.store,
+        new Date(`${DAY_AFTER}T03:00:00Z`),
+      );
+
+      expect(await storedPhoto(db, id)).toEqual(KEPT);
+      expect(records.store.files.has(PHOTO_KEY)).toBe(true);
+    });
+  });
+
+  it("removes nothing and says so where the file storage settings are empty", async () => {
+    await inTestDatabase(async (db) => {
+      expect(await removeDueActivityPictures(db, null, new Date())).toBe(
+        "The file storage settings are empty; no Kegiatan karakter picture is removed.",
+      );
     });
   });
 });

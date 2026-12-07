@@ -300,7 +300,7 @@ describe("the campus server package", () => {
     );
   });
 
-  it("checks the settings, then the database, then the files, and removes the leave pictures no longer needed, before the app starts", () => {
+  it("checks the settings, then the database, then the files, and removes the leave and Kegiatan karakter pictures no longer needed, before the app starts", () => {
     const steps = linesOf("docker/campus-start.sh");
 
     expect(steps).toEqual([
@@ -309,6 +309,7 @@ describe("the campus server package", () => {
       "node_modules/.bin/tsx src/campus/database-command.ts",
       "node_modules/.bin/tsx src/files/prepare-command.ts",
       "node_modules/.bin/tsx src/features/dorm/remove-leave-pictures-command.ts",
+      "node_modules/.bin/tsx src/features/activities/remove-activity-pictures-command.ts",
       "exec node_modules/.bin/next start",
     ]);
   });
