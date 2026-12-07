@@ -782,8 +782,15 @@
     {
       "idx": 111,
       "version": "7",
-      "when": 1796557345764,
-      "tag": "0111_activity-pictures-removed",
+      "when": 1796567676874,
+      "tag": "0111_proof-removals-without-days",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796635260656,
+      "tag": "0112_activity-pictures-removed",
       "breakpoints": true
     }
   ]

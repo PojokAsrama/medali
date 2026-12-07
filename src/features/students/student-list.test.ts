@@ -1,5 +1,5 @@
 // Sample NIMs of this file: 9900001300 to 9900001399, and 9900200000 to 9900200099.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accounts } from "@/db/schema";
@@ -429,6 +429,18 @@ describe("countChoices", () => {
 
       expect(counts.programs).toEqual(new Map([[first, 2]]));
       expect(counts.entryPaths).toEqual({ regular: 1, transfer: 1 });
+    });
+  });
+
+  it("counts every choice in at most two questions to the database", async () => {
+    await inTestDatabase(async (db) => {
+      const { limit } = await addChoiceRows(db);
+      const asked = vi.spyOn(db._.session, "prepareQuery");
+
+      await countChoices(db, limit, NO_FILTERS, NO_STAGES);
+
+      expect(asked).toHaveBeenCalledTimes(2);
+      asked.mockRestore();
     });
   });
 });

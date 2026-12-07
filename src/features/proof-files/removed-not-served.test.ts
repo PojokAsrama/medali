@@ -16,8 +16,8 @@ import { openReturnPhoto } from "@/features/dorm/open-return-photo";
 import { openRequestPhoto } from "@/features/siku/open-request-photo";
 import type { FileStore } from "@/files/file-store";
 import { memoryStore } from "@/files/memory-store";
-import { PROOF_KINDS, type ProofKind } from "./proof-kinds";
-import { PROOF_SOURCES } from "./proof-sources";
+import { PROOF_KINDS, type ProofKind } from "@/proof-files/proof-kinds";
+import { PROOF_SOURCES } from "@/proof-files/proof-sources";
 import { addProofSetting, addTestProofs } from "./test-proofs";
 import { addTestActor } from "./test-records";
 

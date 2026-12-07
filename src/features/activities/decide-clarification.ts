@@ -205,7 +205,7 @@ function refused(error: string): ClarificationAnswer {
 }
 
 /** The card of a clarification as it stands now, or null when there is none. */
-async function readCard(db: Database, id: string, keepsFiles: boolean) {
+export async function readCard(db: Database, id: string, keepsFiles: boolean) {
   const [stored] = await storedCards(db, isKept(id));
   return stored === undefined ? null : cardOf(stored, keepsFiles);
 }

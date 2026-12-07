@@ -1,5 +1,5 @@
 {
-  "id": "c6beb369-527f-4c5e-9f2b-5af8edea1aa8",
+  "id": "18db53f4-169d-4b53-acab-4892659aa1a5",
   "prevId": "8eda3e8c-ae9e-4d7d-801e-74b6055856dd",
   "version": "7",
   "dialect": "postgresql",
@@ -510,13 +510,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "file_removed_for": {
-          "name": "file_removed_for",
-          "type": "activity_file_removal",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sent_at": {
           "name": "sent_at",
           "type": "timestamp with time zone",
@@ -799,13 +792,6 @@
         "file_removed_at": {
           "name": "file_removed_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_removed_for": {
-          "name": "file_removed_for",
-          "type": "activity_file_removal",
-          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },
@@ -12055,7 +12041,7 @@
           "name": "keep_days",
           "type": "smallint",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "attendance_photos": {
           "name": "attendance_photos",
@@ -15041,16 +15027,6 @@
         "submitted",
         "accepted",
         "rejected"
-      ]
-    },
-    "public.activity_file_removal": {
-      "name": "activity_file_removal",
-      "schema": "public",
-      "values": [
-        "validated",
-        "clarification_closed",
-        "clarification_decided",
-        "schedule_removed"
       ]
     },
     "public.attendance_mark": {

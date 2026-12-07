@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { noCounts } from "./proof-kinds";
+import { noCounts } from "@/proof-files/proof-kinds";
 import { RemoveOldButton } from "./remove-old-button";
 
 function buttonOf(page: string): string {

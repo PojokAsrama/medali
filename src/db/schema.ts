@@ -854,10 +854,12 @@ export const proofFileKeeping = pgTable(
 );
 
 /**
- * Every press of "Hapus berkas lama" that removed files: who, when, the
- * days that were set then, and how many files of each kind went. It
- * names no student. Rows here cannot be changed or deleted; the
- * database refuses it.
+ * Every press that removed proof files: who, when, and how many files of
+ * each kind went. A press of "Hapus berkas lama" keeps the days that
+ * were set then; a removal from the screen that checks the files, such
+ * as "Hapus foto" in Verifikasi presensi, keeps none. It names no
+ * student. Rows here cannot be changed or deleted; the database refuses
+ * it.
  */
 export const proofFileRemovals = pgTable("proof_file_removals", {
   id: uuid().primaryKey().defaultRandom(),
@@ -865,7 +867,7 @@ export const proofFileRemovals = pgTable("proof_file_removals", {
     .notNull()
     .references(() => accounts.id),
   removedAt: timestamp({ withTimezone: true }).notNull(),
-  keepDays: smallint().notNull(),
+  keepDays: smallint(),
   attendancePhotos: integer().notNull(),
   sikuPhotos: integer().notNull(),
   returnPhotos: integer().notNull(),

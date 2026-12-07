@@ -2,7 +2,7 @@ import {
   type CountsByKind,
   PROOF_KIND_TITLES,
   PROOF_KINDS,
-} from "./proof-kinds";
+} from "@/proof-files/proof-kinds";
 
 /*
  * Read by the button in the browser, so nothing here may take from the

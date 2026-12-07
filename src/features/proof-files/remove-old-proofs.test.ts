@@ -6,11 +6,14 @@ import type { Database } from "@/db/connect";
 import { activitySchedules, proofFileRemovals } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestPeriods } from "@/features/activities/test-records";
-import type { FileStore } from "@/files/file-store";
-import { type MemoryStore, memoryStore } from "@/files/memory-store";
+import {
+  type MemoryStore,
+  memoryStore,
+  storeFailingAfter,
+} from "@/files/memory-store";
+import { PROOF_KINDS, type ProofKind } from "@/proof-files/proof-kinds";
+import { PROOF_SOURCES } from "@/proof-files/proof-sources";
 import { NOT_ALLOWED } from "./not-allowed";
-import { PROOF_KINDS, type ProofKind } from "./proof-kinds";
-import { PROOF_SOURCES } from "./proof-sources";
 import {
   NO_STORAGE_REFUSAL,
   NOT_SET_REFUSAL,
@@ -106,19 +109,6 @@ function placesOf(kind: ProofKind, key: string): string[] {
 /** The places of a record of a kind once its file is gone. */
 function noPlaces(kind: ProofKind): null[] {
   return kind === "siku_photo" ? [null, null] : [null];
-}
-
-/** A storage that refuses to remove after some files went. */
-function storeFailingAfter(store: MemoryStore, removals: number): FileStore {
-  let left = removals;
-  return {
-    ...store,
-    async remove(key) {
-      if (left === 0) throw new Error("The storage stopped.");
-      left -= 1;
-      await store.remove(key);
-    },
-  };
 }
 
 describe("removeOldProofs", () => {

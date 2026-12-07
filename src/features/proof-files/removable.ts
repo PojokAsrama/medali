@@ -9,7 +9,7 @@ import type {
   dormViolationAppealStatus,
   sikuRequestStatus,
 } from "@/db/schema";
-import type { ProofKind } from "./proof-kinds";
+import type { ProofKind } from "@/proof-files/proof-kinds";
 
 type StatusOf<E extends { enumValues: readonly string[] }> =
   E["enumValues"][number];

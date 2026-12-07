@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { noCounts } from "@/proof-files/proof-kinds";
 import { countProofs, type SentGroup } from "./proof-counts";
-import { noCounts } from "./proof-kinds";
 import type { KeepingRule } from "./removable";
 
 const RULE: KeepingRule = {

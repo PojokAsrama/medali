@@ -7,6 +7,7 @@ import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
 import { fileStorage } from "@/files/file-storage";
+import type { FormState } from "@/ui/form-message";
 import type { BulkAnswer } from "./bulk-validation";
 import { type Decision, decideAttendance } from "./decide-attendance";
 import {
@@ -20,6 +21,11 @@ import { readRecordActivities } from "./record-activities";
 import { recordAttendance } from "./record-attendance";
 import { searchRecordStudents } from "./record-student";
 import { rejectionNote } from "./rejection-reasons";
+import { photosRemovedWords } from "./removable-proofs";
+import {
+  removeAllValidatedPhotos,
+  removeValidatedPhoto,
+} from "./remove-validated-photos";
 import { validateTicked } from "./validate-ticked";
 import { VERIFICATION_ADDRESS } from "./verification-address";
 import type { DecisionAnswer } from "./verification-card";
@@ -27,6 +33,13 @@ import type { DecisionAnswer } from "./verification-card";
 async function attendanceVerifier(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "verify_attendance")) forbidden();
+  return account;
+}
+
+async function photoRemover(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "remove_validated_attendance_photos"))
+    forbidden();
   return account;
 }
 
@@ -129,4 +142,36 @@ export async function recordAttendanceAction(
   );
   revalidatePath(VERIFICATION_ADDRESS);
   return answer;
+}
+
+/** "Hapus foto" on a validated card. The cards are read again whatever the answer. */
+export async function removeValidatedPhotoAction(
+  attendanceId: string,
+): Promise<DecisionAnswer> {
+  const remover = await photoRemover();
+  const answer = await removeValidatedPhoto(
+    database(),
+    fileStorage(),
+    remover,
+    attendanceId,
+    new Date(),
+  );
+  revalidatePath(VERIFICATION_ADDRESS);
+  return answer;
+}
+
+/** "Hapus semua foto tervalidasi (n)". The numbers and the cards are read again whatever the answer. */
+export async function removeAllValidatedPhotosAction(
+  _before: FormState,
+): Promise<FormState> {
+  const remover = await photoRemover();
+  const removed = await removeAllValidatedPhotos(
+    database(),
+    fileStorage(),
+    remover,
+    new Date(),
+  );
+  revalidatePath(VERIFICATION_ADDRESS);
+  if (!removed.ok) return { error: removed.error, done: null };
+  return { error: null, done: photosRemovedWords(removed.value) };
 }
