@@ -2990,6 +2990,30 @@ describe("may", () => {
     }
   });
 
+  it.each(reductionReaders)("lets %s read Riwayat penghapusan", (role) => {
+    expect(may([role], "view_dorm_violation_removals")).toBe(true);
+    expect(may([role], "view_dorm_violations")).toBe(true);
+  });
+
+  it("refuses every other role Riwayat penghapusan, the BAM roles and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !reductionReaders.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_compliance",
+        "bam_kabid_sisfo",
+        "director",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "view_dorm_violation_removals")).toBe(false);
+    }
+    expect(ACTION_TITLES.view_dorm_violation_removals).toBe(
+      "Melihat riwayat penghapusan pelanggaran asrama",
+    );
+  });
+
   it("gives Kepala Unit plain titles for the rights of removals", () => {
     expect(ACTION_TITLES.remove_dorm_violations).toBe(
       "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",

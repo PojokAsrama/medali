@@ -51,6 +51,10 @@ interface AppealedViolation {
 
 const HOUR_MS = 60 * MINUTE_MS;
 
+/** Why the sample BAM - KI removed the one wrong entry. */
+const REMOVAL_REASON =
+  "Salah memilih mahasiswa; dicatat ulang atas nama yang benar.";
+
 async function accountOfStudent(
   db: Database,
   studentId: string,
@@ -120,8 +124,10 @@ async function addSampleAppeals(
  * Adds the sample dorm violations around now, of the first residents by
  * name of the running sample period, in the dorm each lives in, with
  * their appeals. The sample BAM - BPHK records those announced on even
- * days and the sample BAM - KI the others; every entry, the one cancel,
- * and every appeal and decision have their line in the log.
+ * days and the sample BAM - KI the others; the sample BAM - KI removes
+ * the one wrong entry two hours after its announcement. Every entry, the
+ * one cancel, the one removal, and every appeal and decision have their
+ * line in the log.
  */
 export async function addSampleDormViolations(
   db: Database,
@@ -135,6 +141,7 @@ export async function addSampleDormViolations(
     await sampleAccount(db, "bam_bphk"),
     await sampleAccount(db, "bam_compliance"),
   ];
+  const [, remover = ""] = recorders;
   const keys = new Map<number, string>();
   const rows: (typeof dormViolations.$inferInsert)[] = [];
   const lines: (typeof dormViolationChanges.$inferInsert)[] = [];
@@ -147,6 +154,10 @@ export async function addSampleDormViolations(
     const enteredAt = enteredAtOf(violation, now);
     const cancel = violation.isCancelled
       ? { cancelledBy: by, cancelledAt: now }
+      : {};
+    const removedAt = new Date(violation.announcedAt.getTime() + 2 * HOUR_MS);
+    const removal = violation.isRemoved
+      ? { removedBy: remover, removedAt, removalReason: REMOVAL_REASON }
       : {};
     rows.push({
       id,
@@ -161,11 +172,20 @@ export async function addSampleDormViolations(
       enteredBy: by,
       enteredAt,
       ...cancel,
+      ...removal,
     });
     const line = { violationId: id, changedBy: by };
     lines.push({ ...line, changedAt: enteredAt, action: "entered" });
     if (violation.isCancelled) {
       lines.push({ ...line, changedAt: now, action: "cancelled" });
+    }
+    if (violation.isRemoved) {
+      lines.push({
+        violationId: id,
+        changedBy: remover,
+        changedAt: removedAt,
+        action: "removed",
+      });
     }
     if (violation.appeal !== null) {
       appealed.push({

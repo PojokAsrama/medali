@@ -347,3 +347,41 @@ describe("readRemovableIds", () => {
     });
   });
 });
+
+describe("Riwayat penghapusan", () => {
+  it("lists the removed violations of the semester with the student, the reason, who and when, only for those who read it", async () => {
+    await inTestDatabase(async (db) => {
+      const { ki, aniIds } = await setUp(db);
+      const [first = ""] = aniIds;
+      await remove(db, ki, first);
+      const params = readStaffViolationParams({});
+      const board = (withRemovals: boolean) =>
+        readStaffViolations(
+          db,
+          EVERYONE,
+          params,
+          NOW,
+          withRemovals,
+          withRemovals,
+          withRemovals,
+        );
+
+      const reader = await board(true);
+      const bam = await board(false);
+
+      expect(reader.removals?.matching).toBe(1);
+      expect(reader.removals?.rows).toEqual([
+        expect.objectContaining({
+          id: first,
+          name: "Ani Uji Pelanggaran",
+          day: "7810-10-01",
+          reason: "Terlambat apel pagi",
+          removalReason: REASON,
+          removedBy: "BAM KI Uji Hapus",
+          removedAt: NOW,
+        }),
+      ]);
+      expect(bam.removals).toBeNull();
+    });
+  });
+});

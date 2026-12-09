@@ -21,3 +21,5 @@ export function removeQuestion(day: string, name: string): string {
 export function removedWords(day: string): string {
   return `Pelanggaran ${shownDay(day)} dihapus dari pengumuman, rekap, dan hitungan pelanggaran.`;
 }
+
+export const NO_REMOVALS = "Belum ada penghapusan pada semester ini.";

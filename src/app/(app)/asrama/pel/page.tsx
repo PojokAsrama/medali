@@ -184,6 +184,7 @@ async function StaffScreen({
       now,
       may(account.roles, "view_dorm_warning_results"),
       may(account.roles, "view_dorm_violation_reductions"),
+      may(account.roles, "view_dorm_violation_removals"),
     ),
     readWarningCalls(db, visible, now, params.callPage),
   ]);
