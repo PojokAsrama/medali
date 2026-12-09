@@ -56,5 +56,5 @@ None.
    hand and by file.
 4. [x] Start each Tahapan again when a new academic period begins, and say
    when no period is running.
-5. [ ] Update the lasting docs: a penetapan goes by Tahapan and academic
+5. [x] Update the lasting docs: a penetapan goes by Tahapan and academic
    period.
