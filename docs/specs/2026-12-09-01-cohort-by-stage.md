@@ -54,7 +54,7 @@ None.
 2. [x] Show the four Tahapan rows with their counts and status.
 3. [x] Open a Tahapan's penetapan and place only its waiting students, by
    hand and by file.
-4. [ ] Start each Tahapan again when a new academic period begins, and say
+4. [x] Start each Tahapan again when a new academic period begins, and say
    when no period is running.
 5. [ ] Update the lasting docs: a penetapan goes by Tahapan and academic
    period.

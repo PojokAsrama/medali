@@ -14,7 +14,10 @@ import {
   samplePeriods,
 } from "./sample-data";
 import { sampleFirstYears } from "./sample-dorms";
-import { sampleGroupedFirstYears } from "./sample-new-intake";
+import {
+  sampleGroupedFirstYears,
+  sampleWaitingSeniors,
+} from "./sample-new-intake";
 import {
   academicPeriodChanges,
   academicPeriods,
@@ -183,7 +186,10 @@ function sampleSemesterOf(
   };
 }
 
-/** Adds the students in their first year of a period, who fill the dorms. */
+/**
+ * Adds the students in their first year of a period, who fill the dorms,
+ * and the few older students who wait for a kelompok pengasuhan.
+ */
 async function addSampleFirstYears(
   db: Database,
   period: SamplePeriod,
@@ -191,7 +197,10 @@ async function addSampleFirstYears(
   programIds: Map<string, number>,
   by: string,
 ): Promise<void> {
-  const firstYears = sampleFirstYears(period.startYear);
+  const firstYears = [
+    ...sampleFirstYears(period.startYear),
+    ...sampleWaitingSeniors(period.startYear),
+  ];
   const added = await addStudents(
     db,
     firstYears.map(({ studyProgram, ...student }) => ({
@@ -202,7 +211,7 @@ async function addSampleFirstYears(
     by,
   );
   if (added.length !== firstYears.length) {
-    throw new Error("A sample NIM of the first year is used twice.");
+    throw new Error("A sample NIM of a new student is used twice.");
   }
 }
 
@@ -220,8 +229,8 @@ async function addSampleFirstYears(
  * appeals waiting, accepted and rejected, a resident called to explain
  * and residents given SP 1 and SP 2, and the
  * kelompok pengasuhan of
- * every sample student but those of the new angkatan, whose groups are
- * still to be formed, with a few evaluations of their mentors, one
+ * every sample student but those of the new angkatan and a few of each
+ * older one, whose groups are still to be formed, with a few evaluations of their mentors, one
  * replacement of a mentor, one closed survey period, a few notes their mentors wrote, the first two
  * meetings of the running period with their attendance lists and the
  * scores of that period for part of the groups, schedules of the PPKS
