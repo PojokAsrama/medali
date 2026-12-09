@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { memoryStore } from "@/files/memory-store";
 import type { Parsed } from "@/parsed";
+import { checkReturn } from "./check-return";
 import { validateReturn, verifyReturn } from "./decide-return";
 import { DEPARTURE_ALREADY_SENT } from "./departure-messages";
 import { recordReturn } from "./record-return";
@@ -58,6 +59,7 @@ async function resident(place: number): Promise<TestResident> {
       "9937920004",
       "9937920005",
       "9937920006",
+      "9937920007",
     ],
   );
   const found = residents[place];
@@ -251,6 +253,20 @@ describe("two decisions on one report at the same moment", () => {
     expect(both.sooner).toEqual({ ok: true, value: "rejected" });
     expect(both.later).toEqual(reportDecidedFirst("rejected"));
     expect((await reportById(own.db, reportId))?.verifiedBy).toBe(bam.id);
+  });
+
+  it("lets the Setujui of BAM - KI that comes first win: a rejection of BAM - BPHK at once waits, then is refused", async () => {
+    const { bam, reportId } = await reportOf(6, "waiting");
+    const ki = await addTestActor(own.db, "BAM KI Uji 6", ["bam_compliance"]);
+
+    const both = await own.atOnce<Parsed<unknown>>(
+      (db) => checkReturn(db, ki, reportId, "approve", ""),
+      (db) => verifyReturn(db, bam, reportId, "reject", "Foto buram."),
+    );
+
+    expect(both.sooner).toEqual({ ok: true, value: "verified" });
+    expect(both.later).toEqual(reportDecidedFirst("verified"));
+    expect((await reportById(own.db, reportId))?.verifiedBy).toBe(ki.id);
   });
 
   it("lets the validation that comes first win: a rejection of Pengelola Asrama at once waits, then is refused, and the leave stays Selesai", async () => {

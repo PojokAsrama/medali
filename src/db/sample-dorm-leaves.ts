@@ -55,7 +55,7 @@ export interface SampleLeave {
 }
 
 /** How many sample residents the requests are spread over. */
-export const SAMPLE_LEAVE_RESIDENTS = 14;
+export const SAMPLE_LEAVE_RESIDENTS = 16;
 
 const CONTACT = "0812-0000-0000 (orang tua)";
 const HOUR_MS = 60 * 60 * 1000;
@@ -260,8 +260,8 @@ function reportAt(
 
 /**
  * The made-up leave of residents who are out at a moment or reported
- * back, each reported out of the dorm soon after its start: a report
- * that waits for BAM - BPHK, on time; one BAM verified, late, that waits
+ * back, each reported out of the dorm soon after its start: three
+ * reports that wait for BAM, on time; one BAM verified, late, that waits
  * for Pengelola Asrama; one BAM - KI rejected, whose resident may send
  * a new photo and is on Pengumuman pelanggaran with Klarifikasi ke BAM; and leave out past its return time with no report. Last, leave
  * out whose return time has not come, not reported out yet, so its
@@ -273,6 +273,14 @@ export function sampleReturns(now: Date): SampleLeave[] {
     {
       ...outFor(9, now, [-6, 1 / 3], "Mengurus berkas beasiswa di bank"),
       report: reportAt(now, -1 / 12, "waiting"),
+    },
+    {
+      ...outFor(14, now, [-5, 1 / 6], "Membeli perlengkapan kuliah"),
+      report: reportAt(now, -1 / 6, "waiting"),
+    },
+    {
+      ...outFor(15, now, [-4, 1 / 12], "Mengantar orang tua ke stasiun"),
+      report: reportAt(now, -1 / 3, "waiting"),
     },
     {
       ...outFor(10, now, [-8, -1], "Menjenguk saudara di rumah sakit"),

@@ -31,6 +31,8 @@ export interface LeaveRights {
   decide: boolean;
   /** Verify and reject reports of a return: BAM - BPHK. */
   verify: boolean;
+  /** Approve and reject reports of a return: BAM - KI. */
+  check: boolean;
   /** Validate and reject reports BAM verified: Pengelola Asrama. */
   validate: boolean;
   /** Record a return directly: Pengelola Asrama and BAM - BPHK. */
@@ -245,10 +247,14 @@ function ReportChecks({
   if (reportId === undefined) return null;
   const answer = (state: FormState, decided: DecidedStatus | null) =>
     onAnswer({ state, decided });
-  if (rights.verify && status === "waiting") {
+  if ((rights.verify || rights.check) && status === "waiting") {
     if (isOwn) return <OwnRecordNote />;
     return (
-      <ReturnDecide reportId={reportId} check="verify" onAnswer={answer} />
+      <ReturnDecide
+        reportId={reportId}
+        check={rights.verify ? "verify" : "check"}
+        onAnswer={answer}
+      />
     );
   }
   if (rights.validate && status === "verified") {

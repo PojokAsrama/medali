@@ -60,7 +60,7 @@ None.
 
 - [x] 1. A violation can be "Klarifikasi ke BAM", with its checks, and
   the sample data has one.
-- [ ] 2. BAM - KI gets "Setujui" and "Tolak" on waiting return reports,
+- [x] 2. BAM - KI gets "Setujui" and "Tolak" on waiting return reports,
   with checks.
 - [ ] 3. "Tolak" by BAM - KI adds the entry to Pengumuman pelanggaran.
 - [ ] 4. BAM - KI opens the "Keluar" and "Masuk" photos, with checks.

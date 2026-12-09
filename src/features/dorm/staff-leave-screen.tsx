@@ -35,7 +35,11 @@ export function noLeaveWords(filters: LeaveFilters): string {
 /** Whether an account may only see the cards, and change nothing. */
 function onlySees(rights: LeaveRights): boolean {
   const changesNothing =
-    !rights.decide && !rights.verify && !rights.validate && !rights.record;
+    !rights.decide &&
+    !rights.verify &&
+    !rights.check &&
+    !rights.validate &&
+    !rights.record;
   return changesNothing && rights.reviewers.length === 0;
 }
 
@@ -44,7 +48,8 @@ function onlySees(rights: LeaveRights): boolean {
  * kembali menunggu, Sedang di luar, Terlambat kembali and Izin 30 hari
  * terakhir, the search with the status and kind choices, and one
  * page of request cards. Pengelola Asrama approves and rejects there,
- * BAM - BPHK verifies reports of a return and Pengelola validates them,
+ * BAM - BPHK verifies reports of a return, BAM - KI approves or rejects
+ * them, and Pengelola validates them,
  * and both record a return directly, BAM - KI rejects or recommends a
  * request that waits, BAM - Kesehatan one for "Sakit atau berobat"; every other role only reads.
  * `ownPart` is the resident part of an account that also lives in the

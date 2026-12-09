@@ -42,6 +42,7 @@ export const ACTIONS = [
   "ask_dorm_leave",
   "report_dorm_return",
   "verify_dorm_return",
+  "check_dorm_return",
   "validate_dorm_return",
   "record_dorm_return",
   "view_dorm_clarifications",
@@ -195,6 +196,7 @@ export const ACTION_TITLES: Record<Action, string> = {
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
   report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
+  check_dorm_return: "Menyetujui dan menolak laporan kembali ke asrama",
   validate_dorm_return: "Memvalidasi dan menolak laporan kembali ke asrama",
   record_dorm_return: "Mencatat penghuni sudah kembali ke asrama",
   view_dorm_clarifications: "Melihat klarifikasi kehadiran kegiatan asrama",
@@ -821,6 +823,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_dorm_leave",
+      "check_dorm_return",
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
       "decide_dorm_violation_appeals",

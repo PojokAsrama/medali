@@ -2424,6 +2424,21 @@ describe("may", () => {
     }
   });
 
+  it("lets BAM - KI approve and reject a report of a return, on Perizinan asrama", () => {
+    expect(may(["bam_compliance"], "check_dorm_return")).toBe(true);
+    expect(mayOpenTab(["bam_compliance"], "dorm", "leave")).toBe(true);
+  });
+
+  it("refuses every other role to approve or reject a report of a return as BAM - KI, BAM - BPHK and Pengelola Asrama among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "bam_compliance");
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_bphk", "dorm_manager", "head_of_unit"]),
+    );
+    for (const role of others) {
+      expect(may([role], "check_dorm_return")).toBe(false);
+    }
+  });
+
   it("lets Pengelola Asrama validate and reject a report of a return", () => {
     expect(may(["dorm_manager"], "validate_dorm_return")).toBe(true);
   });

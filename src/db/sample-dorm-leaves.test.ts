@@ -84,6 +84,14 @@ describe("sampleDormLeaves", () => {
     }
   });
 
+  it("has a few reports that wait for BAM, for BAM - BPHK and BAM - KI to check", () => {
+    const waiting = reported.filter(
+      ({ report }) => report.status === "waiting",
+    );
+
+    expect(waiting.length).toBeGreaterThanOrEqual(3);
+  });
+
   it("has one report rejected by BAM - KI, and every other checked one by BAM - BPHK", () => {
     const byCompliance = reported.filter(
       ({ report }) => report.checkedBy === "compliance",

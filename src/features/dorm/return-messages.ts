@@ -71,11 +71,17 @@ export const VERIFY_NOT_ALLOWED = refusal(
   "Anda tidak berhak memverifikasi laporan kembali ke asrama.",
 );
 
+export const CHECK_NOT_ALLOWED = refusal(
+  "Anda tidak berhak menyetujui atau menolak laporan kembali ke asrama.",
+);
+
 export const VALIDATE_NOT_ALLOWED = refusal(
   "Anda tidak berhak memvalidasi laporan kembali ke asrama.",
 );
 
 export const NO_VERIFY_DECISION = refusal("Pilih Verifikasi atau Tolak.");
+
+export const NO_CHECK_DECISION = refusal("Pilih Setujui atau Tolak.");
 
 export const NO_VALIDATE_DECISION = refusal(
   "Pilih Validasi kembali atau Tolak.",
