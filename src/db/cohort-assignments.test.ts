@@ -245,16 +245,15 @@ describe("a penetapan", () => {
 });
 
 describe("the groups of a penetapan", () => {
-  it("refuse a number used twice in one program studi, angkatan and jalur", async () => {
+  it("refuse a number used twice in one program studi and jalur, whatever the angkatan", async () => {
     await inTestDatabase(async (db) => {
       const assignmentId = await addAssignmentId(db, await addAccount(db));
       const programId = await addProgram(db);
       await addDraftGroup(db, assignmentId, programId, 1);
       await addDraftGroup(db, assignmentId, programId, 2);
-      await addDraftGroup(db, assignmentId, programId, 2, COHORT_YEAR - 1);
 
       await expect(
-        addDraftGroup(db, assignmentId, programId, 2),
+        addDraftGroup(db, assignmentId, programId, 2, COHORT_YEAR - 1),
       ).rejects.toThrow();
     });
   });

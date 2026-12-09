@@ -2324,11 +2324,10 @@ export const dormWarningLetterChanges = pgTable(
 );
 
 /**
- * A kelompok pengasuhan: students of one program studi, angkatan and
- * jalur, formed when they enter, all in the Tahapan of the group. A group
- * is never erased: one whose penetapan was cancelled is ended, with who
- * and when. Its number is used once among the groups of those three that
- * are not ended.
+ * A kelompok pengasuhan: students of one Tahapan, program studi and
+ * jalur, of any angkatan. A group is never erased: one whose penetapan
+ * was cancelled is ended, with who and when. Its number is used once
+ * among the groups of those three that are not ended.
  */
 export const mentorGroups = pgTable(
   "mentor_groups",
@@ -2337,7 +2336,11 @@ export const mentorGroups = pgTable(
     studyProgramId: integer()
       .notNull()
       .references(() => studyPrograms.id),
-    cohortYear: smallint().notNull(),
+    /**
+     * The angkatan of a group formed before groups went by Tahapan.
+     * Empty for any other: its members may be of any angkatan.
+     */
+    cohortYear: smallint(),
     entryPath: entryPath().notNull(),
     /**
      * The Tahapan its members are in: 1 for Penanaman to 4 for
@@ -2352,8 +2355,8 @@ export const mentorGroups = pgTable(
     endedBy: uuid().references(() => accounts.id),
   },
   (table) => [
-    uniqueIndex("mentor_groups_number_in_cohort")
-      .on(table.studyProgramId, table.cohortYear, table.entryPath, table.number)
+    uniqueIndex("mentor_groups_number_in_stage")
+      .on(table.studyProgramId, table.stage, table.entryPath, table.number)
       .where(sql`${table.endedAt} is null`),
     check("mentor_groups_number_from_1", sql`${table.number} >= 1`),
     check("mentor_groups_stage_1_to_4", sql`${table.stage} between 1 and 4`),
@@ -2524,8 +2527,8 @@ export const cohortAssignments = pgTable(
 /**
  * A group of a penetapan while it is prepared, with the mentor chosen for
  * it. Its number is used once among the groups of its penetapan, program
- * studi, angkatan and jalur. While fixed it names the kelompok
- * pengasuhan it became.
+ * studi and jalur. While fixed it names the kelompok pengasuhan it
+ * became.
  */
 export const cohortAssignmentGroups = pgTable(
   "cohort_assignment_groups",
@@ -2538,8 +2541,11 @@ export const cohortAssignmentGroups = pgTable(
       .notNull()
       .references(() => studyPrograms.id),
     entryPath: entryPath().notNull(),
-    /** The angkatan the group's code shows, as its kelompok will keep. */
-    cohortYear: smallint().notNull(),
+    /**
+     * The angkatan of a group prepared before groups went by Tahapan.
+     * Empty for any other.
+     */
+    cohortYear: smallint(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
@@ -2547,10 +2553,9 @@ export const cohortAssignmentGroups = pgTable(
     mentorGroupId: uuid().references(() => mentorGroups.id),
   },
   (table) => [
-    unique("cohort_assignment_groups_number_in_cohort").on(
+    unique("cohort_assignment_groups_number_in_program").on(
       table.assignmentId,
       table.studyProgramId,
-      table.cohortYear,
       table.entryPath,
       table.number,
     ),

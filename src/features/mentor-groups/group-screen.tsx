@@ -2,6 +2,7 @@ import type { SQL } from "drizzle-orm";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
 import type { ReactNode } from "react";
+import { stageName } from "@/academic-periods/stages";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
@@ -31,7 +32,8 @@ import { readWaitingReplacementOf } from "./waiting-replacement-of";
 /** The line under the code: whose group it is, since when, and how large. */
 function groupLede(group: GroupDetail): string {
   const path = group.entryPath === "transfer" ? " jalur alih program" : "";
-  const whose = `${group.studyProgram} angkatan ${group.cohortYear}${path}`;
+  const stage = stageName(group.stage).toLowerCase();
+  const whose = `${group.studyProgram} tahap ${stage}${path}`;
   const formed = `dibentuk saat masuk pada ${shownDay(group.startsOn)}`;
   const size = `${group.memberCounts.counted} mahasiswa aktif`;
   const classes = `${group.memberCounts.classes} kelas akademik`;

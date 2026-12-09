@@ -21,7 +21,7 @@ import {
   type StudentFormState,
 } from "./form-values";
 import {
-  type ChosenCohort,
+  type ChosenPlace,
   fittingGroups,
   fullGroupWarning,
   groupHint,
@@ -136,9 +136,9 @@ function residentFields(form: FormData): ResidentFields {
   };
 }
 
-function chosenCohort(form: FormData): ChosenCohort {
+function chosenPlace(form: FormData): ChosenPlace {
   return {
-    cohortYear: text(form, "cohortYear"),
+    stage: text(form, "stage"),
     studyProgramId: text(form, "studyProgramId"),
     entryPath: text(form, "entryPath"),
   };
@@ -160,7 +160,7 @@ export function StudentForm({
   });
   const [entryPath, setEntryPath] = useState(start.entryPath);
   const [resident, setResident] = useState<ResidentFields>(start);
-  const [cohort, setCohort] = useState<ChosenCohort>(start);
+  const [groupPlace, setGroupPlace] = useState<ChosenPlace>(start);
   const [groupId, setGroupId] = useState(start.mentorGroupId);
   // Kept from the first draw: the page is read again while the form stays
   // open, such as after another row is removed, and the newer record must
@@ -169,14 +169,14 @@ export function StudentForm({
     version: editing?.version,
     groupId: start.mentorGroupId,
   });
-  const fitting = fittingGroups(groups, cohort);
+  const fitting = fittingGroups(groups, groupPlace);
 
   /** A group that no longer fits what was just chosen is cleared for good. */
   function followForm(form: FormData) {
-    const chosen = chosenCohort(form);
+    const chosen = chosenPlace(form);
     const stillFitting = fittingGroups(groups, chosen);
     setResident(residentFields(form));
-    setCohort(chosen);
+    setGroupPlace(chosen);
     setGroupId(keptGroupId(text(form, "mentorGroupId"), stillFitting));
   }
 
@@ -193,7 +193,7 @@ export function StudentForm({
     const shownAfter = formShows(after, start);
     setEntryPath(shownAfter.entryPath);
     setResident(shownAfter);
-    setCohort(shownAfter);
+    setGroupPlace(shownAfter);
     setGroupId(shownAfter.mentorGroupId);
     if (after.done && editing) {
       const list = newStudentsAddress(place);
@@ -209,7 +209,7 @@ export function StudentForm({
   const shown = formShows(state, start);
   const note = residentNote(resident, period);
   const program = programs.find(
-    ({ id }) => String(id) === cohort.studyProgramId,
+    ({ id }) => String(id) === groupPlace.studyProgramId,
   );
   const chosenGroupId = keptGroupId(groupId, fitting);
   const chosenGroup = fitting.find((group) => group.id === chosenGroupId);
@@ -362,7 +362,7 @@ export function StudentForm({
         <MentorGroupField
           groups={fitting}
           chosen={chosenGroupId}
-          hint={groupHint(fitting, cohort, program?.name ?? "")}
+          hint={groupHint(fitting, groupPlace, program?.name ?? "")}
           warning={fullGroupWarning(chosenGroup, start.mentorGroupId)}
           onChoose={setGroupId}
         />

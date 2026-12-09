@@ -54,7 +54,6 @@ describe("checkSentGroupFile", () => {
             {
               name: "Kelompok A",
               studyProgramId: program,
-              cohortYear: YEAR,
               entryPath: "regular",
               studentIds: [waiting],
             },
@@ -81,13 +80,13 @@ describe("checkSentGroupFile", () => {
         cohortYear: YEAR,
         stage: STAGE,
       });
-      const live = await addTestLiveGroup(db, program, { cohortYear: YEAR });
+      const live = await addTestLiveGroup(db, program, { stage: STAGE });
       await addTestGroupMembers(db, live, placed);
 
       const checked = await checkSentGroupFile(
         db,
         STAGE,
-        csv("9948000301,Kelompok B\n9948000302,KP 47-UJIBERKAS-01\n"),
+        csv("9948000301,Kelompok B\n9948000302,KP T3-UJIBERKAS-01\n"),
       );
 
       expect(checked.ok && checked.value.skipped).toEqual([

@@ -83,7 +83,6 @@ type EntryPath = (typeof entryPath.enumValues)[number];
 const ENTRY_PATHS: readonly EntryPath[] = ["regular", "transfer"];
 
 const PROGRAM_ID = /^\d{1,9}$/;
-const YEAR = /^\d{4}$/;
 
 function entryPathOf(sent: string): EntryPath | null {
   for (const path of ENTRY_PATHS) if (path === sent) return path;
@@ -92,7 +91,6 @@ function entryPathOf(sent: string): EntryPath | null {
 
 export interface SentNewGroup extends SentDraftKey {
   studyProgramId: string;
-  cohortYear: string;
   entryPath: string;
   name: string;
 }
@@ -100,7 +98,6 @@ export interface SentNewGroup extends SentDraftKey {
 /** "Tambah kelompok": where the new group stands and its name. */
 export interface NewGroupInput extends DraftKey {
   studyProgramId: number;
-  cohortYear: number;
   entryPath: EntryPath;
   /** As typed: the rule of a name reads it. */
   name: string;
@@ -110,15 +107,14 @@ export function parseNewGroup(sent: SentNewGroup): Parsed<NewGroupInput> {
   const key = parseDraftKey(sent);
   if (!key.ok) return key;
   const path = entryPathOf(sent.entryPath);
-  const isPlace =
-    PROGRAM_ID.test(sent.studyProgramId) && YEAR.test(sent.cohortYear);
-  if (!isPlace || path === null) return NOT_UNDERSTOOD;
+  if (!PROGRAM_ID.test(sent.studyProgramId) || path === null) {
+    return NOT_UNDERSTOOD;
+  }
   return {
     ok: true,
     value: {
       ...key.value,
       studyProgramId: Number(sent.studyProgramId),
-      cohortYear: Number(sent.cohortYear),
       entryPath: path,
       name: sent.name,
     },

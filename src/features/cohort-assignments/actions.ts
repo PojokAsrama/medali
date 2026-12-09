@@ -148,8 +148,8 @@ export async function moveMemberAction(
 }
 
 /**
- * "Tambah kelompok": an empty group of a program studi, angkatan and
- * jalur of the draft.
+ * "Tambah kelompok": an empty group of a program studi and jalur of the
+ * draft.
  */
 export async function addGroupAction(
   _before: FormState,
@@ -159,7 +159,6 @@ export async function addGroupAction(
   const parsed = parseNewGroup({
     ...(await draftKey(form)),
     studyProgramId: text(form, "studyProgramId"),
-    cohortYear: text(form, "cohortYear"),
     entryPath: text(form, "entryPath"),
     name: text(form, "name"),
   });

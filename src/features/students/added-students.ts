@@ -155,7 +155,7 @@ function shownCompanionRoom(row: StoredRow): OwnRoom | null {
  */
 function listedStudent(row: StoredRow): AddedStudent {
   const {
-    groupCohortYear,
+    groupStage,
     groupEntryPath,
     groupNumber,
     groupProgramCode,

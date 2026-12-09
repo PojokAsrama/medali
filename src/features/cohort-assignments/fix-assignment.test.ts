@@ -366,7 +366,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
     });
   });
 
-  it("fixes one mentor chosen for two groups, who also holds a group of another angkatan", async () => {
+  it("fixes one mentor chosen for two groups, who also holds a group of another Tahapan", async () => {
     await inTestDatabase(async (db) => {
       const { head, large } = await addDraftAndHead(db);
       const [first, second] = (await testDraftOf(db, await keyOf(db))).groups;
@@ -375,7 +375,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
         .update(cohortAssignmentGroups)
         .set({ mentorId })
         .where(eq(cohortAssignmentGroups.id, second?.id ?? ""));
-      const other = await addTestLiveGroup(db, large, { cohortYear: YEAR - 1 });
+      const other = await addTestLiveGroup(db, large, { stage: 2 });
       await addTestMentorOfToday(db, other, mentorId);
 
       const fixed = await fixAssignment(db, head, await sentInput(db));

@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 const GROUP: ListedGroup = {
   id: "00000000-0000-4000-8000-000000000001",
-  cohortYear: 2024,
+  stage: 3,
   entryPath: "regular",
   number: 1,
   programCode: "UJI",
@@ -55,7 +55,7 @@ describe("GroupListTable", () => {
 
     expect(table).not.toContain("Evaluasi terakhir");
     expect(table).not.toContain("Belum dievaluasi");
-    expect(table).toContain("KP 24-UJI-01");
+    expect(table).toContain("KP T3-UJI-01");
   });
 
   it("shows Rerata MEDALI with two decimals", () => {

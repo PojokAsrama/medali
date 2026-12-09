@@ -202,7 +202,7 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
     });
   });
 
-  it("refuses a group of another angkatan, program studi or jalur, and changes nothing", async () => {
+  it("refuses a group of another Tahapan, program studi or jalur, and changes nothing", async () => {
     await inTestDatabase(async (db) => {
       const made = await addPlacedStudent(db, "9900003406");
       const otherProgram = await addTestProgram(db, "Prodi Pindah Kedua");
@@ -214,7 +214,7 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
           ...other,
         });
       const otherGroups = [
-        await groupOf({ cohortYear: 2025 }),
+        await groupOf({ stage: 2 }),
         await groupOf({ entryPath: "transfer" }),
         await addTestMentorGroup(db, otherProgram, {
           number: 1,
@@ -239,12 +239,12 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
     });
   });
 
-  it("refuses the student's own group once their angkatan is changed away from it", async () => {
+  it("refuses the student's own group once their Tahapan is changed away from it", async () => {
     await inTestDatabase(async (db) => {
       const made = await addPlacedStudent(db, "9900003407");
-      const otherYear = { ...made.student, cohortYear: 2025 };
+      const otherStage = { ...made.student, stage: 2, semester: 3 };
 
-      const changed = await changeStudent(db, made.staff, otherYear, {
+      const changed = await changeStudent(db, made.staff, otherStage, {
         mentorGroupId: made.oldGroup,
         openedGroupId: made.oldGroup,
         version: 1,
@@ -253,7 +253,7 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
       expect(changed).toEqual(GROUP_DOES_NOT_FIT);
       const inForm = await findAddedStudent(db, made.student.nim);
       expect(inForm).toMatchObject({
-        cohortYear: 2026,
+        stage: 1,
         mentorGroupId: made.oldGroup,
       });
     });

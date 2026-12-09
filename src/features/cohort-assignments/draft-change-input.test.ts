@@ -100,7 +100,6 @@ describe("parseNewGroup", () => {
   const NEW = {
     ...KEY,
     studyProgramId: "12",
-    cohortYear: "2025",
     entryPath: "transfer",
   };
 
@@ -112,7 +111,6 @@ describe("parseNewGroup", () => {
         periodId: PERIOD,
         version: 3,
         studyProgramId: 12,
-        cohortYear: 2025,
         entryPath: "transfer",
         name: " Kelompok Elang ",
       },
@@ -123,7 +121,6 @@ describe("parseNewGroup", () => {
     { ...NEW, studyProgramId: "", name: "A" },
     { ...NEW, studyProgramId: "1.5", name: "A" },
     { ...NEW, entryPath: "other", name: "A" },
-    { ...NEW, cohortYear: "25", name: "A" },
   ])("refuses what the tab would not send: %o", (sent) => {
     expect(parseNewGroup(sent).ok).toBe(false);
   });

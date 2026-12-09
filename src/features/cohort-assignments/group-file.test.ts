@@ -20,9 +20,8 @@ function student(
   nim: string,
   studyProgramId = 1,
   entryPath: FileStudent["entryPath"] = "regular",
-  cohortYear = 2046,
 ): FileStudent {
-  return { id: `id-${nim}`, nim, studyProgramId, entryPath, cohortYear };
+  return { id: `id-${nim}`, nim, studyProgramId, entryPath };
 }
 
 const WAITING = [
@@ -31,7 +30,8 @@ const WAITING = [
   student("1003"),
   student("2001", 2),
   student("3001", 1, "transfer"),
-  student("4001", 1, "regular", 2045),
+  // Of an older angkatan in the same Tahapan.
+  student("4001"),
 ];
 
 const FACTS: FileFacts = {
@@ -135,21 +135,18 @@ describe("checkGroupFile", () => {
       {
         name: "Kelompok B",
         studyProgramId: 1,
-        cohortYear: 2046,
         entryPath: "regular",
         studentIds: ["id-1001", "id-1003"],
       },
       {
         name: "Kelompok A",
         studyProgramId: 1,
-        cohortYear: 2046,
         entryPath: "regular",
         studentIds: ["id-1002"],
       },
       {
         name: "Kelompok C",
         studyProgramId: 2,
-        cohortYear: 2046,
         entryPath: "regular",
         studentIds: ["id-2001"],
       },
@@ -219,15 +216,13 @@ describe("checkGroupFile", () => {
     expect(checked.groups.map((group) => group.name)).toEqual([longest]);
   });
 
-  it("skips every row of a group that holds more than one program studi, angkatan or jalur", () => {
+  it("skips every row of a group that holds more than one program studi or jalur", () => {
     const checked = checkGroupFile(
       [
         line(2, "1001", "Campur Prodi"),
         line(3, "2001", "Campur Prodi"),
         line(4, "1002", "Campur Jalur"),
         line(5, "3001", "Campur Jalur"),
-        line(6, "1003", "Campur Angkatan"),
-        line(7, "4001", "Campur Angkatan"),
       ],
       FACTS,
     );
@@ -237,27 +232,29 @@ describe("checkGroupFile", () => {
       { row: 3, nim: "2001", reason: MIXED_GROUP },
       { row: 4, nim: "1002", reason: MIXED_GROUP },
       { row: 5, nim: "3001", reason: MIXED_GROUP },
-      { row: 6, nim: "1003", reason: MIXED_GROUP },
-      { row: 7, nim: "4001", reason: MIXED_GROUP },
     ]);
+    expect(MIXED_GROUP).toBe("Kelompok berisi prodi/jalur berbeda.");
     expect(checked.groups).toEqual([]);
   });
 
-  it("keeps a group of students of another angkatan of the Tahapan, with that angkatan", () => {
-    const checked = checkGroupFile([line(2, "4001", "Kelompok Ulang")], FACTS);
+  it("keeps a group of students of different angkatan of the Tahapan", () => {
+    const checked = checkGroupFile(
+      [line(2, "1003", "Campur Angkatan"), line(3, "4001", "Campur Angkatan")],
+      FACTS,
+    );
 
+    expect(checked.skipped).toEqual([]);
     expect(checked.groups).toEqual([
       {
-        name: "Kelompok Ulang",
+        name: "Campur Angkatan",
         studyProgramId: 1,
-        cohortYear: 2045,
         entryPath: "regular",
-        studentIds: ["id-4001"],
+        studentIds: ["id-1003", "id-4001"],
       },
     ]);
   });
 
-  it("skips every row of a group named as a group in force of the angkatan", () => {
+  it("skips every row of a group named as a group in force of the Tahapan", () => {
     const checked = checkGroupFile(
       [line(2, "1001", "kelompok lama"), line(3, "1002", "Kelompok Lama")],
       FACTS,
@@ -338,24 +335,18 @@ describe("askBeforeReplacing", () => {
 });
 
 describe("numberFileGroups", () => {
-  it("numbers the groups from 1 within each program studi, angkatan and jalur, in the file's order", () => {
+  it("numbers the groups from 1 within each program studi and jalur, in the file's order", () => {
     const group = (
       name: string,
       studyProgramId: number,
-      cohortYear = 2046,
-    ) => ({
-      name,
-      studyProgramId,
-      cohortYear,
-      entryPath: "regular" as const,
-      studentIds: [],
-    });
+      entryPath: "regular" | "transfer" = "regular",
+    ) => ({ name, studyProgramId, entryPath, studentIds: [] });
 
     const numbered = numberFileGroups([
       group("A", 1),
       group("B", 2),
       group("C", 1),
-      group("D", 1, 2045),
+      group("D", 1, "transfer"),
     ]);
 
     expect(numbered.map(({ name, number }) => [name, number])).toEqual([

@@ -58,7 +58,7 @@ None.
 
 1. [x] Give each group a Tahapan. Existing groups take their members'
    main Tahapan, and other members leave them.
-2. [ ] Let a group hold any angkatan of one program studi and jalur, by
+2. [x] Let a group hold any angkatan of one program studi and jalur, by
    hand and by file.
 3. [ ] Show the Tahapan in the group code, the list, the filter and the
    group page.

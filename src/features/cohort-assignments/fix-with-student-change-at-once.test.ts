@@ -150,6 +150,7 @@ describe("a penetapan fixed while one of its students is given a group", () => {
     );
     const chosen = await addTestLiveGroup(own.db, made.program, {
       cohortYear: year,
+      stage: 2,
       number: 9,
     });
     const form = await openForm(own.db, made.nim);

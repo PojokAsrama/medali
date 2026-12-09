@@ -39,7 +39,7 @@ export async function listGroupChoices(
   const cohortYears = new Set<number>();
   for (const row of rows) {
     programs.set(row.id, { id: row.id, name: row.name });
-    cohortYears.add(row.cohortYear);
+    if (row.cohortYear !== null) cohortYears.add(row.cohortYear);
   }
   return {
     programs: [...programs.values()],

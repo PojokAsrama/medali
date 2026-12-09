@@ -38,7 +38,7 @@ function group(id: string, more: Partial<DraftGroup>): DraftGroup {
     programName: "D3 Pajak",
     programCode: "D3PJK",
     name: null,
-    cohortYear: 2026,
+    stage: 1,
     entryPath: "regular",
     number: 1,
     mentor: null,
@@ -69,7 +69,7 @@ const POOL: PoolMentor[] = [
     hasMentorRole: true,
     leftAsInactive: false,
     isPromised: false,
-    heldCohortYears: [],
+    heldStages: [],
   },
 ];
 
@@ -80,14 +80,12 @@ const WAITING = [
       id,
       studyProgramId: g.studyProgramId,
       entryPath: g.entryPath,
-      cohortYear: g.cohortYear,
     })),
   ),
   {
     id: "late",
     studyProgramId: 1,
     entryPath: "regular" as const,
-    cohortYear: 2026,
   },
 ];
 
@@ -98,7 +96,7 @@ function step(openGroupId: string | null): string {
         assignment={{ stage: 1, version: 4, groups: GROUPS }}
         check={checkOfGroups(GROUPS, WAITING)}
         pool={POOL}
-        places={groupPlaces(GROUPS, [])}
+        places={groupPlaces(1, GROUPS, [])}
         outside={[]}
         openGroupId={openGroupId}
       />
@@ -112,11 +110,11 @@ describe("MentorStepPanel", () => {
 
     expect(panel).toContain("3. Pengasuh setiap kelompok");
     expect(panel).toContain("3 kelompok · 1 sudah punya pengasuh");
-    expect(panel).toContain("KP 26-D3PJK-02");
+    expect(panel).toContain("KP T1-D3PJK-02");
     expect(panel).toContain("13 putra, 13 putri");
     expect(panel).toContain("Tambah kelompok");
-    expect(panel).toContain('aria-label="Ubah nama KP 26-D3PJK-02"');
-    expect(panel).toContain('disabled="" aria-label="Hapus KP 26-D3PJK-02"');
+    expect(panel).toContain('aria-label="Ubah nama KP T1-D3PJK-02"');
+    expect(panel).toContain('disabled="" aria-label="Hapus KP T1-D3PJK-02"');
     expect(panel).toContain("Pindahkan dulu anggotanya.");
     expect(panel).toContain(
       "Yuni Contoh, M.Si. · Jurusan Pajak · 1 kelompok ✓",
@@ -144,10 +142,10 @@ describe("MentorStepPanel", () => {
     expect(panel).not.toContain("<b>Anggota Uji 22");
     expect(panel).toContain("Pindahkan ke…");
     expect(panel).toContain(
-      `<option value="${SECOND}">KP 26-D3PJK-02 · belum ada pengasuh</option>`,
+      `<option value="${SECOND}">KP T1-D3PJK-02 · belum ada pengasuh</option>`,
     );
     expect(panel).toContain(
-      `<option value="${OTHER}">KP 26-D3AKT-01 · belum ada pengasuh</option>`,
+      `<option value="${OTHER}">KP T1-D3AKT-01 · belum ada pengasuh</option>`,
     );
     expect(panel).not.toContain(`<option value="${FIRST}">`);
     expect(panel).toContain("Tutup");
@@ -155,20 +153,20 @@ describe("MentorStepPanel", () => {
 
   it("names the mentor of a group to move to", () => {
     expect(step(SECOND)).toContain(
-      `<option value="${FIRST}">KP 26-D3PJK-01 · Yuni Contoh, M.Si.</option>`,
+      `<option value="${FIRST}">KP T1-D3PJK-01 · Yuni Contoh, M.Si.</option>`,
     );
   });
 
   it("offers the members of every other group, of any program studi, to add to the open group", () => {
     const panel = step(FIRST);
 
-    expect(panel).toContain('aria-label="Tambah anggota KP 26-D3PJK-01"');
-    expect(panel).toContain('<optgroup label="KP 26-D3PJK-02">');
+    expect(panel).toContain('aria-label="Tambah anggota KP T1-D3PJK-01"');
+    expect(panel).toContain('<optgroup label="KP T1-D3PJK-02">');
     expect(panel).toContain(
       '<option value="22-0">Anggota Uji 22 0 · 99220</option>',
     );
-    expect(panel).toContain('<optgroup label="KP 26-D3AKT-01">');
-    expect(panel).not.toContain('<optgroup label="KP 26-D3PJK-01">');
+    expect(panel).toContain('<optgroup label="KP T1-D3AKT-01">');
+    expect(panel).not.toContain('<optgroup label="KP T1-D3PJK-01">');
   });
 
   it("says Campuran for the program studi of a group holding a member of another", () => {
@@ -260,7 +258,7 @@ describe("DraftGroupsPanel", () => {
     expect(panel).not.toContain("KEP-12/UJI/2026");
     expect(panel).not.toContain("sejak");
 
-    expect(panel).toContain("KP 26-D3PJK-01");
+    expect(panel).toContain("KP T1-D3PJK-01");
     expect(panel).toContain("Yuni Contoh, M.Si.");
     expect(panel).toContain("13 putra, 13 putri");
     expect(panel).not.toContain("Anggota Uji");

@@ -1,7 +1,8 @@
+import { stageName } from "@/academic-periods/stages";
 import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
 import { CHOSEN_GROUP_PARAM } from "./evaluation-address";
-import { choicesByCohort, type EvaluationChoice } from "./evaluation-choices";
+import { choicesByStage, type EvaluationChoice } from "./evaluation-choices";
 import styles from "./mentor-groups.module.css";
 import { NO_MENTOR } from "./mentor-history";
 
@@ -10,7 +11,7 @@ function choiceWords(group: EvaluationChoice): string {
   return `${groupName(group)} · ${group.mentorName ?? NO_MENTOR}`;
 }
 
-/** "Kelompok pengasuhan": the groups a form may be opened for, by angkatan. */
+/** "Kelompok pengasuhan": the groups a form may be opened for, by Tahapan. */
 export function GroupChoice({
   choices,
   chosenId,
@@ -27,12 +28,9 @@ export function GroupChoice({
         defaultValue={chosenId ?? ""}
       >
         <option value="">Pilih kelompok pengasuhan</option>
-        {choicesByCohort(choices).map((cohort) => (
-          <optgroup
-            key={cohort.cohortYear}
-            label={`Angkatan ${cohort.cohortYear}`}
-          >
-            {cohort.groups.map((group) => (
+        {choicesByStage(choices).map((stage) => (
+          <optgroup key={stage.stage} label={`Tahap ${stageName(stage.stage)}`}>
+            {stage.groups.map((group) => (
               <option key={group.id} value={group.id}>
                 {choiceWords(group)}
               </option>

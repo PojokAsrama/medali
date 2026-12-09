@@ -56,7 +56,6 @@ function changes(
       addDraftGroup(db, actor, {
         ...key,
         studyProgramId: draft.large,
-        cohortYear: YEAR,
         entryPath: "regular",
         name: "Kelompok Uji Hak",
       }),
@@ -120,7 +119,6 @@ describe("the changes to the groups of a draft", () => {
         ...(await keyOf(db)),
         version: 4,
         studyProgramId: draft.small,
-        cohortYear: YEAR,
         entryPath: "regular",
         name: "Kelompok Uji Baru",
       });

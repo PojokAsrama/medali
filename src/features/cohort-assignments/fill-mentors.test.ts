@@ -9,7 +9,7 @@ function group(programName: string, mentorId: string | null = null) {
 }
 
 function free(id: string, unit: string | null) {
-  return { id, unit, heldCohortYears: [] };
+  return { id, unit, heldStages: [] };
 }
 
 function mentorIds(groups: GroupToFill[]): (string | null)[] {
@@ -69,11 +69,11 @@ describe("fillEmptyMentors", () => {
 
   it("gives no mentor who holds a group in force, of any angkatan", () => {
     const pool = [
-      { id: "pajak-sibuk", unit: PAJAK, heldCohortYears: [2026] },
+      { id: "pajak-sibuk", unit: PAJAK, heldStages: [2026] },
       {
         id: "upk-sibuk",
         unit: "Unit Pembangunan Karakter",
-        heldCohortYears: [2025],
+        heldStages: [2025],
       },
       free("pajak-1", PAJAK),
     ];

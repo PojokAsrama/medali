@@ -60,29 +60,40 @@ async function stagesByNim(db: Database): Promise<Map<string, number>> {
   return new Map(found.map((student) => [student.nim, student.stage]));
 }
 
-/** What tells one group from every other, as the database keeps it. */
+/** What tells one group in force from every other, as the database keeps it. */
 function groupKey(group: NewGroup): string {
-  return `${group.studyProgramId} ${group.cohortYear} ${group.entryPath} ${group.number}`;
+  return `${group.studyProgramId} ${group.stage} ${group.entryPath} ${group.number}`;
 }
 
 /**
  * A sample group holds students of one angkatan, who are all in one
- * Tahapan: the group is of that Tahapan.
+ * Tahapan: the group is of that Tahapan. It is numbered from 1 within its
+ * Tahapan, program studi and jalur, in the order of the sample groups.
  */
-function newGroup(
-  group: SampleMentorGroup,
+function newGroups(
+  groups: SampleMentorGroup[],
   programIds: Map<string, number>,
   stages: Map<string, number>,
-): NewGroup {
-  const firstNim = group.memberNims[0] ?? "";
-  return {
-    studyProgramId: idOf(programIds, group.studyProgram, "study program"),
-    cohortYear: group.cohortYear,
-    entryPath: group.entryPath,
-    stage: idOf(stages, firstNim, "student"),
-    number: group.number,
-    startsOn: group.startsOn,
-  };
+): NewGroup[] {
+  const highest = new Map<string, number>();
+  return groups.map((group) => {
+    const studyProgramId = idOf(
+      programIds,
+      group.studyProgram,
+      "study program",
+    );
+    const stage = idOf(stages, group.memberNims[0] ?? "", "student");
+    const place = `${studyProgramId} ${stage} ${group.entryPath}`;
+    const number = (highest.get(place) ?? 0) + 1;
+    highest.set(place, number);
+    return {
+      studyProgramId,
+      entryPath: group.entryPath,
+      stage,
+      number,
+      startsOn: group.startsOn,
+    };
+  });
 }
 
 export interface AddedGroup {
@@ -96,11 +107,11 @@ async function addGroups(
 ): Promise<AddedGroup[]> {
   const programIds = await programIdsByName(db);
   const stages = await stagesByNim(db);
-  const newGroups = groups.map((group) => newGroup(group, programIds, stages));
-  const added = await db.insert(mentorGroups).values(newGroups).returning();
+  const toAdd = newGroups(groups, programIds, stages);
+  const added = await db.insert(mentorGroups).values(toAdd).returning();
   const ids = new Map(added.map((group) => [groupKey(group), group.id]));
-  return groups.map((sample) => ({
-    id: idOf(ids, groupKey(newGroup(sample, programIds, stages)), "group"),
+  return groups.map((sample, place) => ({
+    id: idOf(ids, groupKey(toAdd[place] as NewGroup), "group"),
     sample,
   }));
 }

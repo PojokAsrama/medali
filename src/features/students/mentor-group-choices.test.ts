@@ -41,7 +41,7 @@ describe("listGroupChoices", () => {
         {
           id: groupId,
           studyProgramId: program,
-          cohortYear: 2026,
+          stage: 1,
           entryPath: "regular",
           number: 3,
           programCode: "PILIHKP",

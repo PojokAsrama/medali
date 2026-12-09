@@ -1,14 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
@@ -110,7 +100,7 @@ export async function listAttendanceGroups(
   const rows = await db
     .select({
       id: mentorGroups.id,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,
@@ -125,7 +115,7 @@ export async function listAttendanceGroups(
     .leftJoin(accounts, eq(accounts.id, mentorGroupMentors.mentorId))
     .where(attendanceGroupsVisibleTo(limit))
     .orderBy(
-      desc(mentorGroups.cohortYear),
+      asc(mentorGroups.stage),
       asc(studyPrograms.name),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),

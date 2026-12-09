@@ -32,7 +32,7 @@ export function renameDraftGroup(
       if (!groups.some((group) => group.id === groupId)) {
         return GROUP_NOT_IN_DRAFT;
       }
-      const taken = await readTakenNames(tx, [], groups, groupId);
+      const taken = await readTakenNames(tx, input.stage, groups, groupId);
       const problem = nameProblem(input.name, taken);
       if (problem !== null) return { ok: false, error: problem };
       await tx

@@ -20,7 +20,7 @@ const FIXED: StoredAssignment = {
       programName: "D3 Pajak",
       programCode: "D3PJK",
       name: null,
-      cohortYear: 2026,
+      stage: 1,
       entryPath: "regular",
       number: 1,
       mentor: { id: "yuni", name: "Yuni Contoh", title: "M.Si." },

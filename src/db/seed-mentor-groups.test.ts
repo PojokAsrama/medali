@@ -35,7 +35,7 @@ interface HeldGroup {
 async function heldGroups(db: Database): Promise<HeldGroup[]> {
   const rows = await db
     .select({
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       programCode: studyPrograms.code,
@@ -97,8 +97,8 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
       expect(groups).toHaveLength(all?.groups ?? 0);
       const codes = groups.map((group) => group.code);
       expect(new Set(codes).size).toBe(codes.length);
-      expect(codes).toContain("KP 24-D3PJK-01");
-      expect(codes).toContain("KP 24-ASP-AJ-01");
+      expect(codes).toContain("KP T4-D3PJK-01");
+      expect(codes).toContain("KP T4-D3PJK-02");
 
       const [added] = await db.select({ students: count() }).from(students);
       const placed = groups.reduce((sum, group) => sum + group.members, 0);

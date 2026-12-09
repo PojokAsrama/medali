@@ -10,6 +10,9 @@ import { withEmptyTestDatabase } from "./test-database-alone";
 /** The table change that gives each group a Tahapan. */
 const GROUPS_GET_A_STAGE = "0117_groups-by-stage";
 
+/** The table change that numbers the groups within their Tahapan. */
+const GROUPS_OF_ANY_COHORT = "0118_groups-of-any-cohort";
+
 interface JournalEntry {
   tag: string;
 }
@@ -183,5 +186,164 @@ describe("giving each group a Tahapan when it goes live", () => {
 
   it("gives a group that never had members Tahapan 1", async () => {
     expect(await stageOf(own.db, groups.empty)).toBe(1);
+  });
+});
+
+interface StagedGroup {
+  cohortYear: number;
+  number: number;
+  entryPath?: "regular" | "transfer";
+  isEnded?: boolean;
+}
+
+/** A kelompok of Tahapan 2 as it was kept before it went by Tahapan. */
+async function addStagedGroup(
+  db: PostgresJsDatabase,
+  programId: number,
+  group: StagedGroup,
+): Promise<string> {
+  const { cohortYear, number, entryPath = "regular", isEnded } = group;
+  const [added] = await db.execute<{ id: string }>(sql`
+    insert into mentor_groups
+      (study_program_id, cohort_year, entry_path, stage, number, starts_on)
+    values (${programId}, ${cohortYear}, ${entryPath}, 2, ${number},
+      '2030-09-01')
+    returning id`);
+  if (!added) throw new Error("The group was not added.");
+  if (isEnded) {
+    await db.execute(sql`
+      update mentor_groups set ended_at = now(),
+        ended_by = (select id from accounts limit 1)
+      where id = ${added.id}`);
+  }
+  return added.id;
+}
+
+/** A penetapan of Tahapan 2, fixed or not. */
+async function addStageAssignment(
+  db: PostgresJsDatabase,
+  status: "draft" | "fixed",
+): Promise<string> {
+  const [startsOn, endsOn] =
+    status === "fixed"
+      ? ["2030-09-01", "2031-01-31"]
+      : ["2031-02-01", "2031-07-31"];
+  const term = status === "fixed" ? "odd" : "even";
+  const [period] = await db.execute<{ id: string }>(sql`
+    insert into academic_periods (start_year, term, starts_on, ends_on)
+    values (2030, ${term}, ${startsOn}, ${endsOn}) returning id`);
+  const fixed =
+    status === "fixed" ? sql`'KEP-UJI', '2030-09-01'` : sql`null, null`;
+  const [assignment] = await db.execute<{ id: string }>(sql`
+    insert into cohort_assignments
+      (stage, period_id, status, target_size, method, decree_number,
+       effective_on, saved_at, saved_by)
+    values (2, ${period?.id}, ${status}, 30, 'balanced', ${fixed}, now(),
+      (select id from accounts limit 1))
+    returning id`);
+  if (!assignment) throw new Error("The penetapan was not added.");
+  return assignment.id;
+}
+
+async function addDraftGroup(
+  db: PostgresJsDatabase,
+  assignmentId: string,
+  programId: number,
+  group: { cohortYear: number; number: number; liveId?: string },
+): Promise<string> {
+  const [added] = await db.execute<{ id: string }>(sql`
+    insert into cohort_assignment_groups
+      (assignment_id, study_program_id, entry_path, cohort_year, number,
+       mentor_group_id)
+    values (${assignmentId}, ${programId}, 'regular', ${group.cohortYear},
+      ${group.number}, ${group.liveId ?? null})
+    returning id`);
+  if (!added) throw new Error("The draft group was not added.");
+  return added.id;
+}
+
+async function numberOf(
+  db: PostgresJsDatabase,
+  table: "mentor_groups" | "cohort_assignment_groups",
+  id: string,
+): Promise<number | undefined> {
+  const [row] = await db.execute<{ number: number }>(sql`
+    select number from ${sql.identifier(table)} where id = ${id}`);
+  return row?.number;
+}
+
+describe("numbering the groups within their Tahapan when it goes live", () => {
+  const own = withEmptyTestDatabase("groupsrenumber");
+  const live = { older: "", first: "", second: "", transfer: "", ended: "" };
+  const draft = { fixed: "", older: "", newer: "" };
+
+  beforeAll(async () => {
+    const db = own.db;
+    const change = placeOf(GROUPS_OF_ANY_COHORT);
+    await applyChanges(db, 0, change);
+    const programId = await addProgram(db);
+    await db.execute(sql`insert into accounts (name) values ('Akun Uji')`);
+    live.second = await addStagedGroup(db, programId, {
+      cohortYear: 2030,
+      number: 2,
+    });
+    live.first = await addStagedGroup(db, programId, {
+      cohortYear: 2030,
+      number: 1,
+    });
+    live.older = await addStagedGroup(db, programId, {
+      cohortYear: 2029,
+      number: 1,
+    });
+    live.transfer = await addStagedGroup(db, programId, {
+      cohortYear: 2030,
+      number: 1,
+      entryPath: "transfer",
+    });
+    live.ended = await addStagedGroup(db, programId, {
+      cohortYear: 2029,
+      number: 5,
+      isEnded: true,
+    });
+    const fixed = await addStageAssignment(db, "fixed");
+    draft.fixed = await addDraftGroup(db, fixed, programId, {
+      cohortYear: 2030,
+      number: 2,
+      liveId: live.second,
+    });
+    const open = await addStageAssignment(db, "draft");
+    draft.newer = await addDraftGroup(db, open, programId, {
+      cohortYear: 2031,
+      number: 1,
+    });
+    draft.older = await addDraftGroup(db, open, programId, {
+      cohortYear: 2030,
+      number: 1,
+    });
+    await applyChanges(db, change, change + 1);
+  }, 120_000);
+
+  it("numbers the groups in force from 1 within each Tahapan, program studi and jalur, the oldest angkatan first", async () => {
+    const db = own.db;
+    expect(await numberOf(db, "mentor_groups", live.older)).toBe(1);
+    expect(await numberOf(db, "mentor_groups", live.first)).toBe(2);
+    expect(await numberOf(db, "mentor_groups", live.second)).toBe(3);
+    expect(await numberOf(db, "mentor_groups", live.transfer)).toBe(1);
+  });
+
+  it("leaves the number of an ended group", async () => {
+    expect(await numberOf(own.db, "mentor_groups", live.ended)).toBe(5);
+  });
+
+  it("gives a group of a fixed penetapan the new number of its kelompok", async () => {
+    expect(
+      await numberOf(own.db, "cohort_assignment_groups", draft.fixed),
+    ).toBe(3);
+  });
+
+  it("numbers the groups of a penetapan not fixed after the groups in force", async () => {
+    const db = own.db;
+    expect(await numberOf(db, "cohort_assignment_groups", draft.older)).toBe(4);
+    expect(await numberOf(db, "cohort_assignment_groups", draft.newer)).toBe(5);
   });
 });

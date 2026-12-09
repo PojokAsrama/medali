@@ -33,7 +33,6 @@ async function addDraftWithEmptyGroup(db: Database) {
     ...(await keyOf(db)),
     version: 1,
     studyProgramId: draft.small,
-    cohortYear: YEAR,
     entryPath: "regular",
     name: "Kelompok Uji Kosong",
   });

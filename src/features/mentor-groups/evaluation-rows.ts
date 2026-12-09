@@ -53,7 +53,7 @@ export interface ListedEvaluation {
 const evaluator = alias(accounts, "evaluator");
 
 const GROUP = {
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,

@@ -57,7 +57,7 @@ describe("listLatestEvaluations", () => {
       expect(rows[0]).toMatchObject({
         period: { startYear: YEAR + 1, term: "odd" },
         group: {
-          cohortYear: 2026,
+          stage: 1,
           entryPath: "regular",
           number: 1,
           programCode: "UJIBARISEVAL",

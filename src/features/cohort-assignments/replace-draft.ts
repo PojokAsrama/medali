@@ -25,10 +25,8 @@ type Actor = Pick<Account, "id" | "roles">;
 /** A group as a draft is formed with: who is in it, and no mentor. */
 export interface GroupToSave {
   studyProgramId: number;
-  /** The angkatan its code shows. */
-  cohortYear: number;
   entryPath: typeof cohortAssignmentGroups.$inferSelect.entryPath;
-  /** From 1 within the program studi, angkatan and jalur. */
+  /** From 1 within the program studi and jalur. */
   number: number;
   /** Null for a group shown by its code. */
   name: string | null;
@@ -156,8 +154,7 @@ export async function replaceDraft(
 
     const made = await make(tx);
     if (!made.ok) return made;
-    const cohortYears = made.value.map((group) => group.cohortYear);
-    const highest = await readHighestNumbers(tx, cohortYears);
+    const highest = await readHighestNumbers(tx, key.stage);
     const groups = numberAfterLive(made.value, highest);
 
     const assignmentId = stored
