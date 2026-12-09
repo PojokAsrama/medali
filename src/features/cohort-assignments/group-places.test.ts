@@ -15,37 +15,74 @@ const GROUPS = [
 ] as const;
 
 describe("nextNumber", () => {
-  it("is one after the highest number of the same program studi and jalur", () => {
-    const place = { studyProgramId: 1, entryPath: "regular" } as const;
+  it("is one after the highest number of the same program studi, angkatan and jalur", () => {
+    const place = {
+      studyProgramId: 1,
+      cohortYear: 2026,
+      entryPath: "regular",
+    } as const;
     expect(nextNumber(place, [...GROUPS])).toBe(3);
   });
 
   it("counts the groups in force as well", () => {
-    const place = { studyProgramId: 1, entryPath: "transfer" } as const;
+    const place = {
+      studyProgramId: 1,
+      cohortYear: 2026,
+      entryPath: "transfer",
+    } as const;
     const live = { ...place, number: 4 };
     expect(nextNumber(place, [...GROUPS, live])).toBe(5);
   });
 
   it("is 1 where no group holds the place", () => {
-    const place = { studyProgramId: 9, entryPath: "regular" } as const;
+    const place = {
+      studyProgramId: 9,
+      cohortYear: 2026,
+      entryPath: "regular",
+    } as const;
+    expect(nextNumber(place, [...GROUPS])).toBe(1);
+  });
+
+  it("is 1 for a place of another angkatan", () => {
+    const place = {
+      studyProgramId: 1,
+      cohortYear: 2025,
+      entryPath: "regular",
+    } as const;
     expect(nextNumber(place, [...GROUPS])).toBe(1);
   });
 });
 
 describe("groupPlaces", () => {
-  it("gives each program studi and jalur of the draft once, with the code its next group gets", () => {
-    expect(groupPlaces([...GROUPS], [])).toEqual([
+  it("gives each program studi, angkatan and jalur of the draft once, with the code its next group gets", () => {
+    const older = {
+      ...PAJAK,
+      cohortYear: 2025,
+      entryPath: "regular",
+      number: 1,
+    } as const;
+
+    expect(groupPlaces([...GROUPS, older], [])).toEqual([
       {
         studyProgramId: 1,
+        cohortYear: 2026,
         entryPath: "regular",
-        label: "D3 Pajak",
+        label: "D3 Pajak · angkatan 2026",
         nextName: "KP 26-D3PJK-03",
       },
       {
         studyProgramId: 1,
+        cohortYear: 2026,
         entryPath: "transfer",
-        label: "D3 Pajak (alih program)",
+        label: "D3 Pajak (alih program) · angkatan 2026",
         nextName: "KP 26-D3PJK-AJ-02",
+      },
+      {
+        studyProgramId: 1,
+        cohortYear: 2025,
+        entryPath: "regular",
+        label: "D3 Pajak · angkatan 2025",
+        nextName: "KP 25-D3PJK-02",
       },
     ]);
   });

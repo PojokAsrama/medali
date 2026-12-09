@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6036 to 6036.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
@@ -18,22 +19,43 @@ import {
   testGroupsOf,
 } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor, addTestStudents } from "./test-records";
+import {
+  addTestActor,
+  addTestGroupMembers,
+  addTestKey,
+  addTestLiveGroup,
+  addTestStudents,
+} from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 import { readWaitingStudents } from "./waiting-students";
 
 const inTestDatabase = withTestDatabase();
 
+const PERIOD_YEAR = 6036;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
+
 const YEAR = 2036;
 const FIRST_NIM = 9983300001;
 /** A complete draft stands at version 2: formed, then its mentors filled. */
-const KEY = { cohortYear: YEAR, version: 2 };
+async function sentKey(db: Database) {
+  return { ...(await keyOf(db)), version: 2 };
+}
 
 /** A complete draft, a student of its Pajak group and its Akuntansi group. */
 async function addDraft(db: Database) {
-  const draft = await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJIANGGOTA");
-  const [pajak] = await testGroupsOf(db, YEAR, draft.large);
-  const [akuntansi] = await testGroupsOf(db, YEAR, draft.small);
+  const draft = await addCompleteTestDraft(
+    db,
+    await keyOf(db),
+    YEAR,
+    FIRST_NIM,
+    "UJIANGGOTA",
+  );
+  const [pajak] = await testGroupsOf(db, await keyOf(db), draft.large);
+  const [akuntansi] = await testGroupsOf(db, await keyOf(db), draft.small);
   const studentId = pajak?.members[0]?.id;
   if (!pajak || !akuntansi || !studentId) {
     throw new Error("The draft has not the groups the check needs.");
@@ -42,15 +64,15 @@ async function addDraft(db: Database) {
 }
 
 async function groupOf(db: Database, groupId: string) {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   const group = draft.groups.find((one) => one.id === groupId);
   if (!group) throw new Error("The group is not of the draft.");
   return group;
 }
 
 async function checkNow(db: Database) {
-  const draft = await testDraftOf(db, YEAR);
-  const waiting = await readWaitingStudents(db, EVERY_ROW, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
+  const waiting = await readWaitingStudents(db, EVERY_ROW, 1);
   return checkOfGroups(draft.groups, waiting);
 }
 
@@ -61,7 +83,7 @@ describe("addDraftMember", () => {
       const before = sexCounts(akuntansi.members);
 
       const added = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: akuntansi.id,
       });
@@ -80,7 +102,7 @@ describe("addDraftMember", () => {
       });
       expect(groupProgramLabel(to)).toBe(MIXED_LABEL);
       expect(to.studyProgramId).toBe(akuntansi.studyProgramId);
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft.version).toBe(3);
       expect(draft.log[0]?.action).toBe("draft_saved");
     });
@@ -95,14 +117,14 @@ describe("addDraftMember", () => {
         "Kepala Uji Campur",
       );
       await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: akuntansi.id,
       });
 
       expect((await checkNow(db)).isComplete).toBe(true);
       const fixed = await fixAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 3,
         decreeNumber: "KEP-UJIANGGOTA",
         effectiveOn: `${YEAR}-09-01`,
@@ -126,18 +148,18 @@ describe("addDraftMember", () => {
         }),
       );
       await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: akuntansi.id,
       });
       await fixAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 3,
         decreeNumber: "KEP-UJIANGGOTA",
         effectiveOn: `${YEAR}-09-01`,
       });
       const cancelled = await cancelAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 4,
       });
       expect(cancelled.ok).toBe(true);
@@ -154,7 +176,7 @@ describe("addDraftMember", () => {
     });
   });
 
-  it("adds a new student of the angkatan who is in no group of the draft", async () => {
+  it("adds a waiting student of the Tahapan who is in no group of the draft", async () => {
     await inTestDatabase(async (db) => {
       const { actor, akuntansi } = await addDraft(db);
       const [newcomer] = await addTestStudents(
@@ -168,7 +190,7 @@ describe("addDraftMember", () => {
       expect((await checkNow(db)).studentsOutside).toBe(1);
 
       const added = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId: newcomer,
         toGroupId: akuntansi.id,
       });
@@ -183,7 +205,7 @@ describe("addDraftMember", () => {
     });
   });
 
-  it("refuses a student in no group who is not a new student of the angkatan", async () => {
+  it("refuses a student in no group who is of another Tahapan, or in a kelompok already", async () => {
     await inTestDatabase(async (db) => {
       const { actor, akuntansi } = await addDraft(db);
       const [other] = await addTestStudents(
@@ -191,17 +213,35 @@ describe("addDraftMember", () => {
         akuntansi.studyProgramId,
         1,
         FIRST_NIM + 501,
-        { cohortYear: YEAR - 1 },
+        { cohortYear: YEAR, stage: 2 },
       );
       if (!other) throw new Error("The student was not added.");
+      const [grouped] = await addTestStudents(
+        db,
+        akuntansi.studyProgramId,
+        1,
+        FIRST_NIM + 502,
+        { cohortYear: YEAR },
+      );
+      if (!grouped) throw new Error("The student was not added.");
+      const live = await addTestLiveGroup(db, akuntansi.studyProgramId, {
+        cohortYear: YEAR,
+      });
+      await addTestGroupMembers(db, live, [grouped]);
 
       const added = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId: other,
+        toGroupId: akuntansi.id,
+      });
+      const inGroup = await addDraftMember(db, actor, {
+        ...(await sentKey(db)),
+        studentId: grouped,
         toGroupId: akuntansi.id,
       });
 
       expect(added.ok).toBe(false);
+      expect(inGroup.ok).toBe(false);
       expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
     });
   });
@@ -211,17 +251,17 @@ describe("addDraftMember", () => {
       const { actor, pajak, akuntansi, studentId } = await addDraft(db);
 
       const same = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: pajak.id,
       });
       const nobody = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId: "11111111-1111-4111-8111-111111111111",
         toGroupId: akuntansi.id,
       });
       const unknown = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: "11111111-1111-4111-8111-111111111111",
       });
@@ -230,7 +270,7 @@ describe("addDraftMember", () => {
       expect(nobody.ok).toBe(false);
       expect(unknown.ok).toBe(false);
       expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
-      expect((await testDraftOf(db, YEAR)).version).toBe(2);
+      expect((await testDraftOf(db, await keyOf(db))).version).toBe(2);
     });
   });
 
@@ -243,7 +283,7 @@ describe("addDraftMember", () => {
         .where(eq(students.id, studentId));
 
       const added = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: akuntansi.id,
       });
@@ -263,7 +303,7 @@ describe("addDraftMember", () => {
       const { actor, akuntansi, studentId } = await addDraft(db);
 
       const stale = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         version: 1,
         studentId,
         toGroupId: akuntansi.id,
@@ -282,7 +322,7 @@ describe("addDraftMember", () => {
         const other = await addTestActor(db, [role], "Akun Uji Ditolak");
 
         const added = await addDraftMember(db, other, {
-          ...KEY,
+          ...(await sentKey(db)),
           studentId,
           toGroupId: akuntansi.id,
         });
@@ -293,13 +333,13 @@ describe("addDraftMember", () => {
     },
   );
 
-  it("refuses a fixed angkatan", async () => {
+  it("refuses a fixed Tahapan", async () => {
     await inTestDatabase(async (db) => {
       const { actor, akuntansi, studentId } = await addDraft(db);
-      await fixTestDraft(db, YEAR);
+      await fixTestDraft(db, await keyOf(db));
 
       const added = await addDraftMember(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         studentId,
         toGroupId: akuntansi.id,
       });

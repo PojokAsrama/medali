@@ -1,13 +1,13 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { mentorGroups, studyPrograms } from "@/db/schema";
 import { groupName } from "@/ui/group-code";
 import type { DraftGroup } from "./stored-assignment";
 
-/** The names the groups in force of an angkatan are shown by. */
+/** The names the groups in force of these angkatan are shown by. */
 async function readLiveNames(
   db: Database,
-  cohortYear: number,
+  cohortYears: number[],
 ): Promise<string[]> {
   const rows = await db
     .select({
@@ -21,7 +21,7 @@ async function readLiveNames(
     .innerJoin(studyPrograms, eq(studyPrograms.id, mentorGroups.studyProgramId))
     .where(
       and(
-        eq(mentorGroups.cohortYear, cohortYear),
+        inArray(mentorGroups.cohortYear, cohortYears),
         isNull(mentorGroups.endedAt),
       ),
     );
@@ -30,15 +30,17 @@ async function readLiveNames(
 
 /**
  * The names a group of a draft may not be given: those the other groups
- * of the draft and the groups in force of its angkatan are shown by.
+ * of the draft are shown by, and those of the groups in force of the
+ * angkatan given and of the angkatan of the draft's groups.
  */
 export async function readTakenNames(
   db: Database,
-  cohortYear: number,
+  cohortYears: number[],
   groups: DraftGroup[],
   exceptGroupId: string | null = null,
 ): Promise<string[]> {
   const others = groups.filter((group) => group.id !== exceptGroupId);
-  const live = await readLiveNames(db, cohortYear);
+  const years = [...cohortYears, ...groups.map((group) => group.cohortYear)];
+  const live = await readLiveNames(db, years);
   return [...others.map(groupName), ...live];
 }

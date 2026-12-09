@@ -39,24 +39,25 @@ async function readKnownNims(
 
 async function readFileFacts(
   db: Database,
-  cohortYear: number,
+  stage: number,
   nims: string[],
 ): Promise<FileFacts> {
-  const waiting = await readWaitingStudents(db, EVERY_ROW, cohortYear);
+  const waiting = await readWaitingStudents(db, EVERY_ROW, stage);
   const knownNims = await readKnownNims(db, nims);
   // The draft is replaced whole, so only the groups in force keep a name.
-  const takenNames = await readTakenNames(db, cohortYear, []);
-  return { cohortYear, waiting, knownNims, takenNames };
+  const cohortYears = waiting.map((student) => student.cohortYear);
+  const takenNames = await readTakenNames(db, cohortYears, []);
+  return { stage, waiting, knownNims, takenNames };
 }
 
 /**
  * Reads a sent group file from the start and checks its rows against the
- * new students of the angkatan, read here and never taken from the
- * browser. Saves nothing, and keeps nothing of the file.
+ * students of the Tahapan who wait for a group, read here and never taken
+ * from the browser. Saves nothing, and keeps nothing of the file.
  */
 export async function checkSentGroupFile(
   db: Database,
-  cohortYear: number,
+  stage: number,
   file: SentFile,
 ): Promise<Parsed<GroupFileRows>> {
   const wrongShape = checkFileShape(file.name, file.bytes.length);
@@ -65,6 +66,6 @@ export async function checkSentGroupFile(
   if (!text.ok) return text;
   const lines = readGroupFile(text.value);
   if (!lines.ok) return lines;
-  const facts = await readFileFacts(db, cohortYear, fileNims(lines.value));
+  const facts = await readFileFacts(db, stage, fileNims(lines.value));
   return { ok: true, value: checkGroupFile(lines.value, facts) };
 }

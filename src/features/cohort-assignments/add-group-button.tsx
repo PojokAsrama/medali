@@ -8,12 +8,12 @@ import { addGroupAction } from "./actions";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
 import { useDialogSave } from "./dialog-save";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import type { GroupPlace } from "./group-places";
 
 /**
- * "Tambah kelompok" in a box over the page: the program studi and jalur
- * of the new group, and its name, filled in with the code its next group
+ * "Tambah kelompok" in a box over the page: the program studi, angkatan
+ * and jalur of the new group, and its name, filled in with the code its next group
  * gets until it is changed. A save closes the box; a refusal stays in it.
  */
 export function AddGroupButton({
@@ -21,8 +21,8 @@ export function AddGroupButton({
   places,
 }: {
   /** The draft the button is shown with. */
-  shown: DraftKey;
-  /** Each program studi and jalur of the draft. */
+  shown: ShownKey;
+  /** Each program studi, angkatan and jalur of the draft. */
   places: GroupPlace[];
 }) {
   const box = useDialogSave(addGroupAction);
@@ -45,6 +45,7 @@ export function AddGroupButton({
     if (!place) return;
     const fields = {
       studyProgramId: String(place.studyProgramId),
+      cohortYear: String(place.cohortYear),
       entryPath: place.entryPath,
       name,
     };
@@ -72,7 +73,7 @@ export function AddGroupButton({
           <h2 className={shared.heading}>Tambah kelompok</h2>
           <form onSubmit={send} className={shared.form}>
             <label className={`${shared.field} ${styles.whole}`}>
-              Program studi dan jalur
+              Program studi, angkatan dan jalur
               <select
                 className={`${shared.input} ${styles.fit}`}
                 value={placeAt}

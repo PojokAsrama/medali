@@ -7,7 +7,7 @@ import { addMemberAction } from "./actions";
 import type { MemberChoiceGroup } from "./add-member";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { useChangeAnswer, useOneSave } from "./one-save";
 
 /**
@@ -22,7 +22,7 @@ export function AddMemberSelect({
   choices,
 }: {
   /** The draft the choice is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groupId: string;
   /** The name of the group, for a screen reader. */
   groupName: string;

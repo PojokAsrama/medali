@@ -3,12 +3,18 @@ import type { GroupNumber } from "./fix-check";
 import { batchLabel } from "./intake-summary";
 import type { DraftGroup } from "./stored-assignment";
 
-/** Where a group stands: its program studi and jalur. */
-export type Place = Pick<GroupNumber, "studyProgramId" | "entryPath">;
+/** Where a group stands: its program studi, angkatan and jalur. */
+export type Place = Pick<
+  GroupNumber,
+  "studyProgramId" | "cohortYear" | "entryPath"
+>;
 
-/** A program studi and jalur "Tambah kelompok" offers. */
+/** A program studi, angkatan and jalur "Tambah kelompok" offers. */
 export interface GroupPlace extends Place {
-  /** The program studi, with "(alih program)" after it for that jalur. */
+  /**
+   * The program studi, with "(alih program)" after it for that jalur,
+   * and the angkatan.
+   */
   label: string;
   /** The code the next group of the place gets, as its first name. */
   nextName: string;
@@ -24,16 +30,18 @@ type PlacedGroup = Pick<
   | "cohortYear"
 >;
 
-function isAt(place: Place, group: Place): boolean {
+export function isAt(place: Place, group: Place): boolean {
   return (
     group.studyProgramId === place.studyProgramId &&
+    group.cohortYear === place.cohortYear &&
     group.entryPath === place.entryPath
   );
 }
 
 /**
- * The number of a new group of a program studi and jalur: one after the
- * highest that a group of the draft or a group in force holds there.
+ * The number of a new group of a program studi, angkatan and jalur: one
+ * after the highest that a group of the draft or a group in force holds
+ * there.
  */
 export function nextNumber(place: Place, numbers: GroupNumber[]): number {
   let highest = 0;
@@ -44,8 +52,9 @@ export function nextNumber(place: Place, numbers: GroupNumber[]): number {
 }
 
 /**
- * Each program studi and jalur that the groups of a draft hold, once, in
- * the order of the groups, with the code a new group there would get.
+ * Each program studi, angkatan and jalur that the groups of a draft hold,
+ * once, in the order of the groups, with the code a new group there would
+ * get.
  */
 export function groupPlaces(
   groups: PlacedGroup[],
@@ -58,8 +67,9 @@ export function groupPlaces(
     const number = nextNumber(group, numbers);
     places.push({
       studyProgramId: group.studyProgramId,
+      cohortYear: group.cohortYear,
       entryPath: group.entryPath,
-      label: batchLabel(group),
+      label: `${batchLabel(group)} · angkatan ${group.cohortYear}`,
       nextName: groupCode({ ...group, number }),
     });
   }

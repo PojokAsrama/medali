@@ -42,6 +42,7 @@ export interface WaitingStudent
     | "className"
     | "studyProgramId"
     | "entryPath"
+    | "cohortYear"
   > {
   name: string;
   /** The name of the student's program studi. */
@@ -57,17 +58,20 @@ const WAITING_STUDENT = {
   className: students.className,
   studyProgramId: students.studyProgramId,
   entryPath: students.entryPath,
+  cohortYear: students.cohortYear,
   programName: studyPrograms.name,
 };
 
 /**
- * The students of an angkatan who wait for a group, among those an
- * account with this limit may see, by NIM.
+ * The students of a Tahapan who wait for a group, among those an
+ * account with this limit may see, by NIM. A student in a group already
+ * stays in it when they move on to the next Tahapan, so they never wait
+ * again.
  */
 export function readWaitingStudents(
   db: Database,
   limit: RowLimit,
-  cohortYear: number,
+  stage: number,
 ): Promise<WaitingStudent[]> {
   return db
     .select(WAITING_STUDENT)
@@ -75,7 +79,7 @@ export function readWaitingStudents(
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
     .where(
       and(
-        eq(students.cohortYear, cohortYear),
+        eq(students.stage, stage),
         WAITS_FOR_GROUP,
         inProgramsOf(limit, students.studyProgramId),
       ),

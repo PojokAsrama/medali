@@ -6,7 +6,7 @@ import { OneSaveAtATime } from "./one-save";
 describe("the groups file upload of 2. Bentuk kelompok", () => {
   const html = renderToStaticMarkup(
     <OneSaveAtATime>
-      <GroupFileUpload cohortYear={2047} version={0} status={null} />
+      <GroupFileUpload stage={1} version={0} status={null} />
     </OneSaveAtATime>,
   );
 
