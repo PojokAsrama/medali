@@ -39,7 +39,7 @@ None.
 
 ## Steps
 
-- [ ] 1. BAM - KI may open the "Keluar" photo of every leave they read,
+- [x] 1. BAM - KI may open the "Keluar" photo of every leave they read,
   with checks.
 - [ ] 2. The card shows that photo to BAM - KI, and the sample data has
   such a leave.
