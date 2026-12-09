@@ -8,6 +8,7 @@ import { endCompanionDuty, settleCompanionDuty } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { accounts, roleChanges, students } from "@/db/schema";
 import { settleChosenDorm } from "@/dorms/chosen-dorm";
+import { keepLeftGroups } from "@/mentoring/leave-other-stage-groups";
 import type { Parsed } from "@/parsed";
 import { recordEmailChange } from "./account-email-change";
 import { ADDED_HERE } from "./added-students";
@@ -76,6 +77,20 @@ async function changeAccountOf(
   await recordEmailChange(db, before.id, before.email, email, by);
 }
 
+/** Whether the save takes the student out of their group for another Tahapan. */
+function leftForOtherStage(
+  stageBefore: number,
+  stageAfter: number,
+  groupNow: string | null,
+  sent: ChangeSent,
+): groupNow is string {
+  return (
+    stageBefore !== stageAfter &&
+    groupNow !== null &&
+    groupNow !== sent.mentorGroupId
+  );
+}
+
 /**
  * Changes a student put in through Pengguna mahasiswa, found by NIM.
  * The NIM itself stays, and so does who put the student in, when and how.
@@ -89,7 +104,9 @@ async function changeAccountOf(
  * today, they keep the student's place in the tahap; a changed pair
  * counts by the rule.
  * The student leaves the group they were in for the one chosen, or for
- * none, in the same save, and the move is logged. A group that does not
+ * none, in the same save, and the move is logged. One who leaves it for
+ * another Tahapan is kept as its past member, and a group they leave
+ * empty is ended, as when a new period moves them on. A group that does not
  * fit the data being saved is refused, and nothing is changed.
  * A change sent from an older version of the record is refused too: every
  * change that is saved raises the version by one. So is a change sent from
@@ -128,6 +145,10 @@ export async function changeStudent(
         .update(students)
         .set({ ...fields, ...entered, version: stored.version + 1 })
         .where(eq(students.id, stored.id));
+      if (leftForOtherStage(stored.stage, student.stage, groupNow, sent)) {
+        const left = { groupId: groupNow, studentId: stored.id };
+        await keepLeftGroups(tx, [left], actor.id);
+      }
       await settleCompanionDuty(tx, stored.id);
       await settleChosenDorm(tx, stored.id, fields);
       await changeAccountOf(tx, stored.id, fields.name, email, actor.id);

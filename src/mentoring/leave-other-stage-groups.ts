@@ -76,7 +76,6 @@ export async function leaveGroupsOfOtherStage(
     .where(inGroupOfOtherStage(studentIds))
     .returning();
   if (left.length === 0) return;
-  await tx.insert(mentorGroupPastMembers).values(left).onConflictDoNothing();
   await tx.insert(mentorGroupMemberChanges).values(
     left.map((member) => ({
       studentId: member.studentId,
@@ -85,6 +84,21 @@ export async function leaveGroupsOfOtherStage(
       changedBy: by,
     })),
   );
+  await keepLeftGroups(tx, left, by);
+}
+
+/**
+ * After students left their group for another Tahapan: keeps them as past
+ * members of it, and ends each group left without members, as the work of
+ * `by`. The move itself must be logged already.
+ */
+export async function keepLeftGroups(
+  tx: Database,
+  left: { groupId: string; studentId: string }[],
+  by: string | null,
+): Promise<void> {
+  if (left.length === 0) return;
+  await tx.insert(mentorGroupPastMembers).values(left).onConflictDoNothing();
   const groupIds = [...new Set(left.map((member) => member.groupId))];
   await endEmptyGroups(tx, groupIds, by);
 }
