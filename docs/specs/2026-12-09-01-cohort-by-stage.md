@@ -51,7 +51,7 @@ None.
 
 1. [x] Tie a penetapan to a Tahapan and an academic period instead of an
    angkatan, and keep the old ones hidden.
-2. [ ] Show the four Tahapan rows with their counts and status.
+2. [x] Show the four Tahapan rows with their counts and status.
 3. [ ] Open a Tahapan's penetapan and place only its waiting students, by
    hand and by file.
 4. [ ] Start each Tahapan again when a new academic period begins, and say
