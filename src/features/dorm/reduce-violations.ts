@@ -106,6 +106,7 @@ function lockPicked(tx: Database, picked: CheckedReduction, visible: SQL) {
     .select({
       id: dormViolations.id,
       day: dormViolations.day,
+      punishment: dormViolations.punishment,
       announcedAt: dormViolations.announcedAt,
       cancelledAt: dormViolations.cancelledAt,
       reducedAt: dormViolations.reducedAt,

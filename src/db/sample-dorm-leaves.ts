@@ -17,6 +17,8 @@ import type { ReturnNoteChoice } from "@/features/dorm/return-note";
 export interface SampleReport {
   sentAt: string;
   status: ReportStatus;
+  /** Which BAM checks it: BAM - BPHK, or BAM - KI. */
+  checkedBy: "bphk" | "compliance";
   /** What BAM - BPHK noted, empty when nothing was noted. */
   verifyNote: string;
   /** What Pengelola Asrama noted, empty when nothing was noted. */
@@ -145,6 +147,7 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       report: {
         sentAt: pastOuting.endsAt,
         status: "validated",
+        checkedBy: "bphk",
         verifyNote: "",
         validateNote: "",
       },
@@ -244,10 +247,12 @@ function reportAt(
   hours: number,
   status: ReportStatus,
   verifyNote = "",
+  checkedBy: SampleReport["checkedBy"] = "bphk",
 ): SampleReport {
   return {
     sentAt: hoursFrom(now, hours),
     status,
+    checkedBy,
     verifyNote,
     validateNote: "",
   };
@@ -257,8 +262,8 @@ function reportAt(
  * The made-up leave of residents who are out at a moment or reported
  * back, each reported out of the dorm soon after its start: a report
  * that waits for BAM - BPHK, on time; one BAM verified, late, that waits
- * for Pengelola Asrama; one BAM rejected, whose resident may send a new
- * photo; and leave out past its return time with no report. Last, leave
+ * for Pengelola Asrama; one BAM - KI rejected, whose resident may send
+ * a new photo and is on Pengumuman pelanggaran with Klarifikasi ke BAM; and leave out past its return time with no report. Last, leave
  * out whose return time has not come, not reported out yet, so its
  * resident may report out now. Izin khusus, so none goes overnight
  * against the rule of Izin pesiar, whatever the hour.
@@ -280,6 +285,7 @@ export function sampleReturns(now: Date): SampleLeave[] {
         -1 / 4,
         "rejected",
         "Foto tidak menunjukkan asrama. Kirim ulang dari depan gedung asrama.",
+        "compliance",
       ),
     },
     outFor(12, now, [-9, -1], "Menghadiri acara keluarga"),

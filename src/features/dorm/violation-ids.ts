@@ -1,15 +1,27 @@
+import { DECISION_NOTE_MAX_LENGTH } from "./leave-ids";
+
 /*
  * The fixed values of Pelanggaran asrama. Read by the screen parts in the
  * browser, so nothing here may take from the database code.
  */
 
-/** Jenis hukuman: Penindakan langsung, Teguran, TKS or Hukuman lainnya. */
-export const PUNISHMENTS = [
+/** Jenis hukuman BAM chooses: Penindakan langsung, Teguran, TKS or Hukuman lainnya. */
+export const CHOSEN_PUNISHMENTS = [
   "direct_action",
   "warning",
   "tks",
   "other",
 ] as const;
+
+/**
+ * Klarifikasi ke BAM: given only when BAM - KI rejects a return report,
+ * never chosen on the form. It has no advocacy time, never goes up to
+ * Pengelola Asrama, and never counts toward SP.
+ */
+export const BAM_CLARIFICATION = "bam_clarification";
+
+/** Every Jenis hukuman a violation may have. */
+export const PUNISHMENTS = [...CHOSEN_PUNISHMENTS, BAM_CLARIFICATION] as const;
 
 export type Punishment = (typeof PUNISHMENTS)[number];
 
@@ -53,6 +65,18 @@ export const VIOLATION_REASONS = [
 /** How long Alasan pelanggaran is, without spaces around it. */
 export const REASON_MIN_LENGTH = 3;
 export const REASON_MAX_LENGTH = 200;
+
+/** What the reason of Klarifikasi ke BAM starts with, before the note of BAM - KI. */
+const RETURN_REJECTED = "Laporan kembali ditolak: ";
+
+/** The reason of Klarifikasi ke BAM: the note of BAM - KI on the rejected report. */
+export function returnRejectedReason(note: string): string {
+  return `${RETURN_REJECTED}${note}`;
+}
+
+/** The longest reason of Klarifikasi ke BAM: its start and the longest note. */
+export const CLARIFICATION_REASON_MAX_LENGTH =
+  RETURN_REJECTED.length + DECISION_NOTE_MAX_LENGTH;
 
 /** The most letters "Hukuman lainnya" holds. */
 export const OTHER_PUNISHMENT_MAX_LENGTH = 100;

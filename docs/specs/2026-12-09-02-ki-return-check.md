@@ -58,7 +58,7 @@ None.
 
 ## Steps
 
-- [ ] 1. A violation can be "Klarifikasi ke BAM", with its checks, and
+- [x] 1. A violation can be "Klarifikasi ke BAM", with its checks, and
   the sample data has one.
 - [ ] 2. BAM - KI gets "Setujui" and "Tolak" on waiting return reports,
   with checks.

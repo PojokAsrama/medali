@@ -15,6 +15,7 @@ import { punishmentText, STATUS_WORDS, shownHour } from "./violation-words";
 export type ListReader = "staff" | "resident";
 
 const STATUS_TONES: Record<ViolationStatus, BadgeTone | null> = {
+  bam_clarification: "bad",
   scheduled: null,
   appeal: "warning",
   appeal_waiting: "warning",
@@ -26,19 +27,25 @@ const STATUS_TONES: Record<ViolationStatus, BadgeTone | null> = {
 /** What the status of a violation is drawn from. */
 export type StatusOf = Pick<
   AnnouncedViolation,
-  "announcedAt" | "appeal" | "reduced" | "reductionReason"
+  "announcedAt" | "appeal" | "reduced" | "reductionReason" | "punishment"
 >;
 
 /**
  * Where an announced violation stands at `now`: Masa advokasi with the
  * hour it ends, Advokasi diproses, Advokasi diterima, Naik ke Pengelola,
- * with "advokasi ditolak" when its appeal was rejected, or Dikurangi
- * with Dasar pengurangan. Only the result of an appeal, never its
+ * with "advokasi ditolak" when its appeal was rejected, Dikurangi with
+ * Dasar pengurangan, or Klarifikasi ke BAM. Only the result of an appeal, never its
  * reason.
  */
 export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
   const { announcedAt, appeal } = row;
-  const status = recordStatus(announcedAt, appeal, row.reduced, now);
+  const status = recordStatus(
+    announcedAt,
+    appeal,
+    row.reduced,
+    now,
+    row.punishment,
+  );
   return (
     <>
       <span className={toneBadge(STATUS_TONES[status])}>

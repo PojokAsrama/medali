@@ -104,6 +104,8 @@ import {
   RETURN_NOTE_MAX_LENGTH,
 } from "@/features/dorm/return-note";
 import {
+  BAM_CLARIFICATION,
+  CLARIFICATION_REASON_MAX_LENGTH,
   OTHER_PUNISHMENT_MAX_LENGTH,
   PUNISHMENTS,
   REASON_MAX_LENGTH,
@@ -2033,7 +2035,9 @@ export const dormCleaningProofHours = pgTable(
  * announcement keeps its row, with who and when, and is never shown.
  * One Pengelola Asrama reduced after it went up to them keeps its row
  * too, marked with the reason, who and when, and no longer counts; an
- * undone reduction takes the mark away, and the log keeps both.
+ * undone reduction takes the mark away, and the log keeps both. The
+ * reason of Klarifikasi ke BAM holds the whole note of BAM - KI, so it
+ * may be longer than one BAM types.
  */
 export const dormViolations = pgTable(
   "dorm_violations",
@@ -2074,7 +2078,7 @@ export const dormViolations = pgTable(
       .where(sql`${table.cancelledAt} is null`),
     check(
       "dorm_violations_reason_length",
-      sql`char_length(${table.reason}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
+      sql`char_length(${table.reason}) between ${sql.raw(String(REASON_MIN_LENGTH))} and (case when ${table.punishment}::text = ${sql.raw(`'${BAM_CLARIFICATION}'`)} then ${sql.raw(String(CLARIFICATION_REASON_MAX_LENGTH))} else ${sql.raw(String(REASON_MAX_LENGTH))} end)`,
     ),
     check(
       "dorm_violations_other_punishment_only_for_other",
