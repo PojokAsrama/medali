@@ -37,5 +37,5 @@ None.
 
 ## Steps
 
-1. [ ] Name the student's own Semester in the Capaian karakter heading of
+1. [x] Name the student's own Semester in the Capaian karakter heading of
    the student detail and Profil saya.

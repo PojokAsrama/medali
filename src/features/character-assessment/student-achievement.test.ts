@@ -1,7 +1,9 @@
 // Sample Tahun akademik of this file: 4502 to 4502.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestPenaltyOf,
@@ -29,9 +31,9 @@ const TODAY = "4502-10-20";
 const LOW_SCORES = { M: 60, E: 55, D: 70, A: 62, L: 64, I: 68 };
 
 /**
- * Ani and Budi, angkatan 4501, of one program, Ani a mentee of the
- * Pengasuh; Citra of another program. Ani has two assessments, the
- * latest silver; Budi and Citra have none.
+ * Ani, in Semester 3, and Budi, angkatan 4501, of one program, Ani a
+ * mentee of the Pengasuh; Citra of another program. Ani has two
+ * assessments, the latest silver; Budi and Citra have none.
  */
 async function addRecords(db: Database) {
   const periodId = await addTestPeriod(db, 4502);
@@ -43,6 +45,7 @@ async function addRecords(db: Database) {
   );
   const [ani, budi] = studentIds;
   if (!ani || !budi) throw new Error("Students missing.");
+  await db.update(students).set({ semester: 3 }).where(eq(students.id, ani));
   const otherId = await addTestProgram(db, "Prodi Uji Capaian Lain");
   const citra = await addTestStudent(db, otherId, {
     nim: "9989320003",
@@ -90,6 +93,21 @@ describe("readStudentAchievement", () => {
         mayAssess: true,
         limit: null,
       });
+    });
+  });
+
+  it("names the semester entered for the student, not one worked out from their angkatan", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, actor } = await addRecords(db);
+      const kepala = await actor("Kepala Uji Semester", ["head_of_unit"]);
+      await db
+        .update(students)
+        .set({ semester: 9 })
+        .where(eq(students.id, ani));
+
+      const shown = await readStudentAchievement(db, kepala, ani, TODAY);
+
+      expect(shown?.semester).toBe(9);
     });
   });
 
