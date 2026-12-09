@@ -19,7 +19,7 @@ while building.
   and screens only read them; nothing counts periods for each student.
   The first page opened on or after the first day of a new period moves
   every Aktif student on once: one semester, the next tahap after two
-  semesters in one, Semester 8 and Pematangan the last. The period is
+  semesters in one, Semester 12 and Pematangan the last. The period is
   then marked, so it never moves anyone again, even if its days change
   or it is removed. A period not yet begun moves nobody. The angkatan
   still gives the semester of a past period, such as a closed semester

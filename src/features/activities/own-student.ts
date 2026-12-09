@@ -7,17 +7,17 @@ import type { Participant } from "./participants";
 
 /**
  * The student an account sends attendance photos as, with what tells
- * which schedules are meant for them, and their own Semester and
- * Tahapan. Only an Aktif student takes part.
+ * which schedules are meant for them, and their own Tahapan. Only an
+ * Aktif student takes part.
  */
-export type OwnStudent = CandidateStudent & Participant & { semester: number };
+export type OwnStudent = CandidateStudent & Participant;
 
 /**
  * The one student whose attendance an account may see and send: its own.
  * Which student is never asked from outside. Null for an account without
  * the right, for one whose rows are not exactly its own student, as a
- * wider role's would be, and for a removed student. Their Semester and
- * Tahapan are those they are in now.
+ * wider role's would be, and for a removed student. Their Tahapan is
+ * the one they are in now.
  */
 export async function readOwnStudent(
   db: Database,
@@ -35,7 +35,6 @@ export async function readOwnStudent(
       cohortYear: students.cohortYear,
       className: students.className,
       status: students.status,
-      semester: students.semester,
       stage: students.stage,
     })
     .from(students)
@@ -46,7 +45,6 @@ export async function readOwnStudent(
     cohortYear: student.cohortYear,
     className: student.className,
     isActive: student.status === "active",
-    semester: student.semester,
     stage: student.stage,
   };
 }

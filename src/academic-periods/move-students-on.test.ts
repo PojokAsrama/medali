@@ -106,7 +106,7 @@ describe("moveStudentsOn", () => {
       await addPeriod(db, ODD);
       const ids = await addStudents(db, [
         { semester: 1, stage: 1 },
-        { semester: 8, stage: 4, semesterInStage: 2 },
+        { semester: 12, stage: 4, semesterInStage: 2 },
         { semester: 1, stage: 1, status: "on_leave" },
       ]);
 
@@ -129,7 +129,7 @@ describe("moveStudentsOn", () => {
       const ids = await addStudents(db, [
         { semester: 1, stage: 1 },
         { semester: 2, stage: 1, semesterInStage: 2 },
-        { semester: 8, stage: 4, semesterInStage: 2 },
+        { semester: 12, stage: 4, semesterInStage: 2 },
       ]);
 
       await moveStudentsOn(db, "7710-08-01");
@@ -148,7 +148,7 @@ describe("moveStudentsOn", () => {
           semesterSetOn: "7710-08-01",
         },
         {
-          semester: 8,
+          semester: 12,
           stage: 4,
           semesterInStage: 2,
           semesterSetOn: "7710-08-01",

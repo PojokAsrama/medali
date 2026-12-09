@@ -112,12 +112,12 @@ function choiceOf(form: string, name: string): string {
   return form.match(list)?.[1] ?? "";
 }
 
-test("a new student has Semester and Tahapan to be chosen, from Semester 1 to 8 and Penanaman to Pematangan", () => {
+test("a new student has Semester and Tahapan to be chosen, from Semester 1 to 12 and Penanaman to Pematangan", () => {
   const form = formFor([2026]);
 
   expect(choiceOf(form, "semester")).toBe(
     '<option value="" selected="">Pilih semester</option>' +
-      [1, 2, 3, 4, 5, 6, 7, 8]
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
         .map((no) => `<option value="${no}">Semester ${no}</option>`)
         .join(""),
   );

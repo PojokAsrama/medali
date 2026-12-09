@@ -294,14 +294,14 @@ describe("readStudentFile", () => {
     ["a Tempat lahir of spaces", { 15: "   " }, "Tempat lahir wajib diisi."],
     ["an empty Semester", { 16: "" }, "Semester wajib diisi."],
     [
-      "Semester 9",
-      { 16: "9" },
-      "Semester harus Semester 1 sampai Semester 8: 9.",
+      "Semester 13",
+      { 16: "13" },
+      "Semester harus Semester 1 sampai Semester 12: 13.",
     ],
     [
       "a Semester that is no number",
       { 16: "tiga" },
-      "Semester harus Semester 1 sampai Semester 8: tiga.",
+      "Semester harus Semester 1 sampai Semester 12: tiga.",
     ],
     ["an empty Tahapan", { 17: " " }, "Tahapan wajib diisi."],
     ["an unknown Tahapan", { 17: "Lulus" }, "Tahapan tidak dikenal: Lulus."],

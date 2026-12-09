@@ -158,12 +158,12 @@ describe("readStudentActivities", () => {
       await addTestSchedule(db, scheduleIn(records, -3));
       await addTestSchedule(db, scheduleIn(records, 1));
 
-      const { current, semester } = await shownTo(db, records.student);
+      const { current, stage } = await shownTo(db, records.student);
 
       expect(idsOf(current).sort()).toEqual(
         [open, laterToday, stillOpen].sort(),
       );
-      expect(semester).toBe(3);
+      expect(stage).toBe(2);
     });
   });
 

@@ -635,7 +635,7 @@ export const students = pgTable(
     isInternational: boolean().notNull().default(false),
     isBlended: boolean().notNull().default(false),
     status: studentStatus().notNull().default("active"),
-    /** The Semester the student is in now, 1 to 8. */
+    /** The Semester the student is in now, 1 to 12. */
     semester: smallint().notNull().default(1),
     /**
      * The Tahapan the student is in now: 1 for Penanaman to 4 for
@@ -668,7 +668,7 @@ export const students = pgTable(
     deletedBy: uuid().references((): AnyPgColumn => accounts.id),
   },
   (table) => [
-    check("students_semester_1_to_8", sql`${table.semester} between 1 and 8`),
+    check("students_semester_1_to_12", sql`${table.semester} between 1 and 12`),
     check("students_stage_1_to_4", sql`${table.stage} between 1 and 4`),
     check(
       "students_semester_in_stage_1_or_2",
