@@ -27,7 +27,7 @@ import {
 import { type ReturnNote, returnNoteOf } from "./return-note";
 import { lockLeave } from "./return-store";
 
-type Decider = Pick<Account, "id" | "roles" | "studentId">;
+export type Decider = Pick<Account, "id" | "roles" | "studentId">;
 
 /** What "Verifikasi" and "Tolak" of BAM - BPHK make a report. */
 const VERIFY_DECISIONS: Record<string, DecidedStatus> = {
@@ -41,7 +41,7 @@ const VALIDATE_DECISIONS: Record<string, DecidedStatus> = {
   reject: "rejected",
 };
 
-interface Decision {
+export interface Decision {
   status: DecidedStatus;
   note: string;
 }
@@ -50,7 +50,7 @@ interface Decision {
  * The status a decision gives with its note, checked: `none` answers a
  * decision that is not one of `decisions`.
  */
-function parsedDecision(
+export function parsedDecision(
   decisions: Record<string, DecidedStatus>,
   decision: string,
   note: string,
@@ -117,17 +117,33 @@ export async function verifyReturn(
     NO_VERIFY_DECISION,
   );
   if (!sent.ok) return sent;
+  return decideWaiting(db, actor, reportId, sent.value);
+}
+
+/**
+ * Keeps the decision of BAM on a report that waits for BAM, with who,
+ * when and the note. Refused for the account's own report, and for a
+ * report that no longer waits: the database changes it only while it
+ * waits, so of two decisions at once the second waits for the first,
+ * then is refused.
+ */
+export async function decideWaiting(
+  db: Database,
+  actor: Decider,
+  reportId: string,
+  decision: Decision,
+): Promise<Decided<DecidedStatus>> {
   const studentId = await studentOfReport(db, reportId);
   if (studentId === undefined) return REPORT_NOT_FOUND;
   if (isOwnRecord(actor.studentId, studentId)) return OWN_RECORD;
-  const { status } = sent.value;
+  const { status } = decision;
   const decided = await db
     .update(dormReturnReports)
     .set({
       status,
       verifiedBy: actor.id,
       verifiedAt: WRITTEN_NOW,
-      verifyNote: sent.value.note,
+      verifyNote: decision.note,
     })
     .where(
       and(

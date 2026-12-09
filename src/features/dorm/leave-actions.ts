@@ -13,6 +13,7 @@ import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { askLeave, type SentLeaveRequest } from "./ask-leave";
 import { cancelLeave } from "./cancel-leave";
+import { checkReturn } from "./check-return";
 import { decideLeave } from "./decide-leave";
 import { validateReturn, verifyReturn } from "./decide-return";
 import { describeLeave } from "./describe-leave";
@@ -228,6 +229,13 @@ async function verifier(): Promise<Account> {
   return account;
 }
 
+/** The signed-in account when it may approve and reject reports of a return as BAM - KI. */
+async function checker(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "check_dorm_return")) forbidden();
+  return account;
+}
+
 /** The signed-in account when it may validate reports of a return. */
 async function validator(): Promise<Account> {
   const account = await currentAccount();
@@ -298,6 +306,29 @@ export async function verifyReturnAction(
     String(reportId),
     String(decision),
     String(note),
+  );
+  return answerOf(decided);
+}
+
+/**
+ * "Setujui" and "Tolak" of BAM - KI on a report of a return; "Tolak"
+ * also puts the resident on Pengumuman pelanggaran. Who decided is the
+ * signed-in account, and now is the server's clock, never a field. A refusal stays on its card,
+ * which a reload would take away.
+ */
+export async function checkReturnAction(
+  reportId: string,
+  decision: string,
+  note: string,
+): Promise<DecisionAnswer> {
+  const actor = await checker();
+  const decided = await checkReturn(
+    database(),
+    actor,
+    String(reportId),
+    String(decision),
+    String(note),
+    new Date(),
   );
   return answerOf(decided);
 }

@@ -14,9 +14,11 @@ export const PUNISHMENT_WORDS: Record<Punishment, string> = {
   warning: "Teguran",
   tks: "TKS",
   other: "Hukuman lainnya",
+  bam_clarification: "Klarifikasi ke BAM",
 };
 
 export const STATUS_WORDS: Record<ViolationStatus, string> = {
+  bam_clarification: "Klarifikasi ke BAM",
   scheduled: "Terjadwal",
   appeal: "Masa advokasi",
   appeal_waiting: "Advokasi diproses",

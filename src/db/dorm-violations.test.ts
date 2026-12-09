@@ -115,6 +115,27 @@ describe("a dorm violation", () => {
     });
   });
 
+  it("takes a reason up to 525 letters only for Klarifikasi ke BAM", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const punishment = "bam_clarification";
+
+      await expect(
+        inOwnStep(db, (tx) =>
+          addViolation(tx, records, { punishment, reason: "a".repeat(526) }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        inOwnStep(db, (tx) =>
+          addViolation(tx, records, { reason: "a".repeat(525) }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        addViolation(db, records, { punishment, reason: "a".repeat(525) }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
   it("says what Hukuman lainnya is, and holds no such words for another punishment", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

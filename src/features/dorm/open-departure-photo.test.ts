@@ -9,11 +9,16 @@ import { dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { memoryStore } from "@/files/memory-store";
+import { leavePhotoReach } from "./leave-reach";
 import { openDeparturePhoto } from "./open-departure-photo";
 import { openReturnPhoto } from "./open-return-photo";
 import { addTestResidents } from "./test-leave";
 import { addTestActor } from "./test-records";
-import { addApprovedLeave, addTestDeparture } from "./test-returns";
+import {
+  addApprovedLeave,
+  addTestDeparture,
+  addTestReport,
+} from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
 
@@ -160,6 +165,39 @@ describe("openDeparturePhoto", () => {
       expect(
         await openReturnPhoto(db, store, records.ani, null, reportId),
       ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("gives BAM - KI the photo only once its leave has a report of a return", async () => {
+    await inTestDatabase(async (db) => {
+      const { leaveId, reportId, store } = await addRecords(db);
+      const ki = accountOf("ki", ["bam_compliance"]);
+      const open = () =>
+        openDeparturePhoto(db, store, ki, leavePhotoReach(ki), reportId);
+
+      expect(await open()).toEqual({ ok: false, refusal: "not-found" });
+      await addTestReport(db, leaveId, "7611-10-13T15:50");
+      expect(await open()).toMatchObject({ ok: true });
+    });
+  });
+
+  it("still gives a resident who is also BAM - KI the photo of their own leave with no report of a return", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, reportId, store } = await addRecords(db);
+      const aniKi = {
+        ...ani,
+        roles: [...ani.roles, "bam_compliance" as const],
+      };
+
+      expect(
+        await openDeparturePhoto(
+          db,
+          store,
+          aniKi,
+          leavePhotoReach(aniKi),
+          reportId,
+        ),
+      ).toMatchObject({ ok: true });
     });
   });
 

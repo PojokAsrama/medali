@@ -9,6 +9,7 @@ import { saveViolations } from "./save-violations";
 import { EVERYONE } from "./test-records";
 import {
   addTestAppeal,
+  addTestViolation,
   addViolationActor,
   addViolationSetting,
   sentList,
@@ -99,6 +100,32 @@ describe("readViolationNumbers", () => {
       expect(
         (await readViolationNumbers(db, EVERYONE, NOW, ODD)).escalated,
       ).toBe(3);
+    });
+  });
+
+  it("counts Klarifikasi ke BAM as announced, never in Masa advokasi nor gone up", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      const actor = await addViolationActor(db, "BAM Uji KI", [
+        "bam_compliance",
+      ]);
+      const announcedAt = new Date("3157-02-03T21:30:00+07:00");
+      await addTestViolation(db, bea, actor.id, "3157-02-03", {
+        punishment: "bam_clarification",
+        reason: "Laporan kembali ditolak: Foto buram.",
+        announcedAt,
+        enteredAt: announcedAt,
+      });
+      const later = new Date("3157-03-03T21:30:00+07:00");
+
+      expect(await readViolationNumbers(db, EVERYONE, NOW, EVEN)).toEqual({
+        announcedToday: 3,
+        inAppeal: 2,
+        escalated: 1,
+      });
+      expect(
+        (await readViolationNumbers(db, EVERYONE, later, EVEN)).escalated,
+      ).toBe(4);
     });
   });
 

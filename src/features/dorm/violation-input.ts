@@ -5,8 +5,8 @@ import { isUuid } from "@/db/is-uuid";
 import type { Parsed } from "@/parsed";
 import { momentOf } from "./leave-time";
 import {
+  CHOSEN_PUNISHMENTS,
   OTHER_PUNISHMENT_MAX_LENGTH,
-  PUNISHMENTS,
   type Punishment,
   REASON_MAX_LENGTH,
   REASON_MIN_LENGTH,
@@ -77,7 +77,7 @@ function refused(error: string): { ok: false; error: string } {
 }
 
 function punishmentOf(sent: string): Punishment | null {
-  return PUNISHMENTS.find((punishment) => punishment === sent) ?? null;
+  return CHOSEN_PUNISHMENTS.find((punishment) => punishment === sent) ?? null;
 }
 
 function otherPunishmentOf(

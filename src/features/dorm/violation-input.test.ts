@@ -90,6 +90,9 @@ describe("parseViolationRow", () => {
       ok: false,
       error: NEEDS_PUNISHMENT,
     });
+    expect(
+      parseViolationRow(row({ punishment: "bam_clarification" }), OWN),
+    ).toEqual({ ok: false, error: NEEDS_PUNISHMENT });
   });
 
   it("refuses an empty Hukuman lainnya, and one over 100 letters", () => {

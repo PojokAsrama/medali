@@ -1,8 +1,8 @@
-import { and, eq, or, type SQL } from "drizzle-orm";
+import { and, eq, or, type SQL, sql } from "drizzle-orm";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { Action } from "@/auth/roles";
 import { visibleTo } from "@/auth/visible-students";
-import { dormLeaves } from "@/db/schema";
+import { dormLeaves, dormReturnReports } from "@/db/schema";
 
 /**
  * The requests an account reaches through one right: those of the
@@ -56,6 +56,24 @@ export function leaveAttachmentReach(account: AccountForAccess): SQL | null {
         eq(dormLeaves.status, "submitted"),
       ),
       reachThrough(account, "review_sick_dorm_leave", SICK_LEAVE),
+    ) ?? null
+  );
+}
+
+/** Leave whose resident sent a report of a return. */
+const HAS_RETURN_REPORT = sql`exists (select 1 from ${dormReturnReports} where ${dormReturnReports.leaveId} = ${dormLeaves.id})`;
+
+/**
+ * The leave whose photos of leaving and of a return staff open: those
+ * of the leave they see, and for BAM - KI, who checks reports of a
+ * return, those of leave with such a report. Null for an account with
+ * no such right.
+ */
+export function leavePhotoReach(account: AccountForAccess): SQL | null {
+  return (
+    or(
+      reachThrough(account, "view_dorm_leave"),
+      reachThrough(account, "check_dorm_return", HAS_RETURN_REPORT),
     ) ?? null
   );
 }

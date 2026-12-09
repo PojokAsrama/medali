@@ -31,11 +31,13 @@ export interface LeaveRights {
   decide: boolean;
   /** Verify and reject reports of a return: BAM - BPHK. */
   verify: boolean;
+  /** Approve and reject reports of a return: BAM - KI. */
+  check: boolean;
   /** Validate and reject reports BAM verified: Pengelola Asrama. */
   validate: boolean;
   /** Record a return directly: Pengelola Asrama and BAM - BPHK. */
   record: boolean;
-  /** See the photos of leaving and of a return: every role that sees leave. */
+  /** See the photos of leaving and of a return: every role that sees leave; BAM - KI by `check`. */
   photos: boolean;
   /** Who the account reviews requests that wait as: BAM - KI. */
   reviewers: LeaveReviewer[];
@@ -245,10 +247,14 @@ function ReportChecks({
   if (reportId === undefined) return null;
   const answer = (state: FormState, decided: DecidedStatus | null) =>
     onAnswer({ state, decided });
-  if (rights.verify && status === "waiting") {
+  if ((rights.verify || rights.check) && status === "waiting") {
     if (isOwn) return <OwnRecordNote />;
     return (
-      <ReturnDecide reportId={reportId} check="verify" onAnswer={answer} />
+      <ReturnDecide
+        reportId={reportId}
+        check={rights.verify ? "verify" : "check"}
+        onAnswer={answer}
+      />
     );
   }
   if (rights.validate && status === "verified") {
@@ -296,6 +302,13 @@ export function showsReportPhotos(card: LeaveCard): boolean {
   return card.status === "approved" || card.status === "completed";
 }
 
+/** Whether the account sees Keluar and Masuk: BAM - KI only once a report of a return was sent. */
+function seesReportPhotos(card: LeaveCard, rights: LeaveRights): boolean {
+  if (!showsReportPhotos(card)) return false;
+  if (rights.photos) return true;
+  return rights.check && card.report !== null;
+}
+
 function LeaveCardItem({
   card,
   rights,
@@ -340,9 +353,7 @@ function LeaveCardItem({
           />
         ))}
       {leaveAnswer && <FormMessage state={leaveAnswer.state} />}
-      {rights.photos && showsReportPhotos(shown) && (
-        <ReportPhotos card={shown} />
-      )}
+      {seesReportPhotos(shown, rights) && <ReportPhotos card={shown} />}
       {rights.record && shown.isOut && (
         <RecordReturn
           card={card}

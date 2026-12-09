@@ -1,6 +1,18 @@
-import { and, gt, gte, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  gt,
+  gte,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { dormViolationAppeals, dormViolations } from "@/db/schema";
 import type { AppealStatus } from "./appeal-ids";
+import { BAM_CLARIFICATION } from "./violation-ids";
 import type { PeriodDays } from "./violation-periods";
 import { lastEscalatedAnnouncement } from "./violation-status";
 
@@ -10,6 +22,9 @@ import { lastEscalatedAnnouncement } from "./violation-status";
  */
 
 const NOT_CANCELLED = isNull(dormViolations.cancelledAt);
+
+/** Not Klarifikasi ke BAM, which has no advocacy time and never goes up. */
+const NOT_CLARIFICATION = ne(dormViolations.punishment, BAM_CLARIFICATION);
 
 /** Not reduced by Pengelola Asrama, or its reduction undone. */
 export const NOT_REDUCED = isNull(dormViolations.reducedAt);
@@ -30,10 +45,14 @@ export function announcedBy(now: Date): SQL | undefined {
   return and(NOT_CANCELLED, lte(dormViolations.announcedAt, now));
 }
 
-/** Not cancelled and in Masa advokasi at `now`: announced, within 3 hours, no appeal. */
+/**
+ * Not cancelled and in Masa advokasi at `now`: announced, within 3
+ * hours, no appeal, and not Klarifikasi ke BAM.
+ */
 export function inAppealAt(now: Date): SQL | undefined {
   return and(
     announcedBy(now),
+    NOT_CLARIFICATION,
     gt(dormViolations.announcedAt, lastEscalatedAnnouncement(now)),
     NO_APPEAL,
   );
@@ -48,16 +67,21 @@ export function inAppealOrWaitingAt(now: Date): SQL | undefined {
 export const APPEAL_ACCEPTED = and(NOT_CANCELLED, appealIs("accepted"));
 
 /**
- * Not cancelled, not reduced, and gone up to Pengelola Asrama at `now`:
- * its appeal time over without an appeal, or its appeal rejected. Only
- * these count.
+ * Not cancelled, not reduced, not Klarifikasi ke BAM, and gone up to
+ * Pengelola Asrama at `now`: its appeal time over without an appeal, or
+ * its appeal rejected. Only these count.
  */
 export function escalatedBy(now: Date): SQL | undefined {
   const timeOver = and(
     lte(dormViolations.announcedAt, lastEscalatedAnnouncement(now)),
     NO_APPEAL,
   );
-  return and(NOT_CANCELLED, NOT_REDUCED, or(timeOver, appealIs("rejected")));
+  return and(
+    NOT_CANCELLED,
+    NOT_REDUCED,
+    NOT_CLARIFICATION,
+    or(timeOver, appealIs("rejected")),
+  );
 }
 
 /** Announced at `now`, from the moment the campus day of `now` began. */
