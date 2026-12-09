@@ -30,16 +30,22 @@ interface MoveOffer {
   shown: ShownKey;
   /** Every group of the draft. */
   groups: DraftGroup[];
-  /** The new students of the angkatan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim">[];
+  /** The students of the Tahapan who are in no group of the draft. */
+  outside: Pick<DraftMember, "id" | "name" | "nim" | "cohortYear">[];
 }
 
-function moveTargetsOf(group: DraftGroup, move: MoveOffer | undefined) {
+function moveTargetsOf(
+  group: DraftGroup,
+  move: MoveOffer | undefined,
+  member: DraftMember,
+): MoveTarget[] {
   if (move === undefined) return [];
-  return moveTargets(move.groups, group.id).map((target) => ({
-    id: target.id,
-    label: moveTargetLabel(target),
-  }));
+  return moveTargets(move.groups, group.id, member.cohortYear).map(
+    (target) => ({
+      id: target.id,
+      label: moveTargetLabel(target),
+    }),
+  );
 }
 
 function AddMember({ group, move }: { group: DraftGroup; move: MoveOffer }) {
@@ -72,14 +78,13 @@ export function GroupMembers({
   /** Left out where no member may be moved: a fixed penetapan. */
   move?: MoveOffer;
 }) {
-  const targets = moveTargetsOf(group, move);
   return (
     <>
       {move !== undefined && <AddMember group={group} move={move} />}
       {group.members.length === 0 ? (
         <p className={shared.empty}>Kelompok ini belum punya anggota.</p>
       ) : (
-        <MemberList group={group} move={move} targets={targets} />
+        <MemberList group={group} move={move} />
       )}
     </>
   );
@@ -88,30 +93,43 @@ export function GroupMembers({
 function MemberList({
   group,
   move,
-  targets,
 }: {
   group: DraftGroup;
   move: MoveOffer | undefined;
-  targets: MoveTarget[];
 }) {
   return (
     <ul className={styles.members}>
       {group.members.map((member) => (
-        <li key={member.id} className={styles.member}>
-          <div>
-            <b>{member.name}</b>
-            <small className={shared.detail}>{memberFacts(member)}</small>
-          </div>
-          {move !== undefined && targets.length > 0 && (
-            <MoveSelect
-              shown={move.shown}
-              studentId={member.id}
-              studentName={member.name}
-              targets={targets}
-            />
-          )}
-        </li>
+        <MemberRow key={member.id} group={group} move={move} member={member} />
       ))}
     </ul>
+  );
+}
+
+function MemberRow({
+  group,
+  move,
+  member,
+}: {
+  group: DraftGroup;
+  move: MoveOffer | undefined;
+  member: DraftMember;
+}) {
+  const targets = moveTargetsOf(group, move, member);
+  return (
+    <li className={styles.member}>
+      <div>
+        <b>{member.name}</b>
+        <small className={shared.detail}>{memberFacts(member)}</small>
+      </div>
+      {move !== undefined && targets.length > 0 && (
+        <MoveSelect
+          shown={move.shown}
+          studentId={member.id}
+          studentName={member.name}
+          targets={targets}
+        />
+      )}
+    </li>
   );
 }

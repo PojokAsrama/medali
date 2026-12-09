@@ -6,14 +6,18 @@ const NO_MENTOR_WORDS = "belum ada pengasuh";
 
 /**
  * The groups "Pindahkan ke…" offers for a member of a group: every other
- * group of the draft, of any program studi or jalur.
+ * group of the draft of the member's angkatan, of any program studi or
+ * jalur. A group holds one angkatan.
  */
-export function moveTargets<G extends { id: string }>(
+export function moveTargets<G extends { id: string; cohortYear: number }>(
   groups: G[],
   fromGroupId: string,
+  cohortYear: number,
 ): G[] {
   if (!groups.some((group) => group.id === fromGroupId)) return [];
-  return groups.filter((group) => group.id !== fromGroupId);
+  return groups.filter(
+    (group) => group.id !== fromGroupId && group.cohortYear === cohortYear,
+  );
 }
 
 type MentorName = Pick<typeof accounts.$inferSelect, "name" | "title">;

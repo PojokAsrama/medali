@@ -10,7 +10,7 @@ import { cancelAssignment } from "./cancel-assignment";
 import { checkOfGroups } from "./draft-check";
 import { fixAssignment } from "./fix-assignment";
 import { groupProgramLabel, MIXED_LABEL } from "./group-program";
-import { DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
+import { DRAFT_CHANGED, NOT_ALLOWED, OTHER_COHORT } from "./refusals";
 import { sexCounts } from "./sex-counts";
 import {
   addCompleteTestDraft,
@@ -243,6 +243,43 @@ describe("addDraftMember", () => {
       expect(added.ok).toBe(false);
       expect(inGroup.ok).toBe(false);
       expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
+    });
+  });
+
+  it("refuses a student of another angkatan, added or moved, and holds back a draft whose member is of another angkatan than the group", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, pajak, akuntansi, studentId } = await addDraft(db);
+      const [older] = await addTestStudents(
+        db,
+        akuntansi.studyProgramId,
+        1,
+        FIRST_NIM + 503,
+        { cohortYear: YEAR - 1 },
+      );
+      if (!older) throw new Error("The student was not added.");
+      await db
+        .update(students)
+        .set({ cohortYear: YEAR - 1 })
+        .where(eq(students.id, studentId));
+
+      const added = await addDraftMember(db, actor, {
+        ...(await sentKey(db)),
+        studentId: older,
+        toGroupId: akuntansi.id,
+      });
+      const moved = await addDraftMember(db, actor, {
+        ...(await sentKey(db)),
+        studentId,
+        toGroupId: akuntansi.id,
+      });
+
+      expect(added).toEqual(OTHER_COHORT);
+      expect(moved).toEqual(OTHER_COHORT);
+      expect((await groupOf(db, akuntansi.id)).members).toHaveLength(20);
+      expect((await groupOf(db, pajak.id)).members).toHaveLength(30);
+      const check = await checkNow(db);
+      expect(check.membersInOtherCohort).toBe(1);
+      expect(check.isComplete).toBe(false);
     });
   });
 

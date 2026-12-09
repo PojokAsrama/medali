@@ -77,6 +77,7 @@ describe("readAssignment", () => {
           className: "1-01",
           studyProgramId: draft?.groups[0]?.studyProgramId,
           entryPath: "regular",
+          cohortYear: YEAR,
           placedIn: null,
         },
         expect.objectContaining({ nim: "9947000002", sex: "male" }),

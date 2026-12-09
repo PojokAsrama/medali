@@ -26,6 +26,7 @@ function members(
     className: "1-01",
     studyProgramId,
     entryPath: "regular",
+    cohortYear: 2026,
     placedIn: null,
   }));
 }
@@ -79,9 +80,15 @@ const WAITING = [
       id,
       studyProgramId: g.studyProgramId,
       entryPath: g.entryPath,
+      cohortYear: g.cohortYear,
     })),
   ),
-  { id: "late", studyProgramId: 1, entryPath: "regular" as const },
+  {
+    id: "late",
+    studyProgramId: 1,
+    entryPath: "regular" as const,
+    cohortYear: 2026,
+  },
 ];
 
 function step(openGroupId: string | null): string {

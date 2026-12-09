@@ -35,6 +35,7 @@ const FIXED: StoredAssignment = {
           className: "1-01",
           studyProgramId: 1,
           entryPath: "regular",
+          cohortYear: 2026,
           placedIn: null,
         },
       ],

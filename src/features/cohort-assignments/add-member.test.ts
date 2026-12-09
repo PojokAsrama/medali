@@ -5,15 +5,23 @@ import type { Place } from "./stored-assignment";
 const PAJAK = { studyProgramId: 1, entryPath: "regular" } as const;
 const ALIH = { studyProgramId: 1, entryPath: "transfer" } as const;
 
-function member(id: string, place: Place = PAJAK) {
-  return { id, name: `Uji ${id}`, nim: `99${id}`, ...place };
+const YEAR = { cohortYear: 2025 };
+
+function member(id: string, place: Place = PAJAK, cohortYear = 2025) {
+  return { id, name: `Uji ${id}`, nim: `99${id}`, ...place, cohortYear };
 }
 
 const GROUPS = [
-  { id: "a", ...PAJAK, name: "Kelompok A", members: [member("1")] },
-  { id: "b", ...PAJAK, name: "Kelompok B", members: [member("2")] },
-  { id: "c", ...ALIH, name: "Kelompok C", members: [member("3", ALIH)] },
-  { id: "d", ...ALIH, name: "Kelompok D", members: [] },
+  { id: "a", ...PAJAK, ...YEAR, name: "Kelompok A", members: [member("1")] },
+  { id: "b", ...PAJAK, ...YEAR, name: "Kelompok B", members: [member("2")] },
+  {
+    id: "c",
+    ...ALIH,
+    ...YEAR,
+    name: "Kelompok C",
+    members: [member("3", ALIH)],
+  },
+  { id: "d", ...ALIH, ...YEAR, name: "Kelompok D", members: [] },
 ];
 
 describe("placedByHand", () => {
@@ -61,6 +69,36 @@ describe("memberChoices", () => {
       OUTSIDE_TITLE,
       "Kelompok B",
       "Kelompok C",
+    ]);
+  });
+
+  it("offers only students of the angkatan of the group", () => {
+    const older = {
+      id: "e",
+      ...PAJAK,
+      cohortYear: 2024,
+      name: "Kelompok E",
+      members: [member("5", PAJAK, 2024)],
+    };
+    const groups = [...GROUPS, older].map((group) => ({
+      ...group,
+      shownName: group.name,
+    }));
+    const outside = [member("8", PAJAK, 2024), member("9")];
+
+    const toA = memberChoices(groups, "a", outside);
+    const toE = memberChoices(groups, "e", outside);
+
+    expect(toA.flatMap((one) => one.students.map((s) => s.id))).toEqual([
+      "9",
+      "2",
+      "3",
+    ]);
+    expect(toE).toEqual([
+      {
+        groupName: OUTSIDE_TITLE,
+        students: [{ id: "8", label: "Uji 8 · 998" }],
+      },
     ]);
   });
 });

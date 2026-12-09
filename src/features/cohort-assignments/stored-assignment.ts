@@ -39,6 +39,7 @@ export interface DraftMember
     | "className"
     | "studyProgramId"
     | "entryPath"
+    | "cohortYear"
   > {
   /**
    * The program studi and jalur the student had when added by hand to a
@@ -151,6 +152,7 @@ const MEMBER = {
   className: students.className,
   studyProgramId: students.studyProgramId,
   entryPath: students.entryPath,
+  cohortYear: students.cohortYear,
   hasLeft: LEFT_DRAFT,
 };
 
@@ -252,6 +254,7 @@ function membersOf(rows: MemberRow[], groupId: string): DraftMember[] {
       className: row.className,
       studyProgramId: row.studyProgramId,
       entryPath: row.entryPath,
+      cohortYear: row.cohortYear,
       placedIn: placedIn(row),
     });
   }

@@ -23,6 +23,8 @@ export interface DraftCheck {
   studentsOutside: number;
   /** How many members changed program studi or jalur after they were placed. */
   membersInWrongGroup: number;
+  /** How many members are of another angkatan than their group. */
+  membersInOtherCohort: number;
   /** Whether the penetapan may be submitted and fixed. */
   isComplete: boolean;
 }
@@ -31,8 +33,8 @@ export interface DraftCheck {
  * Checks the groups of a penetapan. It may be submitted and fixed only
  * when it has groups, every group has a mentor and at least one member,
  * one mentor may hold several groups, every waiting student of the
- * angkatan is in a group, and no member changed program studi or jalur
- * after they were placed. A group of any size holds nothing back.
+ * Tahapan is in a group, no member changed program studi or jalur after
+ * they were placed, and every member is of the angkatan of their group. A group of any size holds nothing back.
  */
 export function checkDraft(
   groups: GroupToCheck[],
@@ -43,6 +45,7 @@ export function checkDraft(
     withoutMembers: groups.filter((g) => g.members === 0).length,
     studentsOutside: students.outsideDraft,
     membersInWrongGroup: students.inWrongGroup,
+    membersInOtherCohort: students.inOtherCohort,
   };
   const nothingFound = Object.values(found).every((count) => count === 0);
   return {
@@ -96,6 +99,11 @@ function heldBackWords(check: DraftCheck): string[] {
   if (check.membersInWrongGroup > 0) {
     words.push(
       `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.`,
+    );
+  }
+  if (check.membersInOtherCohort > 0) {
+    words.push(
+      `${check.membersInOtherCohort} mahasiswa pada draf berbeda angkatan dengan kelompoknya. Pindahkan ke kelompok angkatannya, atau unggah berkas kelompok lagi.`,
     );
   }
   return words;
