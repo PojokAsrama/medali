@@ -60,6 +60,8 @@ export const ACTIONS = [
   "handle_dorm_discipline_proposals",
   "reduce_dorm_violations",
   "view_dorm_violation_reductions",
+  "remove_dorm_violations",
+  "remove_any_dorm_violations",
   "view_dorm_dashboard",
   "view_dorm_dashboard_names",
   "view_dorm_dashboard_physical",
@@ -228,6 +230,10 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengurangi pelanggaran asrama dan membatalkan pengurangannya",
   view_dorm_violation_reductions:
     "Melihat riwayat pengurangan pelanggaran asrama",
+  remove_dorm_violations:
+    "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",
+  remove_any_dorm_violations:
+    "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
   view_dorm_dashboard: "Melihat dashboard asrama",
   view_dorm_dashboard_names:
     "Melihat nama, tujuan, dan kamar penghuni yang sedang di luar asrama di dashboard asrama",
@@ -451,6 +457,7 @@ const BAM_DORM_ACTIVITY_ACTIONS = [
 const BAM_VIOLATION_ACTIONS = [
   "view_dorm_violations",
   "record_dorm_violations",
+  "remove_dorm_violations",
 ] as const satisfies readonly Action[];
 
 /** What BAM - BPHK and BAM - KI may do with the clarifications of dorm absences. */
@@ -798,6 +805,7 @@ export const ROLES: Record<RoleId, Role> = {
       ...BPHK_ACTIONS,
       "change_floor_commanders",
       "erase_dorm_activities",
+      "remove_any_dorm_violations",
     ],
     rows: "all",
   },
@@ -828,6 +836,7 @@ export const ROLES: Record<RoleId, Role> = {
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
       "decide_dorm_violation_appeals",
+      "remove_any_dorm_violations",
     ],
     rows: "all",
   },

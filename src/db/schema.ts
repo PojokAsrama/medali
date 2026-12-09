@@ -112,6 +112,8 @@ import {
   REASON_MIN_LENGTH,
   REDUCTION_REASON_MAX_LENGTH,
   REDUCTION_REASON_MIN_LENGTH,
+  REMOVAL_REASON_MAX_LENGTH,
+  REMOVAL_REASON_MIN_LENGTH,
   VIOLATION_CHANGE_ACTIONS,
 } from "@/features/dorm/violation-ids";
 import {
@@ -2035,9 +2037,11 @@ export const dormCleaningProofHours = pgTable(
  * announcement keeps its row, with who and when, and is never shown.
  * One Pengelola Asrama reduced after it went up to them keeps its row
  * too, marked with the reason, who and when, and no longer counts; an
- * undone reduction takes the mark away, and the log keeps both. The
- * reason of Klarifikasi ke BAM holds the whole note of BAM - KI, so it
- * may be longer than one BAM types.
+ * undone reduction takes the mark away, and the log keeps both. One
+ * removed as a wrong entry after its announcement keeps its row too,
+ * marked with the reason, who and when, and is never shown or counted
+ * again. The reason of Klarifikasi ke BAM holds the whole note of BAM -
+ * KI, so it may be longer than one BAM types.
  */
 export const dormViolations = pgTable(
   "dorm_violations",
@@ -2065,6 +2069,10 @@ export const dormViolations = pgTable(
     reducedAt: timestamp({ withTimezone: true }),
     /** Dasar pengurangan; empty unless the violation is reduced. */
     reductionReason: text().notNull().default(""),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+    /** Alasan of "Hapus (salah input)"; empty unless the violation is removed. */
+    removalReason: text().notNull().default(""),
   },
   (table) => [
     index("dorm_violations_batch").on(table.batchId),
@@ -2116,12 +2124,24 @@ export const dormViolations = pgTable(
       "dorm_violations_reduced_once_announced_and_not_cancelled",
       sql`${table.reducedAt} is null or (${table.reducedAt} >= ${table.announcedAt} and ${table.cancelledAt} is null)`,
     ),
+    check(
+      "dorm_violations_removal_is_whole",
+      sql`(${table.removedBy} is null) = (${table.removedAt} is null) and (${table.removedAt} is null) = (${table.removalReason} = '')`,
+    ),
+    check(
+      "dorm_violations_removal_reason_length",
+      sql`${table.removalReason} = '' or char_length(${table.removalReason}) between ${sql.raw(String(REMOVAL_REASON_MIN_LENGTH))} and ${sql.raw(String(REMOVAL_REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violations_removed_announced_not_cancelled_or_reduced",
+      sql`${table.removedAt} is null or (${table.removedAt} >= ${table.announcedAt} and ${table.cancelledAt} is null and ${table.reducedAt} is null)`,
+    ),
   ],
 );
 
 /**
- * Every entry, cancel, appeal, decision, reduction and undone reduction
- * of a dorm violation: who and when. A violation cannot be changed
+ * Every entry, cancel, appeal, decision, reduction, undone reduction and
+ * removal of a dorm violation: who and when. A violation cannot be changed
  * otherwise, so what it was before and after is the action, with the
  * reason of the reduction a reduction or its undoing concerns, which an
  * undoing takes off the violation. Rows here cannot be changed or

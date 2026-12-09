@@ -148,6 +148,7 @@ export function StaffViolationsScreen({
   reduces,
   callProcess,
   ownRecord,
+  removableIds,
 }: {
   tabs: TabLinksProps;
   params: StaffViolationParams;
@@ -175,6 +176,8 @@ export function StaffViolationsScreen({
   callProcess: ReactNode;
   /** The account's own record, for a resident who is also staff, or null. */
   ownRecord: ReactNode;
+  /** The announced rows the account may remove, or null for an account that removes none. */
+  removableIds: string[] | null;
 }) {
   return (
     <>
@@ -232,6 +235,7 @@ export function StaffViolationsScreen({
         announcement={board.announcement}
         now={now}
         reader="staff"
+        removableIds={removableIds}
         lede="Seluruh pelanggaran mahasiswa yang sudah diumumkan, per hari"
         keep={keptBesideDay(params)}
         addressOfPage={(page) =>

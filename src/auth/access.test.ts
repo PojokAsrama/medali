@@ -2940,6 +2940,65 @@ describe("may", () => {
     );
   });
 
+  it.each(violationRecorders)(
+    "lets %s remove a wrong entry they recorded, on the day of its announcement",
+    (role) => {
+      expect(may([role], "remove_dorm_violations")).toBe(true);
+    },
+  );
+
+  it("refuses every role that does not record violations the removal of an entry, Pengelola Asrama, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter(
+      (role) => !violationRecorders.includes(role),
+    );
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "dorm_manager",
+        "head_of_unit",
+        "bam_household",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_dorm_violations")).toBe(false);
+    }
+  });
+
+  const lateRemovers: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+
+  it.each(lateRemovers)(
+    "lets %s remove any wrong entry within 7 days of its announcement, and its own on the day",
+    (role) => {
+      expect(may([role], "remove_dorm_violations")).toBe(true);
+      expect(may([role], "remove_any_dorm_violations")).toBe(true);
+    },
+  );
+
+  it("refuses every other role the removal within 7 days, BAM - BPHK, Pengelola Asrama and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !lateRemovers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_spiritual",
+        "dorm_manager",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_any_dorm_violations")).toBe(false);
+    }
+  });
+
+  it("gives Kepala Unit plain titles for the rights of removals", () => {
+    expect(ACTION_TITLES.remove_dorm_violations).toBe(
+      "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",
+    );
+    expect(ACTION_TITLES.remove_any_dorm_violations).toBe(
+      "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
+    );
+  });
+
   const dashboardReaders: RoleId[] = [
     "head_of_unit",
     "director",

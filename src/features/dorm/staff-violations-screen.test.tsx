@@ -20,6 +20,9 @@ vi.mock("./reduction-actions", () => ({
   reduceOneViolationAction: vi.fn(),
   undoReductionAction: vi.fn(),
 }));
+vi.mock("./removal-actions", () => ({
+  removeViolationAction: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   unstable_rethrow: vi.fn(),
@@ -85,7 +88,12 @@ const WARNINGS: WarningCalls = {
 /** The student the account of the screen belongs to. */
 const OWN_STUDENT = "00000000-0000-4000-8000-0000000000e2";
 
-function screen(board = BOARD, reduces = false, search = ""): string {
+function screen(
+  board = BOARD,
+  reduces = false,
+  search = "",
+  removableIds: string[] | null = null,
+): string {
   const params = { ...readStaffViolationParams({}), query: search };
   return renderToStaticMarkup(
     <StaffViolationsScreen
@@ -103,6 +111,7 @@ function screen(board = BOARD, reduces = false, search = ""): string {
       ownStudentId={OWN_STUDENT}
       reduces={reduces}
       callProcess={null}
+      removableIds={removableIds}
       ownRecord={
         <OwnRecord
           own={OWN}
@@ -369,5 +378,38 @@ describe("Riwayat pengurangan pelanggaran", () => {
     expect(screen(BOARD, false)).not.toContain(
       "Riwayat pengurangan pelanggaran",
     );
+  });
+});
+
+/** The announcement of one day with two violations. */
+function withAnnouncement(): StaffViolations {
+  const rows = [boxRow("2026-10-11"), boxRow("2026-10-10")];
+  return {
+    ...BOARD,
+    announcement: {
+      days: [{ day: "2026-10-11", count: 2 }],
+      day: "2026-10-11",
+      rows,
+      matching: rows.length,
+      page: 1,
+    },
+  };
+}
+
+describe("Hapus (salah input) on Pengumuman pelanggaran", () => {
+  it("shows on the rows the account may remove only", () => {
+    const [first] = withAnnouncement().announcement.rows;
+    const shown = screen(withAnnouncement(), false, "", [first?.id ?? ""]);
+
+    expect(shown).toContain(">Penghapusan</th>");
+    expect(shown.match(/>Hapus \(salah input\)<\/button>/g)).toHaveLength(1);
+  });
+
+  it("is not drawn for an account that removes none", () => {
+    const shown = screen(withAnnouncement(), false, "", null);
+
+    expect(shown).toContain("Penghuni Uji Kurangi");
+    expect(shown).not.toContain("Hapus (salah input)");
+    expect(shown).not.toContain(">Penghapusan</th>");
   });
 });

@@ -83,6 +83,7 @@ async function refusalOf(
         eq(dormViolations.id, violationId),
         eq(dormViolations.studentId, studentId),
         isNull(dormViolations.cancelledAt),
+        isNull(dormViolations.removedAt),
       ),
     );
   if (!found) return APPEAL_VIOLATION_NOT_FOUND;
