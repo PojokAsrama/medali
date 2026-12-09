@@ -23,7 +23,12 @@ while building.
   then marked, so it never moves anyone again, even if its days change
   or it is removed. A period not yet begun moves nobody. The angkatan
   still gives the semester of a past period, such as a closed semester
-  or a past schedule.
+  or a past schedule. A penetapan of kelompok pengasuhan goes by tahap
+  and academic period, not by angkatan: each tahap has one in the
+  running period, holding its Aktif students who are in no kelompok. A
+  new period starts every tahap again with none; a kelompok once fixed
+  stays in force, and its member keeps it on moving to the next tahap.
+  Each kelompok still keeps the angkatan its code shows.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.

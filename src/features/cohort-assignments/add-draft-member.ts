@@ -5,7 +5,7 @@ import type { Parsed } from "@/parsed";
 import { placedByHand } from "./add-member";
 import { changeDraft, type DraftActor } from "./change-draft";
 import type { MoveInput } from "./draft-change-input";
-import { GROUP_NOT_IN_DRAFT } from "./refusals";
+import { GROUP_NOT_IN_DRAFT, OTHER_COHORT } from "./refusals";
 import { freeFromOtherDrafts } from "./replace-draft";
 import { type DraftGroup, readAssignment } from "./stored-assignment";
 import { EVERY_ROW } from "./visible-assignments";
@@ -18,18 +18,20 @@ const NOT_IN_OTHER_GROUP = {
 } as const;
 
 /**
- * A new student of the angkatan who is in no group of the draft joins
- * the group. Refused for any other student in no group of the draft.
+ * A waiting student of the Tahapan who is in no group of the draft joins
+ * the group. Refused for any other student in no group of the draft,
+ * such as one of another Tahapan or one in a kelompok already.
  */
 async function addOutsideStudent(
   tx: Database,
-  cohortYear: number,
+  stage: number,
   studentId: string,
   to: DraftGroup,
 ): Promise<Parsed<null>> {
-  const waiting = await readWaitingStudents(tx, EVERY_ROW, cohortYear);
+  const waiting = await readWaitingStudents(tx, EVERY_ROW, stage);
   const student = waiting.find((one) => one.id === studentId);
   if (!student) return NOT_IN_OTHER_GROUP;
+  if (student.cohortYear !== to.cohortYear) return OTHER_COHORT;
   const placed = placedByHand(student, to);
   await freeFromOtherDrafts(tx, [studentId]);
   await tx.insert(cohortAssignmentMembers).values({
@@ -44,7 +46,8 @@ async function addOutsideStudent(
 /**
  * "Tambah anggota" and "Pindahkan ke…": moves a student of a group of
  * the draft to another of its groups, of any program studi or jalur, or
- * adds a new student of the angkatan who is in no group of the draft.
+ * adds a waiting student of the Tahapan who is in no group of the draft.
+ * The group must be of the student's own angkatan: a group holds one.
  * The groups and the student are read here and never taken from the
  * browser. A student added to a group of another place keeps their own
  * program studi and jalur of now, so the check of the draft can tell
@@ -56,17 +59,18 @@ export function addDraftMember(
   move: MoveInput,
 ): Promise<Parsed<null>> {
   const { studentId, toGroupId } = move;
-  return changeDraft(db, actor, move, async (tx, stored) => {
-    const draft = await readAssignment(tx, EVERY_ROW, stored.cohortYear);
+  return changeDraft(db, actor, move, async (tx) => {
+    const draft = await readAssignment(tx, EVERY_ROW, move);
     const groups = draft?.groups ?? [];
     const to = groups.find((group) => group.id === toGroupId);
     if (!to) return GROUP_NOT_IN_DRAFT;
     const from = groups.find((group) =>
       group.members.some((member) => member.id === studentId),
     );
-    if (!from) return addOutsideStudent(tx, stored.cohortYear, studentId, to);
+    if (!from) return addOutsideStudent(tx, move.stage, studentId, to);
     const student = from.members.find((member) => member.id === studentId);
     if (!student || from.id === to.id) return NOT_IN_OTHER_GROUP;
+    if (student.cohortYear !== to.cohortYear) return OTHER_COHORT;
     const placed = placedByHand(student, to);
     await tx
       .update(cohortAssignmentMembers)

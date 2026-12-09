@@ -4,6 +4,7 @@ import { type FixFacts, whatStopsFix } from "./fix-check";
 const GROUPS = [
   {
     studyProgramId: 1,
+    cohortYear: 2041,
     entryPath: "regular" as const,
     number: 1,
     mentorId: "ani",
@@ -11,6 +12,7 @@ const GROUPS = [
   },
   {
     studyProgramId: 1,
+    cohortYear: 2041,
     entryPath: "regular" as const,
     number: 2,
     mentorId: "budi",
@@ -45,8 +47,12 @@ describe("whatStopsFix", () => {
     expect(stopped).toContain("1 pengasuh pada draf");
   });
 
-  it("stops for a number that a group in force of the same program studi and jalur holds", () => {
-    const taken = { studyProgramId: 1, entryPath: "regular" as const };
+  it("stops for a number that a group in force of the same program studi, angkatan and jalur holds", () => {
+    const taken = {
+      studyProgramId: 1,
+      cohortYear: 2041,
+      entryPath: "regular" as const,
+    };
     const stopped = whatStopsFix(
       facts({ liveNumbers: [{ ...taken, number: 2 }] }),
     );
@@ -54,10 +60,17 @@ describe("whatStopsFix", () => {
     expect(stopped).toContain("1 kelompok pada draf");
   });
 
-  it("lets the same number stand in another program studi or jalur", () => {
+  it("lets the same number stand in another program studi, angkatan or jalur", () => {
+    const regular = "regular" as const;
     const liveNumbers = [
-      { studyProgramId: 2, entryPath: "regular" as const, number: 1 },
-      { studyProgramId: 1, entryPath: "transfer" as const, number: 2 },
+      { studyProgramId: 2, cohortYear: 2041, entryPath: regular, number: 1 },
+      { studyProgramId: 1, cohortYear: 2040, entryPath: regular, number: 2 },
+      {
+        studyProgramId: 1,
+        cohortYear: 2041,
+        entryPath: "transfer" as const,
+        number: 2,
+      },
     ];
 
     expect(whatStopsFix(facts({ liveNumbers }))).toBe(null);

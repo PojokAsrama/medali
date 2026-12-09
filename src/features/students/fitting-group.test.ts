@@ -154,6 +154,7 @@ describe("holdFittingGroup", () => {
         .values({
           assignmentId: draft.id,
           studyProgramId: program,
+          cohortYear: 2026,
           entryPath: "regular",
           number: 2,
         })

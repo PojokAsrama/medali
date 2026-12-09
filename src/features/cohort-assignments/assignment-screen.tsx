@@ -1,3 +1,4 @@
+import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
@@ -5,19 +6,27 @@ import { MentorsHead } from "@/ui/mentors-head";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabNote } from "@/ui/tabbed-head";
 import styles from "./cohort-assignments.module.css";
-import { listCohorts } from "./cohort-list";
-import { chosenCohort } from "./cohort-rows";
-import { CohortTable } from "./cohort-table";
+import { listStages } from "./cohort-list";
+import { chosenStage } from "./cohort-rows";
+import { StageTable } from "./cohort-table";
 import { FlowPanel } from "./flow-panel";
 import { OpenCohort } from "./open-cohort";
 
-/** The tab "Penetapan angkatan baru". */
+/** What the tab says while no academic period runs. */
+export const NO_PERIOD_WORDS =
+  "Belum ada periode akademik berjalan. Penetapan baru bisa dimulai setelah periode akademik ditambahkan.";
+
+/**
+ * The tab "Penetapan angkatan baru": the four Tahapan, each with its
+ * penetapan of the academic period that runs today, and the one chosen.
+ * While no period runs it says so, and nothing can be started.
+ */
 export async function AssignmentScreen({
   tabs,
   limit,
   mayPrepare,
   mayFix,
-  askedYear,
+  askedStage,
   askedGroupId,
 }: {
   tabs: TabLinksProps;
@@ -27,13 +36,15 @@ export async function AssignmentScreen({
   mayPrepare: boolean;
   /** Whether the account may fix a penetapan and cancel a fixed one. */
   mayFix: boolean;
-  /** The angkatan the address asks for, if any. */
-  askedYear: number | null;
+  /** The Tahapan the address asks for, if any. */
+  askedStage: number | null;
   /** The group whose members the address asks to show, if any. */
   askedGroupId: string | null;
 }) {
-  const cohorts = await listCohorts(database(), limit);
-  const chosen = chosenCohort(cohorts, askedYear);
+  const db = database();
+  const period = await readRunningPeriod(db);
+  const rows = period ? await listStages(db, limit, period.id) : [];
+  const chosen = chosenStage(rows, askedStage);
   return (
     <>
       <MentorsHead tabs={tabs}>
@@ -45,17 +56,18 @@ export async function AssignmentScreen({
       </MentorsHead>
       <div className={styles.pair}>
         <section className={shared.panel}>
-          <h2 className={shared.heading}>Angkatan</h2>
-          <CohortTable
-            cohorts={cohorts}
-            chosenYear={chosen?.cohortYear ?? null}
-          />
+          <h2 className={shared.heading}>Tahapan</h2>
+          {period ? (
+            <StageTable rows={rows} chosenStage={chosen?.stage ?? null} />
+          ) : (
+            <p className={shared.empty}>{NO_PERIOD_WORDS}</p>
+          )}
         </section>
         <FlowPanel />
       </div>
-      {chosen && (
+      {period && chosen && (
         <OpenCohort
-          cohortYear={chosen.cohortYear}
+          assignmentKey={{ stage: chosen.stage, periodId: period.id }}
           limit={limit}
           mayPrepare={mayPrepare}
           mayFix={mayFix}

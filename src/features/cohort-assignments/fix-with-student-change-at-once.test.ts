@@ -13,24 +13,31 @@ import {
 } from "@/features/students/change-student";
 import { placementsOf } from "@/features/students/test-group-reads";
 import { waitForOtherMentorChanges } from "@/mentoring/mentor-change-lock";
+import type { AssignmentKey } from "./assignment-key";
 import { fixAssignment } from "./fix-assignment";
 import { addCompleteTestDraft, testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor, addTestLiveGroup } from "./test-records";
+import { addTestActor, addTestKey, addTestLiveGroup } from "./test-records";
 
 /*
  * The log of a penetapan cannot be emptied, so no rows are removed after
- * a check: each one uses an angkatan of its own, and the database is
- * dropped at the end.
+ * a check: each one uses an angkatan and a period of its own, and the
+ * database is dropped at the end. A Tahapan is used again only after the
+ * one before it placed all its students.
  */
 const own = withOwnTestDatabase("tetapkanmhs");
 
 const DONE = { ok: true, value: null };
 
+/** The penetapan of a check: its period is named after its angkatan. */
+function keyOf(cohortYear: number, stage: number): Promise<AssignmentKey> {
+  return addTestKey(own.db, cohortYear + 4200, stage);
+}
+
 /** A complete draft stands at version 2: formed, then its mentors filled. */
-function decreeOf(cohortYear: number) {
+function decreeOf(key: AssignmentKey, cohortYear: number) {
   return {
-    cohortYear,
+    ...key,
     version: 2,
     decreeNumber: `KEP-${cohortYear}/UJI`,
     effectiveOn: `${cohortYear}-09-01`,
@@ -44,11 +51,12 @@ function decreeOf(cohortYear: number) {
  */
 async function addDraftWithAddedStudent(
   db: Database,
+  key: AssignmentKey,
   cohortYear: number,
   firstNim: number,
   tag: string,
 ) {
-  const draft = await addCompleteTestDraft(db, cohortYear, firstNim, tag);
+  const draft = await addCompleteTestDraft(db, key, cohortYear, firstNim, tag);
   const head = await addTestActor(db, ["head_of_unit"], `Kepala ${tag}`);
   const nim = String(firstNim);
   const [student] = await db
@@ -92,8 +100,10 @@ async function groupsHolding(db: Database, studentId: string) {
 describe("a penetapan fixed while one of its students is given a group", () => {
   it("is refused whole when the student save was first: it waits, then counts the student as placed", async () => {
     const year = 2063;
+    const key = await keyOf(year, 1);
     const made = await addDraftWithAddedStudent(
       own.db,
+      key,
       year,
       9963000001,
       "UJISIMPANDULU",
@@ -111,27 +121,29 @@ describe("a penetapan fixed while one of its students is given a group", () => {
           openedGroupId: form.openedGroupId,
           version: form.version,
         }),
-      (db) => fixAssignment(db, made.head, decreeOf(year)),
+      (db) => fixAssignment(db, made.head, decreeOf(key, year)),
     );
 
     expect(both.sooner).toEqual(DONE);
     expect(both.later).toEqual({
       ok: false,
       error:
-        "1 mahasiswa pada draf sudah punya kelompok pengasuhan atau sudah pindah angkatan. Unggah berkas kelompok lagi, lalu tetapkan lagi.",
+        "1 mahasiswa pada draf sudah punya kelompok pengasuhan atau sudah pindah tahapan. Unggah berkas kelompok lagi, lalu tetapkan lagi.",
     });
     expect(await groupsHolding(own.db, made.student.id)).toEqual([chosen]);
     const live = await testLiveGroupsOf(own.db, year);
     expect(live.map((group) => group.id)).toEqual([chosen]);
-    const draft = await testDraftOf(own.db, year);
+    const draft = await testDraftOf(own.db, key);
     expect(draft).toMatchObject({ status: "draft", version: 2 });
     expect(draft.log.filter((line) => line.action === "fixed")).toEqual([]);
   });
 
   it("places the student itself when it was first: the student save waits and is told the record changed", async () => {
     const year = 2064;
+    const key = await keyOf(year, 2);
     const made = await addDraftWithAddedStudent(
       own.db,
+      key,
       year,
       9964000001,
       "UJITETAPDULU",
@@ -143,7 +155,7 @@ describe("a penetapan fixed while one of its students is given a group", () => {
     const form = await openForm(own.db, made.nim);
 
     const both = await own.atOnce(
-      (db) => fixAssignment(db, made.head, decreeOf(year)),
+      (db) => fixAssignment(db, made.head, decreeOf(key, year)),
       (db) =>
         changeStudent(
           db,
@@ -179,8 +191,10 @@ async function storedMembers(db: Database, cohortYear: number) {
 describe("a penetapan fixed while one of its students is removed", () => {
   it("places the others when the removal was first: it waits, then leaves the removed student out", async () => {
     const year = 2065;
+    const key = await keyOf(year, 3);
     const made = await addDraftWithAddedStudent(
       own.db,
+      key,
       year,
       9965000001,
       "UJIHAPUSDULU",
@@ -188,7 +202,7 @@ describe("a penetapan fixed while one of its students is removed", () => {
 
     const both = await own.atOnce<unknown>(
       (db) => removeStudent(db, made.staff, made.nim),
-      (db) => fixAssignment(db, made.head, decreeOf(year)),
+      (db) => fixAssignment(db, made.head, decreeOf(key, year)),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: made.student.name });
@@ -196,7 +210,7 @@ describe("a penetapan fixed while one of its students is removed", () => {
     expect(await groupsHolding(own.db, made.student.id)).toEqual([]);
     expect(await testLiveGroupsOf(own.db, year)).toHaveLength(3);
     expect(await storedMembers(own.db, year)).toBe(79);
-    const fixed = await testDraftOf(own.db, year);
+    const fixed = await testDraftOf(own.db, key);
     expect(fixed.status).toBe("fixed");
     const actions = fixed.log.map((line) => line.action);
     expect(actions).toContain("members_dropped");
@@ -204,15 +218,17 @@ describe("a penetapan fixed while one of its students is removed", () => {
 
   it("makes the removal wait when it was first: the student leaves the group they were just given", async () => {
     const year = 2066;
+    const key = await keyOf(year, 4);
     const made = await addDraftWithAddedStudent(
       own.db,
+      key,
       year,
       9966000001,
       "UJITETAPLALUHAPUS",
     );
 
     const both = await own.atOnce<unknown>(
-      (db) => fixAssignment(db, made.head, decreeOf(year)),
+      (db) => fixAssignment(db, made.head, decreeOf(key, year)),
       (db) => removeStudent(db, made.staff, made.nim),
     );
 
@@ -229,8 +245,10 @@ describe("a penetapan fixed while one of its students is removed", () => {
 describe("a penetapan that waits for a save of one of its students", () => {
   it("does not make a change of mentors wait meanwhile, which that save may itself wait for", async () => {
     const year = 2074;
+    const key = await keyOf(year, 2);
     const made = await addDraftWithAddedStudent(
       own.db,
+      key,
       year,
       9978000001,
       "UJITUNGGUMHS",
@@ -239,7 +257,7 @@ describe("a penetapan that waits for a save of one of its students", () => {
 
     const removed = await own.db.transaction(async (tx) => {
       const answer = await removeStudent(tx, made.staff, made.nim);
-      fixing = fixAssignment(own.otherDb, made.head, decreeOf(year));
+      fixing = fixAssignment(own.otherDb, made.head, decreeOf(key, year));
       // Kept from failing the check before it is awaited below.
       fixing.catch(() => {});
       // Long enough for the penetapan to reach the student and wait.

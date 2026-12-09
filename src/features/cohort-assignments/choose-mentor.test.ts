@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+// Sample Tahun akademik of this file: 6049 to 6049.
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { cohortAssignments } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { isAssignmentOf } from "./assignment-writes";
 import { chooseMentor } from "./choose-mentor";
 import { DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
 import {
@@ -14,6 +15,7 @@ import {
 } from "./test-drafts";
 import {
   addTestActor,
+  addTestKey,
   addTestLiveGroup,
   addTestMentor,
   addTestMentorOfToday,
@@ -21,21 +23,36 @@ import {
 
 const inTestDatabase = withTestDatabase();
 
+const PERIOD_YEAR = 6049;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
+
 const YEAR = 2049;
 const FIRST_NIM = 9949000001;
-const KEY = { cohortYear: YEAR, version: 1 };
+async function sentKey(db: Database) {
+  return { ...(await keyOf(db)), version: 1 };
+}
 
 /** A draft, its first group and a mentor that may be chosen for it. */
 async function addDraftAndMentor(db: Database) {
-  const draft = await addTestDraft(db, YEAR, FIRST_NIM, "UJIPENGASUH");
-  const [group] = await testGroupsOf(db, YEAR, draft.large);
+  const draft = await addTestDraft(
+    db,
+    await keyOf(db),
+    YEAR,
+    FIRST_NIM,
+    "UJIPENGASUH",
+  );
+  const [group] = await testGroupsOf(db, await keyOf(db), draft.large);
   if (!group) throw new Error("The draft has no group.");
   const mentorId = await addTestMentor(db, { name: "Pengasuh Uji Pilihan" });
   return { ...draft, groupId: group.id, mentorId };
 }
 
 async function mentorNames(db: Database): Promise<(string | null)[]> {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   return draft.groups.map((group) => group.mentor?.name ?? null);
 }
 
@@ -46,13 +63,13 @@ describe("chooseMentor", () => {
       const head = await addTestActor(db, ["head_of_unit"], "Kepala Uji Pilih");
 
       const chosen = await chooseMentor(db, head, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId,
         mentorId,
       });
 
       expect(chosen).toEqual({ ok: true, value: null });
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({
         status: "draft",
         version: 2,
@@ -73,10 +90,14 @@ describe("chooseMentor", () => {
   it("takes the mentor off a group for an empty choice", async () => {
     await inTestDatabase(async (db) => {
       const { actor, groupId, mentorId } = await addDraftAndMentor(db);
-      await chooseMentor(db, actor, { ...KEY, groupId, mentorId });
+      await chooseMentor(db, actor, {
+        ...(await sentKey(db)),
+        groupId,
+        mentorId,
+      });
 
       const emptied = await chooseMentor(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 2,
         groupId,
         mentorId: null,
@@ -90,15 +111,15 @@ describe("chooseMentor", () => {
   it("saves one mentor for two groups", async () => {
     await inTestDatabase(async (db) => {
       const { actor, large, mentorId } = await addDraftAndMentor(db);
-      const [first, second] = await testGroupsOf(db, YEAR, large);
+      const [first, second] = await testGroupsOf(db, await keyOf(db), large);
       await chooseMentor(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId: first?.id ?? "",
         mentorId,
       });
 
       const twice = await chooseMentor(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 2,
         groupId: second?.id ?? "",
         mentorId,
@@ -115,14 +136,18 @@ describe("chooseMentor", () => {
   it("keeps a submitted draft submitted, and makes a cancelled one a draft again", async () => {
     await inTestDatabase(async (db) => {
       const { actor, groupId, mentorId } = await addDraftAndMentor(db);
-      const ofYear = eq(cohortAssignments.cohortYear, YEAR);
+      const ofYear = isAssignmentOf(await keyOf(db));
       await db
         .update(cohortAssignments)
         .set({ status: "submitted" })
         .where(ofYear);
 
-      await chooseMentor(db, actor, { ...KEY, groupId, mentorId });
-      expect(await testDraftOf(db, YEAR)).toMatchObject({
+      await chooseMentor(db, actor, {
+        ...(await sentKey(db)),
+        groupId,
+        mentorId,
+      });
+      expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
         status: "submitted",
       });
 
@@ -131,12 +156,14 @@ describe("chooseMentor", () => {
         .set({ status: "cancelled" })
         .where(ofYear);
       await chooseMentor(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 2,
         groupId,
         mentorId: null,
       });
-      expect(await testDraftOf(db, YEAR)).toMatchObject({ status: "draft" });
+      expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
+        status: "draft",
+      });
     });
   });
 
@@ -148,7 +175,7 @@ describe("chooseMentor", () => {
       await addTestMentorOfToday(db, live, busy);
 
       const chosen = await chooseMentor(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId,
         mentorId: busy,
       });
@@ -163,7 +190,7 @@ describe("chooseMentor", () => {
       const { actor, groupId } = await addDraftAndMentor(db);
 
       const chosen = await chooseMentor(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId,
         mentorId: actor.id,
       });
@@ -178,13 +205,13 @@ describe("chooseMentor", () => {
       const { actor, mentorId } = await addDraftAndMentor(db);
 
       const chosen = await chooseMentor(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId: "11111111-1111-4111-8111-111111111111",
         mentorId,
       });
 
       expect(chosen.ok).toBe(false);
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({ version: 1 });
       expect(draft.log).toHaveLength(1);
     });
@@ -193,29 +220,35 @@ describe("chooseMentor", () => {
   it("refuses a choice made from an older draft", async () => {
     await inTestDatabase(async (db) => {
       const { actor, groupId, mentorId } = await addDraftAndMentor(db);
-      await chooseMentor(db, actor, { ...KEY, groupId, mentorId });
+      await chooseMentor(db, actor, {
+        ...(await sentKey(db)),
+        groupId,
+        mentorId,
+      });
 
       const stale = await chooseMentor(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId,
         mentorId: null,
       });
 
       expect(stale).toEqual(DRAFT_CHANGED);
-      expect(await testDraftOf(db, YEAR)).toMatchObject({ version: 2 });
+      expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
+        version: 2,
+      });
     });
   });
 
-  it("refuses a fixed angkatan, and one without groups", async () => {
+  it("refuses a fixed Tahapan, and one without groups", async () => {
     await inTestDatabase(async (db) => {
       const { actor, groupId, mentorId } = await addDraftAndMentor(db);
-      const choice = { ...KEY, groupId, mentorId };
+      const choice = { ...(await sentKey(db)), groupId, mentorId };
 
       const unformed = await chooseMentor(db, actor, {
         ...choice,
-        cohortYear: YEAR + 20,
+        stage: 4,
       });
-      await fixTestDraft(db, YEAR);
+      await fixTestDraft(db, await keyOf(db));
       const fixed = await chooseMentor(db, actor, choice);
 
       expect(unformed.ok).toBe(false);
@@ -232,13 +265,13 @@ describe("chooseMentor", () => {
         const other = await addTestActor(db, [role], "Akun Uji Ditolak");
 
         const chosen = await chooseMentor(db, other, {
-          ...KEY,
+          ...(await sentKey(db)),
           groupId,
           mentorId,
         });
 
         expect(chosen).toEqual(NOT_ALLOWED);
-        const draft = await testDraftOf(db, YEAR);
+        const draft = await testDraftOf(db, await keyOf(db));
         expect(draft).toMatchObject({ version: 1 });
         expect(draft.log).toHaveLength(1);
       });

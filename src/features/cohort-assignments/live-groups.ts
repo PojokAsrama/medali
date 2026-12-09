@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   cohortAssignmentGroups,
@@ -16,21 +16,22 @@ export interface GroupToStart extends GroupToFix {
   name: string | null;
 }
 
-/** The numbers the groups in force of an angkatan hold. */
+/** The numbers the groups in force of these angkatan hold. */
 export function readLiveNumbers(
   db: Database,
-  cohortYear: number,
+  cohortYears: number[],
 ): Promise<GroupNumber[]> {
   return db
     .select({
       studyProgramId: mentorGroups.studyProgramId,
+      cohortYear: mentorGroups.cohortYear,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
     })
     .from(mentorGroups)
     .where(
       and(
-        eq(mentorGroups.cohortYear, cohortYear),
+        inArray(mentorGroups.cohortYear, cohortYears),
         isNull(mentorGroups.endedAt),
       ),
     );
@@ -39,10 +40,9 @@ export function readLiveNumbers(
 async function startLiveGroup(
   tx: Database,
   group: GroupToStart,
-  cohortYear: number,
   startsOn: string,
 ): Promise<void> {
-  const { studyProgramId, entryPath, number, name } = group;
+  const { studyProgramId, cohortYear, entryPath, number, name } = group;
   const [live] = await tx
     .insert(mentorGroups)
     .values({ studyProgramId, cohortYear, entryPath, number, name, startsOn })
@@ -66,17 +66,16 @@ async function startLiveGroup(
 
 /**
  * Makes each group of a draft a kelompok pengasuhan in force: the group
- * with its name, and its members and its mentor of today, both from
- * "Berlaku mulai". The group of the draft then names the kelompok it
- * became.
+ * with its name and the angkatan of its code, and its members and its
+ * mentor of today, both from "Berlaku mulai". The group of the draft
+ * then names the kelompok it became.
  */
 export async function startLiveGroups(
   tx: Database,
   groups: GroupToStart[],
-  cohortYear: number,
   startsOn: string,
 ): Promise<void> {
   for (const group of groups) {
-    await startLiveGroup(tx, group, cohortYear, startsOn);
+    await startLiveGroup(tx, group, startsOn);
   }
 }

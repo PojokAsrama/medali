@@ -2456,15 +2456,22 @@ export const mentorGroupMentors = pgTable(
 );
 
 /**
- * The penetapan of one angkatan: the groups being prepared for its new
- * students, until Kepala Unit fixes them. An angkatan has one at most. A
- * fixed one carries its decree number and the day its groups start.
+ * The penetapan of one Tahapan in one academic period: the groups being
+ * prepared for its Aktif students who have no kelompok, until Kepala
+ * Unit fixes them. A Tahapan has one at most in each period. A fixed one
+ * carries its decree number and the day its groups start. One made
+ * before penetapan went by Tahapan names an angkatan instead, and is
+ * kept but no longer shown.
  */
 export const cohortAssignments = pgTable(
   "cohort_assignments",
   {
     id: uuid().primaryKey().defaultRandom(),
-    cohortYear: smallint().notNull(),
+    /** Set only on a penetapan made by angkatan, before Tahapan. */
+    cohortYear: smallint(),
+    /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+    stage: smallint(),
+    periodId: uuid().references(() => academicPeriods.id),
     status: cohortAssignmentStatus().notNull().default("draft"),
     targetSize: smallint().notNull(),
     method: cohortAssignmentMethod().notNull(),
@@ -2480,6 +2487,18 @@ export const cohortAssignments = pgTable(
   },
   (table) => [
     unique("cohort_assignments_one_per_cohort").on(table.cohortYear),
+    unique("cohort_assignments_one_per_stage_and_period").on(
+      table.stage,
+      table.periodId,
+    ),
+    check(
+      "cohort_assignments_by_cohort_or_by_stage",
+      sql`(${table.cohortYear} is null) = (${table.stage} is not null) and (${table.stage} is null) = (${table.periodId} is null)`,
+    ),
+    check(
+      "cohort_assignments_stage_1_to_4",
+      sql`${table.stage} between 1 and 4`,
+    ),
     check(
       "cohort_assignments_target_size_from_one",
       sql`${table.targetSize} >= 1`,
@@ -2494,7 +2513,8 @@ export const cohortAssignments = pgTable(
 /**
  * A group of a penetapan while it is prepared, with the mentor chosen for
  * it. Its number is used once among the groups of its penetapan, program
- * studi and jalur. While fixed it names the kelompok pengasuhan it became.
+ * studi, angkatan and jalur. While fixed it names the kelompok
+ * pengasuhan it became.
  */
 export const cohortAssignmentGroups = pgTable(
   "cohort_assignment_groups",
@@ -2507,6 +2527,8 @@ export const cohortAssignmentGroups = pgTable(
       .notNull()
       .references(() => studyPrograms.id),
     entryPath: entryPath().notNull(),
+    /** The angkatan the group's code shows, as its kelompok will keep. */
+    cohortYear: smallint().notNull(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
@@ -2514,9 +2536,10 @@ export const cohortAssignmentGroups = pgTable(
     mentorGroupId: uuid().references(() => mentorGroups.id),
   },
   (table) => [
-    unique("cohort_assignment_groups_number_in_program").on(
+    unique("cohort_assignment_groups_number_in_cohort").on(
       table.assignmentId,
       table.studyProgramId,
+      table.cohortYear,
       table.entryPath,
       table.number,
     ),

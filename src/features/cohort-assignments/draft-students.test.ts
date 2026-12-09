@@ -6,18 +6,26 @@ import {
 } from "./draft-students";
 
 function student(id: string, more: Partial<PlacedStudent> = {}): PlacedStudent {
-  return { id, studyProgramId: 1, entryPath: "regular", ...more };
+  return {
+    id,
+    studyProgramId: 1,
+    entryPath: "regular",
+    cohortYear: 2025,
+    ...more,
+  };
 }
 
 const GROUPS = [
   {
     studyProgramId: 1,
     entryPath: "regular" as const,
+    cohortYear: 2025,
     members: [{ id: "s1" }, { id: "s2" }],
   },
   {
     studyProgramId: 2,
     entryPath: "regular" as const,
+    cohortYear: 2025,
     members: [{ id: "s3" }],
   },
 ];
@@ -33,6 +41,7 @@ describe("countDraftStudents", () => {
     expect(countDraftStudents(GROUPS, WAITING)).toEqual({
       outsideDraft: 0,
       inWrongGroup: 0,
+      inOtherCohort: 0,
     });
   });
 
@@ -42,6 +51,7 @@ describe("countDraftStudents", () => {
     expect(countDraftStudents(GROUPS, waiting)).toEqual({
       outsideDraft: 2,
       inWrongGroup: 0,
+      inOtherCohort: 0,
     });
   });
 
@@ -55,6 +65,7 @@ describe("countDraftStudents", () => {
     expect(countDraftStudents(GROUPS, waiting)).toEqual({
       outsideDraft: 0,
       inWrongGroup: 2,
+      inOtherCohort: 0,
     });
   });
 
@@ -64,6 +75,7 @@ describe("countDraftStudents", () => {
       {
         studyProgramId: 3,
         entryPath: "transfer" as const,
+        cohortYear: 2025,
         members: [
           {
             id: "s4",
@@ -76,19 +88,35 @@ describe("countDraftStudents", () => {
     expect(countDraftStudents(groups, [...WAITING, student("s4")])).toEqual({
       outsideDraft: 0,
       inWrongGroup: 0,
+      inOtherCohort: 0,
     });
     expect(
       countDraftStudents(groups, [
         ...WAITING,
         student("s4", { studyProgramId: 2 }),
       ]),
-    ).toEqual({ outsideDraft: 0, inWrongGroup: 1 });
+    ).toEqual({ outsideDraft: 0, inWrongGroup: 1, inOtherCohort: 0 });
+  });
+
+  it("counts the members whose angkatan is not that of their group, whatever their place", () => {
+    const waiting = [
+      student("s1", { cohortYear: 2024 }),
+      student("s2"),
+      student("s3", { studyProgramId: 2, cohortYear: 2023 }),
+    ];
+
+    expect(countDraftStudents(GROUPS, waiting)).toEqual({
+      outsideDraft: 0,
+      inWrongGroup: 0,
+      inOtherCohort: 2,
+    });
   });
 
   it("leaves a member who does not wait for a group any more to the check of the penetapan", () => {
     expect(countDraftStudents(GROUPS, [student("s1")])).toEqual({
       outsideDraft: 0,
       inWrongGroup: 0,
+      inOtherCohort: 0,
     });
   });
 });

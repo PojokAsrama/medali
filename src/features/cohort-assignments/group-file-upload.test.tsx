@@ -6,12 +6,16 @@ import { OneSaveAtATime } from "./one-save";
 describe("the groups file upload of 2. Bentuk kelompok", () => {
   const html = renderToStaticMarkup(
     <OneSaveAtATime>
-      <GroupFileUpload cohortYear={2047} version={0} status={null} />
+      <GroupFileUpload stage={1} version={0} status={null} />
     </OneSaveAtATime>,
   );
 
   it("names the 1 MB limit and no limit on the number of rows", () => {
     expect(html).toContain("Satu berkas paling besar 1 MB.");
     expect(html).not.toContain("baris dan 1 MB");
+  });
+
+  it("says a group holds one program studi, one angkatan and one jalur", () => {
+    expect(html).toContain("satu program studi, satu angkatan, dan satu jalur");
   });
 });

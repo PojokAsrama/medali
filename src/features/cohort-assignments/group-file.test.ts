@@ -8,7 +8,7 @@ import {
   type GroupLine,
   groupFilePreviewOf,
   MIXED_GROUP,
-  notNewStudent,
+  notWaitingStudent,
   numberFileGroups,
   REPEATED_NIM,
   readGroupFile,
@@ -20,8 +20,9 @@ function student(
   nim: string,
   studyProgramId = 1,
   entryPath: FileStudent["entryPath"] = "regular",
+  cohortYear = 2046,
 ): FileStudent {
-  return { id: `id-${nim}`, nim, studyProgramId, entryPath };
+  return { id: `id-${nim}`, nim, studyProgramId, entryPath, cohortYear };
 }
 
 const WAITING = [
@@ -30,10 +31,11 @@ const WAITING = [
   student("1003"),
   student("2001", 2),
   student("3001", 1, "transfer"),
+  student("4001", 1, "regular", 2045),
 ];
 
 const FACTS: FileFacts = {
-  cohortYear: 2046,
+  stage: 1,
   waiting: WAITING,
   knownNims: new Set([...WAITING.map((one) => one.nim), "9001"]),
   takenNames: ["UJI-2046-01", "Kelompok Lama"],
@@ -133,28 +135,31 @@ describe("checkGroupFile", () => {
       {
         name: "Kelompok B",
         studyProgramId: 1,
+        cohortYear: 2046,
         entryPath: "regular",
         studentIds: ["id-1001", "id-1003"],
       },
       {
         name: "Kelompok A",
         studyProgramId: 1,
+        cohortYear: 2046,
         entryPath: "regular",
         studentIds: ["id-1002"],
       },
       {
         name: "Kelompok C",
         studyProgramId: 2,
+        cohortYear: 2046,
         entryPath: "regular",
         studentIds: ["id-2001"],
       },
     ]);
   });
 
-  it("counts the new students of the angkatan that the file leaves out", () => {
+  it("counts the waiting students of the Tahapan that the file leaves out", () => {
     const checked = checkGroupFile([line(2, "1001", "Kelompok A")], FACTS);
 
-    expect(checked.notInFile).toBe(4);
+    expect(checked.notInFile).toBe(5);
   });
 
   it("skips a NIM that is not in the data, and keeps the other rows", () => {
@@ -169,11 +174,11 @@ describe("checkGroupFile", () => {
     expect(checked.groups[0]?.studentIds).toEqual(["id-1001"]);
   });
 
-  it("skips a student who is not a new student of this angkatan", () => {
+  it("skips a student who does not wait for a group in this Tahapan", () => {
     const checked = checkGroupFile([line(2, "9001", "Kelompok A")], FACTS);
 
     expect(checked.skipped).toEqual([
-      { row: 2, nim: "9001", reason: notNewStudent(2046) },
+      { row: 2, nim: "9001", reason: notWaitingStudent(1) },
     ]);
     expect(checked.groups).toEqual([]);
   });
@@ -193,7 +198,7 @@ describe("checkGroupFile", () => {
       { row: 4, nim: "1001", reason: REPEATED_NIM },
     ]);
     expect(checked.groups.map((group) => group.name)).toEqual(["Kelompok A"]);
-    expect(checked.notInFile).toBe(4);
+    expect(checked.notInFile).toBe(5);
   });
 
   it("skips a row whose Nama Kelompok is empty or longer than 40 characters", () => {
@@ -214,14 +219,15 @@ describe("checkGroupFile", () => {
     expect(checked.groups.map((group) => group.name)).toEqual([longest]);
   });
 
-  it("skips every row of a group that holds more than one program studi or jalur", () => {
+  it("skips every row of a group that holds more than one program studi, angkatan or jalur", () => {
     const checked = checkGroupFile(
       [
         line(2, "1001", "Campur Prodi"),
         line(3, "2001", "Campur Prodi"),
         line(4, "1002", "Campur Jalur"),
         line(5, "3001", "Campur Jalur"),
-        line(6, "1003", "Kelompok A"),
+        line(6, "1003", "Campur Angkatan"),
+        line(7, "4001", "Campur Angkatan"),
       ],
       FACTS,
     );
@@ -231,8 +237,24 @@ describe("checkGroupFile", () => {
       { row: 3, nim: "2001", reason: MIXED_GROUP },
       { row: 4, nim: "1002", reason: MIXED_GROUP },
       { row: 5, nim: "3001", reason: MIXED_GROUP },
+      { row: 6, nim: "1003", reason: MIXED_GROUP },
+      { row: 7, nim: "4001", reason: MIXED_GROUP },
     ]);
-    expect(checked.groups.map((group) => group.name)).toEqual(["Kelompok A"]);
+    expect(checked.groups).toEqual([]);
+  });
+
+  it("keeps a group of students of another angkatan of the Tahapan, with that angkatan", () => {
+    const checked = checkGroupFile([line(2, "4001", "Kelompok Ulang")], FACTS);
+
+    expect(checked.groups).toEqual([
+      {
+        name: "Kelompok Ulang",
+        studyProgramId: 1,
+        cohortYear: 2045,
+        entryPath: "regular",
+        studentIds: ["id-4001"],
+      },
+    ]);
   });
 
   it("skips every row of a group named as a group in force of the angkatan", () => {
@@ -277,7 +299,7 @@ describe("groupFilePreviewOf", () => {
     expect(groupFilePreviewOf(checked)).toEqual({
       groups: 2,
       members: 3,
-      notInFile: 2,
+      notInFile: 3,
       skipped: 1,
       firstSkipped: [{ row: 5, nim: "7777", reason: UNKNOWN_NIM }],
     });
@@ -316,10 +338,15 @@ describe("askBeforeReplacing", () => {
 });
 
 describe("numberFileGroups", () => {
-  it("numbers the groups from 1 within each program studi and jalur, in the file's order", () => {
-    const group = (name: string, studyProgramId: number) => ({
+  it("numbers the groups from 1 within each program studi, angkatan and jalur, in the file's order", () => {
+    const group = (
+      name: string,
+      studyProgramId: number,
+      cohortYear = 2046,
+    ) => ({
       name,
       studyProgramId,
+      cohortYear,
       entryPath: "regular" as const,
       studentIds: [],
     });
@@ -328,12 +355,14 @@ describe("numberFileGroups", () => {
       group("A", 1),
       group("B", 2),
       group("C", 1),
+      group("D", 1, 2045),
     ]);
 
     expect(numbered.map(({ name, number }) => [name, number])).toEqual([
       ["A", 1],
       ["B", 1],
       ["C", 2],
+      ["D", 1],
     ]);
   });
 });

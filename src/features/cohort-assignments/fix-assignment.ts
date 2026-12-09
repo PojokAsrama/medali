@@ -24,6 +24,7 @@ function groupToStart(group: DraftGroup): GroupToStart {
   return {
     id: group.id,
     studyProgramId: group.studyProgramId,
+    cohortYear: group.cohortYear,
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,
@@ -35,13 +36,14 @@ function groupToStart(group: DraftGroup): GroupToStart {
 /** What stops the penetapan of these groups today, read at the server. */
 async function readWhatStops(
   tx: Database,
-  cohortYear: number,
+  stage: number,
   groups: GroupToStart[],
 ): Promise<string | null> {
+  const cohortYears = groups.map((group) => group.cohortYear);
   const [waiting, pool, liveNumbers] = await Promise.all([
-    readWaitingStudents(tx, EVERY_ROW, cohortYear),
+    readWaitingStudents(tx, EVERY_ROW, stage),
     readMentorPool(tx),
-    readLiveNumbers(tx, cohortYear),
+    readLiveNumbers(tx, cohortYears),
   ]);
   return whatStopsFix({
     groups,
@@ -52,8 +54,9 @@ async function readWhatStops(
 }
 
 /**
- * "Tetapkan": fixes the penetapan of an angkatan. Its groups become the
- * kelompok pengasuhan in force at once, each with its members and its
+ * "Tetapkan": fixes the penetapan of a Tahapan. Its groups become the
+ * kelompok pengasuhan in force at once, each keeping the angkatan of its
+ * code, each with its members and its
  * mentor from "Berlaku mulai", and the penetapan keeps the decree number
  * and that day. All of it is one transaction, so a penetapan is fixed
  * whole or not at all, and of two sent at once the second is refused.
@@ -81,15 +84,15 @@ export function fixAssignment(
     // Without this, a mentor set Tidak aktif by a replacement at the same
     // moment would still be read as one that may be chosen.
     await waitForOtherMentorChanges(tx);
-    const draft = await readCompleteDraft(tx, stored.cohortYear);
+    const draft = await readCompleteDraft(tx, input);
     if (!draft.ok) return draft;
     const groups = draft.value.groups.map(groupToStart);
-    const stopped = await readWhatStops(tx, stored.cohortYear, groups);
+    const stopped = await readWhatStops(tx, input.stage, groups);
     if (stopped !== null) return { ok: false, error: stopped };
 
     await writeDecree(tx, stored.id, decree.value);
     const { effectiveOn } = decree.value;
-    await startLiveGroups(tx, groups, stored.cohortYear, effectiveOn);
+    await startLiveGroups(tx, groups, effectiveOn);
     return { ok: true, value: null };
   });
 }

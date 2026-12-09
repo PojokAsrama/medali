@@ -26,6 +26,7 @@ function members(
     className: "1-01",
     studyProgramId,
     entryPath: "regular",
+    cohortYear: 2026,
     placedIn: null,
   }));
 }
@@ -79,16 +80,22 @@ const WAITING = [
       id,
       studyProgramId: g.studyProgramId,
       entryPath: g.entryPath,
+      cohortYear: g.cohortYear,
     })),
   ),
-  { id: "late", studyProgramId: 1, entryPath: "regular" as const },
+  {
+    id: "late",
+    studyProgramId: 1,
+    entryPath: "regular" as const,
+    cohortYear: 2026,
+  },
 ];
 
 function step(openGroupId: string | null): string {
   return renderToStaticMarkup(
     <OneSaveAtATime>
       <MentorStepPanel
-        assignment={{ cohortYear: 2026, version: 4, groups: GROUPS }}
+        assignment={{ stage: 1, version: 4, groups: GROUPS }}
         check={checkOfGroups(GROUPS, WAITING)}
         pool={POOL}
         places={groupPlaces(GROUPS, [])}
@@ -125,7 +132,7 @@ describe("MentorStepPanel", () => {
     expect(panel).not.toContain("di luar ukuran");
     expect(panel).toContain("2 kelompok belum punya pengasuh.");
     expect(panel).toContain(
-      "1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf.",
+      "1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf.",
     );
   });
 
@@ -171,7 +178,7 @@ describe("MentorStepPanel", () => {
     const panel = renderToStaticMarkup(
       <OneSaveAtATime>
         <MentorStepPanel
-          assignment={{ cohortYear: 2026, version: 4, groups: [mixed] }}
+          assignment={{ stage: 1, version: 4, groups: [mixed] }}
           check={checkOfGroups([mixed], [])}
           pool={POOL}
           places={[]}
@@ -189,7 +196,7 @@ describe("MentorStepPanel", () => {
     const panel = renderToStaticMarkup(
       <OneSaveAtATime>
         <MentorStepPanel
-          assignment={{ cohortYear: 2026, version: 4, groups: only }}
+          assignment={{ stage: 1, version: 4, groups: only }}
           check={checkOfGroups(only, [])}
           pool={POOL}
           places={[]}
@@ -216,7 +223,7 @@ describe("MentorStepPanel", () => {
     const panel = renderToStaticMarkup(
       <OneSaveAtATime>
         <MentorStepPanel
-          assignment={{ cohortYear: 2026, version: 4, groups }}
+          assignment={{ stage: 1, version: 4, groups }}
           check={check}
           pool={POOL}
           places={[]}
@@ -229,14 +236,14 @@ describe("MentorStepPanel", () => {
     expect(check.isComplete).toBe(true);
     expect(panel).toContain("Zaki Contoh (tidak bisa dipilih lagi)");
     expect(panel).toContain(
-      "1 pengasuh pada draf tidak bisa dipilih lagi untuk angkatan ini.",
+      "1 pengasuh pada draf tidak bisa dipilih lagi untuk tahapan ini.",
     );
     expect(panel).not.toContain(READY_WORDS);
   });
 });
 
 const SAVED = {
-  cohortYear: 2026,
+  stage: 2,
   groups: GROUPS,
   decreeNumber: "KEP-12/UJI/2026",
   effectiveOn: "2026-09-01",
@@ -262,7 +269,7 @@ describe("DraftGroupsPanel", () => {
     expect(panel).not.toContain("<a ");
   });
 
-  it("says a fixed angkatan is fixed, with its decree, who fixed it and since when each mentor holds the group", () => {
+  it("says a fixed Tahapan is fixed, with its decree, who fixed it and since when each mentor holds the group", () => {
     const [first, ...others] = GROUPS;
     if (!first) throw new Error("No group to show.");
     const groups = [{ ...first, mentorSince: "2026-10-05" }, ...others];
@@ -270,7 +277,7 @@ describe("DraftGroupsPanel", () => {
       <DraftGroupsPanel assignment={{ ...SAVED, groups, status: "fixed" }} />,
     );
 
-    expect(panel).toContain("Angkatan 2026 sudah ditetapkan");
+    expect(panel).toContain("Tahap Penumbuhan sudah ditetapkan");
     expect(panel).toContain(
       "KEP-12/UJI/2026 · berlaku 1 Sep 2026 · ditetapkan Kepala Uji",
     );

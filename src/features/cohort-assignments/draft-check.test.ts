@@ -12,7 +12,7 @@ function group(mentorId: string | null, members = 30) {
   return { mentorId, members };
 }
 
-const EVERYONE_PLACED = { outsideDraft: 0, inWrongGroup: 0 };
+const EVERYONE_PLACED = { outsideDraft: 0, inWrongGroup: 0, inOtherCohort: 0 };
 
 /** The check of groups whose students are all placed rightly. */
 function check(groups: GroupToCheck[]) {
@@ -24,6 +24,7 @@ const NOTHING_FOUND = {
   withoutMembers: 0,
   studentsOutside: 0,
   membersInWrongGroup: 0,
+  membersInOtherCohort: 0,
 };
 
 describe("checkDraft", () => {
@@ -63,6 +64,7 @@ describe("checkDraft", () => {
     const found = checkDraft([group("ani")], {
       outsideDraft: 1,
       inWrongGroup: 0,
+      inOtherCohort: 0,
     });
 
     expect(found.studentsOutside).toBe(1);
@@ -73,10 +75,25 @@ describe("checkDraft", () => {
     const found = checkDraft([group("ani")], {
       outsideDraft: 0,
       inWrongGroup: 2,
+      inOtherCohort: 0,
     });
 
     expect(found.membersInWrongGroup).toBe(2);
     expect(found.isComplete).toBe(false);
+  });
+
+  it("holds the penetapan back for members of another angkatan than their group", () => {
+    const found = checkDraft([group("ani")], {
+      outsideDraft: 0,
+      inWrongGroup: 0,
+      inOtherCohort: 1,
+    });
+
+    expect(found.membersInOtherCohort).toBe(1);
+    expect(found.isComplete).toBe(false);
+    expect(whatHoldsBack(found)).toBe(
+      "Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa pada draf berbeda angkatan dengan kelompoknya. Pindahkan ke kelompok angkatannya, atau unggah berkas kelompok lagi.",
+    );
   });
 
   it("passes groups of any size", () => {
@@ -94,10 +111,16 @@ describe("checkOfGroups", () => {
   const stored = {
     studyProgramId: 1,
     entryPath: "regular" as const,
+    cohortYear: 2025,
     mentor: { id: "ani" },
     members: [{ id: "s1" }],
   };
-  const s1 = { id: "s1", studyProgramId: 1, entryPath: "regular" as const };
+  const s1 = {
+    id: "s1",
+    studyProgramId: 1,
+    entryPath: "regular" as const,
+    cohortYear: 2025,
+  };
 
   it("passes a stored group whose member waits in its program studi and jalur", () => {
     expect(checkOfGroups([stored], [s1]).isComplete).toBe(true);
@@ -137,10 +160,11 @@ describe("whatHoldsBack", () => {
     const found = checkDraft([group("ani", 0), group("budi")], {
       outsideDraft: 1,
       inWrongGroup: 2,
+      inOtherCohort: 0,
     });
 
     expect(whatHoldsBack(found)).toBe(
-      'Draf belum bisa diajukan atau ditetapkan. 1 kelompok tidak punya anggota. Isi lewat "Tambah anggota", atau hapus kelompok itu. 1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi. 2 mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.',
+      'Draf belum bisa diajukan atau ditetapkan. 1 kelompok tidak punya anggota. Isi lewat "Tambah anggota", atau hapus kelompok itu. 1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi. 2 mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.',
     );
   });
 });
@@ -165,10 +189,11 @@ describe("checkWords", () => {
     const found = checkDraft([group("ani")], {
       outsideDraft: 1,
       inWrongGroup: 0,
+      inOtherCohort: 0,
     });
 
     expect(checkWords(found)).toEqual([
-      '1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
+      '1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
     ]);
   });
 
@@ -176,7 +201,7 @@ describe("checkWords", () => {
     const found = check([group("ani"), group("budi")]);
 
     expect(checkWords(found, 1)).toEqual([
-      "1 pengasuh pada draf tidak bisa dipilih lagi untuk angkatan ini. Pilih pengasuh lain untuk kelompoknya, lalu tetapkan lagi.",
+      "1 pengasuh pada draf tidak bisa dipilih lagi untuk tahapan ini. Pilih pengasuh lain untuk kelompoknya, lalu tetapkan lagi.",
     ]);
   });
 

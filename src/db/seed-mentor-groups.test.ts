@@ -9,7 +9,7 @@ import {
   SAMPLE_MENTORS_WITHOUT_GROUP,
   SAMPLE_REPLACED_GROUP,
 } from "./sample-mentor-groups";
-import { sampleNewIntake } from "./sample-new-intake";
+import { sampleNewIntake, sampleWaitingSeniors } from "./sample-new-intake";
 import {
   accountRoles,
   accounts,
@@ -71,10 +71,14 @@ async function mentorAccountNames(db: Database): Promise<string[]> {
   return rows.map((row) => row.name);
 }
 
-function newIntakeOfToday() {
+/** The students who wait for a group: the new angkatan and a few older. */
+function waitingOfToday() {
   const [running] = samplePeriods(campusDay());
   if (!running) throw new Error("There are no sample periods.");
-  return sampleNewIntake(running.startYear);
+  return [
+    ...sampleNewIntake(running.startYear),
+    ...sampleWaitingSeniors(running.startYear),
+  ];
 }
 
 function isLarge(group: HeldGroup): boolean {
@@ -99,12 +103,12 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
       const [added] = await db.select({ students: count() }).from(students);
       const placed = groups.reduce((sum, group) => sum + group.members, 0);
       expect(placed).toBeGreaterThan(0);
-      const waiting = newIntakeOfToday().length;
+      const waiting = waitingOfToday().length;
       expect(placed).toBe((added?.students ?? 0) - waiting);
     });
   });
 
-  it("leave the students of the new angkatan without a group", async () => {
+  it("leave the students of the new angkatan and a few of each older one without a group", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -116,7 +120,7 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
           eq(mentorGroupMembers.studentId, students.id),
         )
         .where(isNull(mentorGroupMembers.groupId));
-      const waiting = newIntakeOfToday().map((student) => student.nim);
+      const waiting = waitingOfToday().map((student) => student.nim);
       expect(waiting.length).toBeGreaterThan(0);
       expect(without.map((student) => student.nim).sort()).toEqual(
         waiting.sort(),
