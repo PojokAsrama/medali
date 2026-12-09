@@ -205,6 +205,27 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
     });
   });
 
+  it("put each student only in a group of their own Tahapan", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const members = await db
+        .select({ student: students.stage, group: mentorGroups.stage })
+        .from(mentorGroupMembers)
+        .innerJoin(students, eq(students.id, mentorGroupMembers.studentId))
+        .innerJoin(
+          mentorGroups,
+          eq(mentorGroups.id, mentorGroupMembers.groupId),
+        );
+      expect(members.length).toBeGreaterThan(0);
+      const stages = new Set(members.map((member) => member.group));
+      expect(stages.size).toBeGreaterThan(1);
+      for (const member of members) {
+        expect(member.student).toBe(member.group);
+      }
+    });
+  });
+
   it("keep the students on Cuti and Non aktif in their groups", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);

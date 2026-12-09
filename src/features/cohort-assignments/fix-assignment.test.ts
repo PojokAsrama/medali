@@ -64,9 +64,11 @@ async function addDraftAndHead(db: Database) {
 
 /** Each group of the draft as the kelompok it must become. */
 async function expectedLiveGroups(db: Database) {
-  const draft = await testDraftOf(db, await keyOf(db));
+  const key = await keyOf(db);
+  const draft = await testDraftOf(db, key);
   return draft.groups.map((group) => ({
     studyProgramId: group.studyProgramId,
+    stage: key.stage,
     number: group.number,
     startsOn: DECREE.effectiveOn,
     endedAt: null,
@@ -83,7 +85,7 @@ async function expectNothingFixed(db: Database, liveGroups = 0) {
 }
 
 describe("fixAssignment", () => {
-  it("makes the groups of the draft the kelompok in force, each with its members and its mentor from Berlaku mulai", async () => {
+  it("makes the groups of the draft the kelompok in force of its Tahapan, each with its members and its mentor from Berlaku mulai", async () => {
     await inTestDatabase(async (db) => {
       const { head } = await addDraftAndHead(db);
       const expected = await expectedLiveGroups(db);

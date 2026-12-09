@@ -52,19 +52,34 @@ export async function mentorIdsByName(
   return new Map(found.map((account) => [account.name, account.id]));
 }
 
+/** The Tahapan each student is in, by NIM. */
+async function stagesByNim(db: Database): Promise<Map<string, number>> {
+  const found = await db
+    .select({ nim: students.nim, stage: students.stage })
+    .from(students);
+  return new Map(found.map((student) => [student.nim, student.stage]));
+}
+
 /** What tells one group from every other, as the database keeps it. */
 function groupKey(group: NewGroup): string {
   return `${group.studyProgramId} ${group.cohortYear} ${group.entryPath} ${group.number}`;
 }
 
+/**
+ * A sample group holds students of one angkatan, who are all in one
+ * Tahapan: the group is of that Tahapan.
+ */
 function newGroup(
   group: SampleMentorGroup,
   programIds: Map<string, number>,
+  stages: Map<string, number>,
 ): NewGroup {
+  const firstNim = group.memberNims[0] ?? "";
   return {
     studyProgramId: idOf(programIds, group.studyProgram, "study program"),
     cohortYear: group.cohortYear,
     entryPath: group.entryPath,
+    stage: idOf(stages, firstNim, "student"),
     number: group.number,
     startsOn: group.startsOn,
   };
@@ -80,11 +95,12 @@ async function addGroups(
   groups: SampleMentorGroup[],
 ): Promise<AddedGroup[]> {
   const programIds = await programIdsByName(db);
-  const newGroups = groups.map((group) => newGroup(group, programIds));
+  const stages = await stagesByNim(db);
+  const newGroups = groups.map((group) => newGroup(group, programIds, stages));
   const added = await db.insert(mentorGroups).values(newGroups).returning();
   const ids = new Map(added.map((group) => [groupKey(group), group.id]));
   return groups.map((sample) => ({
-    id: idOf(ids, groupKey(newGroup(sample, programIds)), "group"),
+    id: idOf(ids, groupKey(newGroup(sample, programIds, stages)), "group"),
     sample,
   }));
 }

@@ -2325,9 +2325,10 @@ export const dormWarningLetterChanges = pgTable(
 
 /**
  * A kelompok pengasuhan: students of one program studi, angkatan and
- * jalur, formed when they enter. A group is never erased: one whose
- * penetapan was cancelled is ended, with who and when. Its number is used
- * once among the groups of those three that are not ended.
+ * jalur, formed when they enter, all in the Tahapan of the group. A group
+ * is never erased: one whose penetapan was cancelled is ended, with who
+ * and when. Its number is used once among the groups of those three that
+ * are not ended.
  */
 export const mentorGroups = pgTable(
   "mentor_groups",
@@ -2338,6 +2339,11 @@ export const mentorGroups = pgTable(
       .references(() => studyPrograms.id),
     cohortYear: smallint().notNull(),
     entryPath: entryPath().notNull(),
+    /**
+     * The Tahapan its members are in: 1 for Penanaman to 4 for
+     * Pematangan.
+     */
+    stage: smallint().notNull(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
@@ -2350,6 +2356,7 @@ export const mentorGroups = pgTable(
       .on(table.studyProgramId, table.cohortYear, table.entryPath, table.number)
       .where(sql`${table.endedAt} is null`),
     check("mentor_groups_number_from_1", sql`${table.number} >= 1`),
+    check("mentor_groups_stage_1_to_4", sql`${table.stage} between 1 and 4`),
     check(
       "mentor_groups_name_length",
       sql`char_length(${table.name}) between 1 and 40`,

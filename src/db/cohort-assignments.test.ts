@@ -134,6 +134,7 @@ function addGroup(db: Database, studyProgramId: number, endedBy?: string) {
   return db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId,
       cohortYear: COHORT_YEAR,
       entryPath: "regular",

@@ -37,15 +37,29 @@ export function readLiveNumbers(
     );
 }
 
+/** The Tahapan the groups are of, and the day they start. */
+interface GroupStart {
+  stage: number;
+  startsOn: string;
+}
+
 async function startLiveGroup(
   tx: Database,
   group: GroupToStart,
-  startsOn: string,
+  { stage, startsOn }: GroupStart,
 ): Promise<void> {
   const { studyProgramId, cohortYear, entryPath, number, name } = group;
   const [live] = await tx
     .insert(mentorGroups)
-    .values({ studyProgramId, cohortYear, entryPath, number, name, startsOn })
+    .values({
+      studyProgramId,
+      cohortYear,
+      entryPath,
+      stage,
+      number,
+      name,
+      startsOn,
+    })
     .returning({ id: mentorGroups.id });
   if (!live) throw new Error("The mentor group was not added.");
   await tx
@@ -66,16 +80,16 @@ async function startLiveGroup(
 
 /**
  * Makes each group of a draft a kelompok pengasuhan in force: the group
- * with its name and the angkatan of its code, and its members and its
- * mentor of today, both from "Berlaku mulai". The group of the draft
- * then names the kelompok it became.
+ * with its name, the angkatan of its code and the Tahapan of its draft,
+ * and its members and its mentor of today, both from "Berlaku mulai".
+ * The group of the draft then names the kelompok it became.
  */
 export async function startLiveGroups(
   tx: Database,
   groups: GroupToStart[],
-  startsOn: string,
+  start: GroupStart,
 ): Promise<void> {
   for (const group of groups) {
-    await startLiveGroup(tx, group, startsOn);
+    await startLiveGroup(tx, group, start);
   }
 }

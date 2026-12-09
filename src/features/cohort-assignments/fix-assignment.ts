@@ -92,7 +92,10 @@ export function fixAssignment(
 
     await writeDecree(tx, stored.id, decree.value);
     const { effectiveOn } = decree.value;
-    await startLiveGroups(tx, groups, effectiveOn);
+    await startLiveGroups(tx, groups, {
+      stage: input.stage,
+      startsOn: effectiveOn,
+    });
     return { ok: true, value: null };
   });
 }

@@ -56,7 +56,7 @@ None.
 
 ## Steps
 
-1. [ ] Give each group a Tahapan. Existing groups take their members'
+1. [x] Give each group a Tahapan. Existing groups take their members'
    main Tahapan, and other members leave them.
 2. [ ] Let a group hold any angkatan of one program studi and jalur, by
    hand and by file.

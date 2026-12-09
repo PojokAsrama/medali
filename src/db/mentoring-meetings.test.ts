@@ -37,6 +37,7 @@ async function addRecords(db: Database): Promise<Records> {
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId: program.id,
       cohortYear: 2420,
       entryPath: "regular",
