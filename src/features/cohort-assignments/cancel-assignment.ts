@@ -1,4 +1,13 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   cohortAssignmentGroups,
@@ -131,6 +140,7 @@ async function keepMembersInDraft(
 async function keepMentorsInDraft(
   tx: Database,
   assignmentId: string,
+  liveIds: string[],
 ): Promise<void> {
   await tx
     .update(cohortAssignmentGroups)
@@ -139,10 +149,53 @@ async function keepMentorsInDraft(
     .where(
       and(
         eq(cohortAssignmentGroups.assignmentId, assignmentId),
+        inArray(cohortAssignmentGroups.mentorGroupId, liveIds),
         eq(mentorGroupMentors.groupId, cohortAssignmentGroups.mentorGroupId),
         isNull(mentorGroupMentors.endsOn),
       ),
     );
+}
+
+/**
+ * The kelompok, among these, that are still in force, held until the
+ * save ends, in the order of their ids. A kelompok the app already ended,
+ * when its last member moved on to another Tahapan, is left as it is.
+ */
+async function holdGroupsInForce(
+  tx: Database,
+  groupIds: string[],
+): Promise<string[]> {
+  const held = await tx
+    .select({ id: mentorGroups.id })
+    .from(mentorGroups)
+    .where(
+      and(inArray(mentorGroups.id, groupIds), isNull(mentorGroups.endedAt)),
+    )
+    .orderBy(asc(mentorGroups.id))
+    .for("update");
+  return held.map((group) => group.id);
+}
+
+/**
+ * Takes the mentor off each draft group whose kelompok the app ended
+ * before: it has no members left, and its old mentor is free for others.
+ */
+async function clearMentorsOfEnded(
+  tx: Database,
+  assignmentId: string,
+  liveIds: string[],
+): Promise<void> {
+  const endedBefore = and(
+    eq(cohortAssignmentGroups.assignmentId, assignmentId),
+    isNotNull(cohortAssignmentGroups.mentorGroupId),
+    liveIds.length > 0
+      ? notInArray(cohortAssignmentGroups.mentorGroupId, liveIds)
+      : undefined,
+  );
+  await tx
+    .update(cohortAssignmentGroups)
+    .set({ mentorId: null })
+    .where(endedBefore);
 }
 
 /**
@@ -151,7 +204,8 @@ async function keepMentorsInDraft(
  * everything recorded for their students. A replacement of their mentor
  * that still waited for its start date is cancelled with them. The groups
  * of the draft get the mentor and the members their kelompok had, and
- * name no kelompok any more.
+ * name no kelompok any more. A kelompok the app already ended is left as
+ * it is, and its draft group keeps no mentor.
  */
 async function endLiveGroups(
   tx: Database,
@@ -159,17 +213,18 @@ async function endLiveGroups(
   endedBy: string,
 ): Promise<void> {
   const draftIdOf = await readDraftIdsByLiveId(tx, assignmentId);
-  const liveIds = [...draftIdOf.keys()];
-  if (liveIds.length === 0) return;
+  if (draftIdOf.size === 0) return;
   // Before the members are read: a save on Pengguna mahasiswa holds
   // the group it puts a student into, so this waits for it, and the
   // members taken out below are those of the moment the groups end.
+  const liveIds = await holdGroupsInForce(tx, [...draftIdOf.keys()]);
   await tx
     .update(mentorGroups)
     .set({ endedAt: WRITTEN_NOW, endedBy })
     .where(inArray(mentorGroups.id, liveIds));
   await cancelWaitingReplacementsOf(tx, liveIds, endedBy);
-  await keepMentorsInDraft(tx, assignmentId);
+  await clearMentorsOfEnded(tx, assignmentId, liveIds);
+  await keepMentorsInDraft(tx, assignmentId, liveIds);
   const members = await moveMembersToPast(tx, liveIds);
   await keepMembersInDraft(tx, draftIdOf, members);
   await tx
