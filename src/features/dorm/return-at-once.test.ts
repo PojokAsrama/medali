@@ -1,5 +1,7 @@
 // Sample NIMs of this file: 9937920000 to 9937920099.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { dormViolations } from "@/db/schema";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { memoryStore } from "@/files/memory-store";
 import type { Parsed } from "@/parsed";
@@ -60,6 +62,7 @@ async function resident(place: number): Promise<TestResident> {
       "9937920005",
       "9937920006",
       "9937920007",
+      "9937920008",
     ],
   );
   const found = residents[place];
@@ -260,13 +263,49 @@ describe("two decisions on one report at the same moment", () => {
     const ki = await addTestActor(own.db, "BAM KI Uji 6", ["bam_compliance"]);
 
     const both = await own.atOnce<Parsed<unknown>>(
-      (db) => checkReturn(db, ki, reportId, "approve", ""),
+      (db) =>
+        checkReturn(
+          db,
+          ki,
+          reportId,
+          "approve",
+          "",
+          campusAt("2930-10-13T17:00"),
+        ),
       (db) => verifyReturn(db, bam, reportId, "reject", "Foto buram."),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "verified" });
     expect(both.later).toEqual(reportDecidedFirst("verified"));
     expect((await reportById(own.db, reportId))?.verifiedBy).toBe(ki.id);
+  });
+
+  it("adds no violation when the Tolak of BAM - KI comes second: it waits, then is refused", async () => {
+    const { bam, reportId } = await reportOf(7, "waiting");
+    const ki = await addTestActor(own.db, "BAM KI Uji 7", ["bam_compliance"]);
+
+    const both = await own.atOnce<Parsed<unknown>>(
+      (db) => verifyReturn(db, bam, reportId, "verify", ""),
+      (db) =>
+        checkReturn(
+          db,
+          ki,
+          reportId,
+          "reject",
+          "Foto buram.",
+          campusAt("2930-10-13T17:00"),
+        ),
+    );
+
+    expect(both.sooner).toEqual({ ok: true, value: "verified" });
+    expect(both.later).toEqual(reportDecidedFirst("verified"));
+    const out = await resident(7);
+    expect(
+      await own.db
+        .select()
+        .from(dormViolations)
+        .where(eq(dormViolations.studentId, out.studentId)),
+    ).toEqual([]);
   });
 
   it("lets the validation that comes first win: a rejection of Pengelola Asrama at once waits, then is refused, and the leave stays Selesai", async () => {

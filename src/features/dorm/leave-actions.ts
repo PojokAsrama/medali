@@ -311,8 +311,9 @@ export async function verifyReturnAction(
 }
 
 /**
- * "Setujui" and "Tolak" of BAM - KI on a report of a return. Who decided
- * is the signed-in account, never a field. A refusal stays on its card,
+ * "Setujui" and "Tolak" of BAM - KI on a report of a return; "Tolak"
+ * also puts the resident on Pengumuman pelanggaran. Who decided is the
+ * signed-in account, and now is the server's clock, never a field. A refusal stays on its card,
  * which a reload would take away.
  */
 export async function checkReturnAction(
@@ -327,6 +328,7 @@ export async function checkReturnAction(
     String(reportId),
     String(decision),
     String(note),
+    new Date(),
   );
   return answerOf(decided);
 }

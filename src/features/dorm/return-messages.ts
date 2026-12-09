@@ -83,6 +83,11 @@ export const NO_VERIFY_DECISION = refusal("Pilih Verifikasi atau Tolak.");
 
 export const NO_CHECK_DECISION = refusal("Pilih Setujui atau Tolak.");
 
+/** What "Tolak" of BAM - KI answers for a student who lived in no dorm on the day of the report. */
+export const NOT_A_RESIDENT_ON_REPORT_DAY = refusal(
+  "Mahasiswa ini tidak tercatat tinggal di asrama pada hari laporan, jadi pelanggarannya tidak dapat dicatat. Laporan belum ditolak.",
+);
+
 export const NO_VALIDATE_DECISION = refusal(
   "Pilih Validasi kembali atau Tolak.",
 );
