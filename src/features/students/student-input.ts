@@ -34,7 +34,7 @@ export interface StudentFields {
   province: string;
   originAgency: string;
   status: string;
-  /** The Semester chosen, "1" to "8". */
+  /** The Semester chosen, "1" to "12". */
   semester: string;
   /** The Tahapan chosen, "1" for Penanaman to "4" for Pematangan. */
   stage: string;
@@ -110,7 +110,7 @@ export const UNKNOWN_RELIGION = "Agama tidak dikenal.";
 export const UNKNOWN_PROVINCE = "Provinsi tidak dikenal.";
 export const UNKNOWN_AGENCY = "Instansi asal tidak dikenal.";
 export const NO_SEMESTER = "Semester wajib dipilih.";
-export const UNKNOWN_SEMESTER = "Semester harus Semester 1 sampai Semester 8.";
+export const UNKNOWN_SEMESTER = "Semester harus Semester 1 sampai Semester 12.";
 export const NO_STAGE = "Tahapan wajib dipilih.";
 export const UNKNOWN_STAGE = "Tahapan tidak dikenal.";
 
@@ -223,7 +223,7 @@ function parseNumbered(
   return refused(errors.unknown);
 }
 
-/** The Semester chosen, "1" to "8". */
+/** The Semester chosen, "1" to "12". */
 export function parseSemester(text: string): Parsed<number> {
   return parseNumbered(SEMESTERS.length, text, {
     none: NO_SEMESTER,

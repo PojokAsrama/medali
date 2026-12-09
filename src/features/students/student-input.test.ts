@@ -124,6 +124,11 @@ describe("parseStudent", () => {
     expect(parsed.ok && parsed.value.birthPlace).toBe("K".repeat(60));
   });
 
+  it.each(["9", "10", "11", "12"])("accepts Semester %s", (semester) => {
+    const parsed = parseStudent({ ...valid, semester }, context);
+    expect(parsed.ok && parsed.value.semester).toBe(Number(semester));
+  });
+
   it.each([
     "Kalimantan Utara",
     "Papua Barat Daya",
@@ -189,14 +194,14 @@ describe("parseStudent", () => {
     ["no Agama", { religion: "" }, "Agama wajib dipilih."],
     ["no Semester", { semester: "" }, "Semester wajib dipilih."],
     [
-      "Semester 9",
-      { semester: "9" },
-      "Semester harus Semester 1 sampai Semester 8.",
+      "Semester 13",
+      { semester: "13" },
+      "Semester harus Semester 1 sampai Semester 12.",
     ],
     [
       "Semester 0",
       { semester: "0" },
-      "Semester harus Semester 1 sampai Semester 8.",
+      "Semester harus Semester 1 sampai Semester 12.",
     ],
     ["no Tahapan", { stage: "" }, "Tahapan wajib dipilih."],
     ["an unknown Tahapan", { stage: "5" }, "Tahapan tidak dikenal."],

@@ -668,7 +668,7 @@ export const students = pgTable(
     deletedBy: uuid().references((): AnyPgColumn => accounts.id),
   },
   (table) => [
-    check("students_semester_1_to_8", sql`${table.semester} between 1 and 8`),
+    check("students_semester_1_to_12", sql`${table.semester} between 1 and 12`),
     check("students_stage_1_to_4", sql`${table.stage} between 1 and 4`),
     check(
       "students_semester_in_stage_1_or_2",
