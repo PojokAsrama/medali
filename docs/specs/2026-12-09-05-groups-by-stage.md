@@ -66,5 +66,5 @@ None.
    at a new period, and end groups left empty.
 5. [x] Do the same when Kepala Unit changes a student's Tahapan by hand or
    by file.
-6. [ ] Update the lasting docs: a group goes by Tahapan, program studi and
+6. [x] Update the lasting docs: a group goes by Tahapan, program studi and
    jalur.

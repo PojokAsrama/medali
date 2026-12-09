@@ -26,14 +26,20 @@ while building.
   or a past schedule. A penetapan of kelompok pengasuhan goes by tahap
   and academic period, not by angkatan: each tahap has one in the
   running period, holding its Aktif students who are in no kelompok. A
-  new period starts every tahap again with none; a kelompok once fixed
-  stays in force, and its member keeps it on moving to the next tahap.
-  Each kelompok still keeps the angkatan its code shows.
+  new period starts every tahap again with none. A kelompok goes by
+  tahap, program studi and jalur, and may hold students of any angkatan;
+  its code shows its tahap, as "KP T1-D3PJK-01", numbered within the
+  tahap, program studi and jalur. A student who moves to another tahap,
+  when a new period moves them on or when Kepala Unit changes it by hand
+  or by file, leaves their kelompok and waits in the penetapan of the
+  new tahap; one who moves on a semester within the tahap stays. Their
+  past scores and notes stay with the kelompok, and a kelompok left
+  without members is ended.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.
 - `src/mentoring/`: who is a mentee of a mentor today, which groups are
-  in force, which members of a group are Aktif and how many it holds,
+  in force, how a student leaves a group of another tahap, which members of a group are Aktif and how many it holds,
   how a list marks
   the students whose detail may be opened, with the name that links to
   it, the kinds and follow-ups of a mentoring note with their names, how
