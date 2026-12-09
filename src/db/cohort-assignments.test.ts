@@ -310,26 +310,30 @@ describe("the log of a penetapan", () => {
 });
 
 describe("an ended mentor group", () => {
-  it("is refused without who ended it, or without when", async () => {
+  it("is refused with who ended it but not when, and kept without who when the app ended it", async () => {
     await inTestDatabase(async (db) => {
       const programId = await addProgram(db);
       const by = await addAccount(db);
-      const whenOnly = { endedAt: new Date(), endedBy: null };
-      const whoOnly = { endedAt: null, endedBy: by };
+      const [byNobody] = await addGroup(db, programId);
+      await db
+        .update(mentorGroups)
+        .set({ endedAt: new Date(), endedBy: null })
+        .where(eq(mentorGroups.id, byNobody?.id ?? ""));
+      const [whoOnly] = await addGroup(db, programId);
 
-      for (const half of [whenOnly, whoOnly]) {
-        const [group] = await addGroup(db, programId);
-        const ending = db.transaction((tx) =>
-          tx
-            .update(mentorGroups)
-            .set(half)
-            .where(eq(mentorGroups.id, group?.id ?? "")),
-        );
-        await expect(ending).rejects.toThrow();
-        await db
-          .delete(mentorGroups)
-          .where(eq(mentorGroups.id, group?.id ?? ""));
-      }
+      const ending = db.transaction((tx) =>
+        tx
+          .update(mentorGroups)
+          .set({ endedAt: null, endedBy: by })
+          .where(eq(mentorGroups.id, whoOnly?.id ?? "")),
+      );
+
+      await expect(ending).rejects.toThrow();
+      const [ended] = await db
+        .select({ endedAt: mentorGroups.endedAt })
+        .from(mentorGroups)
+        .where(eq(mentorGroups.id, byNobody?.id ?? ""));
+      expect(ended?.endedAt).toBeInstanceOf(Date);
     });
   });
 
