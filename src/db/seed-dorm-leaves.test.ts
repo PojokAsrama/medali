@@ -118,7 +118,7 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
     });
   });
 
-  it("have reports of leaving the dorm, after the start and before now, before each report of a return, with no photo until the sample photos command", async () => {
+  it("have reports of leaving the dorm, after the start and before now, before each report of a return, one with no report of a return yet, with no photo until the sample photos command", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
       const now = new Date();
@@ -128,6 +128,11 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
       const reports = await db.select().from(dormReturnReports);
 
       expect(departures.length).toBeGreaterThan(0);
+      const hasNoReturnReport = (leaveId: string) =>
+        !reports.some((report) => report.leaveId === leaveId);
+      expect(
+        departures.some((departure) => hasNoReturnReport(departure.leaveId)),
+      ).toBe(true);
       for (const departure of departures) {
         const leave = leaves.find((each) => each.id === departure.leaveId);
         expect(departure.photoKey).toBeNull();

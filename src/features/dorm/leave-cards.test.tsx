@@ -176,13 +176,34 @@ describe("Keluar and Masuk on a card", () => {
     expect(card).not.toContain("/asrama/izin/foto");
   });
 
-  it("are shown to BAM - KI on leave with a report of a return, and not on leave without one", () => {
+  it("are shown to BAM - KI on leave with a report of a return", () => {
     const ki: LeaveRights = { ...COMPLIANCE, check: true };
 
     expect(shown(CARD, ki)).toContain(
       `src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`,
     );
-    expect(shown(OUT, ki)).not.toContain(">Keluar</b>");
+    expect(shown(CARD, ki)).toContain(`src="/asrama/izin/foto/${REPORT.id}"`);
+  });
+
+  it("show BAM - KI the photo of leaving with its name and time before a report of a return, also past the return time", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    for (const card of [OUT, { ...OUT, isLate: true }]) {
+      const html = shown(card, ki);
+      expect(html).toContain(`src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`);
+      expect(html).toContain(
+        "<span>Penghuni Contoh</span><span>14 Okt 2026, 09.04</span></figcaption>",
+      );
+      expect(html).toContain("Belum lapor kembali");
+    }
+  });
+
+  it("tell BAM - KI Belum lapor keluar while the resident has not reported leaving", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    expect(shown({ ...OUT, departure: null }, ki)).toContain(
+      "Belum lapor keluar",
+    );
   });
 
   it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {
