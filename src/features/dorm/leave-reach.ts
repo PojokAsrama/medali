@@ -64,16 +64,31 @@ export function leaveAttachmentReach(account: AccountForAccess): SQL | null {
 const HAS_RETURN_REPORT = sql`exists (select 1 from ${dormReturnReports} where ${dormReturnReports.leaveId} = ${dormLeaves.id})`;
 
 /**
- * The leave whose photos of leaving and of a return staff open: those
- * of the leave they see, and for BAM - KI, who checks reports of a
- * return, those of leave with such a report. Null for an account with
- * no such right.
+ * The leave whose photos of a return staff open: those of the leave they
+ * see, and for BAM - KI, who checks reports of a return, those of leave
+ * with such a report. Null for an account with no such right.
  */
 export function leavePhotoReach(account: AccountForAccess): SQL | null {
   return (
     or(
       reachThrough(account, "view_dorm_leave"),
       reachThrough(account, "check_dorm_return", HAS_RETURN_REPORT),
+    ) ?? null
+  );
+}
+
+/**
+ * The leave whose photos of leaving staff open: those whose photos of a
+ * return they open, and for BAM - KI every leave they review, as soon as
+ * the resident reported leaving. Null for an account with no such right.
+ */
+export function leaveDeparturePhotoReach(
+  account: AccountForAccess,
+): SQL | null {
+  return (
+    or(
+      leavePhotoReach(account) ?? undefined,
+      reachThrough(account, "review_dorm_leave"),
     ) ?? null
   );
 }
