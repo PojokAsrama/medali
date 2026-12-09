@@ -36,8 +36,8 @@ import {
 export interface StudentActivities {
   /** The moment on campus every status here is told at. */
   now: CampusMoment;
-  /** The semester they are in now, or null while none is known. */
-  semester: number | null;
+  /** The tahap they are in now, or null while none is known. */
+  stage: number | null;
   /** Nilai kehadiran kegiatan, over the running period. */
   score: ScoreParts;
   /** The photos of the running period that wait to be checked. */
@@ -158,7 +158,7 @@ export async function readStudentActivities(
     kind: "found",
     activities: {
       now,
-      semester: ofRunning.length > 0 ? student.semester : null,
+      stage: ofRunning.length > 0 ? student.stage : null,
       score: {
         activities: attendanceScore(countedOwn.map(scored), now.day),
         meetings: meetingScore(marks),

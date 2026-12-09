@@ -77,6 +77,12 @@ describe("StudentActivitiesScreen", () => {
     expect(screen).toContain("izin atau sakit, tidak dihitung");
   });
 
+  it("names the student's own tahap under the title, also for Semester 9 to 12", () => {
+    expect(shown({ stage: 4 })).toContain(
+      "Kegiatan tahap pematangan untuk Anda.",
+    );
+  });
+
   it("shows the score of activities and meetings as a percentage with how many of how many, and the other numbers", () => {
     const next = {
       ...TEST_STUDENT_SCHEDULE,

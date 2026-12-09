@@ -635,7 +635,7 @@ export const students = pgTable(
     isInternational: boolean().notNull().default(false),
     isBlended: boolean().notNull().default(false),
     status: studentStatus().notNull().default("active"),
-    /** The Semester the student is in now, 1 to 8. */
+    /** The Semester the student is in now, 1 to 12. */
     semester: smallint().notNull().default(1),
     /**
      * The Tahapan the student is in now: 1 for Penanaman to 4 for
