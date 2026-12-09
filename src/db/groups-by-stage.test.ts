@@ -187,7 +187,11 @@ describe("giving each group a Tahapan when it goes live", () => {
       { student_id: people.tied[0] ?? "", group_before: groups.tie },
     ].sort((a, b) => a.student_id.localeCompare(b.student_id));
     expect([...lines]).toEqual(
-      expected.map((line) => ({ ...line, group_after: null, changed_by: null })),
+      expected.map((line) => ({
+        ...line,
+        group_after: null,
+        changed_by: null,
+      })),
     );
   });
 
@@ -212,19 +216,22 @@ interface StagedGroup {
   number: number;
   entryPath?: "regular" | "transfer";
   isEnded?: boolean;
+  /** Tahapan 2 unless given. */
+  stage?: number;
 }
 
-/** A kelompok of Tahapan 2 as it was kept before it went by Tahapan. */
+/** A kelompok of a Tahapan, 2 unless given, as kept before 0118. */
 async function addStagedGroup(
   db: PostgresJsDatabase,
   programId: number,
   group: StagedGroup,
 ): Promise<string> {
   const { cohortYear, number, entryPath = "regular", isEnded } = group;
+  const stage = group.stage ?? 2;
   const [added] = await db.execute<{ id: string }>(sql`
     insert into mentor_groups
       (study_program_id, cohort_year, entry_path, stage, number, starts_on)
-    values (${programId}, ${cohortYear}, ${entryPath}, 2, ${number},
+    values (${programId}, ${cohortYear}, ${entryPath}, ${stage}, ${number},
       '2030-09-01')
     returning id`);
   if (!added) throw new Error("The group was not added.");
@@ -292,8 +299,22 @@ async function numberOf(
 
 describe("numbering the groups within their Tahapan when it goes live", () => {
   const own = withEmptyTestDatabase("groupsrenumber");
-  const live = { older: "", first: "", second: "", transfer: "", ended: "" };
-  const draft = { fixed: "", older: "", newer: "" };
+  const live = {
+    older: "",
+    first: "",
+    second: "",
+    transfer: "",
+    ended: "",
+    otherStage: "",
+  };
+  const draft = {
+    fixed: "",
+    fixedOlder: "",
+    fixedOther: "",
+    fixedEnded: "",
+    older: "",
+    newer: "",
+  };
 
   beforeAll(async () => {
     const db = own.db;
@@ -323,11 +344,32 @@ describe("numbering the groups within their Tahapan when it goes live", () => {
       number: 5,
       isEnded: true,
     });
+    // Its members were mostly of Tahapan 3 when it went live.
+    live.otherStage = await addStagedGroup(db, programId, {
+      cohortYear: 2028,
+      number: 1,
+      stage: 3,
+    });
     const fixed = await addStageAssignment(db, "fixed");
     draft.fixed = await addDraftGroup(db, fixed, programId, {
       cohortYear: 2030,
       number: 2,
       liveId: live.second,
+    });
+    draft.fixedOlder = await addDraftGroup(db, fixed, programId, {
+      cohortYear: 2029,
+      number: 1,
+      liveId: live.older,
+    });
+    draft.fixedOther = await addDraftGroup(db, fixed, programId, {
+      cohortYear: 2028,
+      number: 1,
+      liveId: live.otherStage,
+    });
+    draft.fixedEnded = await addDraftGroup(db, fixed, programId, {
+      cohortYear: 2029,
+      number: 5,
+      liveId: live.ended,
     });
     const open = await addStageAssignment(db, "draft");
     draft.newer = await addDraftGroup(db, open, programId, {
@@ -357,6 +399,20 @@ describe("numbering the groups within their Tahapan when it goes live", () => {
     expect(
       await numberOf(own.db, "cohort_assignment_groups", draft.fixed),
     ).toBe(3);
+  });
+
+  it("numbers a group of a fixed penetapan whose kelompok went to another Tahapan, or ended, after the others, so no two clash", async () => {
+    const db = own.db;
+    expect(await numberOf(db, "mentor_groups", live.otherStage)).toBe(1);
+    expect(
+      await numberOf(db, "cohort_assignment_groups", draft.fixedOlder),
+    ).toBe(1);
+    expect(
+      await numberOf(db, "cohort_assignment_groups", draft.fixedOther),
+    ).toBe(4);
+    expect(
+      await numberOf(db, "cohort_assignment_groups", draft.fixedEnded),
+    ).toBe(5);
   });
 
   it("numbers the groups of a penetapan not fixed after the groups in force", async () => {
