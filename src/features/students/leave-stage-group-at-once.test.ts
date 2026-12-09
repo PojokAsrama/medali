@@ -1,4 +1,4 @@
-// Sample NIMs of this file: 9900003700 to 9900003799.
+// Sample NIMs of this file: 9900013700 to 9900013799.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
@@ -61,10 +61,10 @@ describe("a group's last member moved to another Tahapan while a new student is 
       memberIds: [],
       mentorId: mentor.id,
     });
-    const last = studentOf("9900003701", program);
+    const last = studentOf("9900013701", program);
     const added = await inputStudent(db, staff, last, group);
     if (!added.ok) throw new Error(added.error);
-    const newcomer = studentOf("9900003702", program);
+    const newcomer = studentOf("9900013702", program);
 
     const both = await own.atOnce(
       (tx) => inputStudent(tx, staff, newcomer, group),

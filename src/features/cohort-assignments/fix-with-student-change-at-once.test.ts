@@ -1,5 +1,5 @@
-// Sample NIMs of this file: 9963000001 to 9967000199, and 9978000001 to
-// 9978000199.
+// Sample NIMs of this file: 9963000001 to 9963000299, 9964000001 to
+// 9966000199, and 9978000001 to 9978000199.
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
@@ -290,7 +290,7 @@ describe("a student moved to another Tahapan while their penetapan is cancelled"
       own.db,
       key,
       year,
-      9967000001,
+      9963000201,
       "UJIBATALPINDAH",
     );
     const fixed = await fixAssignment(own.db, made.head, decreeOf(key, year));
