@@ -7,7 +7,7 @@ import { addDraftGroup } from "./add-draft-group";
 import { NAME_MISSING, NAME_TAKEN } from "./group-name";
 import { DRAFT_CHANGED } from "./refusals";
 import { addTestDraft, fixTestDraft, testDraftOf } from "./test-drafts";
-import { addTestKey, addTestLiveGroup } from "./test-records";
+import { addTestKey, addTestLiveGroup, addTestStudents } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
@@ -71,6 +71,40 @@ describe("addDraftGroup", () => {
         (one) => one.name === "Kelompok Uji Elang",
       );
       expect(group?.number).toBe(8);
+    });
+  });
+
+  it("adds a group for the angkatan of a waiting student the draft does not hold yet", async () => {
+    await inTestDatabase(async (db) => {
+      const { key, actor, large, input } = await addDraft(db);
+      await addTestStudents(db, large, 1, FIRST_NIM + 500, {
+        cohortYear: YEAR - 1,
+      });
+      await addTestLiveGroup(db, large, { cohortYear: YEAR - 1, number: 4 });
+
+      const added = await addDraftGroup(db, actor, {
+        ...input,
+        studyProgramId: large,
+        cohortYear: YEAR - 1,
+        entryPath: "regular",
+        name: "Kelompok Uji Kakak",
+      });
+      const otherPath = await addDraftGroup(db, actor, {
+        ...input,
+        version: 2,
+        studyProgramId: large,
+        cohortYear: YEAR - 1,
+        entryPath: "transfer",
+        name: "Kelompok Uji Alih",
+      });
+
+      expect(added).toEqual({ ok: true, value: null });
+      expect(otherPath.ok).toBe(false);
+      const draft = await testDraftOf(db, key);
+      const group = draft.groups.find(
+        (one) => one.name === "Kelompok Uji Kakak",
+      );
+      expect(group).toMatchObject({ cohortYear: YEAR - 1, number: 5 });
     });
   });
 

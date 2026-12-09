@@ -67,7 +67,7 @@ async function MentorStep({
     readMentorPool(db),
     readLiveNumbers(
       db,
-      assignment.groups.map((group) => group.cohortYear),
+      [...assignment.groups, ...outside].map((one) => one.cohortYear),
     ),
   ]);
   return (
@@ -75,7 +75,7 @@ async function MentorStep({
       assignment={assignment}
       check={check}
       pool={pool}
-      places={groupPlaces(assignment.groups, liveNumbers)}
+      places={groupPlaces(assignment.groups, liveNumbers, outside)}
       outside={outside}
       openGroupId={openGroupId}
     />

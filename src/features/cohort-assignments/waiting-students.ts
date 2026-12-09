@@ -47,6 +47,8 @@ export interface WaitingStudent
   name: string;
   /** The name of the student's program studi. */
   programName: string;
+  /** The code of the student's program studi, as a group code shows it. */
+  programCode: string;
 }
 
 const WAITING_STUDENT = {
@@ -60,6 +62,7 @@ const WAITING_STUDENT = {
   entryPath: students.entryPath,
   cohortYear: students.cohortYear,
   programName: studyPrograms.name,
+  programCode: studyPrograms.code,
 };
 
 /**

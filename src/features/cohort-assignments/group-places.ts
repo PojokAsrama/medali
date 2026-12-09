@@ -51,18 +51,23 @@ export function nextNumber(place: Place, numbers: GroupNumber[]): number {
   return highest + 1;
 }
 
+/** Where a waiting student would stand, named as a group of theirs would be. */
+type WaitingPlace = Omit<PlacedGroup, "number">;
+
 /**
  * Each program studi, angkatan and jalur that the groups of a draft hold,
- * once, in the order of the groups, with the code a new group there would
- * get.
+ * once, in the order of the groups, then each that a waiting student who
+ * is in no group of the draft holds and the groups do not, so a group can
+ * be made for them; each with the code a new group there would get.
  */
 export function groupPlaces(
   groups: PlacedGroup[],
   liveNumbers: GroupNumber[],
+  outside: WaitingPlace[] = [],
 ): GroupPlace[] {
   const places: GroupPlace[] = [];
   const numbers = [...groups, ...liveNumbers];
-  for (const group of groups) {
+  for (const group of [...groups, ...outside]) {
     if (places.some((place) => isAt(place, group))) continue;
     const number = nextNumber(group, numbers);
     places.push({

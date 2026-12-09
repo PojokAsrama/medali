@@ -86,4 +86,28 @@ describe("groupPlaces", () => {
       },
     ]);
   });
+
+  it("adds after them each place of a waiting student the draft does not hold, once", () => {
+    const waiting = {
+      ...PAJAK,
+      cohortYear: 2025,
+      entryPath: "regular",
+    } as const;
+    const live = { ...waiting, number: 3 };
+
+    const places = groupPlaces([...GROUPS], [live], [waiting, waiting]);
+
+    expect(places.map((place) => place.nextName)).toEqual([
+      "KP 26-D3PJK-03",
+      "KP 26-D3PJK-AJ-02",
+      "KP 25-D3PJK-04",
+    ]);
+    expect(places[2]?.label).toBe("D3 Pajak · angkatan 2025");
+  });
+
+  it("adds no place for a waiting student whose place the draft holds", () => {
+    const waiting = { ...PAJAK, entryPath: "transfer" } as const;
+
+    expect(groupPlaces([...GROUPS], [], [waiting])).toHaveLength(2);
+  });
 });
