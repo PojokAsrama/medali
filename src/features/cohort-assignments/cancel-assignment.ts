@@ -172,7 +172,7 @@ async function holdGroupsInForce(
       and(inArray(mentorGroups.id, groupIds), isNull(mentorGroups.endedAt)),
     )
     .orderBy(asc(mentorGroups.id))
-    .for("update");
+    .for("no key update");
   return held.map((group) => group.id);
 }
 

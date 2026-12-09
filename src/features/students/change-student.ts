@@ -6,9 +6,17 @@ import { refusedWhenEmailInUse } from "@/auth/account-email";
 import { rolesByAccount } from "@/auth/accounts";
 import { endCompanionDuty, settleCompanionDuty } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
-import { accounts, roleChanges, students } from "@/db/schema";
+import {
+  accounts,
+  mentorGroupMembers,
+  roleChanges,
+  students,
+} from "@/db/schema";
 import { settleChosenDorm } from "@/dorms/chosen-dorm";
-import { keepLeftGroups } from "@/mentoring/leave-other-stage-groups";
+import {
+  holdGroups,
+  keepLeftGroups,
+} from "@/mentoring/leave-other-stage-groups";
 import type { Parsed } from "@/parsed";
 import { recordEmailChange } from "./account-email-change";
 import { ADDED_HERE } from "./added-students";
@@ -77,6 +85,20 @@ async function changeAccountOf(
   await recordEmailChange(db, before.id, before.email, email, by);
 }
 
+/** The group the student is in, and the one chosen, read without a hold. */
+async function groupsToHold(
+  tx: Database,
+  studentId: string,
+  sent: ChangeSent,
+): Promise<string[]> {
+  const [member] = await tx
+    .select({ groupId: mentorGroupMembers.groupId })
+    .from(mentorGroupMembers)
+    .where(eq(mentorGroupMembers.studentId, studentId));
+  const ids = [member?.groupId, sent.mentorGroupId];
+  return [...new Set(ids.filter((id): id is string => typeof id === "string"))];
+}
+
 /** Whether the save takes the student out of their group for another Tahapan. */
 function leftForOtherStage(
   stageBefore: number,
@@ -128,6 +150,11 @@ export async function changeStudent(
       const stored = await holdStudent(tx, nim);
       if (!stored) return NOT_FOUND;
       if (stored.version !== sent.version) return STUDENT_CHANGED;
+      if (stored.stage !== student.stage) {
+        // Leaving the group for another Tahapan may end it: it is held
+        // before the student's place in it, as "Batalkan penetapan" does.
+        await holdGroups(tx, await groupsToHold(tx, stored.id, sent));
+      }
       const fits = await holdFittingGroup(tx, sent.mentorGroupId, student);
       if (!fits.ok) return fits;
       const groupNow = await heldGroupOf(tx, stored.id);

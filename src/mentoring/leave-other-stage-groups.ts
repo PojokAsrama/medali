@@ -29,7 +29,8 @@ function inGroupOfOtherStage(studentIds: string[]) {
  * The groups are held first, in the order of their ids as "Batalkan
  * penetapan" holds them, and their members counted after: a student put
  * in one of them at the same moment is either counted, or waits and
- * then finds the group ended.
+ * then finds the group ended. The caller holds them before it touches
+ * any member, as `holdGroups` does.
  */
 async function endEmptyGroups(
   tx: Database,
@@ -43,7 +44,7 @@ async function endEmptyGroups(
       and(inArray(mentorGroups.id, groupIds), isNull(mentorGroups.endedAt)),
     )
     .orderBy(asc(mentorGroups.id))
-    .for("update");
+    .for("no key update");
   if (held.length === 0) return;
   const heldIds = held.map((group) => group.id);
   const withMembers = await tx
@@ -58,6 +59,25 @@ async function endEmptyGroups(
     .set({ endedAt: WRITTEN_NOW, endedBy: by })
     .where(inArray(mentorGroups.id, empty));
   await cancelWaitingReplacementsOf(tx, empty, by);
+}
+
+/**
+ * Holds these groups until the save ends, in the order of their ids, as
+ * every save that ends a group or takes members out of one does: a save
+ * holds the groups before the members, so two of them never wait for
+ * each other.
+ */
+export async function holdGroups(
+  tx: Database,
+  groupIds: string[],
+): Promise<void> {
+  if (groupIds.length === 0) return;
+  await tx
+    .select({ id: mentorGroups.id })
+    .from(mentorGroups)
+    .where(inArray(mentorGroups.id, groupIds))
+    .orderBy(asc(mentorGroups.id))
+    .for("no key update");
 }
 
 /**
@@ -76,6 +96,15 @@ export async function leaveGroupsOfOtherStage(
   by: string | null,
 ): Promise<void> {
   if (studentIds.length === 0) return;
+  const toLeave = await tx
+    .selectDistinct({ id: mentorGroupMembers.groupId })
+    .from(mentorGroupMembers)
+    .where(inGroupOfOtherStage(studentIds));
+  if (toLeave.length === 0) return;
+  await holdGroups(
+    tx,
+    toLeave.map((group) => group.id),
+  );
   const left = await tx
     .delete(mentorGroupMembers)
     .where(inGroupOfOtherStage(studentIds))

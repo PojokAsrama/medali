@@ -1,9 +1,14 @@
-// Sample NIMs of this file: 9963000001 to 9966000199, and 9978000001 to
+// Sample NIMs of this file: 9963000001 to 9967000199, and 9978000001 to
 // 9978000199.
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { accounts, mentorGroupMembers, students } from "@/db/schema";
+import {
+  accounts,
+  cohortAssignmentGroups,
+  mentorGroupMembers,
+  students,
+} from "@/db/schema";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { findAddedStudent } from "@/features/students/added-students";
 import {
@@ -14,6 +19,7 @@ import {
 import { placementsOf } from "@/features/students/test-group-reads";
 import { waitForOtherMentorChanges } from "@/mentoring/mentor-change-lock";
 import type { AssignmentKey } from "./assignment-key";
+import { cancelAssignment } from "./cancel-assignment";
 import { fixAssignment } from "./fix-assignment";
 import { addCompleteTestDraft, testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
@@ -273,5 +279,57 @@ describe("a penetapan that waits for a save of one of its students", () => {
 
     expect(removed).toEqual({ ok: true, value: made.student.name });
     expect(await fixing).toEqual(DONE);
+  });
+});
+
+describe("a student moved to another Tahapan while their penetapan is cancelled", () => {
+  it("lets both saves end, neither given up by the database", async () => {
+    const year = 2067;
+    const key = await keyOf(year, 3);
+    const made = await addDraftWithAddedStudent(
+      own.db,
+      key,
+      year,
+      9967000001,
+      "UJIBATALPINDAH",
+    );
+    const fixed = await fixAssignment(own.db, made.head, decreeOf(key, year));
+    if (!fixed.ok) throw new Error(fixed.error);
+    const form = await openForm(own.db, made.nim);
+    const groupId = form.openedGroupId;
+    if (groupId === null) throw new Error("The student has no group.");
+    const moved = { ...form.record, stage: 4, semester: 7 };
+
+    const both = await own.heldAtOnce(
+      {
+        // Keeps "Batalkan penetapan" waiting once it holds the groups.
+        hold: (tx) =>
+          tx
+            .select({ id: cohortAssignmentGroups.id })
+            .from(cohortAssignmentGroups)
+            .where(eq(cohortAssignmentGroups.mentorGroupId, groupId))
+            .for("update"),
+        save: (db) => cancelAssignment(db, made.head, { ...key, version: 3 }),
+      },
+      {
+        // Keeps the student save waiting before it holds the student.
+        hold: (tx) =>
+          tx
+            .select({ id: students.id })
+            .from(students)
+            .where(eq(students.id, made.student.id))
+            .for("update"),
+        save: (db) =>
+          changeStudent(db, made.staff, moved, {
+            mentorGroupId: null,
+            openedGroupId: groupId,
+            version: form.version,
+          }),
+      },
+    );
+
+    expect(both.first).toMatchObject({ status: "fulfilled" });
+    expect(both.second).toMatchObject({ status: "fulfilled" });
+    expect(await groupsHolding(own.db, made.student.id)).toEqual([]);
   });
 });
