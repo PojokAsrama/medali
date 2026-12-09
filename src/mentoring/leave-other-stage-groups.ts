@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
+import { and, asc, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   mentorGroupMemberChanges,
@@ -26,33 +26,38 @@ function inGroupOfOtherStage(studentIds: string[]) {
 /**
  * Ends the groups, among these, that have no member left, and cancels
  * the replacements of their mentor that wait for their start date.
+ * The groups are held first, in the order of their ids as "Batalkan
+ * penetapan" holds them, and their members counted after: a student put
+ * in one of them at the same moment is either counted, or waits and
+ * then finds the group ended.
  */
 async function endEmptyGroups(
   tx: Database,
   groupIds: string[],
   by: string | null,
 ): Promise<void> {
-  const ended = await tx
+  const held = await tx
+    .select({ id: mentorGroups.id })
+    .from(mentorGroups)
+    .where(
+      and(inArray(mentorGroups.id, groupIds), isNull(mentorGroups.endedAt)),
+    )
+    .orderBy(asc(mentorGroups.id))
+    .for("update");
+  if (held.length === 0) return;
+  const heldIds = held.map((group) => group.id);
+  const withMembers = await tx
+    .selectDistinct({ id: mentorGroupMembers.groupId })
+    .from(mentorGroupMembers)
+    .where(inArray(mentorGroupMembers.groupId, heldIds));
+  const kept = new Set(withMembers.map((group) => group.id));
+  const empty = heldIds.filter((id) => !kept.has(id));
+  if (empty.length === 0) return;
+  await tx
     .update(mentorGroups)
     .set({ endedAt: WRITTEN_NOW, endedBy: by })
-    .where(
-      and(
-        inArray(mentorGroups.id, groupIds),
-        isNull(mentorGroups.endedAt),
-        notExists(
-          tx
-            .select({ one: sql`1` })
-            .from(mentorGroupMembers)
-            .where(eq(mentorGroupMembers.groupId, mentorGroups.id)),
-        ),
-      ),
-    )
-    .returning({ id: mentorGroups.id });
-  await cancelWaitingReplacementsOf(
-    tx,
-    ended.map((group) => group.id),
-    by,
-  );
+    .where(inArray(mentorGroups.id, empty));
+  await cancelWaitingReplacementsOf(tx, empty, by);
 }
 
 /**
