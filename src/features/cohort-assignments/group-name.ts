@@ -6,7 +6,7 @@ export const NAME_MISSING = "Isi nama kelompok.";
 export const NAME_TOO_LONG = `Nama kelompok paling banyak ${GROUP_NAME_MAX} karakter. Persingkat namanya.`;
 
 export const NAME_TAKEN =
-  "Nama ini sudah dipakai kelompok lain pada angkatan ini. Pilih nama lain.";
+  "Nama ini sudah dipakai kelompok lain pada tahapan ini. Pilih nama lain.";
 
 /** What two names that count as the same have alike: blanks and case aside. */
 export function nameKey(name: string): string {
@@ -20,7 +20,7 @@ function sameName(one: string, other: string): boolean {
 /**
  * What is wrong with a name for a group, or null when it may be saved.
  * The blanks around it do not count. `takenNames` are the names the other
- * groups of the angkatan are shown by; a name is taken in any letter case.
+ * groups of the Tahapan are shown by; a name is taken in any letter case.
  */
 export function nameProblem(name: string, takenNames: string[]): string | null {
   const trimmed = name.trim();

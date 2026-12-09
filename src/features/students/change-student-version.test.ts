@@ -111,9 +111,9 @@ describe("changeStudent and the version of the record", () => {
   it("does not raise the version for a change that is refused", async () => {
     await inTestDatabase(async (db) => {
       const made = await addStudentAndGroup(db, "9900003503");
-      const otherYear = { ...made.student, cohortYear: 2025 };
+      const otherStage = { ...made.student, stage: 2, semester: 3 };
 
-      const refused = await changeStudent(db, made.staff, otherYear, {
+      const refused = await changeStudent(db, made.staff, otherStage, {
         mentorGroupId: made.groupId,
         openedGroupId: null,
         version: 1,

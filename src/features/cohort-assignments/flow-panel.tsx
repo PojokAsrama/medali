@@ -32,8 +32,8 @@ export function FlowPanel() {
           <b>Tetapkan</b>
           <span>
             Pegawai UPK mengajukan, Kepala Unit menetapkan dengan nomor surat.
-            Kelompok berlaku sampai lulus; perubahan selanjutnya lewat
-            penggantian pengasuh.
+            Kelompok berlaku selama anggotanya ada di tahapan ini; perubahan
+            pengasuh selanjutnya lewat penggantian pengasuh.
           </span>
         </li>
       </ol>

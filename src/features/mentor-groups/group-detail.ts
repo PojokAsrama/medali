@@ -83,7 +83,7 @@ const NOT_FOUND = { kind: "not_found" } as const;
 const GROUP = {
   id: mentorGroups.id,
   studyProgramId: mentorGroups.studyProgramId,
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,

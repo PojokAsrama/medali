@@ -135,12 +135,12 @@ describe("GroupMembersTable", () => {
         period={null}
         scores={NO_SCORES}
         detailAddressOf={null}
-        groupOf={() => "KP 24-UJI-01"}
+        groupOf={() => "KP T3-UJI-01"}
       />,
     );
 
     expect(table).toContain("<th>Kelompok</th>");
-    expect(table).toContain('<td data-title="Kelompok">KP 24-UJI-01</td>');
+    expect(table).toContain('<td data-title="Kelompok">KP T3-UJI-01</td>');
   });
 
   it("links only the members whose detail the account may open", () => {

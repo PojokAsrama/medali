@@ -15,11 +15,11 @@ const YEAR = 2033;
 const FIRST_NIM = 9983000001;
 const PERIOD_YEAR = 6033;
 
-/** A formed draft, and the key of its version 1 with the angkatan of its groups. */
+/** A formed draft, and the key of its version 1. */
 async function addDraft(db: Database) {
   const key = await addTestKey(db, PERIOD_YEAR);
   const draft = await addTestDraft(db, key, YEAR, FIRST_NIM, "UJITAMBAH");
-  return { ...draft, input: { ...key, version: 1, cohortYear: YEAR } };
+  return { ...draft, input: { ...key, version: 1 } };
 }
 
 async function names(db: Database): Promise<string[]> {
@@ -28,7 +28,7 @@ async function names(db: Database): Promise<string[]> {
 }
 
 describe("addDraftGroup", () => {
-  it("adds an empty group of the program studi, angkatan and jalur, numbered after the others, with a line in the log", async () => {
+  it("adds an empty group of the program studi and jalur, numbered after the others, with a line in the log", async () => {
     await inTestDatabase(async (db) => {
       const { key, actor, large, input } = await addDraft(db);
 
@@ -36,7 +36,7 @@ describe("addDraftGroup", () => {
         ...input,
         studyProgramId: large,
         entryPath: "regular",
-        name: " KP 33-UJITAMBAH Pajak-03 ",
+        name: " KP T1-UJITAMBAH Pajak-03 ",
       });
 
       expect(added).toEqual({ ok: true, value: null });
@@ -45,7 +45,7 @@ describe("addDraftGroup", () => {
       expect(group).toMatchObject({
         studyProgramId: large,
         entryPath: "regular",
-        name: "KP 33-UJITAMBAH Pajak-03",
+        name: "KP T1-UJITAMBAH Pajak-03",
         mentor: null,
         members: [],
       });
@@ -74,41 +74,31 @@ describe("addDraftGroup", () => {
     });
   });
 
-  it("adds a group for the angkatan of a waiting student the draft does not hold yet", async () => {
+  it("adds a group for the jalur of a waiting student the draft does not hold yet", async () => {
     await inTestDatabase(async (db) => {
       const { key, actor, large, input } = await addDraft(db);
       await addTestStudents(db, large, 1, FIRST_NIM + 500, {
         cohortYear: YEAR - 1,
+        entryPath: "transfer",
       });
-      await addTestLiveGroup(db, large, { cohortYear: YEAR - 1, number: 4 });
 
       const added = await addDraftGroup(db, actor, {
         ...input,
         studyProgramId: large,
-        cohortYear: YEAR - 1,
-        entryPath: "regular",
-        name: "Kelompok Uji Kakak",
-      });
-      const otherPath = await addDraftGroup(db, actor, {
-        ...input,
-        version: 2,
-        studyProgramId: large,
-        cohortYear: YEAR - 1,
         entryPath: "transfer",
         name: "Kelompok Uji Alih",
       });
 
       expect(added).toEqual({ ok: true, value: null });
-      expect(otherPath.ok).toBe(false);
       const draft = await testDraftOf(db, key);
       const group = draft.groups.find(
-        (one) => one.name === "Kelompok Uji Kakak",
+        (one) => one.name === "Kelompok Uji Alih",
       );
-      expect(group).toMatchObject({ cohortYear: YEAR - 1, number: 5 });
+      expect(group).toMatchObject({ entryPath: "transfer", number: 1 });
     });
   });
 
-  it("refuses a program studi, angkatan or jalur the draft does not hold, and adds nothing", async () => {
+  it("refuses a program studi or jalur the draft does not hold, and adds nothing", async () => {
     await inTestDatabase(async (db) => {
       const { actor, large, input } = await addDraft(db);
 
@@ -118,16 +108,8 @@ describe("addDraftGroup", () => {
         entryPath: "transfer",
         name: "Kelompok Uji Lain",
       });
-      const ofOtherYear = await addDraftGroup(db, actor, {
-        ...input,
-        studyProgramId: large,
-        cohortYear: YEAR - 1,
-        entryPath: "regular",
-        name: "Kelompok Uji Lain",
-      });
 
       expect(added.ok).toBe(false);
-      expect(ofOtherYear.ok).toBe(false);
       expect(await names(db)).toHaveLength(3);
     });
   });

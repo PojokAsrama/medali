@@ -45,8 +45,7 @@ async function readFileFacts(
   const waiting = await readWaitingStudents(db, EVERY_ROW, stage);
   const knownNims = await readKnownNims(db, nims);
   // The draft is replaced whole, so only the groups in force keep a name.
-  const cohortYears = waiting.map((student) => student.cohortYear);
-  const takenNames = await readTakenNames(db, cohortYears, []);
+  const takenNames = await readTakenNames(db, stage, []);
   return { stage, waiting, knownNims, takenNames };
 }
 

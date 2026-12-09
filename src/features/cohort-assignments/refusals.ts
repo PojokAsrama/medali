@@ -63,12 +63,3 @@ export const NO_RUNNING_PERIOD = {
   error:
     "Belum ada periode akademik berjalan, sehingga penetapan belum bisa dimulai.",
 } as const;
-
-/**
- * What "Tambah anggota" and "Pindahkan ke…" are told for a student of
- * another angkatan than the group: a group holds one angkatan.
- */
-export const OTHER_COHORT = {
-  ok: false,
-  error: "Angkatan mahasiswa berbeda dengan angkatan kelompok.",
-} as const;

@@ -24,7 +24,7 @@ export interface GroupChoice extends ShownGroup {
 const CHOICE = {
   id: mentorGroups.id,
   studyProgramId: mentorGroups.studyProgramId,
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,
@@ -35,7 +35,7 @@ const CHOICE = {
 
 /**
  * Every group in force, in the order of its number, in one read. The form
- * keeps the ones of the angkatan, program studi and jalur chosen in it.
+ * keeps the ones of the Tahapan, program studi and jalur chosen in it.
  */
 export function listGroupChoices(db: Database): Promise<GroupChoice[]> {
   return db

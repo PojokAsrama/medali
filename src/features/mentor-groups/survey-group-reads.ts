@@ -81,7 +81,7 @@ export function readSurveyGroups(
   return db
     .select({
       id: mentorGroups.id,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,

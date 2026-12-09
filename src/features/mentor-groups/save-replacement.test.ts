@@ -87,7 +87,7 @@ describe("saveReplacement", () => {
         value: {
           id: stored?.id,
           group: {
-            cohortYear: 2026,
+            stage: 1,
             entryPath: "regular",
             number: 1,
             programCode: PROGRAM,

@@ -10,14 +10,14 @@ const NO_GROUP = {
 
 const GROUPS = [
   {
-    cohortYear: 2024,
+    stage: 3,
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
     name: null,
   },
   {
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "transfer",
     number: 2,
     programCode: "MKN",
@@ -56,7 +56,7 @@ describe("standingWords", () => {
     });
 
     expect(words).toBe(
-      "Mengasuh KP 24-D3PJK-01, KP 25-MKN-AJ-02 dengan 1.234 mahasiswa.",
+      "Mengasuh KP T3-D3PJK-01, KP T2-MKN-AJ-02 dengan 1.234 mahasiswa.",
     );
   });
 

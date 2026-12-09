@@ -31,21 +31,18 @@ interface MoveOffer {
   /** Every group of the draft. */
   groups: DraftGroup[];
   /** The students of the Tahapan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim" | "cohortYear">[];
+  outside: Pick<DraftMember, "id" | "name" | "nim">[];
 }
 
 function moveTargetsOf(
   group: DraftGroup,
   move: MoveOffer | undefined,
-  member: DraftMember,
 ): MoveTarget[] {
   if (move === undefined) return [];
-  return moveTargets(move.groups, group.id, member.cohortYear).map(
-    (target) => ({
-      id: target.id,
-      label: moveTargetLabel(target),
-    }),
-  );
+  return moveTargets(move.groups, group.id).map((target) => ({
+    id: target.id,
+    label: moveTargetLabel(target),
+  }));
 }
 
 function AddMember({ group, move }: { group: DraftGroup; move: MoveOffer }) {
@@ -115,7 +112,7 @@ function MemberRow({
   move: MoveOffer | undefined;
   member: DraftMember;
 }) {
-  const targets = moveTargetsOf(group, move, member);
+  const targets = moveTargetsOf(group, move);
   return (
     <li className={styles.member}>
       <div>

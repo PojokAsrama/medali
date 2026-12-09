@@ -31,8 +31,8 @@ interface StepProps {
   /** The draft the step is shown with. */
   shown: ShownKey;
   groups: DraftGroup[];
-  /** The new students of the angkatan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim" | "cohortYear">[];
+  /** The new students of the Tahapan who are in no group of the draft. */
+  outside: Pick<DraftMember, "id" | "name" | "nim">[];
   /** The mentors that may be chosen for the angkatan. */
   pool: PoolMentor[];
   /** The group whose members are shown, if any. */
@@ -134,7 +134,7 @@ export function MentorStepPanel({
   /** Where "Tambah kelompok" may add a group. */
   places: GroupPlace[];
   /** The waiting students of the Tahapan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim" | "cohortYear">[];
+  outside: Pick<DraftMember, "id" | "name" | "nim">[];
   openGroupId: string | null;
 }) {
   const { stage, version, groups } = assignment;

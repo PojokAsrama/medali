@@ -2324,10 +2324,10 @@ export const dormWarningLetterChanges = pgTable(
 );
 
 /**
- * A kelompok pengasuhan: students of one program studi, angkatan and
- * jalur, formed when they enter. A group is never erased: one whose
- * penetapan was cancelled is ended, with who and when. Its number is used
- * once among the groups of those three that are not ended.
+ * A kelompok pengasuhan: students of one Tahapan, program studi and
+ * jalur, of any angkatan. A group is never erased: one whose penetapan
+ * was cancelled is ended, with who and when. Its number is used once
+ * among the groups of those three that are not ended.
  */
 export const mentorGroups = pgTable(
   "mentor_groups",
@@ -2336,27 +2336,41 @@ export const mentorGroups = pgTable(
     studyProgramId: integer()
       .notNull()
       .references(() => studyPrograms.id),
-    cohortYear: smallint().notNull(),
+    /**
+     * The angkatan of a group formed before groups went by Tahapan.
+     * Empty for any other: its members may be of any angkatan.
+     */
+    cohortYear: smallint(),
     entryPath: entryPath().notNull(),
+    /**
+     * The Tahapan its members are in: 1 for Penanaman to 4 for
+     * Pematangan.
+     */
+    stage: smallint().notNull(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
     startsOn: date().notNull(),
     endedAt: timestamp({ withTimezone: true }),
+    /**
+     * Who ended it. Empty for a group the app ended itself, when its last
+     * member moved on to another Tahapan at the start of a period.
+     */
     endedBy: uuid().references(() => accounts.id),
   },
   (table) => [
-    uniqueIndex("mentor_groups_number_in_cohort")
-      .on(table.studyProgramId, table.cohortYear, table.entryPath, table.number)
+    uniqueIndex("mentor_groups_number_in_stage")
+      .on(table.studyProgramId, table.stage, table.entryPath, table.number)
       .where(sql`${table.endedAt} is null`),
     check("mentor_groups_number_from_1", sql`${table.number} >= 1`),
+    check("mentor_groups_stage_1_to_4", sql`${table.stage} between 1 and 4`),
     check(
       "mentor_groups_name_length",
       sql`char_length(${table.name}) between 1 and 40`,
     ),
     check(
-      "mentor_groups_ended_with_who_and_when",
-      sql`(${table.endedAt} is null) = (${table.endedBy} is null)`,
+      "mentor_groups_ended_with_when",
+      sql`${table.endedBy} is null or ${table.endedAt} is not null`,
     ),
   ],
 );
@@ -2410,9 +2424,11 @@ export const mentorGroupMemberChanges = pgTable(
       .references(() => students.id),
     groupBefore: uuid().references(() => mentorGroups.id),
     groupAfter: uuid().references(() => mentorGroups.id),
-    changedBy: uuid()
-      .notNull()
-      .references(() => accounts.id),
+    /**
+     * Empty for a student the app took out itself, when they moved on to
+     * another Tahapan at the start of a period.
+     */
+    changedBy: uuid().references(() => accounts.id),
     changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -2517,8 +2533,8 @@ export const cohortAssignments = pgTable(
 /**
  * A group of a penetapan while it is prepared, with the mentor chosen for
  * it. Its number is used once among the groups of its penetapan, program
- * studi, angkatan and jalur. While fixed it names the kelompok
- * pengasuhan it became.
+ * studi and jalur. While fixed it names the kelompok pengasuhan it
+ * became.
  */
 export const cohortAssignmentGroups = pgTable(
   "cohort_assignment_groups",
@@ -2531,8 +2547,11 @@ export const cohortAssignmentGroups = pgTable(
       .notNull()
       .references(() => studyPrograms.id),
     entryPath: entryPath().notNull(),
-    /** The angkatan the group's code shows, as its kelompok will keep. */
-    cohortYear: smallint().notNull(),
+    /**
+     * The angkatan of a group prepared before groups went by Tahapan.
+     * Empty for any other.
+     */
+    cohortYear: smallint(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
@@ -2540,10 +2559,9 @@ export const cohortAssignmentGroups = pgTable(
     mentorGroupId: uuid().references(() => mentorGroups.id),
   },
   (table) => [
-    unique("cohort_assignment_groups_number_in_cohort").on(
+    unique("cohort_assignment_groups_number_in_program").on(
       table.assignmentId,
       table.studyProgramId,
-      table.cohortYear,
       table.entryPath,
       table.number,
     ),
@@ -2717,6 +2735,10 @@ export const mentorReplacements = pgTable(
     setAt: timestamp({ withTimezone: true }).notNull(),
     /** When the group got its new mentor. Empty while it waits for its day. */
     carriedOutAt: timestamp({ withTimezone: true }),
+    /**
+     * Empty for a replacement the app cancelled itself, with the group it
+     * ended.
+     */
     cancelledBy: uuid().references(() => accounts.id),
     cancelledAt: timestamp({ withTimezone: true }),
   },
@@ -2733,8 +2755,8 @@ export const mentorReplacements = pgTable(
       ),
     index("mentor_replacements_old_mentor").on(table.oldMentorId),
     check(
-      "mentor_replacements_cancelled_with_who_and_when",
-      sql`(${table.cancelledAt} is null) = (${table.cancelledBy} is null)`,
+      "mentor_replacements_cancelled_with_when",
+      sql`${table.cancelledBy} is null or ${table.cancelledAt} is not null`,
     ),
     check(
       "mentor_replacements_not_carried_out_and_cancelled",

@@ -1,10 +1,11 @@
+import { stageName } from "@/academic-periods/stages";
 import shared from "@/ui/data-screen.module.css";
 import type { GroupChoices } from "./group-choices";
 import type { GroupListFilters } from "./group-list-address";
 
 const SEARCH_WORDS = "Cari kode kelompok atau nama pengasuh";
 
-/** The search and the Program studi and Angkatan choices above the list. */
+/** The search and the Program studi and Tahapan choices above the list. */
 export function GroupListFilterRow({
   filters,
   choices,
@@ -35,15 +36,15 @@ export function GroupListFilterRow({
         ))}
       </select>
       <select
-        name="angkatan"
+        name="tahap"
         className={shared.input}
-        defaultValue={filters.cohortYear ?? ""}
-        aria-label="Angkatan"
+        defaultValue={filters.stage ?? ""}
+        aria-label="Tahapan"
       >
-        <option value="">Semua angkatan</option>
-        {choices.cohortYears.map((year) => (
-          <option key={year} value={year}>
-            {year}
+        <option value="">Semua tahapan</option>
+        {choices.stages.map((stage) => (
+          <option key={stage} value={stage}>
+            Tahap {stageName(stage)}
           </option>
         ))}
       </select>

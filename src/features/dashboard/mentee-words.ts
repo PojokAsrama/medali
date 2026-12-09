@@ -1,3 +1,4 @@
+import { stageName } from "@/academic-periods/stages";
 import type { PublishedCounts } from "@/mental-health/mental-recap";
 import { groupName } from "@/ui/group-code";
 import type { MenteeContent } from "./mentee-recap";
@@ -21,13 +22,14 @@ function shown(amount: number): string {
   return amount.toLocaleString("id-ID");
 }
 
-/** The line under the title: how many anak asuh, in which groups and angkatan. */
+/** The line under the title: how many anak asuh, in which groups and Tahapan. */
 export function menteeLede(
   content: Pick<MenteeContent, "students" | "groups">,
 ): string {
   const codes = content.groups.map(groupName);
-  const years = [...new Set(content.groups.map((group) => group.cohortYear))];
-  return `Empat aspek penilaian ${shown(content.students)} anak asuh Anda di ${codes.join(", ")}, angkatan ${years.join(", ")}.`;
+  const stages = [...new Set(content.groups.map((group) => group.stage))];
+  const names = stages.map((stage) => stageName(stage).toLowerCase());
+  return `Empat aspek penilaian ${shown(content.students)} anak asuh Anda di ${codes.join(", ")}, tahap ${names.join(", ")}.`;
 }
 
 /** The line of the card "Kesehatan mental" of Dashboard anak asuh. */

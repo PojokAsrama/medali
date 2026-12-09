@@ -24,7 +24,6 @@ function groupToStart(group: DraftGroup): GroupToStart {
   return {
     id: group.id,
     studyProgramId: group.studyProgramId,
-    cohortYear: group.cohortYear,
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,
@@ -39,11 +38,10 @@ async function readWhatStops(
   stage: number,
   groups: GroupToStart[],
 ): Promise<string | null> {
-  const cohortYears = groups.map((group) => group.cohortYear);
   const [waiting, pool, liveNumbers] = await Promise.all([
     readWaitingStudents(tx, EVERY_ROW, stage),
     readMentorPool(tx),
-    readLiveNumbers(tx, cohortYears),
+    readLiveNumbers(tx, stage),
   ]);
   return whatStopsFix({
     groups,
@@ -55,9 +53,8 @@ async function readWhatStops(
 
 /**
  * "Tetapkan": fixes the penetapan of a Tahapan. Its groups become the
- * kelompok pengasuhan in force at once, each keeping the angkatan of its
- * code, each with its members and its
- * mentor from "Berlaku mulai", and the penetapan keeps the decree number
+ * kelompok pengasuhan of the Tahapan in force at once, each with its
+ * members and its mentor from "Berlaku mulai", and the penetapan keeps the decree number
  * and that day. All of it is one transaction, so a penetapan is fixed
  * whole or not at all, and of two sent at once the second is refused.
  * It holds the record of each student of the draft before it reads who
@@ -92,7 +89,10 @@ export function fixAssignment(
 
     await writeDecree(tx, stored.id, decree.value);
     const { effectiveOn } = decree.value;
-    await startLiveGroups(tx, groups, effectiveOn);
+    await startLiveGroups(tx, groups, {
+      stage: input.stage,
+      startsOn: effectiveOn,
+    });
     return { ok: true, value: null };
   });
 }

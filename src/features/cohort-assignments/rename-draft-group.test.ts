@@ -121,7 +121,7 @@ describe("renameDraftGroup", () => {
         ok: false,
         error: NAME_TAKEN,
       });
-      expect(await rename("KP 34-UJINAMA Pajak-09")).toEqual({
+      expect(await rename("KP T1-UJINAMA Pajak-09")).toEqual({
         ok: false,
         error: NAME_TAKEN,
       });
