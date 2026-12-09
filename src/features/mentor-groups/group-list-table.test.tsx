@@ -38,6 +38,14 @@ function shown(
 }
 
 describe("GroupListTable", () => {
+  it("shows each group by its code and its program studi and Tahapan", () => {
+    const html = shown(null);
+
+    expect(html).toContain("KP T3-UJI-01");
+    expect(html).toContain("Prodi Uji · tahap pengembangan");
+    expect(html).not.toContain("angkatan");
+  });
+
   it("shows Evaluasi terakhir with the result and its average", () => {
     const table = shown(new Map([[GROUP.id, GOOD]]));
 

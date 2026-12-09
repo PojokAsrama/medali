@@ -60,7 +60,7 @@ None.
    main Tahapan, and other members leave them.
 2. [x] Let a group hold any angkatan of one program studi and jalur, by
    hand and by file.
-3. [ ] Show the Tahapan in the group code, the list, the filter and the
+3. [x] Show the Tahapan in the group code, the list, the filter and the
    group page.
 4. [ ] Take students out of their group when they move to another Tahapan
    at a new period, and end groups left empty.

@@ -41,13 +41,10 @@ async function addFilterGroups(db: Database): Promise<number> {
   const program = await addTestProgram(db, "UJISARING");
   const ani = await addTestMentor(db, { name: "Pengasuh Uji Ani" });
   const budi = await addTestMentor(db, { name: "Pengasuh Uji Budi" });
-  const first = await addTestGroup(db, program, { cohortYear: 2024 });
-  const second = await addTestGroup(db, program, {
-    cohortYear: 2025,
-    number: 12,
-  });
+  const first = await addTestGroup(db, program, { stage: 3 });
+  const second = await addTestGroup(db, program, { stage: 2, number: 12 });
   const third = await addTestGroup(db, program, {
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "transfer",
   });
   await addTestMentorLine(db, first, ani);
@@ -79,7 +76,7 @@ describe("listGroups", () => {
       const program = await addTestProgram(db, "UJIBARIS");
       const earlier = await addTestMentor(db, { name: "Pengasuh Uji Lama" });
       const mentor = await addTestMentor(db, { name: "Pengasuh Uji Baru" });
-      const id = await addTestGroup(db, program, { cohortYear: 2024 });
+      const id = await addTestGroup(db, program, { stage: 3 });
       await addTestMentorLine(db, id, earlier, {
         endsOn: "2026-09-30",
         endReason: "Uji penggantian",
@@ -94,7 +91,6 @@ describe("listGroups", () => {
         groups: [
           {
             id,
-            cohortYear: 2024,
             stage: 3,
             entryPath: "regular",
             number: 1,
@@ -155,7 +151,7 @@ describe("listGroups", () => {
     });
   });
 
-  it("lists the newest angkatan first, then by jalur and number", async () => {
+  it("lists the first Tahapan first, then by program studi, jalur and number", async () => {
     await inTestDatabase(async (db) => {
       const limit = onlyProgram(await addFilterGroups(db));
 
@@ -243,18 +239,15 @@ describe("listGroups", () => {
     });
   });
 
-  it("narrows to an angkatan and to a program studi", async () => {
+  it("narrows to a Tahapan and to a program studi", async () => {
     await inTestDatabase(async (db) => {
       const program = await addFilterGroups(db);
       const other = await addTestProgram(db, "UJILAIN");
-      await addTestGroup(db, other, { cohortYear: 2024 });
+      await addTestGroup(db, other, { stage: 3 });
       const everyone: RowLimit = { kind: "all" };
 
       expect(
-        await codesFound(db, everyone, {
-          studyProgramId: program,
-          cohortYear: 2024,
-        }),
+        await codesFound(db, everyone, { studyProgramId: program, stage: 3 }),
       ).toEqual(["KP T3-UJISARING-01"]);
       expect(await codesFound(db, everyone, { studyProgramId: other })).toEqual(
         ["KP T3-UJILAIN-01"],

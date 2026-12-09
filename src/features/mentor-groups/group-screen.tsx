@@ -30,7 +30,12 @@ import { ScoresPanel } from "./scores-panel";
 import { readWaitingReplacementOf } from "./waiting-replacement-of";
 
 /** The line under the code: whose group it is, since when, and how large. */
-function groupLede(group: GroupDetail): string {
+export function groupLede(
+  group: Pick<
+    GroupDetail,
+    "studyProgram" | "stage" | "entryPath" | "startsOn" | "memberCounts"
+  >,
+): string {
   const path = group.entryPath === "transfer" ? " jalur alih program" : "";
   const stage = stageName(group.stage).toLowerCase();
   const whose = `${group.studyProgram} tahap ${stage}${path}`;
