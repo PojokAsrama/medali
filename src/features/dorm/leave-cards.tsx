@@ -37,7 +37,7 @@ export interface LeaveRights {
   validate: boolean;
   /** Record a return directly: Pengelola Asrama and BAM - BPHK. */
   record: boolean;
-  /** See the photos of leaving and of a return: every role that sees leave; BAM - KI by `check`. */
+  /** See the photos of leaving and of a return: every role that sees leave; BAM - KI by `check`, the photo of a return once one is reported. */
   photos: boolean;
   /** Who the account reviews requests that wait as: BAM - KI. */
   reviewers: LeaveReviewer[];
@@ -302,11 +302,10 @@ export function showsReportPhotos(card: LeaveCard): boolean {
   return card.status === "approved" || card.status === "completed";
 }
 
-/** Whether the account sees Keluar and Masuk: BAM - KI only once a report of a return was sent. */
+/** Whether the account sees Keluar and Masuk: every role that sees leave, and BAM - KI. */
 function seesReportPhotos(card: LeaveCard, rights: LeaveRights): boolean {
   if (!showsReportPhotos(card)) return false;
-  if (rights.photos) return true;
-  return rights.check && card.report !== null;
+  return rights.photos || rights.check;
 }
 
 function LeaveCardItem({
