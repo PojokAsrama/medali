@@ -29,6 +29,11 @@ import { scheduledWords } from "./replacement-words";
 import { ScoresPanel } from "./scores-panel";
 import { readWaitingReplacementOf } from "./waiting-replacement-of";
 
+/** Why a group holds fewer Aktif members than it should. */
+export function smallGroupNote(least: number): string {
+  return `Anggota aktif kelompok ini kurang dari ${least} karena sebagian anggotanya sudah lulus, tidak aktif, atau pindah tahap, atau jumlah penerimaan prodi kecil.`;
+}
+
 /** The line under the code: whose group it is, since when, and how large. */
 export function groupLede(
   group: Pick<
@@ -39,7 +44,7 @@ export function groupLede(
   const path = group.entryPath === "transfer" ? " jalur alih program" : "";
   const stage = stageName(group.stage).toLowerCase();
   const whose = `${group.studyProgram} tahap ${stage}${path}`;
-  const formed = `dibentuk saat masuk pada ${shownDay(group.startsOn)}`;
+  const formed = `dibentuk pada ${shownDay(group.startsOn)}`;
   const size = `${group.memberCounts.counted} mahasiswa aktif`;
   const classes = `${group.memberCounts.classes} kelas akademik`;
   return `Kelompok pengasuhan ${whose}, ${formed}. ${size}, saat ini tersebar di ${classes}.`;
@@ -128,11 +133,7 @@ export async function GroupScreen({
         />
       )}
       {isSmallGroup(group.memberCounts.counted) && (
-        <p className={styles.note}>
-          Anggota aktif kelompok ini kurang dari {GROUP_MIN} karena sebagian
-          anggota angkatannya sudah lulus, tidak aktif, atau jumlah penerimaan
-          prodi kecil.
-        </p>
+        <p className={styles.note}>{smallGroupNote(GROUP_MIN)}</p>
       )}
       {waiting !== null && (
         <p className={styles.warnedNote}>{scheduledWords(waiting)}</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { GroupScreen, groupLede } from "./group-screen";
+import { GroupScreen, groupLede, smallGroupNote } from "./group-screen";
 
 vi.mock("@/db/database", () => ({ database: () => ({}) }));
 vi.mock("@/academic-periods/stored-periods", () => ({
@@ -49,8 +49,17 @@ describe("the line under the title of a group's page", () => {
     });
 
     expect(lede).toContain(
-      "Kelompok pengasuhan D3 Pajak tahap penumbuhan jalur alih program,",
+      "Kelompok pengasuhan D3 Pajak tahap penumbuhan jalur alih program, dibentuk pada ",
     );
+    expect(lede).not.toContain("masuk");
     expect(lede).not.toContain("angkatan");
+  });
+});
+
+describe("the note on a small group", () => {
+  it("says why without naming an angkatan", () => {
+    expect(smallGroupNote(20)).toBe(
+      "Anggota aktif kelompok ini kurang dari 20 karena sebagian anggotanya sudah lulus, tidak aktif, atau pindah tahap, atau jumlah penerimaan prodi kecil.",
+    );
   });
 });
