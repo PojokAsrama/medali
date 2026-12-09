@@ -36,9 +36,9 @@ function ColumnNotes() {
   return (
     <p className={styles.uploadNote}>
       Satu baris per mahasiswa. Kolom: <b>NIM</b>, <b>Nama Kelompok</b>. Satu
-      kelompok hanya berisi mahasiswa dari satu program studi dan jalur. Nama
-      kelompok paling banyak {GROUP_NAME_MAX} karakter. Satu berkas paling besar
-      1 MB.
+      kelompok hanya berisi mahasiswa dari satu program studi, satu angkatan,
+      dan satu jalur. Nama kelompok paling banyak {GROUP_NAME_MAX} karakter.
+      Satu berkas paling besar 1 MB.
     </p>
   );
 }
