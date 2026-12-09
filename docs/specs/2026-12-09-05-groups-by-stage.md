@@ -62,7 +62,7 @@ None.
    hand and by file.
 3. [x] Show the Tahapan in the group code, the list, the filter and the
    group page.
-4. [ ] Take students out of their group when they move to another Tahapan
+4. [x] Take students out of their group when they move to another Tahapan
    at a new period, and end groups left empty.
 5. [ ] Do the same when Kepala Unit changes a student's Tahapan by hand or
    by file.
