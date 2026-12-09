@@ -90,7 +90,7 @@ function heldBackWords(check: DraftCheck): string[] {
   }
   if (check.studentsOutside > 0) {
     words.push(
-      `${check.studentsOutside} mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.`,
+      `${check.studentsOutside} mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.`,
     );
   }
   if (check.membersInWrongGroup > 0) {

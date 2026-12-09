@@ -3,7 +3,7 @@ import { groupName } from "@/ui/group-code";
 import { memberChoices } from "./add-member";
 import { AddMemberSelect } from "./add-member-select";
 import styles from "./cohort-assignments.module.css";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { moveTargetLabel, moveTargets } from "./move-member";
 import { MoveSelect, type MoveTarget } from "./move-select";
 import type { DraftGroup, DraftMember } from "./stored-assignment";
@@ -27,7 +27,7 @@ function memberFacts(member: DraftMember): string {
 /** What moving a member of a draft needs. */
 interface MoveOffer {
   /** The draft the members are shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   /** Every group of the draft. */
   groups: DraftGroup[];
   /** The new students of the angkatan who are in no group of the draft. */

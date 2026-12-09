@@ -26,7 +26,7 @@ export function FixingPanel({
   /** Whether the account may fix the penetapan, or only submits it. */
   mayFix: boolean;
 }) {
-  const { cohortYear, version, groups } = assignment;
+  const { stage, version, groups } = assignment;
   const start = {
     decreeNumber: assignment.decreeNumber ?? "",
     effectiveOn: assignment.effectiveOn ?? campusDay(),
@@ -35,10 +35,10 @@ export function FixingPanel({
     <section className={shared.panel}>
       <h2 className={shared.heading}>4. Penetapan</h2>
       <FixingForm
-        shown={{ cohortYear, version }}
+        shown={{ stage, version }}
         start={start}
         size={{
-          cohortYear,
+          stage,
           groups: groups.length,
           students: studentsIn(groups),
         }}

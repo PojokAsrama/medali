@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
+import { stageName } from "@/academic-periods/stages";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
@@ -25,11 +26,12 @@ import {
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
-import { cohortYearOf } from "./forming-input";
+import { stageOf } from "./forming-input";
 import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
 import { checkSentGroupFile } from "./group-file-check";
 import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
+import { readSentDraftKey } from "./running-key";
 import { saveGroupFile } from "./save-group-file";
 
 /**
@@ -49,11 +51,11 @@ export async function previewGroupFileAction(
   form: FormData,
 ): Promise<Parsed<GroupFilePreview>> {
   await preparer();
-  const cohortYear = cohortYearOf(text(form, "cohortYear"));
-  if (cohortYear === null) return NOT_UNDERSTOOD;
+  const stage = stageOf(text(form, "stage"));
+  if (stage === null) return NOT_UNDERSTOOD;
   const file = await sentCsvFile(form);
   if (!file.ok) return file;
-  const rows = await checkSentGroupFile(database(), cohortYear, file.value);
+  const rows = await checkSentGroupFile(database(), stage, file.value);
   if (!rows.ok) return rows;
   return { ok: true, value: groupFilePreviewOf(rows.value) };
 }
@@ -67,25 +69,22 @@ export async function saveGroupFileAction(
   form: FormData,
 ): Promise<FormState> {
   const actor = await preparer();
-  const key = parseDraftKey(draftKey(form));
+  const key = parseDraftKey(await draftKey(form));
   if (!key.ok) return { error: key.error, done: null };
   const file = await sentCsvFile(form);
   if (!file.ok) return { error: file.error, done: null };
   const saved = await saveGroupFile(database(), actor, key.value, file.value);
-  const { cohortYear } = key.value;
+  const stage = stageName(key.value.stage);
   return changeAnswer(
     saved,
     saved.ok
-      ? `${saved.value} kelompok dari berkas disimpan sebagai draf angkatan ${cohortYear}.`
+      ? `${saved.value} kelompok dari berkas disimpan sebagai draf tahap ${stage}.`
       : null,
   );
 }
 
-function draftKey(form: FormData): SentDraftKey {
-  return {
-    cohortYear: text(form, "cohortYear"),
-    version: text(form, "version"),
-  };
+function draftKey(form: FormData): Promise<SentDraftKey> {
+  return readSentDraftKey(database(), form);
 }
 
 /**
@@ -108,7 +107,7 @@ export async function chooseMentorAction(
 ): Promise<FormState> {
   const actor = await preparer();
   const parsed = parseMentorChoice({
-    ...draftKey(form),
+    ...(await draftKey(form)),
     groupId: text(form, "groupId"),
     mentorId: text(form, "mentorId"),
   });
@@ -123,7 +122,7 @@ export async function fillMentorsAction(
   form: FormData,
 ): Promise<FormState> {
   const actor = await preparer();
-  const parsed = parseDraftKey(draftKey(form));
+  const parsed = parseDraftKey(await draftKey(form));
   if (!parsed.ok) return { error: parsed.error, done: null };
   const filled = await fillDraftMentors(database(), actor, parsed.value);
   return changeAnswer(
@@ -139,7 +138,7 @@ export async function moveMemberAction(
 ): Promise<FormState> {
   const actor = await preparer();
   const parsed = parseMove({
-    ...draftKey(form),
+    ...(await draftKey(form)),
     studentId: text(form, "studentId"),
     toGroupId: text(form, "toGroupId"),
   });
@@ -148,15 +147,19 @@ export async function moveMemberAction(
   return changeAnswer(moved, null);
 }
 
-/** "Tambah kelompok": an empty group of a program studi and jalur of the draft. */
+/**
+ * "Tambah kelompok": an empty group of a program studi, angkatan and
+ * jalur of the draft.
+ */
 export async function addGroupAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
   const actor = await preparer();
   const parsed = parseNewGroup({
-    ...draftKey(form),
+    ...(await draftKey(form)),
     studyProgramId: text(form, "studyProgramId"),
+    cohortYear: text(form, "cohortYear"),
     entryPath: text(form, "entryPath"),
     name: text(form, "name"),
   });
@@ -172,7 +175,7 @@ export async function renameGroupAction(
 ): Promise<FormState> {
   const actor = await preparer();
   const parsed = parseRename({
-    ...draftKey(form),
+    ...(await draftKey(form)),
     groupId: text(form, "groupId"),
     name: text(form, "name"),
   });
@@ -191,7 +194,7 @@ export async function deleteGroupAction(
 ): Promise<FormState> {
   const actor = await preparer();
   const parsed = parseGroupKey({
-    ...draftKey(form),
+    ...(await draftKey(form)),
     groupId: text(form, "groupId"),
   });
   if (!parsed.ok) return { error: parsed.error, done: null };
@@ -206,7 +209,7 @@ export async function addMemberAction(
 ): Promise<FormState> {
   const actor = await preparer();
   const parsed = parseMove({
-    ...draftKey(form),
+    ...(await draftKey(form)),
     studentId: text(form, "studentId"),
     toGroupId: text(form, "toGroupId"),
   });

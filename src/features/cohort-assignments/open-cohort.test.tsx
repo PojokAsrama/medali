@@ -7,7 +7,7 @@ const GROUP = "11111111-1111-4111-8111-111111111111";
 
 const FIXED: StoredAssignment = {
   id: "44444444-4444-4444-8444-444444444444",
-  cohortYear: 2026,
+  stage: 1,
   status: "fixed",
   decreeNumber: "KEP-12/UJI/2026",
   effectiveOn: "2026-09-01",
@@ -55,7 +55,7 @@ function saved(mayPrepare: boolean): string {
   );
 }
 
-describe("SavedGroups of a fixed angkatan, with a group named in the address", () => {
+describe("SavedGroups of a fixed Tahapan, with a group named in the address", () => {
   it("lists the members of that group to an account that prepares", () => {
     const panel = saved(true);
 

@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6054 to 6054.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
@@ -20,24 +21,33 @@ import {
 import { saveDecree } from "./save-decree";
 import { addCompleteTestDraft, testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor, addTestMentor } from "./test-records";
+import { addTestActor, addTestKey, addTestMentor } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 import { readWaitingStudents } from "./waiting-students";
 
 const inTestDatabase = withTestDatabase();
 
+const PERIOD_YEAR = 6054;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
+
 const YEAR = 2054;
 const FIRST_NIM = 9960000001;
 const DECREE = { decreeNumber: "KEP-54/UJI/2054", effectiveOn: "2054-09-01" };
 /** A fixed penetapan stands at version 3: formed, mentors filled, fixed. */
-const KEY = { cohortYear: YEAR, version: 3 };
+async function sentKey(db: Database) {
+  return { ...(await keyOf(db)), version: 3 };
+}
 
 /** A fixed penetapan of 80 students in 3 groups, and who fixed it. */
 async function addFixed(db: Database) {
-  await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJIBATAL");
+  await addCompleteTestDraft(db, await keyOf(db), YEAR, FIRST_NIM, "UJIBATAL");
   const head = await addTestActor(db, ["head_of_unit"], "Kepala Uji Batal");
   const fixed = await fixAssignment(db, head, {
-    cohortYear: YEAR,
+    ...(await keyOf(db)),
     version: 2,
     ...DECREE,
   });
@@ -47,7 +57,7 @@ async function addFixed(db: Database) {
 
 /** What the draft holds of each group: its mentor and its members. */
 async function savedGroups(db: Database) {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   return draft.groups.map((group) => ({
     number: group.number,
     mentorId: group.mentor?.id,
@@ -56,13 +66,13 @@ async function savedGroups(db: Database) {
 }
 
 async function expectStillFixed(db: Database) {
-  expect(await testDraftOf(db, YEAR)).toMatchObject({
+  expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
     status: "fixed",
     version: 3,
   });
   const live = await testLiveGroupsOf(db, YEAR);
   expect(live.map((group) => group.endedAt)).toEqual([null, null, null]);
-  expect(await readWaitingStudents(db, EVERY_ROW, YEAR)).toEqual([]);
+  expect(await readWaitingStudents(db, EVERY_ROW, 1)).toEqual([]);
 }
 
 describe("cancelAssignment", () => {
@@ -71,7 +81,7 @@ describe("cancelAssignment", () => {
       const head = await addFixed(db);
       const before = await testLiveGroupsOf(db, YEAR);
 
-      const cancelled = await cancelAssignment(db, head, KEY);
+      const cancelled = await cancelAssignment(db, head, await sentKey(db));
 
       expect(cancelled).toEqual({ ok: true, value: null });
       const after = await testLiveGroupsOf(db, YEAR);
@@ -102,7 +112,7 @@ describe("cancelAssignment", () => {
         startsOn: "2054-12-01",
       });
 
-      await cancelAssignment(db, head, KEY);
+      await cancelAssignment(db, head, await sentKey(db));
 
       const [replacement] = await testReplacementsOf(db, group.id);
       expect(replacement?.cancelledBy).toBe(head.id);
@@ -116,11 +126,11 @@ describe("cancelAssignment", () => {
   it("gives the students back to having no group", async () => {
     await inTestDatabase(async (db) => {
       const head = await addFixed(db);
-      expect(await readWaitingStudents(db, EVERY_ROW, YEAR)).toEqual([]);
+      expect(await readWaitingStudents(db, EVERY_ROW, 1)).toEqual([]);
 
-      await cancelAssignment(db, head, KEY);
+      await cancelAssignment(db, head, await sentKey(db));
 
-      expect(await readWaitingStudents(db, EVERY_ROW, YEAR)).toHaveLength(80);
+      expect(await readWaitingStudents(db, EVERY_ROW, 1)).toHaveLength(80);
     });
   });
 
@@ -129,9 +139,9 @@ describe("cancelAssignment", () => {
       const head = await addFixed(db);
       const saved = await savedGroups(db);
 
-      await cancelAssignment(db, head, KEY);
+      await cancelAssignment(db, head, await sentKey(db));
 
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({
         status: "cancelled",
         version: 4,
@@ -155,18 +165,20 @@ describe("cancelAssignment", () => {
   it("leaves a draft that is changed and fixed again, its numbers not clashing with the ended groups", async () => {
     await inTestDatabase(async (db) => {
       const head = await addFixed(db);
-      await cancelAssignment(db, head, KEY);
+      await cancelAssignment(db, head, await sentKey(db));
 
       const saved = await saveDecree(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 4,
         decreeNumber: "KEP-55/UJI/2054",
         effectiveOn: "2054-10-01",
       });
       expect(saved.ok).toBe(true);
-      expect(await testDraftOf(db, YEAR)).toMatchObject({ status: "draft" });
+      expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
+        status: "draft",
+      });
       const fixed = await fixAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 5,
         decreeNumber: "KEP-55/UJI/2054",
         effectiveOn: "2054-10-01",
@@ -186,23 +198,25 @@ describe("cancelAssignment", () => {
         "2054-10-01",
         "2054-10-01",
       ]);
-      expect(await readWaitingStudents(db, EVERY_ROW, YEAR)).toEqual([]);
+      expect(await readWaitingStudents(db, EVERY_ROW, 1)).toEqual([]);
     });
   });
 
   it("fixes a cancelled penetapan again at once, without a change between", async () => {
     await inTestDatabase(async (db) => {
       const head = await addFixed(db);
-      await cancelAssignment(db, head, KEY);
+      await cancelAssignment(db, head, await sentKey(db));
 
       const fixed = await fixAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 4,
         ...DECREE,
       });
 
       expect(fixed.ok).toBe(true);
-      expect(await testDraftOf(db, YEAR)).toMatchObject({ status: "fixed" });
+      expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
+        status: "fixed",
+      });
     });
   });
 
@@ -210,19 +224,25 @@ describe("cancelAssignment", () => {
     await inTestDatabase(async (db) => {
       const head = await addFixed(db);
 
-      const stale = await cancelAssignment(db, head, { ...KEY, version: 2 });
+      const stale = await cancelAssignment(db, head, {
+        ...(await sentKey(db)),
+        version: 2,
+      });
       const unformed = await cancelAssignment(db, head, {
-        ...KEY,
-        cohortYear: YEAR + 20,
+        ...(await sentKey(db)),
+        stage: 4,
       });
       await expectStillFixed(db);
-      await cancelAssignment(db, head, KEY);
-      const again = await cancelAssignment(db, head, { ...KEY, version: 4 });
+      await cancelAssignment(db, head, await sentKey(db));
+      const again = await cancelAssignment(db, head, {
+        ...(await sentKey(db)),
+        version: 4,
+      });
 
       expect(stale).toEqual(DRAFT_CHANGED);
       expect(unformed).toEqual(NO_DRAFT);
       expect(again).toEqual(NOT_FIXED);
-      expect((await testDraftOf(db, YEAR)).log).toHaveLength(4);
+      expect((await testDraftOf(db, await keyOf(db))).log).toHaveLength(4);
     });
   });
 
@@ -237,7 +257,7 @@ describe("cancelAssignment", () => {
       await addFixed(db);
       const other = await addTestActor(db, [role], "Akun Uji Ditolak");
 
-      expect(await cancelAssignment(db, other, KEY)).toEqual(
+      expect(await cancelAssignment(db, other, await sentKey(db))).toEqual(
         NOT_ALLOWED_TO_FIX,
       );
       await expectStillFixed(db);

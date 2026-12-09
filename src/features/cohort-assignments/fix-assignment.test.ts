@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6052 to 6052.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
@@ -9,6 +10,7 @@ import {
   students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { isAssignmentOf } from "./assignment-writes";
 import { ASK_FOR_DAY, ASK_FOR_NUMBER } from "./decree-input";
 import { fixAssignment } from "./fix-assignment";
 import { ALREADY_FIXED, DRAFT_CHANGED, NOT_ALLOWED_TO_FIX } from "./refusals";
@@ -22,6 +24,7 @@ import { testLiveGroupsOf } from "./test-live-groups";
 import {
   addTestActor,
   addTestGroupMembers,
+  addTestKey,
   addTestLiveGroup,
   addTestMentorOfToday,
   addTestStudents,
@@ -31,22 +34,37 @@ import { readWaitingStudents } from "./waiting-students";
 
 const inTestDatabase = withTestDatabase();
 
+const PERIOD_YEAR = 6052;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
+
 const YEAR = 2052;
 const FIRST_NIM = 9952000001;
 const DECREE = { decreeNumber: "KEP-52/UJI/2052", effectiveOn: "2052-09-01" };
 /** A complete draft stands at version 2: formed, then its mentors filled. */
-const INPUT = { cohortYear: YEAR, version: 2, ...DECREE };
+async function sentInput(db: Database) {
+  return { ...(await keyOf(db)), version: 2, ...DECREE };
+}
 
 /** A complete draft and the Kepala Unit who fixes it. */
 async function addDraftAndHead(db: Database) {
-  const draft = await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJITETAP");
+  const draft = await addCompleteTestDraft(
+    db,
+    await keyOf(db),
+    YEAR,
+    FIRST_NIM,
+    "UJITETAP",
+  );
   const head = await addTestActor(db, ["head_of_unit"], "Kepala Uji Tetap");
   return { ...draft, head };
 }
 
 /** Each group of the draft as the kelompok it must become. */
 async function expectedLiveGroups(db: Database) {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   return draft.groups.map((group) => ({
     studyProgramId: group.studyProgramId,
     number: group.number,
@@ -58,7 +76,7 @@ async function expectedLiveGroups(db: Database) {
 }
 
 async function expectNothingFixed(db: Database, liveGroups = 0) {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   expect(draft.status).not.toBe("fixed");
   expect(draft.log.map((line) => line.action)).not.toContain("fixed");
   expect(await testLiveGroupsOf(db, YEAR)).toHaveLength(liveGroups);
@@ -70,7 +88,7 @@ describe("fixAssignment", () => {
       const { head } = await addDraftAndHead(db);
       const expected = await expectedLiveGroups(db);
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toEqual({ ok: true, value: null });
       const live = await testLiveGroupsOf(db, YEAR);
@@ -78,21 +96,21 @@ describe("fixAssignment", () => {
       for (const group of expected) {
         expect(live).toContainEqual(expect.objectContaining(group));
       }
-      expect(await readWaitingStudents(db, EVERY_ROW, YEAR)).toEqual([]);
+      expect(await readWaitingStudents(db, EVERY_ROW, 1)).toEqual([]);
     });
   });
 
   it("gives each kelompok the name of its group, or none while the group kept its code", async () => {
     await inTestDatabase(async (db) => {
       const { head, large } = await addDraftAndHead(db);
-      const [named, unnamed] = await testGroupsOf(db, YEAR, large);
+      const [named, unnamed] = await testGroupsOf(db, await keyOf(db), large);
       if (!named || !unnamed) throw new Error("The draft has two groups.");
       await db
         .update(cohortAssignmentGroups)
         .set({ name: "Kelompok Uji Garuda" })
         .where(eq(cohortAssignmentGroups.id, named.id));
 
-      await fixAssignment(db, head, INPUT);
+      await fixAssignment(db, head, await sentInput(db));
 
       const live = await testLiveGroupsOf(db, YEAR);
       expect(live).toContainEqual(
@@ -116,9 +134,9 @@ describe("fixAssignment", () => {
     await inTestDatabase(async (db) => {
       const { head } = await addDraftAndHead(db);
 
-      await fixAssignment(db, head, INPUT);
+      await fixAssignment(db, head, await sentInput(db));
 
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({
         status: "fixed",
         version: 3,
@@ -146,12 +164,14 @@ describe("fixAssignment", () => {
         await db
           .update(cohortAssignments)
           .set({ status })
-          .where(eq(cohortAssignments.cohortYear, YEAR));
+          .where(isAssignmentOf(await keyOf(db)));
 
-        const fixed = await fixAssignment(db, head, INPUT);
+        const fixed = await fixAssignment(db, head, await sentInput(db));
 
         expect(fixed.ok).toBe(true);
-        expect(await testDraftOf(db, YEAR)).toMatchObject({ status: "fixed" });
+        expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
+          status: "fixed",
+        });
       });
     },
   );
@@ -161,27 +181,32 @@ describe("fixAssignment", () => {
       const { head } = await addDraftAndHead(db);
 
       const noNumber = await fixAssignment(db, head, {
-        ...INPUT,
+        ...(await sentInput(db)),
         decreeNumber: null,
       });
       const noDay = await fixAssignment(db, head, {
-        ...INPUT,
+        ...(await sentInput(db)),
         effectiveOn: null,
       });
 
       expect(noNumber).toEqual({ ok: false, error: ASK_FOR_NUMBER });
       expect(noDay).toEqual({ ok: false, error: ASK_FOR_DAY });
       await expectNothingFixed(db);
-      expect(await testDraftOf(db, YEAR)).toMatchObject({ version: 2 });
+      expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
+        version: 2,
+      });
     });
   });
 
   it("refuses a draft with a group without a mentor, sent past the switched-off button", async () => {
     await inTestDatabase(async (db) => {
-      await addTestDraft(db, YEAR, FIRST_NIM, "UJITETAP");
+      await addTestDraft(db, await keyOf(db), YEAR, FIRST_NIM, "UJITETAP");
       const head = await addTestActor(db, ["head_of_unit"]);
 
-      const fixed = await fixAssignment(db, head, { ...INPUT, version: 1 });
+      const fixed = await fixAssignment(db, head, {
+        ...(await sentInput(db)),
+        version: 1,
+      });
 
       expect(fixed).toEqual({
         ok: false,
@@ -196,10 +221,16 @@ describe("fixAssignment", () => {
     await inTestDatabase(async (db) => {
       const { head } = await addDraftAndHead(db);
 
-      const stale = await fixAssignment(db, head, { ...INPUT, version: 1 });
+      const stale = await fixAssignment(db, head, {
+        ...(await sentInput(db)),
+        version: 1,
+      });
       await expectNothingFixed(db);
-      await fixAssignment(db, head, INPUT);
-      const again = await fixAssignment(db, head, { ...INPUT, version: 3 });
+      await fixAssignment(db, head, await sentInput(db));
+      const again = await fixAssignment(db, head, {
+        ...(await sentInput(db)),
+        version: 3,
+      });
 
       expect(stale).toEqual(DRAFT_CHANGED);
       expect(again).toEqual(ALREADY_FIXED);
@@ -215,10 +246,18 @@ describe("fixAssignment", () => {
     "student",
   ])("refuses %s, and fixes nothing", async (role) => {
     await inTestDatabase(async (db) => {
-      await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJITETAP");
+      await addCompleteTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJITETAP",
+      );
       const other = await addTestActor(db, [role], "Akun Uji Ditolak");
 
-      expect(await fixAssignment(db, other, INPUT)).toEqual(NOT_ALLOWED_TO_FIX);
+      expect(await fixAssignment(db, other, await sentInput(db))).toEqual(
+        NOT_ALLOWED_TO_FIX,
+      );
       await expectNothingFixed(db);
     });
   });
@@ -228,7 +267,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
   it("refuses when a member got a kelompok some other way", async () => {
     await inTestDatabase(async (db) => {
       const { head, large } = await addDraftAndHead(db);
-      const [group] = (await testDraftOf(db, YEAR)).groups;
+      const [group] = (await testDraftOf(db, await keyOf(db))).groups;
       const member = group?.members[0]?.id ?? "";
       const other = await addTestLiveGroup(db, large, {
         cohortYear: YEAR,
@@ -236,7 +275,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
       });
       await addTestGroupMembers(db, other, [member]);
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed.ok).toBe(false);
       expect(fixed).toMatchObject({
@@ -246,19 +285,16 @@ describe("fixAssignment, when something changed after the draft was saved", () =
     });
   });
 
-  it("refuses when a member moved to another angkatan", async () => {
+  it("refuses when a member moved to another Tahapan", async () => {
     await inTestDatabase(async (db) => {
       const { head } = await addDraftAndHead(db);
-      const [group] = (await testDraftOf(db, YEAR)).groups;
+      const [group] = (await testDraftOf(db, await keyOf(db))).groups;
       const moved = group?.members.slice(0, 2).map((m) => m.id) ?? [];
       for (const id of moved) {
-        await db
-          .update(students)
-          .set({ cohortYear: YEAR - 1 })
-          .where(eq(students.id, id));
+        await db.update(students).set({ stage: 2 }).where(eq(students.id, id));
       }
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toMatchObject({
         ok: false,
@@ -271,7 +307,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
   it("refuses when the program studi or the jalur of a member was changed", async () => {
     await inTestDatabase(async (db) => {
       const { head, large, small } = await addDraftAndHead(db);
-      const [group] = await testGroupsOf(db, YEAR, large);
+      const [group] = await testGroupsOf(db, await keyOf(db), large);
       const [first, second] = group?.members.map((m) => m.id) ?? [];
       await db
         .update(students)
@@ -282,7 +318,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
         .set({ entryPath: "transfer" })
         .where(eq(students.id, second ?? ""));
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toEqual({
         ok: false,
@@ -298,12 +334,12 @@ describe("fixAssignment, when something changed after the draft was saved", () =
       const { head, large } = await addDraftAndHead(db);
       await addTestStudents(db, large, 1, 9952000900, { cohortYear: YEAR });
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toEqual({
         ok: false,
         error:
-          'Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
+          'Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
       });
       await expectNothingFixed(db);
     });
@@ -317,7 +353,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
         .set({ status: "on_leave" })
         .where(eq(students.studyProgramId, small));
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toEqual({
         ok: false,
@@ -331,7 +367,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
   it("fixes one mentor chosen for two groups, who also holds a group of another angkatan", async () => {
     await inTestDatabase(async (db) => {
       const { head, large } = await addDraftAndHead(db);
-      const [first, second] = (await testDraftOf(db, YEAR)).groups;
+      const [first, second] = (await testDraftOf(db, await keyOf(db))).groups;
       const mentorId = first?.mentor?.id ?? "";
       await db
         .update(cohortAssignmentGroups)
@@ -340,7 +376,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
       const other = await addTestLiveGroup(db, large, { cohortYear: YEAR - 1 });
       await addTestMentorOfToday(db, other, mentorId);
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toEqual({ ok: true, value: null });
       const live = await testLiveGroupsOf(db, YEAR);
@@ -354,12 +390,12 @@ describe("fixAssignment, when something changed after the draft was saved", () =
   it("refuses when a chosen mentor became Tidak aktif", async () => {
     await inTestDatabase(async (db) => {
       const { head } = await addDraftAndHead(db);
-      const [group] = (await testDraftOf(db, YEAR)).groups;
+      const [group] = (await testDraftOf(db, await keyOf(db))).groups;
       await db
         .delete(accountRoles)
         .where(eq(accountRoles.accountId, group?.mentor?.id ?? ""));
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toMatchObject({
         ok: false,
@@ -374,7 +410,7 @@ describe("fixAssignment, when something changed after the draft was saved", () =
       const { head, large } = await addDraftAndHead(db);
       await addTestLiveGroup(db, large, { cohortYear: YEAR, number: 2 });
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toMatchObject({
         ok: false,
