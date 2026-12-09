@@ -63,4 +63,4 @@ None.
 - [x] 2. BAM - KI gets "Setujui" and "Tolak" on waiting return reports,
   with checks.
 - [x] 3. "Tolak" by BAM - KI adds the entry to Pengumuman pelanggaran.
-- [ ] 4. BAM - KI opens the "Keluar" and "Masuk" photos, with checks.
+- [x] 4. BAM - KI opens the "Keluar" and "Masuk" photos, with checks.

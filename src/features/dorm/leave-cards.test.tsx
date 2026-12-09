@@ -176,6 +176,15 @@ describe("Keluar and Masuk on a card", () => {
     expect(card).not.toContain("/asrama/izin/foto");
   });
 
+  it("are shown to BAM - KI on leave with a report of a return, and not on leave without one", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    expect(shown(CARD, ki)).toContain(
+      `src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`,
+    );
+    expect(shown(OUT, ki)).not.toContain(">Keluar</b>");
+  });
+
   it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {
     const card = shown({ ...OUT, departure: null }, NONE);
 

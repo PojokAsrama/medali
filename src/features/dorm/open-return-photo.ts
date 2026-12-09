@@ -1,4 +1,4 @@
-import { and, eq, isNull, type SQL } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL } from "drizzle-orm";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -16,12 +16,19 @@ function refused(refusal: Refusal): OpenedReturnPhoto {
   return { ok: false, refusal };
 }
 
-/** Which students' report photos an account may open. */
-function whichOf(account: AccountForAccess, visible: SQL | null): SQL | null {
-  if (visible !== null) return visible;
+/** The account's own report photos, when it reports on its own leave. */
+function ownOf(account: AccountForAccess): SQL | null {
   if (!may(account.roles, "report_dorm_return")) return null;
   if (account.studentId === null) return null;
   return eq(students.id, account.studentId);
+}
+
+/** Which report photos an account may open: those `visible` holds, and its own. */
+function whichOf(account: AccountForAccess, visible: SQL | null): SQL | null {
+  const own = ownOf(account);
+  if (visible === null) return own;
+  if (own === null) return visible;
+  return or(visible, own) ?? null;
 }
 
 /** Where the photo of a report is kept, when its student is among `which`. */
@@ -86,10 +93,10 @@ export function keptPhoto(
 /**
  * The photo of a report of leaving or of a return, for the accounts that
  * may open it: the resident who sent it, and staff who may see that
- * leave, among the students `visible` holds, which the caller reads from
- * the right to see dorm leave: for Ketua Program Studi those of their
- * own program only. `visible` is null for an account without that
- * right. The photo of a report out of reach answers as one that does not
+ * leave, among the leave `visible` holds, which the caller reads from
+ * `leavePhotoReach`: for Ketua Program Studi those of their own program
+ * only, for BAM - KI those with a report of a return. `visible` is null
+ * for an account without such a right. The photo of a report out of reach answers as one that does not
  * exist, so nobody learns which reports there are. `account` is null for
  * a visitor who is not signed in, and `id` comes from the address and is
  * not trusted. `readKey` finds the photo of the report, and `name` is
