@@ -173,6 +173,24 @@ describe("giving each group a Tahapan when it goes live", () => {
     ).toEqual([people.leaver]);
   });
 
+  it("logs each member it takes out as a move out of the group by nobody", async () => {
+    const lines = await own.db.execute<{
+      student_id: string;
+      group_before: string;
+      group_after: string | null;
+      changed_by: string | null;
+    }>(sql`
+      select student_id, group_before, group_after, changed_by
+      from mentor_group_member_changes order by student_id`);
+    const expected = [
+      { student_id: people.leaver, group_before: groups.most },
+      { student_id: people.tied[0] ?? "", group_before: groups.tie },
+    ].sort((a, b) => a.student_id.localeCompare(b.student_id));
+    expect([...lines]).toEqual(
+      expected.map((line) => ({ ...line, group_after: null, changed_by: null })),
+    );
+  });
+
   it("gives a group with as many members in two Tahapan the lower one", async () => {
     expect(await stageOf(own.db, groups.tie)).toBe(1);
     expect(await membersOf(own.db, groups.tie, "mentor_group_members")).toEqual(
