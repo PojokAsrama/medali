@@ -65,17 +65,19 @@ async function MentorStep({
   const db = database();
   const [pool, liveNumbers] = await Promise.all([
     readMentorPool(db),
-    readLiveNumbers(
-      db,
-      [...assignment.groups, ...outside].map((one) => one.cohortYear),
-    ),
+    readLiveNumbers(db, assignment.stage),
   ]);
   return (
     <MentorStepPanel
       assignment={assignment}
       check={check}
       pool={pool}
-      places={groupPlaces(assignment.groups, liveNumbers, outside)}
+      places={groupPlaces(
+        assignment.stage,
+        assignment.groups,
+        liveNumbers,
+        outside,
+      )}
       outside={outside}
       openGroupId={openGroupId}
     />

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   cohortAssignmentGroups,
@@ -6,6 +6,7 @@ import {
   mentorGroupMentors,
   mentorGroupPastMembers,
   mentorGroups,
+  students,
 } from "@/db/schema";
 
 /** A kelompok pengasuhan as the checks of a penetapan look at it. */
@@ -88,15 +89,30 @@ export async function placeTestMember(
     .values({ studentId, groupId: liveGroupId });
 }
 
-/** Every kelompok pengasuhan of an angkatan, ended or not. */
+/**
+ * Every kelompok pengasuhan, ended or not, that holds or held a student of
+ * an angkatan, or that a check added for that angkatan without members.
+ */
 export async function testLiveGroupsOf(
   db: Database,
   cohortYear: number,
 ): Promise<TestLiveGroup[]> {
+  const ofCohort = sql`exists (
+    select 1 from ${students}
+    where ${students.cohortYear} = ${cohortYear}
+      and (${students.id} in (
+        select ${mentorGroupMembers.studentId} from ${mentorGroupMembers}
+        where ${mentorGroupMembers.groupId} = ${mentorGroups.id}
+      ) or ${students.id} in (
+        select ${mentorGroupPastMembers.studentId}
+        from ${mentorGroupPastMembers}
+        where ${mentorGroupPastMembers.groupId} = ${mentorGroups.id}
+      ))
+  )`;
   const groups = await db
     .select()
     .from(mentorGroups)
-    .where(eq(mentorGroups.cohortYear, cohortYear));
+    .where(or(eq(mentorGroups.cohortYear, cohortYear), ofCohort));
   const read: TestLiveGroup[] = [];
   for (const group of groups) read.push(await testLiveGroup(db, group));
   return read;

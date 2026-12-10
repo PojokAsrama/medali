@@ -20,7 +20,7 @@ function group(id: string, parts: Partial<GroupChoice> = {}): GroupChoice {
   return {
     id,
     studyProgramId: 3,
-    cohortYear: 2026,
+    stage: 1,
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
@@ -34,7 +34,7 @@ function group(id: string, parts: Partial<GroupChoice> = {}): GroupChoice {
 const GROUPS = [
   group("fits"),
   group("fits-too", { number: 2, mentorName: null, members: 30 }),
-  group("other-year", { cohortYear: 2025 }),
+  group("other-year", { stage: 2 }),
 ];
 
 const STUDENT: StoredStudent = {
@@ -182,28 +182,48 @@ test("the note says nothing while no angkatan is chosen", () => {
   expect(formFor([])).not.toContain("penghuni asrama");
 });
 
-test("Kelompok pengasuhan offers Belum ditetapkan and the groups of the angkatan, program studi and jalur chosen", () => {
-  const form = formFor([2026], GROUPS);
+/** The form for a stored student in no group, with the groups to choose. */
+function placingFormFor(change: Partial<StoredStudent>): string {
+  return renderToStaticMarkup(
+    <StudentForm
+      programs={PROGRAMS}
+      cohortYears={[2026]}
+      editing={{ ...STUDENT, mentorGroupId: null, ...change }}
+      groups={GROUPS}
+      place={{ query: "", page: 1 }}
+      period={ODD_2026}
+    />,
+  );
+}
+
+test("Kelompok pengasuhan offers Belum ditetapkan and the groups of the Tahapan, program studi and jalur chosen, of any angkatan", () => {
+  const form = placingFormFor({ cohortYear: 2024 });
 
   expect(groupChoiceOf(form)).toContain(
     '<option value="" selected="">Belum ditetapkan</option>' +
-      '<option value="fits">KP 26-D3PJK-01 · Pengasuh Contoh · 28 anggota</option>' +
-      '<option value="fits-too">KP 26-D3PJK-02 · - · 30 anggota</option>' +
+      '<option value="fits">KP T1-D3PJK-01 · Pengasuh Contoh · 28 anggota</option>' +
+      '<option value="fits-too">KP T1-D3PJK-02 · - · 30 anggota</option>' +
       "</select>",
   );
   expect(form).toContain(
-    "Pilih kelompok yang sudah ada untuk angkatan, prodi, dan jalur ini",
+    "Pilih kelompok yang sudah ada untuk tahapan, prodi, dan jalur ini",
   );
 });
 
 test("Kelompok pengasuhan holds only Belum ditetapkan when no group fits, and says where groups are formed", () => {
-  const form = formFor([2024], GROUPS);
+  const form = placingFormFor({ stage: 3, semester: 5 });
 
   expect(groupChoiceOf(form)).toContain(
     '<option value="" selected="">Belum ditetapkan</option></select>',
   );
   expect(form).toContain(
-    "Belum ada kelompok untuk angkatan 2024 D3 Pajak reguler. Kelompok dibentuk lewat Pengasuh &gt; Penetapan angkatan baru.",
+    "Belum ada kelompok untuk tahap Pengembangan D3 Pajak reguler. Kelompok dibentuk lewat Pengasuh &gt; Penetapan angkatan baru.",
+  );
+});
+
+test("Kelompok pengasuhan asks for the Tahapan first on a new student", () => {
+  expect(formFor([2026], GROUPS)).toContain(
+    "Pilih tahapan dulu untuk melihat kelompok yang bisa dipilih.",
   );
 });
 

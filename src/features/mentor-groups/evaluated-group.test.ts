@@ -6,7 +6,7 @@ import type { Database } from "@/db/connect";
 import { mentorGroupMentors } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { readEvaluatedGroup } from "./evaluated-group";
-import { choicesByCohort, listEvaluationChoices } from "./evaluation-choices";
+import { choicesByStage, listEvaluationChoices } from "./evaluation-choices";
 import {
   addTestEvaluation,
   addTestEvaluator,
@@ -50,10 +50,10 @@ async function addRecords(db: Database) {
 }
 
 describe("listEvaluationChoices", () => {
-  it("offers the groups in force an account may see, the newest angkatan first, each with its mentor of today", async () => {
+  it("offers the groups in force an account may see, the lowest Tahapan first, each with its mentor of today", async () => {
     await inTestDatabase(async (db) => {
       const { held, limit } = await addRecords(db);
-      await addTestGroup(db, held.studyProgramId, { cohortYear: 2027 });
+      await addTestGroup(db, held.studyProgramId, { stage: 2 });
       await addTestGroup(db, held.studyProgramId, { number: 2 });
       await addTestEndedGroup(db, held.studyProgramId, { number: 3 });
       await addTestHeldGroup(db, "UJIPILIHLAIN", "Pengasuh Program Lain");
@@ -61,20 +61,18 @@ describe("listEvaluationChoices", () => {
       const choices = await listEvaluationChoices(db, limit);
 
       expect(
-        choices.map(({ cohortYear, number, mentorName }) => ({
-          cohortYear,
+        choices.map(({ stage, number, mentorName }) => ({
+          stage,
           number,
           mentorName,
         })),
       ).toEqual([
-        { cohortYear: 2027, number: 1, mentorName: null },
-        { cohortYear: 2026, number: 1, mentorName: MENTOR },
-        { cohortYear: 2026, number: 2, mentorName: null },
+        { stage: 1, number: 1, mentorName: MENTOR },
+        { stage: 1, number: 2, mentorName: null },
+        { stage: 2, number: 1, mentorName: null },
       ]);
-      expect(
-        choicesByCohort(choices).map((cohort) => cohort.cohortYear),
-      ).toEqual([2027, 2026]);
-      expect(choicesByCohort(choices)[1]?.groups).toHaveLength(2);
+      expect(choicesByStage(choices).map((one) => one.stage)).toEqual([1, 2]);
+      expect(choicesByStage(choices)[0]?.groups).toHaveLength(2);
     });
   });
 

@@ -35,7 +35,7 @@ function student(nim: string, group: AddedStudent["group"]): AddedStudent {
 }
 
 const GROUP = {
-  cohortYear: 2026,
+  stage: 1,
   entryPath: "regular",
   number: 1,
   programCode: "D3PJK",
@@ -118,7 +118,7 @@ test("the column Tempat lahir shows it, and a dash for one saved before it was a
 test("the column shows the code of the group with its mentor under it", () => {
   const cell = groupCellOf(tableOf(GROUP));
 
-  expect(cell).toContain("KP 26-D3PJK-01<small");
+  expect(cell).toContain("KP T1-D3PJK-01<small");
   expect(cell).toContain(">Pengasuh Contoh</small>");
 });
 

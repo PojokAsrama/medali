@@ -10,7 +10,7 @@ import type { SavedReplacement } from "./save-replacement";
 
 const CHANGE: ConfirmedChange = {
   members: 1234,
-  groupCode: "KP 25-D3PJK-01",
+  groupCode: "KP T2-D3PJK-01",
   oldMentorName: "Pengasuh Uji Lama",
   newMentorName: "Pengasuh Uji Baru",
   startsOn: "2026-11-02",
@@ -20,7 +20,7 @@ const CHANGE: ConfirmedChange = {
 const SAVED: SavedReplacement = {
   id: "0b4f6c1e-6f0e-4f55-9d0a-0d3c1e2f4a01",
   group: {
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
@@ -40,7 +40,7 @@ describe("savedReplacementWords", () => {
 
   it("says who holds the group now once it is in force", () => {
     expect(savedReplacementWords({ ...SAVED, isInForce: true })).toBe(
-      "Pengasuh KP 25-D3PJK-01 kini Pengasuh Uji Baru.",
+      "Pengasuh KP T2-D3PJK-01 kini Pengasuh Uji Baru.",
     );
   });
 });
@@ -72,7 +72,7 @@ describe("scheduledWords", () => {
 describe("confirmWords", () => {
   it("names the students, the group, both mentors and the day", () => {
     expect(confirmWords(CHANGE)).toBe(
-      "Seluruh 1.234 mahasiswa KP 25-D3PJK-01 beralih dari Pengasuh Uji Lama ke Pengasuh Uji Baru mulai 2 Nov 2026. Catatan pengasuhan sebelumnya tetap tersimpan atas nama pengasuh lama.",
+      "Seluruh 1.234 mahasiswa KP T2-D3PJK-01 beralih dari Pengasuh Uji Lama ke Pengasuh Uji Baru mulai 2 Nov 2026. Catatan pengasuhan sebelumnya tetap tersimpan atas nama pengasuh lama.",
     );
   });
 

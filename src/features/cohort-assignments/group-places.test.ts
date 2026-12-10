@@ -5,7 +5,6 @@ const PAJAK = {
   studyProgramId: 1,
   programName: "D3 Pajak",
   programCode: "D3PJK",
-  cohortYear: 2026,
 } as const;
 
 const GROUPS = [
@@ -15,99 +14,58 @@ const GROUPS = [
 ] as const;
 
 describe("nextNumber", () => {
-  it("is one after the highest number of the same program studi, angkatan and jalur", () => {
-    const place = {
-      studyProgramId: 1,
-      cohortYear: 2026,
-      entryPath: "regular",
-    } as const;
+  it("is one after the highest number of the same program studi and jalur", () => {
+    const place = { studyProgramId: 1, entryPath: "regular" } as const;
     expect(nextNumber(place, [...GROUPS])).toBe(3);
   });
 
   it("counts the groups in force as well", () => {
-    const place = {
-      studyProgramId: 1,
-      cohortYear: 2026,
-      entryPath: "transfer",
-    } as const;
+    const place = { studyProgramId: 1, entryPath: "transfer" } as const;
     const live = { ...place, number: 4 };
     expect(nextNumber(place, [...GROUPS, live])).toBe(5);
   });
 
   it("is 1 where no group holds the place", () => {
-    const place = {
-      studyProgramId: 9,
-      cohortYear: 2026,
-      entryPath: "regular",
-    } as const;
-    expect(nextNumber(place, [...GROUPS])).toBe(1);
-  });
-
-  it("is 1 for a place of another angkatan", () => {
-    const place = {
-      studyProgramId: 1,
-      cohortYear: 2025,
-      entryPath: "regular",
-    } as const;
+    const place = { studyProgramId: 9, entryPath: "regular" } as const;
     expect(nextNumber(place, [...GROUPS])).toBe(1);
   });
 });
 
 describe("groupPlaces", () => {
-  it("gives each program studi, angkatan and jalur of the draft once, with the code its next group gets", () => {
-    const older = {
-      ...PAJAK,
-      cohortYear: 2025,
-      entryPath: "regular",
-      number: 1,
-    } as const;
-
-    expect(groupPlaces([...GROUPS, older], [])).toEqual([
+  it("gives each program studi and jalur of the draft once, with the code its next group of the Tahapan gets", () => {
+    expect(groupPlaces(2, [...GROUPS], [])).toEqual([
       {
         studyProgramId: 1,
-        cohortYear: 2026,
         entryPath: "regular",
-        label: "D3 Pajak · angkatan 2026",
-        nextName: "KP 26-D3PJK-03",
+        label: "D3 Pajak",
+        nextName: "KP T2-D3PJK-03",
       },
       {
         studyProgramId: 1,
-        cohortYear: 2026,
         entryPath: "transfer",
-        label: "D3 Pajak (alih program) · angkatan 2026",
-        nextName: "KP 26-D3PJK-AJ-02",
-      },
-      {
-        studyProgramId: 1,
-        cohortYear: 2025,
-        entryPath: "regular",
-        label: "D3 Pajak · angkatan 2025",
-        nextName: "KP 25-D3PJK-02",
+        label: "D3 Pajak (alih program)",
+        nextName: "KP T2-D3PJK-AJ-02",
       },
     ]);
   });
 
   it("adds after them each place of a waiting student the draft does not hold, once", () => {
-    const waiting = {
-      ...PAJAK,
-      cohortYear: 2025,
-      entryPath: "regular",
-    } as const;
-    const live = { ...waiting, number: 3 };
+    const waiting = { ...PAJAK, studyProgramId: 2, programCode: "D3AKT" };
+    const placed = { ...waiting, entryPath: "regular" } as const;
+    const live = { ...placed, number: 3 };
 
-    const places = groupPlaces([...GROUPS], [live], [waiting, waiting]);
+    const places = groupPlaces(1, [...GROUPS], [live], [placed, placed]);
 
     expect(places.map((place) => place.nextName)).toEqual([
-      "KP 26-D3PJK-03",
-      "KP 26-D3PJK-AJ-02",
-      "KP 25-D3PJK-04",
+      "KP T1-D3PJK-03",
+      "KP T1-D3PJK-AJ-02",
+      "KP T1-D3AKT-04",
     ]);
-    expect(places[2]?.label).toBe("D3 Pajak · angkatan 2025");
   });
 
   it("adds no place for a waiting student whose place the draft holds", () => {
     const waiting = { ...PAJAK, entryPath: "transfer" } as const;
 
-    expect(groupPlaces([...GROUPS], [], [waiting])).toHaveLength(2);
+    expect(groupPlaces(1, [...GROUPS], [], [waiting])).toHaveLength(2);
   });
 });

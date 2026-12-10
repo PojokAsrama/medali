@@ -148,7 +148,9 @@ export async function addTestStudents(
 }
 
 interface TestLiveGroup {
+  /** The angkatan a check adds the group for, as groups before Tahapan kept. */
   cohortYear?: number;
+  stage?: number;
   number?: number;
   /** A group whose penetapan was cancelled. */
   isEnded?: boolean;
@@ -158,12 +160,18 @@ interface TestLiveGroup {
 export async function addTestLiveGroup(
   db: Database,
   studyProgramId: number,
-  { cohortYear = 2041, number = 1, isEnded = false }: TestLiveGroup = {},
+  {
+    cohortYear = 2041,
+    stage = 1,
+    number = 1,
+    isEnded = false,
+  }: TestLiveGroup = {},
 ): Promise<string> {
   const ender = isEnded ? await addTestActor(db, ["head_of_unit"]) : null;
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage,
       studyProgramId,
       cohortYear,
       entryPath: "regular",

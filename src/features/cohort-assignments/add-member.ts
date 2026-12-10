@@ -30,9 +30,7 @@ interface OfferingGroup {
   id: string;
   /** The name the group is shown by. */
   shownName: string;
-  /** The one angkatan the group holds. */
-  cohortYear: number;
-  members: Pick<DraftMember, "id" | "name" | "nim" | "cohortYear">[];
+  members: Pick<DraftMember, "id" | "name" | "nim">[];
 }
 
 /** Where "Tambah anggota" offers the new students who are in no group. */
@@ -48,8 +46,7 @@ function choiceOf(student: OfferedStudent) {
  * "Tambah anggota" of a group: first the new students of the Tahapan who
  * are in no group of the draft, then the members of each other group of
  * the draft, of any program studi or jalur, by group in the order of the
- * draft. Only students of the angkatan of the group are offered: a group
- * holds one. A group with none of them offers nothing.
+ * draft, of any angkatan. A group with no other members offers nothing.
  */
 export function memberChoices(
   groups: OfferingGroup[],
@@ -58,22 +55,18 @@ export function memberChoices(
 ): MemberChoiceGroup[] {
   const to = groups.find((group) => group.id === groupId);
   if (!to) return [];
-  const ofCohort = (students: OfferedStudent[]) =>
-    students.filter((student) => student.cohortYear === to.cohortYear);
   const choices: MemberChoiceGroup[] = [];
-  const fromOutside = ofCohort(outside);
-  if (fromOutside.length > 0) {
+  if (outside.length > 0) {
     choices.push({
       groupName: OUTSIDE_TITLE,
-      students: fromOutside.map(choiceOf),
+      students: outside.map(choiceOf),
     });
   }
   for (const group of groups) {
-    const members = ofCohort(group.members);
-    if (group.id === groupId || members.length === 0) continue;
+    if (group.id === to.id || group.members.length === 0) continue;
     choices.push({
       groupName: group.shownName,
-      students: members.map(choiceOf),
+      students: group.members.map(choiceOf),
     });
   }
   return choices;

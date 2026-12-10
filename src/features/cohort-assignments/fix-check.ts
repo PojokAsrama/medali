@@ -10,7 +10,7 @@ export interface GroupToFix extends FormedGroup {
 /** The place and number a group holds among the groups in force. */
 export type GroupNumber = Pick<
   FormedGroup,
-  "studyProgramId" | "cohortYear" | "entryPath" | "number"
+  "studyProgramId" | "entryPath" | "number"
 >;
 
 /** What the penetapan of a draft is checked against, all read at the server. */
@@ -20,7 +20,7 @@ export interface FixFacts {
   waitingIds: string[];
   /** The mentors that may be chosen for the Tahapan today. */
   offeredMentorIds: string[];
-  /** The numbers the groups in force of the angkatan of the groups hold. */
+  /** The numbers the groups in force of the Tahapan hold. */
   liveNumbers: GroupNumber[];
 }
 
@@ -57,7 +57,6 @@ function mentorsNotOffered(facts: FixFacts): number {
 function holdsNumberOf(live: GroupNumber, group: GroupNumber): boolean {
   return (
     live.studyProgramId === group.studyProgramId &&
-    live.cohortYear === group.cohortYear &&
     live.entryPath === group.entryPath &&
     live.number === group.number
   );

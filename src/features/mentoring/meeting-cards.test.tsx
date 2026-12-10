@@ -112,7 +112,7 @@ describe("MeetingNumbers", () => {
         held={2}
         periodTitle="Ganjil 2026/2027"
         members={28}
-        groupCode="KP 24-D3PJK-01"
+        groupCode="KP T3-D3PJK-01"
         average={average}
         mentor="Pengasuh Uji, M.Si."
       />,
@@ -128,7 +128,7 @@ describe("MeetingNumbers", () => {
       "semester Ganjil 2026/2027",
       "Anak asuh",
       "28",
-      "KP 24-D3PJK-01",
+      "KP T3-D3PJK-01",
       "Rerata kehadiran pengasuhan",
       "93%",
       "izin dan sakit tidak dihitung",

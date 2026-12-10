@@ -15,7 +15,9 @@ describe("the groups file upload of 2. Bentuk kelompok", () => {
     expect(html).not.toContain("baris dan 1 MB");
   });
 
-  it("says a group holds one program studi, one angkatan and one jalur", () => {
-    expect(html).toContain("satu program studi, satu angkatan, dan satu jalur");
+  it("says a group holds one program studi and one jalur, of any angkatan", () => {
+    expect(html).toContain(
+      "satu program studi dan satu jalur, dari angkatan mana pun",
+    );
   });
 });

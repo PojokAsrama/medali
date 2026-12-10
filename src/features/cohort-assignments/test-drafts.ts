@@ -24,11 +24,11 @@ import { readWaitingStudents, type WaitingStudent } from "./waiting-students";
 const TEST_GROUP_SIZE = 30;
 
 function placeOf(student: WaitingStudent): string {
-  return `${student.entryPath} ${student.studyProgramId} ${student.cohortYear}`;
+  return `${student.entryPath} ${student.studyProgramId}`;
 }
 
 /**
- * The waiting students of each program studi, angkatan and jalur, by NIM,
+ * The waiting students of each program studi and jalur, by NIM,
  * cut into groups of 30 at most, numbered from 1 there and shown by their
  * code.
  */
@@ -41,7 +41,6 @@ function testGroupsByNim(waiting: WaitingStudent[]): GroupToSave[] {
     if (!group || group.studentIds.length === TEST_GROUP_SIZE) {
       group = {
         studyProgramId: student.studyProgramId,
-        cohortYear: student.cohortYear,
         entryPath: student.entryPath,
         number: (group?.number ?? 0) + 1,
         name: null,

@@ -109,7 +109,7 @@ describe("readFitnessGroupChoices", () => {
 
       expect(choices).toContainEqual({
         id: withTwo,
-        code: "KP 26-PUKJ-01",
+        code: "KP T1-PUKJ-01",
         members: 2,
       });
       expect(choices.map((choice) => choice.id)).not.toContain(empty);

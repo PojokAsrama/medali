@@ -1,5 +1,5 @@
 {
-  "id": "2cbaace8-5a76-40de-8236-ef0b416783c1",
+  "id": "9c1b2922-d6ae-439e-b963-5d21669c24c4",
   "prevId": "80d08a9e-a2e4-4bd2-aa2e-ad1040a8fcb3",
   "version": "7",
   "dialect": "postgresql",
@@ -8049,25 +8049,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "removed_by": {
-          "name": "removed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removal_reason": {
-          "name": "removal_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         }
       },
       "indexes": {
@@ -8207,19 +8188,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "dorm_violations_removed_by_accounts_id_fk": {
-          "name": "dorm_violations_removed_by_accounts_id_fk",
-          "tableFrom": "dorm_violations",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "removed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8265,18 +8233,6 @@
         "dorm_violations_reduced_once_announced_and_not_cancelled": {
           "name": "dorm_violations_reduced_once_announced_and_not_cancelled",
           "value": "\"dorm_violations\".\"reduced_at\" is null or (\"dorm_violations\".\"reduced_at\" >= \"dorm_violations\".\"announced_at\" and \"dorm_violations\".\"cancelled_at\" is null)"
-        },
-        "dorm_violations_removal_is_whole": {
-          "name": "dorm_violations_removal_is_whole",
-          "value": "(\"dorm_violations\".\"removed_by\" is null) = (\"dorm_violations\".\"removed_at\" is null) and (\"dorm_violations\".\"removed_at\" is null) = (\"dorm_violations\".\"removal_reason\" = '')"
-        },
-        "dorm_violations_removal_reason_length": {
-          "name": "dorm_violations_removal_reason_length",
-          "value": "\"dorm_violations\".\"removal_reason\" = '' or char_length(\"dorm_violations\".\"removal_reason\") between 5 and 500"
-        },
-        "dorm_violations_removed_announced_not_cancelled_or_reduced": {
-          "name": "dorm_violations_removed_announced_not_cancelled_or_reduced",
-          "value": "\"dorm_violations\".\"removed_at\" is null or (\"dorm_violations\".\"removed_at\" >= \"dorm_violations\".\"announced_at\" and \"dorm_violations\".\"cancelled_at\" is null and \"dorm_violations\".\"reduced_at\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -10284,7 +10240,7 @@
           "name": "changed_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "changed_at": {
           "name": "changed_at",
@@ -10652,6 +10608,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "stage": {
+          "name": "stage",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
         "number": {
           "name": "number",
           "type": "smallint",
@@ -10754,6 +10716,10 @@
         "mentor_groups_number_from_1": {
           "name": "mentor_groups_number_from_1",
           "value": "\"mentor_groups\".\"number\" >= 1"
+        },
+        "mentor_groups_stage_1_to_4": {
+          "name": "mentor_groups_stage_1_to_4",
+          "value": "\"mentor_groups\".\"stage\" between 1 and 4"
         },
         "mentor_groups_name_length": {
           "name": "mentor_groups_name_length",
@@ -15644,8 +15610,7 @@
         "appeal_accepted",
         "appeal_rejected",
         "reduced",
-        "reduction_undone",
-        "removed"
+        "reduction_undone"
       ]
     },
     "public.dorm_violation_punishment": {

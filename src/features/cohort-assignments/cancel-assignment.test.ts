@@ -1,10 +1,11 @@
 // Sample Tahun akademik of this file: 6054 to 6054.
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { cohortAssignmentGroups } from "@/db/schema";
+import { cohortAssignmentGroups, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { leaveGroupsOfOtherStage } from "@/mentoring/leave-other-stage-groups";
 import {
   addTestReplacement,
   testReplacementsOf,
@@ -120,6 +121,41 @@ describe("cancelAssignment", () => {
       expect(replacement?.carriedOutAt).toBeNull();
       const pool = await readMentorPool(db);
       expect(pool.map((mentor) => mentor.id)).toContain(newMentorId);
+    });
+  });
+
+  it("leaves a group the app already ended as it was, and gives its draft group no mentor and no members", async () => {
+    await inTestDatabase(async (db) => {
+      const head = await addFixed(db);
+      const [emptied, ...others] = await testLiveGroupsOf(db, YEAR);
+      if (!emptied) throw new Error("No group was fixed.");
+      await db
+        .update(students)
+        .set({ stage: 2, semester: 3 })
+        .where(inArray(students.id, emptied.studentIds));
+      await leaveGroupsOfOtherStage(db, emptied.studentIds, null);
+      const [ended] = (await testLiveGroupsOf(db, YEAR)).filter(
+        (group) => group.id === emptied.id,
+      );
+      const [draftGroup] = await db
+        .select({ id: cohortAssignmentGroups.id })
+        .from(cohortAssignmentGroups)
+        .where(eq(cohortAssignmentGroups.mentorGroupId, emptied.id));
+
+      const cancelled = await cancelAssignment(db, head, await sentKey(db));
+
+      expect(cancelled).toEqual({ ok: true, value: null });
+      const after = await testLiveGroupsOf(db, YEAR);
+      const stillEnded = after.find((group) => group.id === emptied.id);
+      expect(stillEnded?.endedAt).toEqual(ended?.endedAt);
+      expect(stillEnded?.endedBy).toBeNull();
+      for (const other of others) {
+        const group = after.find((one) => one.id === other.id);
+        expect(group?.endedBy).toBe(head.id);
+      }
+      const draft = await testDraftOf(db, await keyOf(db));
+      const shown = draft.groups.find((group) => group.id === draftGroup?.id);
+      expect(shown).toMatchObject({ mentor: null, members: [] });
     });
   });
 

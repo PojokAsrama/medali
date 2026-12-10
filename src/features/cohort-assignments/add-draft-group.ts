@@ -15,7 +15,7 @@ import { readWaitingStudents } from "./waiting-students";
 const PLACE_NOT_IN_DRAFT = {
   ok: false,
   error:
-    "Pilih program studi, angkatan, dan jalur yang ada pada draf ini atau milik mahasiswa yang belum punya kelompok. Muat ulang halaman, lalu coba lagi.",
+    "Pilih program studi dan jalur yang ada pada draf ini atau milik mahasiswa yang belum punya kelompok. Muat ulang halaman, lalu coba lagi.",
 } as const;
 
 /**
@@ -34,8 +34,8 @@ async function isOffered(
 }
 
 /**
- * "Tambah kelompok": adds an empty group to a draft, of a program studi,
- * angkatan and jalur that its groups already hold or that a waiting
+ * "Tambah kelompok": adds an empty group to a draft, of a program studi
+ * and jalur that its groups already hold or that a waiting
  * student in no group of it holds, numbered after every group of the
  * draft and in force there. Refused for any other place and for a name
  * that may not be given; see `nameProblem`. Adds
@@ -46,8 +46,8 @@ export function addDraftGroup(
   actor: DraftActor,
   input: NewGroupInput,
 ): Promise<Parsed<null>> {
-  const { studyProgramId, cohortYear, entryPath } = input;
-  const place = { studyProgramId, cohortYear, entryPath };
+  const { stage, studyProgramId, entryPath } = input;
+  const place = { studyProgramId, entryPath };
   return changeDraft(
     db,
     actor,
@@ -55,13 +55,13 @@ export function addDraftGroup(
     async (tx, stored) => {
       const draft = await readAssignment(tx, EVERY_ROW, input);
       const groups = draft?.groups ?? [];
-      if (!(await isOffered(tx, input.stage, place, groups))) {
+      if (!(await isOffered(tx, stage, place, groups))) {
         return PLACE_NOT_IN_DRAFT;
       }
-      const taken = await readTakenNames(tx, [cohortYear], groups);
+      const taken = await readTakenNames(tx, stage, groups);
       const problem = nameProblem(input.name, taken);
       if (problem !== null) return { ok: false, error: problem };
-      const live = await readLiveNumbers(tx, [cohortYear]);
+      const live = await readLiveNumbers(tx, stage);
       await tx.insert(cohortAssignmentGroups).values({
         assignmentId: stored.id,
         ...place,

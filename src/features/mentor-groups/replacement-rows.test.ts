@@ -68,7 +68,7 @@ describe("listReplacements", () => {
           group: {
             id: held.groupId,
             studyProgramId: held.studyProgramId,
-            cohortYear: 2026,
+            stage: 1,
             entryPath: "regular",
             number: 1,
             programCode: "UJIRIWAYAT",

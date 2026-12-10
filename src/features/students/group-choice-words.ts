@@ -1,3 +1,4 @@
+import { STAGES } from "@/academic-periods/stages";
 import { groupName } from "@/ui/group-code";
 import { GROUP_MAX } from "@/ui/group-size";
 import type { GroupChoice } from "./mentor-group-choices";
@@ -7,21 +8,21 @@ export const NO_GROUP = "";
 
 export const NO_GROUP_WORDS = "Belum ditetapkan";
 
-/** The angkatan, program studi and jalur as the form holds them. */
-export interface ChosenCohort {
-  cohortYear: string;
+/** The Tahapan, program studi and jalur as the form holds them. */
+export interface ChosenPlace {
+  stage: string;
   studyProgramId: string;
   entryPath: string;
 }
 
-/** The groups of the angkatan, program studi and jalur chosen in the form. */
+/** The groups of the Tahapan, program studi and jalur chosen in the form. */
 export function fittingGroups(
   groups: GroupChoice[],
-  chosen: ChosenCohort,
+  chosen: ChosenPlace,
 ): GroupChoice[] {
   return groups.filter(
     (group) =>
-      String(group.cohortYear) === chosen.cohortYear &&
+      String(group.stage) === chosen.stage &&
       String(group.studyProgramId) === chosen.studyProgramId &&
       group.entryPath === chosen.entryPath,
   );
@@ -29,7 +30,7 @@ export function fittingGroups(
 
 /**
  * The group the choice stands on: the one chosen while it still fits, and
- * no group once the angkatan, program studi or jalur moved away from it.
+ * no group once the Tahapan, program studi or jalur moved away from it.
  */
 export function keptGroupId(chosenId: string, fitting: GroupChoice[]): string {
   const stillFits = fitting.some((group) => group.id === chosenId);
@@ -59,7 +60,12 @@ export function fullGroupWarning(
 }
 
 const GROUPS_OFFERED =
-  "Pilih kelompok yang sudah ada untuk angkatan, prodi, dan jalur ini, atau biarkan kosong untuk diatur lewat Pengasuh > Penetapan angkatan baru.";
+  "Pilih kelompok yang sudah ada untuk tahapan, prodi, dan jalur ini, atau biarkan kosong untuk diatur lewat Pengasuh > Penetapan angkatan baru.";
+
+const STAGE_WORDS: readonly string[] = STAGES;
+
+const CHOOSE_STAGE_FIRST =
+  "Pilih tahapan dulu untuk melihat kelompok yang bisa dipilih.";
 
 function pathWords(entryPath: string): string {
   return entryPath === "transfer" ? "alih program" : "reguler";
@@ -68,10 +74,12 @@ function pathWords(entryPath: string): string {
 /** The line under the choice. `programName` is the program studi chosen. */
 export function groupHint(
   fitting: GroupChoice[],
-  chosen: ChosenCohort,
+  chosen: ChosenPlace,
   programName: string,
 ): string {
   if (fitting.length > 0) return GROUPS_OFFERED;
-  const cohort = `${chosen.cohortYear} ${programName} ${pathWords(chosen.entryPath)}`;
-  return `Belum ada kelompok untuk angkatan ${cohort}. Kelompok dibentuk lewat Pengasuh > Penetapan angkatan baru.`;
+  const stage = STAGE_WORDS[Number(chosen.stage) - 1];
+  if (stage === undefined) return CHOOSE_STAGE_FIRST;
+  const place = `${stage} ${programName} ${pathWords(chosen.entryPath)}`;
+  return `Belum ada kelompok untuk tahap ${place}. Kelompok dibentuk lewat Pengasuh > Penetapan angkatan baru.`;
 }

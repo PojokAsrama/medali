@@ -13,12 +13,12 @@ export interface ProgramChoice {
 export interface GroupChoices {
   /** By name. */
   programs: ProgramChoice[];
-  /** The newest first. */
-  cohortYears: number[];
+  /** The Tahapan, in order. */
+  stages: number[];
 }
 
 /**
- * The program studi and the angkatan that the groups an account may see
+ * The program studi and the Tahapan that the groups an account may see
  * belong to, so no filter offers a choice that holds no group.
  */
 export async function listGroupChoices(
@@ -29,20 +29,20 @@ export async function listGroupChoices(
     .selectDistinct({
       id: studyPrograms.id,
       name: studyPrograms.name,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
     })
     .from(mentorGroups)
     .innerJoin(studyPrograms, eq(studyPrograms.id, mentorGroups.studyProgramId))
     .where(groupsVisibleTo(limit))
     .orderBy(asc(studyPrograms.name));
   const programs = new Map<number, ProgramChoice>();
-  const cohortYears = new Set<number>();
+  const stages = new Set<number>();
   for (const row of rows) {
     programs.set(row.id, { id: row.id, name: row.name });
-    cohortYears.add(row.cohortYear);
+    stages.add(row.stage);
   }
   return {
     programs: [...programs.values()],
-    cohortYears: [...cohortYears].sort((a, b) => b - a),
+    stages: [...stages].sort((a, b) => a - b),
   };
 }

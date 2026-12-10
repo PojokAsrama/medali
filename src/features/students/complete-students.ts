@@ -4,6 +4,7 @@ import { settleCompanionDuties } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { emailChanges, sessions } from "@/db/schema";
 import { settleChosenDorms } from "@/dorms/chosen-dorm";
+import { leaveGroupsOfOtherStage } from "@/mentoring/leave-other-stage-groups";
 import { addStudentAccounts } from "./add-student";
 import { emailChangeOf } from "./email-change";
 import type { UpdateRow } from "./student-file";
@@ -126,10 +127,11 @@ async function putEmailsOn(
  * Saves each row of a file over the data of its registered student, and
  * raises the version of the record. A student who is no longer as the
  * check found them, changed or removed since, is left as that change left
- * them: the version is what tells. The row's address goes on the
- * student's account, and a student with no account gets one with it.
- * Each address is logged as the work of the account `by`. Gives the NIMs
- * of the students saved.
+ * them: the version is what tells. A student whose Tahapan the row
+ * changes leaves a group of the old one, as the work of `by`. The row's
+ * address goes on the student's account, and a student with no account
+ * gets one with it. Each address is logged as the work of the account
+ * `by`. Gives the NIMs of the students saved.
  *
  * The rows are saved a thousand at a time, in a few requests each, so a
  * file of thousands of students does not wait on the database for each.
@@ -155,6 +157,14 @@ async function completePart(
   const saved = await saveFields(db, rows);
   const kept = rows.filter(({ student }) => saved.has(student.id));
   await settleChanges(db, kept, saved);
+  const newStage = kept.filter(
+    ({ update }) => update.fields.stage !== undefined,
+  );
+  await leaveGroupsOfOtherStage(
+    db,
+    newStage.map(({ student }) => student.id),
+    by,
+  );
   await putEmailsOn(
     db,
     kept.flatMap(({ student, update }) =>

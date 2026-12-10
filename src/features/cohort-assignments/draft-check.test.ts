@@ -12,7 +12,7 @@ function group(mentorId: string | null, members = 30) {
   return { mentorId, members };
 }
 
-const EVERYONE_PLACED = { outsideDraft: 0, inWrongGroup: 0, inOtherCohort: 0 };
+const EVERYONE_PLACED = { outsideDraft: 0, inWrongGroup: 0 };
 
 /** The check of groups whose students are all placed rightly. */
 function check(groups: GroupToCheck[]) {
@@ -24,7 +24,6 @@ const NOTHING_FOUND = {
   withoutMembers: 0,
   studentsOutside: 0,
   membersInWrongGroup: 0,
-  membersInOtherCohort: 0,
 };
 
 describe("checkDraft", () => {
@@ -64,7 +63,6 @@ describe("checkDraft", () => {
     const found = checkDraft([group("ani")], {
       outsideDraft: 1,
       inWrongGroup: 0,
-      inOtherCohort: 0,
     });
 
     expect(found.studentsOutside).toBe(1);
@@ -75,25 +73,10 @@ describe("checkDraft", () => {
     const found = checkDraft([group("ani")], {
       outsideDraft: 0,
       inWrongGroup: 2,
-      inOtherCohort: 0,
     });
 
     expect(found.membersInWrongGroup).toBe(2);
     expect(found.isComplete).toBe(false);
-  });
-
-  it("holds the penetapan back for members of another angkatan than their group", () => {
-    const found = checkDraft([group("ani")], {
-      outsideDraft: 0,
-      inWrongGroup: 0,
-      inOtherCohort: 1,
-    });
-
-    expect(found.membersInOtherCohort).toBe(1);
-    expect(found.isComplete).toBe(false);
-    expect(whatHoldsBack(found)).toBe(
-      "Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa pada draf berbeda angkatan dengan kelompoknya. Pindahkan ke kelompok angkatannya, atau unggah berkas kelompok lagi.",
-    );
   });
 
   it("passes groups of any size", () => {
@@ -160,7 +143,6 @@ describe("whatHoldsBack", () => {
     const found = checkDraft([group("ani", 0), group("budi")], {
       outsideDraft: 1,
       inWrongGroup: 2,
-      inOtherCohort: 0,
     });
 
     expect(whatHoldsBack(found)).toBe(
@@ -189,7 +171,6 @@ describe("checkWords", () => {
     const found = checkDraft([group("ani")], {
       outsideDraft: 1,
       inWrongGroup: 0,
-      inOtherCohort: 0,
     });
 
     expect(checkWords(found)).toEqual([

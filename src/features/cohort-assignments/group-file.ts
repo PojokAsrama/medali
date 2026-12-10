@@ -12,7 +12,7 @@ import { NAME_TAKEN, nameKey, nameProblem } from "./group-name";
 
 export const UNKNOWN_NIM = "NIM tidak ada dalam data mahasiswa.";
 export const REPEATED_NIM = "NIM muncul lebih dari sekali dalam berkas.";
-export const MIXED_GROUP = "Kelompok berisi prodi/angkatan/jalur berbeda.";
+export const MIXED_GROUP = "Kelompok berisi prodi/jalur berbeda.";
 
 /** What a file that keeps no group is told, on the screen and by "Simpan". */
 export const NO_GROUP_IN_FILE =
@@ -79,7 +79,7 @@ export interface GroupLine {
 }
 
 /** What the check reads of a waiting student of the Tahapan. */
-export type FileStudent = PlacedStudent & { nim: string; cohortYear: number };
+export type FileStudent = PlacedStudent & { nim: string };
 
 /** What the rows of a file are checked against, all read at the server. */
 export interface FileFacts {
@@ -89,7 +89,7 @@ export interface FileFacts {
   waiting: FileStudent[];
   /** Of the NIMs the file names, those that are in the data. */
   knownNims: ReadonlySet<string>;
-  /** The names the groups in force of their angkatan are shown by. */
+  /** The names the groups in force of the Tahapan are shown by. */
   takenNames: string[];
 }
 
@@ -187,7 +187,6 @@ function samePlace(lines: KeptLine[]): boolean {
   return lines.every(
     ({ student }) =>
       student.studyProgramId === first?.student.studyProgramId &&
-      student.cohortYear === first?.student.cohortYear &&
       student.entryPath === first?.student.entryPath,
   );
 }
@@ -206,7 +205,6 @@ function groupOf(lines: KeptLine[]): FileGroup | null {
   return {
     name: first.name.trim(),
     studyProgramId: first.student.studyProgramId,
-    cohortYear: first.student.cohortYear,
     entryPath: first.student.entryPath,
     studentIds: lines.map(({ student }) => student.id),
   };
@@ -224,9 +222,9 @@ function skippedRow(line: GroupLine, reason: string): SkippedGroupRow {
  * Decides, row by row, kept or skipped and why, and makes one group of
  * the kept rows of each Nama Kelompok, the case of its letters aside. A
  * NIM in more than one row is skipped in every row, as the file does not
- * say which group is meant. A group that holds students of more than one
- * program studi, angkatan or jalur, or that is named as a group in force, is
- * skipped whole.
+ * say which group is meant. A group may hold students of any angkatan;
+ * one that holds students of more than one program studi or jalur, or
+ * that is named as a group in force, is skipped whole.
  */
 export function checkGroupFile(
   lines: readonly GroupLine[],
@@ -282,15 +280,15 @@ export function groupFilePreviewOf(rows: GroupFileRows): GroupFilePreview {
 }
 
 /**
- * A group of the file with its number, from 1 within its program studi,
- * angkatan and jalur.
+ * A group of the file with its number, from 1 within its program studi
+ * and jalur.
  */
 export type NumberedFileGroup = FileGroup & { number: number };
 
 export function numberFileGroups(groups: FileGroup[]): NumberedFileGroup[] {
   const counts = new Map<string, number>();
   return groups.map((group) => {
-    const place = `${group.entryPath} ${group.studyProgramId} ${group.cohortYear}`;
+    const place = `${group.entryPath} ${group.studyProgramId}`;
     const number = (counts.get(place) ?? 0) + 1;
     counts.set(place, number);
     return { ...group, number };

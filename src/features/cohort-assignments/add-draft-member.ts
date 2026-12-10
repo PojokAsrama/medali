@@ -5,7 +5,7 @@ import type { Parsed } from "@/parsed";
 import { placedByHand } from "./add-member";
 import { changeDraft, type DraftActor } from "./change-draft";
 import type { MoveInput } from "./draft-change-input";
-import { GROUP_NOT_IN_DRAFT, OTHER_COHORT } from "./refusals";
+import { GROUP_NOT_IN_DRAFT } from "./refusals";
 import { freeFromOtherDrafts } from "./replace-draft";
 import { type DraftGroup, readAssignment } from "./stored-assignment";
 import { EVERY_ROW } from "./visible-assignments";
@@ -31,7 +31,6 @@ async function addOutsideStudent(
   const waiting = await readWaitingStudents(tx, EVERY_ROW, stage);
   const student = waiting.find((one) => one.id === studentId);
   if (!student) return NOT_IN_OTHER_GROUP;
-  if (student.cohortYear !== to.cohortYear) return OTHER_COHORT;
   const placed = placedByHand(student, to);
   await freeFromOtherDrafts(tx, [studentId]);
   await tx.insert(cohortAssignmentMembers).values({
@@ -47,7 +46,7 @@ async function addOutsideStudent(
  * "Tambah anggota" and "Pindahkan ke…": moves a student of a group of
  * the draft to another of its groups, of any program studi or jalur, or
  * adds a waiting student of the Tahapan who is in no group of the draft.
- * The group must be of the student's own angkatan: a group holds one.
+ * The group may be of any angkatan.
  * The groups and the student are read here and never taken from the
  * browser. A student added to a group of another place keeps their own
  * program studi and jalur of now, so the check of the draft can tell
@@ -70,7 +69,6 @@ export function addDraftMember(
     if (!from) return addOutsideStudent(tx, move.stage, studentId, to);
     const student = from.members.find((member) => member.id === studentId);
     if (!student || from.id === to.id) return NOT_IN_OTHER_GROUP;
-    if (student.cohortYear !== to.cohortYear) return OTHER_COHORT;
     const placed = placedByHand(student, to);
     await tx
       .update(cohortAssignmentMembers)

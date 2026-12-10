@@ -58,7 +58,10 @@ export interface ChosenMentor {
   title: string | null;
 }
 
-/** A group of a penetapan, with the mentor chosen for it and its members. */
+/**
+ * A group of a penetapan, with the mentor chosen for it and its members.
+ * It is of the Tahapan of its penetapan.
+ */
 export interface DraftGroup extends ShownGroup {
   id: string;
   studyProgramId: number;
@@ -132,7 +135,6 @@ const GROUP = {
   id: cohortAssignmentGroups.id,
   studyProgramId: cohortAssignmentGroups.studyProgramId,
   entryPath: cohortAssignmentGroups.entryPath,
-  cohortYear: cohortAssignmentGroups.cohortYear,
   number: cohortAssignmentGroups.number,
   name: cohortAssignmentGroups.name,
   programName: studyPrograms.name,
@@ -261,10 +263,15 @@ function membersOf(rows: MemberRow[], groupId: string): DraftMember[] {
   return members;
 }
 
-function draftGroup(row: GroupRow, members: MemberRow[]): DraftGroup {
+function draftGroup(
+  row: GroupRow,
+  members: MemberRow[],
+  stage: number,
+): DraftGroup {
   const { mentorId, mentorName, mentorTitle, ...group } = row;
   return {
     ...group,
+    stage,
     mentor: chosenMentor(row),
     members: membersOf(members, row.id),
   };
@@ -301,7 +308,7 @@ export async function readAssignment(
   return {
     ...assignment,
     stage: key.stage,
-    groups: groups.map((group) => draftGroup(group, members)),
+    groups: groups.map((group) => draftGroup(group, members, key.stage)),
     dropped: members.filter((member) => member.hasLeft).length,
     log,
   };
