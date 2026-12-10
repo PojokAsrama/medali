@@ -8,8 +8,6 @@ import {
   CHOSEN_PUNISHMENTS,
   OTHER_PUNISHMENT_MAX_LENGTH,
   type Punishment,
-  REASON_MAX_LENGTH,
-  REASON_MIN_LENGTH,
   VIOLATIONS_PER_SAVE_MAX,
 } from "./violation-ids";
 
@@ -22,7 +20,8 @@ import {
 /** One row of the list, as the form sends it, every field as text. */
 export interface SentViolationRow {
   studentId: string;
-  reason: string;
+  /** The type of "Jenis pelanggaran" picked as Alasan pelanggaran. */
+  typeId: string;
   punishment: string;
   otherPunishment: string;
 }
@@ -37,7 +36,8 @@ export interface SentViolations {
 
 export interface ViolationRowInput {
   studentId: string;
-  reason: string;
+  /** The type picked; the server takes its name and points. */
+  typeId: string;
   punishment: Punishment;
   /** Empty for every punishment but Hukuman lainnya. */
   otherPunishment: string;
@@ -55,8 +55,8 @@ export interface ViolationsInput {
 const ANNOUNCEMENT_DAYS_AHEAD = 7;
 
 export const NEEDS_STUDENT = "Pilih mahasiswa.";
-export const NEEDS_REASON = `Isi alasan pelanggaran, minimal ${REASON_MIN_LENGTH} huruf.`;
-export const REASON_TOO_LONG = `Alasan pelanggaran paling banyak ${REASON_MAX_LENGTH} karakter.`;
+export const NEEDS_TYPE =
+  "Pilih alasan pelanggaran dari daftar jenis pelanggaran.";
 export const NEEDS_PUNISHMENT = "Pilih jenis hukuman dari daftar.";
 export const NEEDS_OTHER_PUNISHMENT = "Sebutkan hukuman lainnya.";
 export const OTHER_PUNISHMENT_TOO_LONG = `Hukuman lainnya paling banyak ${OTHER_PUNISHMENT_MAX_LENGTH} karakter.`;
@@ -104,9 +104,7 @@ export function parseViolationRow(
 ): Parsed<ViolationRowInput> {
   if (!isUuid(sent.studentId)) return refused(NEEDS_STUDENT);
   if (sent.studentId === ownStudentId) return refused(NOT_FOR_YOURSELF);
-  const reason = sent.reason.trim();
-  if (reason.length < REASON_MIN_LENGTH) return refused(NEEDS_REASON);
-  if (reason.length > REASON_MAX_LENGTH) return refused(REASON_TOO_LONG);
+  if (!isUuid(sent.typeId)) return refused(NEEDS_TYPE);
   const punishment = punishmentOf(sent.punishment);
   if (punishment === null) return refused(NEEDS_PUNISHMENT);
   const other = otherPunishmentOf(punishment, sent.otherPunishment);
@@ -115,7 +113,7 @@ export function parseViolationRow(
     ok: true,
     value: {
       studentId: sent.studentId,
-      reason,
+      typeId: sent.typeId,
       punishment,
       otherPunishment: other.value,
     },

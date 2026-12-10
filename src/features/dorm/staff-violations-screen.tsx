@@ -131,8 +131,9 @@ function keptBesideDay(params: StaffViolationParams): [string, string][] {
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for those who read
  * it, "Panggilan klarifikasi dan surat peringatan", "Rekap pelanggaran per
  * mahasiswa" with the box of one student, "Riwayat pengurangan
- * pelanggaran" and "Riwayat penghapusan" for those who read them, and
- * "Pengumuman pelanggaran".
+ * pelanggaran" and "Riwayat penghapusan" for those who read them,
+ * "Pengumuman pelanggaran", and "Jenis pelanggaran" for those who
+ * manage it.
  */
 export function StaffViolationsScreen({
   tabs,
@@ -150,6 +151,7 @@ export function StaffViolationsScreen({
   reduces,
   callProcess,
   ownRecord,
+  types,
   removableIds,
 }: {
   tabs: TabLinksProps;
@@ -178,6 +180,8 @@ export function StaffViolationsScreen({
   callProcess: ReactNode;
   /** The account's own record, for a resident who is also staff, or null. */
   ownRecord: ReactNode;
+  /** "Jenis pelanggaran", or null for an account that does not manage it. */
+  types: ReactNode;
   /** The announced rows the account may remove, or null for an account that removes none. */
   removableIds: string[] | null;
 }) {
@@ -252,6 +256,7 @@ export function StaffViolationsScreen({
           })
         }
       />
+      {types}
       {ownRecord}
       {callProcess}
       {board.student !== null && board.semester !== null && (

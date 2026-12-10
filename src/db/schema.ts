@@ -117,6 +117,14 @@ import {
   VIOLATION_CHANGE_ACTIONS,
 } from "@/features/dorm/violation-ids";
 import {
+  type LoggedViolationType,
+  TYPE_CHANGE_ACTIONS,
+  TYPE_POINTS_MAX,
+  TYPE_POINTS_MIN,
+  VIOLATION_FOLLOW_UPS,
+  VIOLATION_LEVELS,
+} from "@/features/dorm/violation-type-ids";
+import {
   PLACE_MAX_LENGTH as CALL_PLACE_MAX_LENGTH,
   PLACE_MIN_LENGTH as CALL_PLACE_MIN_LENGTH,
   HANDLING_NOTE_MAX_LENGTH,
@@ -367,6 +375,21 @@ export const dormViolationPunishment = pgEnum(
 export const dormViolationChangeAction = pgEnum(
   "dorm_violation_change_action",
   VIOLATION_CHANGE_ACTIONS,
+);
+
+export const dormViolationLevel = pgEnum(
+  "dorm_violation_level",
+  VIOLATION_LEVELS,
+);
+
+export const dormViolationFollowUp = pgEnum(
+  "dorm_violation_follow_up",
+  VIOLATION_FOLLOW_UPS,
+);
+
+export const dormViolationTypeChangeAction = pgEnum(
+  "dorm_violation_type_change_action",
+  TYPE_CHANGE_ACTIONS,
 );
 
 export const dormViolationAppealStatus = pgEnum(
@@ -1950,6 +1973,39 @@ export const dormCleaningChanges = pgTable(
 );
 
 /**
+ * A type of "Jenis pelanggaran", the list a dorm violation is chosen
+ * from: its name, level, points and follow-up. The list starts as the
+ * BAM list, added to every database by its table change, and BAM - KI
+ * and BAM - Kabid Sisfo add, change and switch off types. A type is never
+ * deleted: one switched off is no longer offered, and the violations
+ * recorded with it keep it. The list is shown by level, then in the
+ * order the types were added. `changedAt` is the version of the row.
+ */
+export const dormViolationTypes = pgTable(
+  "dorm_violation_types",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull().unique(),
+    level: dormViolationLevel().notNull(),
+    points: integer().notNull(),
+    followUp: dormViolationFollowUp().notNull(),
+    position: integer().notNull().generatedAlwaysAsIdentity(),
+    active: boolean().notNull().default(true),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "dorm_violation_types_name_length",
+      sql`char_length(${table.name}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violation_types_points_in_range",
+      sql`${table.points} between ${sql.raw(String(TYPE_POINTS_MIN))} and ${sql.raw(String(TYPE_POINTS_MAX))}`,
+    ),
+  ],
+);
+
+/**
  * A photo a resident sent as proof of a cleaning duty of their room: the
  * place before, then the cleaned place after. The key is made by the form that
  * sent it, so a photo sent twice is kept once. A duty has at most one of
@@ -2028,6 +2084,31 @@ export const dormCleaningProofHours = pgTable(
 );
 
 /**
+ * Every adding, change, switching off and switching on of a type of
+ * "Jenis pelanggaran": who, when, and the type before and after. Adding
+ * has nothing before. The starting list came with the table change and
+ * has no line. Rows here cannot be changed or deleted; the database
+ * refuses it.
+ */
+export const dormViolationTypeChanges = pgTable(
+  "dorm_violation_type_changes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    typeId: uuid()
+      .notNull()
+      .references(() => dormViolationTypes.id),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    action: dormViolationTypeChangeAction().notNull(),
+    before: jsonb().$type<LoggedViolationType>(),
+    after: jsonb().$type<LoggedViolationType>().notNull(),
+  },
+  (table) => [index("dorm_violation_type_changes_type").on(table.typeId)],
+);
+
+/**
  * A violation of the dorm rules BAM recorded for a resident, with its
  * reason, its punishment and the moment it is announced. Rows saved by
  * one press of "Simpan dan jadwalkan publikasi" share the key its form
@@ -2054,7 +2135,15 @@ export const dormViolations = pgTable(
     dorm: dorm().notNull(),
     /** Tanggal pelanggaran. */
     day: date().notNull(),
+    /**
+     * Alasan pelanggaran: the name of its type when it was recorded, or
+     * the words typed for one recorded before the list existed.
+     */
     reason: text().notNull(),
+    /** Its type of "Jenis pelanggaran"; none for one recorded before the list, "Belum berjenis". */
+    typeId: uuid().references(() => dormViolationTypes.id),
+    /** The points of its type when it was recorded or typed; 0 while it has none. */
+    points: integer().notNull().default(0),
     punishment: dormViolationPunishment().notNull(),
     /** What Hukuman lainnya is; empty for every other punishment. */
     otherPunishment: text().notNull().default(""),
@@ -2084,6 +2173,10 @@ export const dormViolations = pgTable(
     index("dorm_violations_announced")
       .on(table.announcedAt)
       .where(sql`${table.cancelledAt} is null`),
+    check(
+      "dorm_violations_points_of_type",
+      sql`(${table.typeId} is null and ${table.points} = 0) or (${table.typeId} is not null and ${table.points} between ${sql.raw(String(TYPE_POINTS_MIN))} and ${sql.raw(String(TYPE_POINTS_MAX))})`,
+    ),
     check(
       "dorm_violations_reason_length",
       sql`char_length(${table.reason}) between ${sql.raw(String(REASON_MIN_LENGTH))} and (case when ${table.punishment}::text = ${sql.raw(`'${BAM_CLARIFICATION}'`)} then ${sql.raw(String(CLARIFICATION_REASON_MAX_LENGTH))} else ${sql.raw(String(REASON_MAX_LENGTH))} end)`,
@@ -2162,8 +2255,17 @@ export const dormViolationChanges = pgTable(
     action: dormViolationChangeAction().notNull(),
     /** Dasar pengurangan of a reduction or its undoing; empty for every other line. */
     reductionReason: text().notNull().default(""),
+    /** The type picked, with its points, on a line that types an old violation; none on every other line. */
+    typeId: uuid().references(() => dormViolationTypes.id),
+    points: integer(),
   },
-  (table) => [index("dorm_violation_changes_violation").on(table.violationId)],
+  (table) => [
+    index("dorm_violation_changes_violation").on(table.violationId),
+    check(
+      "dorm_violation_changes_type_only_when_typed",
+      sql`(${table.action}::text = 'typed') = (${table.typeId} is not null) and (${table.typeId} is null) = (${table.points} is null)`,
+    ),
+  ],
 );
 
 /**

@@ -9,6 +9,7 @@ import {
   dormViolationAppeals,
   dormViolationChanges,
   dormViolations,
+  dormViolationTypes,
   students,
   studyPrograms,
 } from "./schema";
@@ -226,6 +227,79 @@ describe("a dorm violation", () => {
         .delete(dormViolations)
         .where(eq(dormViolations.id, line.of));
       await expect(removal).rejects.toThrow();
+    });
+  });
+});
+
+describe("the type and points of a dorm violation", () => {
+  async function typeOfHewan(db: Database): Promise<string> {
+    const [type] = await db
+      .select({ id: dormViolationTypes.id })
+      .from(dormViolationTypes)
+      .where(eq(dormViolationTypes.name, "Membawa hewan peliharaan"));
+    if (!type) throw new Error("The starting list has no such type.");
+    return type.id;
+  }
+
+  it("is Belum berjenis with 0 points when nothing is given", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      const [added] = await addViolation(db, records);
+
+      expect(added?.typeId).toBeNull();
+      expect(added?.points).toBe(0);
+    });
+  });
+
+  it("holds points only with a type, from 1 to 1000", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const typeId = await typeOfHewan(db);
+
+      for (const more of [
+        { points: 5 },
+        { typeId, points: 0 },
+        { typeId, points: 1001 },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) => addViolation(tx, records, more)),
+        ).rejects.toThrow();
+      }
+      await expect(
+        addViolation(db, records, { typeId, points: 15 }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("logs a type picked with the type and its points, and no other line with them", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const typeId = await typeOfHewan(db);
+      const [violation] = await addViolation(db, records);
+      if (!violation) throw new Error("The violation was not added.");
+      const line = {
+        violationId: violation.id,
+        changedBy: records.accountId,
+      };
+
+      for (const wrong of [
+        { action: "typed" as const },
+        { action: "typed" as const, typeId },
+        { action: "entered" as const, typeId, points: 15 },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) =>
+            tx.insert(dormViolationChanges).values({ ...line, ...wrong }),
+          ),
+        ).rejects.toThrow();
+      }
+      await expect(
+        db
+          .insert(dormViolationChanges)
+          .values({ ...line, action: "typed", typeId, points: 15 })
+          .returning(),
+      ).resolves.toHaveLength(1);
     });
   });
 });

@@ -9,7 +9,12 @@ import {
   recordStatus,
   type ViolationStatus,
 } from "./violation-status";
-import { punishmentText, STATUS_WORDS, shownHour } from "./violation-words";
+import {
+  punishmentText,
+  STATUS_WORDS,
+  shownHour,
+  UNTYPED_WORDS,
+} from "./violation-words";
 
 /** Who looks at a list: staff see the NIM and the dorm, a resident sees a name only. */
 export type ListReader = "staff" | "resident";
@@ -68,6 +73,19 @@ export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
   );
 }
 
+/** The points a violation keeps, or "Belum berjenis" while it has no type. */
+export function PointsCell({ points }: { points: number | null }) {
+  return (
+    <td data-title="Poin">
+      {points === null ? (
+        <span className={toneBadge("plain")}>{UNTYPED_WORDS}</span>
+      ) : (
+        points
+      )}
+    </td>
+  );
+}
+
 function StudentCell({
   row,
   reader,
@@ -91,6 +109,7 @@ function StudentCell({
 export const ONE_STUDENT_TITLES = [
   "Tanggal",
   "Alasan pelanggaran",
+  "Poin",
   "Hukuman",
   "Diumumkan",
   "Status",
@@ -98,7 +117,7 @@ export const ONE_STUDENT_TITLES = [
 
 /**
  * The cells of one violation: Tanggal, the student unless the list is of
- * one student, Alasan pelanggaran, Hukuman, Diumumkan and Status.
+ * one student, Alasan pelanggaran, Poin, Hukuman, Diumumkan and Status.
  */
 export function ViolationCells({
   row,
@@ -118,6 +137,7 @@ export function ViolationCells({
       <td data-title="Alasan pelanggaran">
         <span className={shared.typed}>{row.reason}</span>
       </td>
+      <PointsCell points={row.points} />
       <td data-title="Hukuman">
         <span className={shared.typed}>
           {punishmentText(row.punishment, row.otherPunishment)}
@@ -133,7 +153,8 @@ export function ViolationCells({
 
 /**
  * Announced violations as a list: Tanggal, the student unless the list
- * is of one student, Alasan pelanggaran, Hukuman, Diumumkan and Status.
+ * is of one student, Alasan pelanggaran, Poin, Hukuman, Diumumkan and
+ * Status.
  */
 export function AnnouncedTable({
   rows,
@@ -154,6 +175,7 @@ export function AnnouncedTable({
             <th>Tanggal</th>
             {withStudent && <th>Mahasiswa</th>}
             <th>Alasan pelanggaran</th>
+            <th>Poin</th>
             <th>Hukuman</th>
             <th>Diumumkan</th>
             <th>Status</th>

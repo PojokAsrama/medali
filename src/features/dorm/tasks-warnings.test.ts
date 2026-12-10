@@ -112,10 +112,22 @@ describe("readDormTasks: Penetapan SP", () => {
         decidedAt: new Date("3312-10-12T03:00:00Z"),
       };
       await addTestViolations(db, ani, bamId, 6, "3312-10-01");
-      const accepted = await addTestViolation(db, ani, bamId, "3312-10-11");
+      const [accepted = ""] = await addTestViolations(
+        db,
+        ani,
+        bamId,
+        1,
+        "3312-10-11",
+      );
       await addTestAppeal(db, accepted, { status: "accepted", ...decided });
       await addTestViolations(db, bea, bamId, 6, "3312-10-01");
-      const rejected = await addTestViolation(db, bea, bamId, "3312-10-11");
+      const [rejected = ""] = await addTestViolations(
+        db,
+        bea,
+        bamId,
+        1,
+        "3312-10-11",
+      );
       await addTestAppeal(db, rejected, {
         status: "rejected",
         decisionNote: "Tidak ada izin.",

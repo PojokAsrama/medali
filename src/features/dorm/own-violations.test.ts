@@ -60,7 +60,7 @@ async function setUp(db: Database) {
   async function save(day: string, ids: string[], time = "21:00") {
     const list = sentList(
       day,
-      ids.map((id) => sentRow(id)),
+      ids.map((id) => sentRow(id, setting.typeId)),
       {
         announceTime: time,
       },
@@ -97,6 +97,7 @@ describe("readOwnViolations", () => {
 
       if (own.kind !== "shown") throw new Error("It was refused.");
       expect(own.recorded).toBe(1);
+      expect(own.points).toBe(1);
       expect(own.dorm).toBe("cipta_bakti");
       expect(own.history.rows.map((row) => row.day)).toEqual([
         "3159-02-03",

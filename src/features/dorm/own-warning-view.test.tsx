@@ -11,6 +11,7 @@ const NONE: OwnWarning = {
   semesterTitle: "Ganjil 2026/2027",
   standing: {
     counted: 3,
+    points: 20,
     rejected: 0,
     hasFirst: false,
     hasSecond: false,
@@ -72,7 +73,13 @@ describe("the resident's warning on Kegiatan asrama", () => {
   it("after SP 1 from violations alone, says the SP but promises no SP 2 from one more rejection", () => {
     const shown = onActivities({
       ...NONE,
-      standing: { ...NONE.standing, counted: 7, rejected: 0, hasFirst: true },
+      standing: {
+        ...NONE.standing,
+        counted: 7,
+        points: 50,
+        rejected: 0,
+        hasFirst: true,
+      },
     });
 
     expect(shown).toContain("Status saat ini: <b>SP 1</b>.");
@@ -81,12 +88,12 @@ describe("the resident's warning on Kegiatan asrama", () => {
 });
 
 describe("the resident's warning on Pelanggaran", () => {
-  it("shows only the count toward the call for SP 1 while nothing more is due", () => {
+  it("shows only the points toward the call for SP 1 while nothing more is due", () => {
     const shown = boxes(NONE);
 
     expect(shown).toContain("Menuju panggilan SP 1");
-    expect(shown).toContain("3/7");
-    expect(shown).toContain("4 pelanggaran lagi");
+    expect(shown).toContain("20/50");
+    expect(shown).toContain("30 poin lagi");
     expect(shown).not.toContain("Penetapan SP");
     expect(shown).not.toContain("Anda menerima");
   });
@@ -94,27 +101,28 @@ describe("the resident's warning on Pelanggaran", () => {
   it("shows Penetapan SP with the cause and that the call will be scheduled", () => {
     const shown = boxes({
       ...NONE,
-      standing: { ...NONE.standing, counted: 7, level: 1 },
-      causes: ["7 pelanggaran tercatat"],
+      standing: { ...NONE.standing, counted: 7, points: 50, level: 1 },
+      causes: ["50 poin pelanggaran"],
     });
 
     expect(shown).toContain(
-      "<b>Penetapan SP 1.</b> Dasar: 7 pelanggaran tercatat pada semester Ganjil 2026/2027. Pengelola Asrama akan menjadwalkan klarifikasi.",
+      "<b>Penetapan SP 1.</b> Dasar: 50 poin pelanggaran pada semester Ganjil 2026/2027. Pengelola Asrama akan menjadwalkan klarifikasi.",
     );
     expect(shown).toContain("panggilan aktif");
   });
 
-  it("shows the call, the SP received with its day and result, and the count toward SP 2", () => {
+  it("shows the call, the SP received with its day and result, and the points toward SP 2", () => {
     const shown = boxes({
       ...NONE,
       standing: {
         counted: 12,
+        points: 100,
         rejected: 0,
         hasFirst: true,
         hasSecond: false,
         level: 2,
       },
-      causes: ["12 pelanggaran tercatat"],
+      causes: ["100 poin pelanggaran"],
       schedule: { day: "2026-10-21", time: "16:00", place: "Aula" },
       letters: [
         {
@@ -133,7 +141,7 @@ describe("the resident's warning on Pelanggaran", () => {
       "Anda menerima <b>Surat Peringatan 1</b> pada 10 Okt 2026. Hasil klarifikasi: Mahasiswa hadir dan mengakui pelanggarannya.",
     );
     expect(shown).toContain("Menuju SP 2");
-    expect(shown).toContain("12/12");
+    expect(shown).toContain("100/100");
   });
 
   it("tells the resident after SP 2 that a discipline punishment was proposed to Kepala Unit, and whether it is Diajukan or Diproses", () => {
@@ -142,6 +150,7 @@ describe("the resident's warning on Pelanggaran", () => {
         ...NONE,
         standing: {
           counted: 12,
+          points: 100,
           rejected: 0,
           hasFirst: true,
           hasSecond: true,

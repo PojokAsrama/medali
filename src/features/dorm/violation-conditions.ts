@@ -91,6 +91,16 @@ export function escalatedBy(now: Date): SQL | undefined {
   );
 }
 
+/**
+ * The points of the violations a grouped read holds that count at
+ * `now`: those gone up to Pengelola Asrama, as `escalatedBy` tells, with
+ * the points each kept. An accepted appeal and a reduction take a
+ * violation's points away; one "Belum berjenis" counts 0.
+ */
+export function countedPointsAt(now: Date): SQL<number> {
+  return sql<number>`(coalesce(sum(${dormViolations.points}) filter (where ${escalatedBy(now)}), 0))::int`;
+}
+
 /** Announced at `now`, from the moment the campus day of `now` began. */
 export function announcedToday(now: Date, dayStart: Date): SQL | undefined {
   return and(announcedBy(now), gte(dormViolations.announcedAt, dayStart));

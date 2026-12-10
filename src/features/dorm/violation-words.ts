@@ -27,6 +27,9 @@ export const STATUS_WORDS: Record<ViolationStatus, string> = {
   reduced: "Dikurangi",
 };
 
+/** What a violation recorded before "Jenis pelanggaran" existed shows until its type is picked. */
+export const UNTYPED_WORDS = "Belum berjenis";
+
 /** The punishment as a list shows it: what Hukuman lainnya is, when it is that. */
 export function punishmentText(
   punishment: Punishment,

@@ -49,6 +49,7 @@ const BOARD: StaffViolations = {
 const OWN: OwnRecordData = {
   dorm: "dana_rakca",
   recorded: 0,
+  points: 0,
   inAppeal: 1,
   accepted: 0,
   semester: null,
@@ -65,6 +66,7 @@ const OWN: OwnRecordData = {
         nim: "9900990001",
         dorm: "dana_rakca",
         reason: "Terlambat apel pagi",
+        points: 1,
         punishment: "warning",
         otherPunishment: "",
         announcedAt: new Date("2026-10-12T14:00:00Z"),
@@ -113,6 +115,7 @@ function screen(
       ownStudentId={OWN_STUDENT}
       reduces={reduces}
       callProcess={null}
+      types={null}
       removableIds={removableIds}
       ownRecord={
         <OwnRecord
@@ -140,6 +143,27 @@ describe("the resident's own screen", () => {
     );
 
     expect(shown).toMatch(/<h1[^>]*>Asrama<\/h1>/);
+  });
+
+  it("shows the resident's points of the semester with their zone", () => {
+    const shown = renderToStaticMarkup(
+      <OwnViolationsView
+        tabs={{ pagePath: "asrama", tabs: [], open: "pel" }}
+        room={null}
+        own={{
+          kind: "shown",
+          announcement: BOARD.announcement,
+          ...OWN,
+          points: 52,
+        }}
+        params={readOwnViolationParams({})}
+        now={NOW}
+      />,
+    );
+
+    expect(shown).toContain("Poin pelanggaran");
+    expect(shown).toContain(">52<");
+    expect(shown).toContain("zona Oranye");
   });
 
   it("shows the room status in the tab's content, under the tab bar", () => {
@@ -200,6 +224,7 @@ describe("the staff screen", () => {
       name: "Penghuni Uji",
       dorm: "dana_rakca",
       escalated: 8,
+      points: 45,
       inAppeal: 0,
       accepted: 0,
     } as const;
@@ -217,6 +242,7 @@ describe("the staff screen", () => {
     });
 
     expect(shown).toContain(">Status</th>");
+    expect(shown).toContain("45 poin · Kuning");
     expect(shown).toContain(">SP 2</span>");
     expect(shown).not.toContain(">SP 1</span>");
   });
@@ -246,6 +272,7 @@ function boxRow(day: string, more: Partial<AnnouncedViolation> = {}) {
     nim: "9900990502",
     dorm: "dana_rakca",
     reason: "Terlambat apel pagi",
+    points: 1,
     punishment: "warning",
     otherPunishment: "",
     announcedAt: new Date(`${day}T21:00:00+07:00`),

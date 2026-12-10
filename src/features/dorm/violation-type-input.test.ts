@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import {
+  NEEDS_FOLLOW_UP,
+  NEEDS_LEVEL,
+  NEEDS_POINTS,
+  NEEDS_TYPE_NAME,
+  parseViolationType,
+  TYPE_NAME_TOO_LONG,
+} from "./violation-type-input";
+
+const GOOD = {
+  name: "  Terlambat makan komando  ",
+  level: "late",
+  points: "1",
+  followUp: "binsik",
+};
+
+describe("parseViolationType", () => {
+  it("keeps the name without spaces around it, the level, the points and the follow-up", () => {
+    expect(parseViolationType(GOOD)).toEqual({
+      ok: true,
+      value: {
+        name: "Terlambat makan komando",
+        level: "late",
+        points: 1,
+        followUp: "binsik",
+      },
+    });
+  });
+
+  it.each([
+    ["Ab", NEEDS_TYPE_NAME],
+    ["   ", NEEDS_TYPE_NAME],
+    ["a".repeat(201), TYPE_NAME_TOO_LONG],
+  ])("refuses the name %j", (name, error) => {
+    expect(parseViolationType({ ...GOOD, name })).toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  it.each(["", "Ringan", "severe"])("refuses the level %j", (level) => {
+    expect(parseViolationType({ ...GOOD, level })).toEqual({
+      ok: false,
+      error: NEEDS_LEVEL,
+    });
+  });
+
+  it.each(["", "0", "-5", "2.5", "1001", "abc", "1e2"])(
+    "refuses the points %j",
+    (points) => {
+      expect(parseViolationType({ ...GOOD, points })).toEqual({
+        ok: false,
+        error: NEEDS_POINTS,
+      });
+    },
+  );
+
+  it.each(["1", "1000", " 15 "])("takes the points %j", (points) => {
+    const parsed = parseViolationType({ ...GOOD, points });
+    expect(parsed.ok).toBe(true);
+  });
+
+  it.each(["", "Binsik", "pembinaan"])(
+    "refuses the follow-up %j",
+    (followUp) => {
+      expect(parseViolationType({ ...GOOD, followUp })).toEqual({
+        ok: false,
+        error: NEEDS_FOLLOW_UP,
+      });
+    },
+  );
+});
