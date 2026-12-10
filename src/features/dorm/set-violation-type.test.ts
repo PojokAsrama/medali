@@ -1,5 +1,5 @@
 // Sample Tahun akademik of this file: 7700 to 7700.
-// Sample NIMs of this file: 9990090000 to 9990090099.
+// Sample NIMs of this file: 9990090300 to 9990090399.
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
@@ -28,11 +28,11 @@ const DAY = "7700-10-12";
 
 function setUp(db: Database) {
   return addViolationSetting(db, 7700, "Prodi Uji Jenis Pelanggaran Lama", [
-    "9990090001",
-    "9990090002",
-    "9990090003",
-    "9990090004",
-    "9990090005",
+    "9990090301",
+    "9990090302",
+    "9990090303",
+    "9990090304",
+    "9990090305",
   ]);
 }
 
@@ -227,7 +227,7 @@ describe("setViolationType", () => {
           reason: "Laporan kembali ditolak: Foto buram.",
         },
       );
-      await addTestViolation(db, setting.residents[3] ?? "", ki.id, DAY, {
+      await addTestViolation(db, setting.residents[2] ?? "", ki.id, DAY, {
         removedBy: ki.id,
         removedAt: new Date(`${DAY}T22:00:00+07:00`),
         removalReason: "Salah memilih mahasiswa.",

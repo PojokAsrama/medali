@@ -1,4 +1,4 @@
-// Sample NIMs of this file: 9990090100 to 9990090199. None is added to
+// Sample NIMs of this file: 9990090400 to 9990090499. None is added to
 // the database.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -21,7 +21,7 @@ const ROW: UntypedViolation = {
   studentId: ANI,
   day: "2026-10-12",
   name: "Penghuni Uji Belum Berjenis",
-  nim: "9990090101",
+  nim: "9990090401",
   dorm: "cipta_bakti",
   reason: "Terlambat apel pagi",
 };
