@@ -740,15 +740,120 @@
     {
       "idx": 105,
       "version": "7",
-      "when": 1796407772529,
-      "tag": "0105_violation-types",
+      "when": 1796408408956,
+      "tag": "0105_dorm-leave-recommendations",
       "breakpoints": true
     },
     {
       "idx": 106,
       "version": "7",
-      "when": 1796408300962,
-      "tag": "0106_violation-type-of-violation",
+      "when": 1796453448636,
+      "tag": "0106_dorm-activity-other-hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796481735400,
+      "tag": "0107_student-semester-and-stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796486355093,
+      "tag": "0108_stored-semester-and-stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796530897298,
+      "tag": "0109_leave-pictures-removed",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796552128099,
+      "tag": "0110_cleaning-photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796567676874,
+      "tag": "0111_proof-removals-without-days",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796635260656,
+      "tag": "0112_activity-pictures-removed",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796787222541,
+      "tag": "0113_cohort-by-stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796787236707,
+      "tag": "0114_cohort-of-each-group",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796796005306,
+      "tag": "0115_lively_patch",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796812646690,
+      "tag": "0116_semesters-to-12",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796824257876,
+      "tag": "0117_groups-by-stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796824572830,
+      "tag": "0118_groups-of-any-cohort",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796852787134,
+      "tag": "0119_groups-ended-by-the-app",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796883165750,
+      "tag": "0120_dorm-violation-removals",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796890802867,
+      "tag": "0121_violation-types",
       "breakpoints": true
     }
   ]

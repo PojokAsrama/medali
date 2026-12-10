@@ -18,8 +18,8 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import { pageWithin } from "@/ui/list-pages";
-import { removedFileWords } from "@/ui/removed-file";
 import { isOutsideDates } from "./outside-dates";
+import { pictureRemovedWords } from "./picture-removal";
 import {
   CARDS_PAGE_SIZE,
   type VerificationFilters,
@@ -66,6 +66,7 @@ const CARD = {
   sentAt: activityAttendances.sentAt,
   photoKey: activityAttendances.photoKey,
   fileRemovedAt: activityAttendances.fileRemovedAt,
+  fileRemovedFor: activityAttendances.fileRemovedFor,
   name: students.name,
   nim: students.nim,
   program: studyPrograms.name,
@@ -108,7 +109,8 @@ export function cardOf(
   stored: StoredCard,
   keepsPhotos: boolean,
 ): VerificationCard {
-  const { sentAt, photoKey, fileRemovedAt, startsOn, endsOn, ...card } = stored;
+  const { sentAt, photoKey, fileRemovedAt, fileRemovedFor, ...rest } = stored;
+  const { startsOn, endsOn, ...card } = rest;
   // The read asks only for attendances with a time sent.
   if (sentAt === null) {
     throw new Error(`The attendance ${stored.id} has no time sent.`);
@@ -119,7 +121,7 @@ export function cardOf(
     sent: sentTimeWords(sentAt),
     isOutsideDates: isOutsideDates(sentAt, { startsOn, endsOn }),
     hasPhoto: keepsPhotos && photoKey !== null && fileRemovedAt === null,
-    removed: removedFileWords(fileRemovedAt),
+    removed: pictureRemovedWords(fileRemovedAt, fileRemovedFor),
   };
 }
 

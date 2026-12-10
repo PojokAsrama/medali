@@ -35,8 +35,8 @@ export interface UploadedFile {
 
 /**
  * The students who have one of these NIMs, by NIM, with their account
- * and its address. A removed student counts: the record is kept, so the
- * NIM stays taken.
+ * and its address, and the Semester and Tahapan they are in now. A
+ * removed student counts: the record is kept, so the NIM stays taken.
  */
 async function registeredAmong(
   db: Database,
@@ -60,6 +60,9 @@ async function registeredAmong(
       province: students.province,
       originAgency: students.originAgency,
       status: students.status,
+      semester: students.semester,
+      stage: students.stage,
+      semesterInStage: students.semesterInStage,
     })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
@@ -112,7 +115,7 @@ export async function checkStudentFile(
     ...rows.value.incomplete.map((row) => row.nim),
   ];
   const registered = await registeredAmong(db, nims);
-  const sorted = sortRegistered(rows.value, registered);
+  const sorted = sortRegistered(rows.value, registered, context.today);
   const emails = rowEmailsOf(sorted).map(({ email }) => email);
   const inUse = await emailsInUseAmong(db, emails);
   return { ok: true, value: skipUsedEmails(sorted, inUse) };

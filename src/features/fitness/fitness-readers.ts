@@ -5,7 +5,7 @@ import {
   rowLimitForTab,
 } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 
 /**
  * The students whose fitness scores an account sees: those its roles
@@ -28,12 +28,12 @@ export function fitnessVisibleTo(account: AccountForAccess): SQL {
  */
 export function healthReadableTo(
   account: AccountForAccess,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): SQL {
   const readsNotes = visibleTo(rowLimitForAction(account, "view_health_notes"));
   const readsDormNotes = visibleTo(
     rowLimitForAction(account, "view_dorm_health_notes"),
   );
-  const livesInNoDorm = sql`${dormInSql(dormCohorts)} is null`;
+  const livesInNoDorm = sql`${dormInSql(dormDay)} is null`;
   return sql`(${readsNotes} and (${livesInNoDorm} or ${readsDormNotes}))`;
 }

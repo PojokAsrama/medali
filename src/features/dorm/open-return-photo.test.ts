@@ -5,10 +5,11 @@ import { describe, expect, it } from "vitest";
 import { type AccountForAccess, rowLimitForAction } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { students } from "@/db/schema";
+import { dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { memoryStore, unreachableStore } from "@/files/memory-store";
+import { leavePhotoReach } from "./leave-reach";
 import { openReturnPhoto } from "./open-return-photo";
 import { addTestResidents } from "./test-leave";
 import { addTestActor } from "./test-records";
@@ -72,6 +73,7 @@ async function addRecords(db: Database) {
       studyProgramId: otherProgram,
     }),
     mentor: accountOf("mentor", ["mentor"]),
+    leaveId,
     reportId,
     store,
   };
@@ -169,6 +171,36 @@ describe("openReturnPhoto", () => {
       expect(
         await openReturnPhoto(db, null, records.ani, null, reportId),
       ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("gives BAM - KI the photo of a report of a return", async () => {
+    await inTestDatabase(async (db) => {
+      const { reportId, store } = await addRecords(db);
+      const ki = accountOf("ki", ["bam_compliance"]);
+
+      expect(
+        await openReturnPhoto(db, store, ki, leavePhotoReach(ki), reportId),
+      ).toMatchObject({ ok: true, file: { name: "foto-lapor-kembali.jpg" } });
+    });
+  });
+
+  it("says the photo was removed once the photos of its leave were removed", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, leaveId, reportId, store } = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ photosRemovedAt: new Date() })
+        .where(eq(dormLeaves.id, leaveId));
+
+      for (const [account, visible] of [
+        [ani, null],
+        [manager, seenBy(manager)],
+      ] as const) {
+        expect(
+          await openReturnPhoto(db, store, account, visible, reportId),
+        ).toEqual({ ok: false, refusal: "removed" });
+      }
     });
   });
 });

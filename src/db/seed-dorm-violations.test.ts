@@ -71,7 +71,7 @@ describe("the sample dorm violations", { timeout: 20_000 }, () => {
     });
   });
 
-  it("log every entry and the cancel", async () => {
+  it("log every entry, the cancel and the removal", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -85,6 +85,12 @@ describe("the sample dorm violations", { timeout: 20_000 }, () => {
       expect(entered).toHaveLength(kept.length);
       expect(cancels.map((line) => line.violationId)).toEqual(
         cancelled.map((each) => each.id),
+      );
+      const removed = kept.filter((each) => each.removedAt !== null);
+      expect(removed).toHaveLength(1);
+      const removals = lines.filter((line) => line.action === "removed");
+      expect(removals.map((line) => line.violationId)).toEqual(
+        removed.map((each) => each.id),
       );
     });
   });

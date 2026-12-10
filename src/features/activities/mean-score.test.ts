@@ -27,14 +27,19 @@ function schedule(
   };
 }
 
-/** Students of angkatan 2025, who are in semester 3 during Ganjil 2026. */
+/**
+ * Students of angkatan 2025, in Tahapan Penumbuhan, which holds semester
+ * 3, during Ganjil 2026. A group of another angkatan is in the Tahapan it
+ * reached by then.
+ */
 function group(
   students: number,
   kept: StudentGroup["kept"] = {},
   cohortYear = 2025,
   chosenIn: string[] = [],
 ): StudentGroup {
-  return { cohortYear, kept, chosenIn, marks: NO_MARKS, students };
+  const stage = 2027 - cohortYear;
+  return { cohortYear, stage, kept, chosenIn, marks: NO_MARKS, students };
 }
 
 /** A group whose students are marked alike at the meetings of the period. */

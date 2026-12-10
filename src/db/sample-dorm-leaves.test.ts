@@ -84,6 +84,24 @@ describe("sampleDormLeaves", () => {
     }
   });
 
+  it("has a few reports that wait for BAM, for BAM - BPHK and BAM - KI to check", () => {
+    const waiting = reported.filter(
+      ({ report }) => report.status === "waiting",
+    );
+
+    expect(waiting.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("has one report rejected by BAM - KI, and every other checked one by BAM - BPHK", () => {
+    const byCompliance = reported.filter(
+      ({ report }) => report.checkedBy === "compliance",
+    );
+
+    expect(byCompliance.map(({ report }) => report.status)).toEqual([
+      "rejected",
+    ]);
+  });
+
   it("makes leave Selesai with its return, and validated reports only of such leave", () => {
     for (const leave of leaves) {
       expect(leave.status === "completed").toBe(leave.returnedAt !== null);

@@ -35,7 +35,7 @@ async function addNamed(db: Database, nim: string) {
     .returning();
   const [group] = await db
     .insert(mentorGroups)
-    .values({ ...cohort, number: 1, startsOn: "2026-09-01" })
+    .values({ stage: 1, ...cohort, number: 1, startsOn: "2026-09-01" })
     .returning();
   if (!student || !group) throw new Error("The records were not added.");
   return { studentId: student.id, groupId: group.id, changedBy: account.id };

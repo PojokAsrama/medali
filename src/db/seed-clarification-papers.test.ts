@@ -185,6 +185,23 @@ describe("addSamplePapers", () => {
     });
   });
 
+  it("gives no paper again to a clarification whose file was removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await db
+        .update(activityClarifications)
+        .set({
+          fileRemovedAt: new Date(),
+          fileRemovedFor: "clarification_decided",
+        })
+        .where(eq(activityClarifications.id, records.rejectedId));
+
+      await addSamplePapers(db, memoryStore());
+
+      expect(await fileKeyOf(db, records.rejectedId)).toBeNull();
+    });
+  });
+
   it("adds nothing the second time", async () => {
     await inTestDatabase(async (db) => {
       await addRecords(db);

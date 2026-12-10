@@ -15,7 +15,7 @@ import {
   type WholeDecree,
   wholeDecree,
 } from "./decree-input";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { type FixSize, fixQuestion } from "./fix-words";
 import { useOneSave } from "./one-save";
 
@@ -36,7 +36,7 @@ export function FixingForm({
   mayFix,
 }: {
   /** The draft the form is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   /** What the fields open with: what the draft holds, the day never empty. */
   start: WholeDecree;
   size: FixSize;

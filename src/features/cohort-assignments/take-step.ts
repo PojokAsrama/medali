@@ -48,10 +48,10 @@ function isFixing(step: StoredStep): boolean {
 }
 
 /**
- * Takes one step on the penetapan of an angkatan, in one transaction that
- * holds the penetapan, so two steps never run at the same moment. Refused
- * for a role without the right to the step, for an angkatan without
- * groups, for a step that cannot be taken from where the penetapan
+ * Takes one step on the penetapan of a Tahapan in an academic period, in
+ * one transaction that holds the penetapan, so two steps never run at
+ * the same moment. Refused for a role without the right to the step, for
+ * a Tahapan without groups, for a step that cannot be taken from where the penetapan
  * stands, and for one sent from an older version of it. A step that is
  * taken raises the version, moves the status and adds a line to "Riwayat
  * proses": the line of the step, or `line` when one is given. It also
@@ -71,7 +71,7 @@ export async function takeStep<T>(
   }
 
   return db.transaction(async (tx) => {
-    const stored = await lockAssignment(tx, key.cohortYear);
+    const stored = await lockAssignment(tx, key);
     if (stored === null) return NO_DRAFT;
     const status = statusAfter(stored.status, step);
     if (status === null) return step === "cancel" ? NOT_FIXED : ALREADY_FIXED;

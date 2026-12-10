@@ -59,7 +59,7 @@ describe("two Pegawai UPK deciding the same photo at the same moment", () => {
           attendanceId,
           { status: "valid" },
           at,
-          true,
+          null,
         ),
       (db) =>
         decideAttendance(
@@ -68,7 +68,7 @@ describe("two Pegawai UPK deciding the same photo at the same moment", () => {
           attendanceId,
           { status: "rejected", note: "Foto bukan dari kegiatan ini" },
           at,
-          true,
+          null,
         ),
     );
 

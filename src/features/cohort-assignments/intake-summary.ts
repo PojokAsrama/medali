@@ -10,7 +10,7 @@ export interface IntakeBatch {
   students: number;
 }
 
-/** What "1. Mahasiswa baru angkatan" says of the students to place. */
+/** What "1. Mahasiswa tahap …" says of the students to place. */
 export interface IntakeSummary extends SexCounts {
   students: number;
   /** By program studi, the Reguler jalur before alih program. */

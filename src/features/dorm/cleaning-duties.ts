@@ -6,8 +6,9 @@ import type { Database } from "@/db/connect";
 import { isDay } from "@/db/is-day";
 import { isUuid } from "@/db/is-uuid";
 import { dormCleaningDuties, dormCleaningPlaces, dormRooms } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
+import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import {
   ALL_SCHEDULED,
@@ -26,6 +27,7 @@ import {
   ROOM_MISSING,
 } from "./cleaning-messages";
 import { parseDorm } from "./cleaning-place-input";
+import { dropPhotoFiles, readPhotoKeysOf } from "./cleaning-proof-store";
 import { type OccupiedRoom, readOccupiedRooms } from "./cleaning-rooms";
 import { NEVER_JUDGED } from "./cleaning-schedule";
 import { OWN_RECORD } from "./own-record";
@@ -80,8 +82,8 @@ async function isOccupied(
   roomId: string,
   today: string,
 ): Promise<boolean> {
-  const dormCohorts = (await readDormCohorts(tx, today)) ?? [];
-  const rooms = await readOccupiedRooms(tx, dorm, dormCohorts);
+  const dormDay = await readDormDay(tx, today);
+  const rooms = await readOccupiedRooms(tx, dorm, dormDay);
   return rooms.some((room) => room.id === roomId);
 }
 
@@ -156,8 +158,8 @@ async function saveOwnRooms(
   day: string,
   today: string,
 ): Promise<Parsed<string>> {
-  const dormCohorts = (await readDormCohorts(tx, today)) ?? [];
-  const occupied = await readOccupiedRooms(tx, dorm, dormCohorts);
+  const dormDay = await readDormDay(tx, today);
+  const occupied = await readOccupiedRooms(tx, dorm, dormDay);
   if (occupied.length === 0) return NOT_PLOTTED_REFUSAL;
   const rooms = await lockRooms(tx, occupied);
   if (rooms.length === 0) return NOT_PLOTTED_REFUSAL;
@@ -225,29 +227,36 @@ async function isJudged(
  * judged. A duty gone by stays as history, and so does a judged one.
  * Refused for a duty of the room the account's own student lives in, as
  * cancelling it is the same as judging it away. `today` is the day on
- * campus.
+ * campus. The photos sent for it leave `store` once it is removed.
  */
 export async function cancelDuty(
   db: Database,
   actor: Actor,
   dutyId: string,
   today = campusDay(),
+  store: FileStore | null = null,
 ): Promise<Parsed<string>> {
   if (!may(actor.roles, "manage_dorm_cleaning")) return CLEANING_NOT_ALLOWED;
   if (!isUuid(dutyId)) return DUTY_NOT_FOUND;
   if (await isOwnRoomDuty(db, actor, dutyId, today)) return OWN_RECORD;
 
-  const [cancelled] = await db
-    .delete(dormCleaningDuties)
-    .where(
-      and(
-        eq(dormCleaningDuties.id, dutyId),
-        gte(dormCleaningDuties.day, today),
-        NEVER_JUDGED,
-      ),
-    )
-    .returning({ id: dormCleaningDuties.id });
-  if (cancelled) return { ok: true, value: DUTY_CANCELLED };
+  const cancellable = and(
+    eq(dormCleaningDuties.id, dutyId),
+    gte(dormCleaningDuties.day, today),
+    NEVER_JUDGED,
+  );
+  const photoKeys = await db.transaction(async (tx) => {
+    const keys = await readPhotoKeysOf(tx, cancellable);
+    const [cancelled] = await tx
+      .delete(dormCleaningDuties)
+      .where(cancellable)
+      .returning({ id: dormCleaningDuties.id });
+    return cancelled ? keys : null;
+  });
+  if (photoKeys !== null) {
+    await dropPhotoFiles(store, photoKeys);
+    return { ok: true, value: DUTY_CANCELLED };
+  }
   if (await isJudged(db, dutyId, today)) return JUDGED_NOT_CANCELLED;
   return DUTY_NOT_FOUND;
 }
@@ -255,20 +264,20 @@ export async function cancelDuty(
 /**
  * Removes the duties of a room from a day on that were never judged, for
  * a room that is being removed. Its duties before that day and its judged
- * ones stay, with its number.
+ * ones stay, with its number. Gives back where the photos sent for the
+ * removed duties are kept, to remove them once the change is saved.
  */
 export async function dropDutiesFrom(
   tx: Database,
   roomId: string,
   day: string,
-): Promise<void> {
-  await tx
-    .delete(dormCleaningDuties)
-    .where(
-      and(
-        eq(dormCleaningDuties.roomId, roomId),
-        gte(dormCleaningDuties.day, day),
-        NEVER_JUDGED,
-      ),
-    );
+): Promise<string[]> {
+  const dropped = and(
+    eq(dormCleaningDuties.roomId, roomId),
+    gte(dormCleaningDuties.day, day),
+    NEVER_JUDGED,
+  );
+  const photoKeys = await readPhotoKeysOf(tx, dropped);
+  await tx.delete(dormCleaningDuties).where(dropped);
+  return photoKeys;
 }

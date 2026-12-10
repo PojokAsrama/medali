@@ -5,6 +5,7 @@ import {
 import { shownMoment } from "@/ui/day";
 import type { CoveredActivity } from "./leave-cover";
 import type { LeaveKind, LeaveStatus, SpecialReason } from "./leave-ids";
+import { attachmentRemovedWords, photosRemovedWords } from "./leave-pictures";
 import { hoursBetween, hoursWords } from "./leave-time";
 import { SPECIAL_REASON_WORDS } from "./leave-words";
 
@@ -31,6 +32,10 @@ export interface KeptLeave {
   fileName: string | null;
   fileContentType: string | null;
   fileSize: number | null;
+  /** When the picture was removed; empty while it is kept. */
+  fileRemovedAt: Date | null;
+  /** When the photos of leaving and of the return were removed; empty while they are kept. */
+  photosRemovedAt: Date | null;
 }
 
 /**
@@ -55,6 +60,10 @@ export interface LeaveRow {
   covered: CoveredActivity[];
   /** The picture of "Lampiran data dukung", or null when none was sent. */
   attachment: ClarificationFile | null;
+  /** Why the picture is gone, such as Lampiran dihapus setelah izin disetujui, or null. */
+  attachmentRemoved: string | null;
+  /** Why the photos of leaving and of the return are gone, or null. */
+  photosRemoved: string | null;
 }
 
 /** Keperluan as the screens show it: Izin khusus names Jenis keperluan first. */
@@ -68,11 +77,13 @@ export function purposeWords(
 /**
  * The picture of a request as the screens show it, or null for none. A
  * sample request loaded without file storage names a picture that was
- * never kept, so it shows none rather than a link that leads nowhere.
+ * never kept, so it shows none rather than a link that leads nowhere,
+ * and so does a request whose picture was removed.
  */
 function attachmentOf(leave: KeptLeave): ClarificationFile | null {
   const { fileKey, fileName, fileContentType, fileSize } = leave;
   if (
+    leave.fileRemovedAt !== null ||
     fileKey === null ||
     fileName === null ||
     fileContentType === null ||
@@ -100,6 +111,8 @@ export function rowOfLeave(
     decisionNote: leave.decisionNote,
     covered,
     attachment: attachmentOf(leave),
+    attachmentRemoved: attachmentRemovedWords(leave),
+    photosRemoved: photosRemovedWords(leave.photosRemovedAt),
   };
 }
 

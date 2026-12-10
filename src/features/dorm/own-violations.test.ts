@@ -149,6 +149,7 @@ describe("readOwnViolations", () => {
           reduced?.appeal ?? null,
           reduced?.reduced ?? false,
           NOW,
+          reduced?.punishment ?? "warning",
         ),
       ).toBe("reduced");
       expect(own.announcement.rows.map((row) => row.id)).not.toContain(

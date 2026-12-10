@@ -1,6 +1,9 @@
+// Sample Tahun akademik of this file: 7703 to 7703.
 // Sample NIMs of this file: 9900000500 to 9900000599.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { campusDay } from "@/academic-periods/campus-day";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import {
   accountsInRoleOrder,
   activeAccountIdByEmail,
@@ -10,6 +13,7 @@ import { ROLE_IDS, type RoleId } from "@/auth/role-ids";
 import { sessionAccount, startSession } from "@/auth/sessions";
 import type { Database } from "@/db/connect";
 import {
+  academicPeriods,
   accounts,
   dormResidentChoices,
   dormRoomPlaces,
@@ -25,7 +29,7 @@ import {
   findAddedStudent,
   listAddedStudents,
 } from "./added-students";
-import { NOT_FOUND, removeStudent } from "./change-student";
+import { changeStudent, NOT_FOUND, removeStudent } from "./change-student";
 import { inputStudent, NOT_ALLOWED } from "./input-student";
 import type { StudentInput } from "./student-input";
 import { changeTestStudent } from "./test-changes";
@@ -76,6 +80,8 @@ function student(
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
@@ -171,6 +177,8 @@ describe("changeStudent", () => {
           province: "Bali",
           originAgency: "Direktorat Jenderal Pajak",
           status: "on_leave",
+          semester: 3,
+          stage: 2,
           isBlended: true,
         };
 
@@ -189,6 +197,81 @@ describe("changeStudent", () => {
       });
     },
   );
+
+  it("keeps the student's place in the tahap when the same Semester and Tahapan are saved again, and counts a changed pair by the rule", async () => {
+    await inTestDatabase(async (db) => {
+      const { program, staff } = await addThroughTab(db, "9900000531");
+      const fourth = { ...student("9900000531", program), semester: 4 };
+      await changeTestStudent(db, staff, fourth);
+      await db
+        .update(students)
+        .set({ semesterInStage: 2, semesterSetOn: "2026-01-01" })
+        .where(eq(students.nim, "9900000531"));
+
+      await changeTestStudent(db, staff, fourth);
+      expect(await recordOf(db, "9900000531")).toMatchObject({
+        semester: 4,
+        stage: 1,
+        semesterInStage: 2,
+        semesterSetOn: campusDay(),
+      });
+
+      await changeTestStudent(db, staff, { ...fourth, semester: 5 });
+      expect(await recordOf(db, "9900000531")).toMatchObject({
+        semester: 5,
+        stage: 1,
+        semesterInStage: 1,
+      });
+    });
+  });
+
+  it("sets the Semester and Tahapan the student reached on the day of the change, so a student made Cuti stops there", async () => {
+    await inTestDatabase(async (db) => {
+      const { program, staff } = await addThroughTab(db, "9900000532");
+      await db
+        .update(students)
+        .set({ semester: 3 })
+        .where(eq(students.nim, "9900000532"));
+      await db.insert(academicPeriods).values({
+        startYear: 7703,
+        term: "odd",
+        startsOn: "7703-08-01",
+        endsOn: "7704-01-31",
+      });
+      const day = "7703-10-12";
+      await moveStudentsOn(db, day);
+      const shown = await findAddedStudent(db, "9900000532");
+      expect(shown).toMatchObject({ semester: 4, stage: 1 });
+      if (!shown) throw new Error("The student is gone.");
+
+      const done = await changeStudent(
+        db,
+        staff,
+        { ...student("9900000532", program), semester: 4, status: "on_leave" },
+        { mentorGroupId: null, openedGroupId: null, version: shown.version },
+        day,
+      );
+
+      expect(done.ok).toBe(true);
+      expect(await recordOf(db, "9900000532")).toMatchObject({
+        semester: 4,
+        stage: 1,
+        semesterInStage: 2,
+        semesterSetOn: day,
+      });
+      await db.insert(academicPeriods).values({
+        startYear: 7703,
+        term: "even",
+        startsOn: "7704-02-01",
+        endsOn: "7704-07-31",
+      });
+      await moveStudentsOn(db, "7704-02-01");
+      expect(await findAddedStudent(db, "9900000532")).toMatchObject({
+        semester: 4,
+        stage: 1,
+      });
+    });
+  });
 
   it("adds an address, changes it and clears it on the student's account", async () => {
     await inTestDatabase(async (db) => {
@@ -529,7 +612,7 @@ describe("a dorm resident choice made by hand", () => {
 
       expect(await choicesOf(db, id)).toEqual([]);
       const [dorms] = await db
-        .select({ lives: dormInSql([]), room: roomDormInSql([]) })
+        .select({ lives: dormInSql(null), room: roomDormInSql(null) })
         .from(students)
         .where(eq(students.id, id));
       expect(dorms).toEqual({ lives: null, room: null });
@@ -558,7 +641,7 @@ describe("removeStudent", () => {
       await inTestDatabase(async (db) => {
         await addThroughTab(db, "9900000507");
         const remover = await addTestActor(db, "Penghapus Uji", [role]);
-        const before = await countStudents(db, []);
+        const before = await countStudents(db, null);
 
         const removed = await removeStudent(db, remover, "9900000507");
 
@@ -566,9 +649,9 @@ describe("removeStudent", () => {
         const record = await recordOf(db, "9900000507");
         expect(record.deletedBy).toBe(remover.id);
         expect(record.deletedAt).toBeInstanceOf(Date);
-        const listed = await listAddedStudents(db, "9900000507", []);
+        const listed = await listAddedStudents(db, "9900000507", null);
         expect(listed).toEqual({ students: [], matching: 0, page: 1 });
-        expect(await countStudents(db, [])).toEqual({
+        expect(await countStudents(db, null)).toEqual({
           total: before.total - 1,
           active: before.active - 1,
           added: before.added - 1,

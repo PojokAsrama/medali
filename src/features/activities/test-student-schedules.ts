@@ -35,7 +35,7 @@ export const TEST_SENT_PHOTO = {
 /** The page of a student in semester 3 with nothing on it. */
 export const TEST_EMPTY_ACTIVITIES: StudentActivities = {
   now: TEST_NOW,
-  semester: 3,
+  stage: 2,
   score: {
     activities: { attended: 0, counted: 0 },
     meetings: { attended: 0, counted: 0 },

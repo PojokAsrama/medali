@@ -34,7 +34,18 @@ export async function addTestProgram(
 type TestStudent = Pick<typeof students.$inferInsert, "nim" | "name"> &
   Partial<typeof students.$inferInsert>;
 
-/** A Reguler woman of angkatan 2026, unless told otherwise. */
+/**
+ * The day the Semester and Tahapan of a made-up student are set on,
+ * unless told otherwise: after every period of the checks, so that they
+ * stay in the Tahapan given, Penanaman unless told otherwise, on every
+ * day a check reads.
+ */
+const SET_AFTER_EVERY_PERIOD = "9999-12-31";
+
+/**
+ * A Reguler woman of angkatan 2026 in Semester 1 and Tahapan Penanaman,
+ * unless told otherwise.
+ */
 export async function addTestStudent(
   db: Database,
   studyProgramId: number,
@@ -47,6 +58,7 @@ export async function addTestStudent(
       entryPath: "regular",
       sex: "female",
       cohortYear: 2026,
+      semesterSetOn: SET_AFTER_EVERY_PERIOD,
       ...student,
     })
     .returning({ id: students.id });

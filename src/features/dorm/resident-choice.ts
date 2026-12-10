@@ -8,7 +8,7 @@ import {
 } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 
 /** A student as a choice made by hand needs to know them. */
 export interface HeldStudent {
@@ -38,7 +38,7 @@ const IS_COMPANION = sql<boolean>`exists (
  */
 export async function holdStudent(
   tx: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   studentId: string,
 ): Promise<HeldStudent | null> {
   const [held] = await tx
@@ -53,7 +53,7 @@ export async function holdStudent(
       sex: students.sex,
       status: students.status,
       deletedAt: students.deletedAt,
-      dorm: dormInSql(dormCohorts),
+      dorm: dormInSql(dormDay),
       isCompanion: IS_COMPANION,
     })
     .from(students)

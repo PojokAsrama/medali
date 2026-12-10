@@ -8,7 +8,7 @@ const EVALUATION: ListedEvaluation = {
   source: "head_of_unit",
   period: { startYear: 2026, term: "odd" },
   group: {
-    cohortYear: 2024,
+    stage: 3,
     entryPath: "regular",
     number: 1,
     programCode: "UJI",
@@ -51,7 +51,7 @@ describe("EvaluationTable", () => {
     for (const words of [
       "Ganjil 2026/2027",
       "Pengasuh Uji Ani",
-      "KP 24-UJI-01",
+      "KP T3-UJI-01",
       ">55<",
       ">62<",
       ">60<",

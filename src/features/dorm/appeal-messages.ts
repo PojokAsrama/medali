@@ -23,6 +23,10 @@ export const APPEAL_TIME_OVER = refusal(
   `Batas waktu advokasi ${APPEAL_HOURS} jam sudah lewat.`,
 );
 
+export const NOT_APPEALABLE = refusal(
+  "Klarifikasi ke BAM tidak dapat diajukan advokasi. Temui BAM untuk klarifikasi.",
+);
+
 export const ALREADY_APPEALED = refusal(
   "Pelanggaran ini sudah diajukan advokasi, dan advokasi tidak dapat diubah. Muat ulang halaman untuk melihat statusnya.",
 );

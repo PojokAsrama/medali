@@ -11,7 +11,7 @@ import { addTestCompanion, EVERYONE } from "./test-records";
 const inTestDatabase = withTestDatabase();
 
 /** The angkatan in a semester that lives in the dorm. */
-const DORM_COHORTS = [2026];
+const DORM_DAY = "2026-10-12";
 
 interface TestRows {
   ownProgram: number;
@@ -26,7 +26,7 @@ interface TestRows {
 async function addTestRows(db: Database): Promise<TestRows> {
   const ownProgram = await addTestProgram(db, "Prodi Uji Calon Sendiri");
   const otherProgram = await addTestProgram(db, "Prodi Uji Calon Lain");
-  const senior = { cohortYear: 2024 };
+  const senior = { cohortYear: 2024, stage: 2 };
   await addTestStudent(db, ownProgram, {
     ...senior,
     nim: "9933240002",
@@ -95,7 +95,7 @@ async function addTestRows(db: Database): Promise<TestRows> {
 }
 
 function list(db: Database, query = "Calon Uji", visible = EVERYONE) {
-  return listCandidates(db, { dormCohorts: DORM_COHORTS, visible }, query);
+  return listCandidates(db, { dormDay: DORM_DAY, visible }, query);
 }
 
 describe("listCandidates", () => {

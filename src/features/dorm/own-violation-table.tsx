@@ -72,7 +72,12 @@ function RowCells({
   now: Date;
   onOpen: () => void;
 }) {
-  const standing = appealStanding(row.announcedAt, row.ownAppeal !== null, now);
+  const standing = appealStanding(
+    row.announcedAt,
+    row.ownAppeal !== null,
+    now,
+    row.punishment,
+  );
   return (
     <>
       <td data-title="Tanggal">{shownDay(row.day)}</td>

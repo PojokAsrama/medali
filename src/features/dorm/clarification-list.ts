@@ -13,13 +13,13 @@ import {
   dormRooms,
   students,
 } from "@/db/schema";
-import { hourAndMinute } from "@/db/stored-time";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownDay, shownMoment } from "@/ui/day";
 import { pageWithin } from "@/ui/list-pages";
 import { removedFileWords } from "@/ui/removed-file";
+import { storedHoursOn } from "./activity-reads";
 import { hoursWords } from "./activity-words";
 import {
   CLARIFICATIONS_PAGE_SIZE,
@@ -131,6 +131,7 @@ export function selectCardRows(db: Database, dorm: SQL<DormId | null>) {
       activity: dormActivityVersions.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      otherHours: dormActivityVersions.otherHours,
       verifiedBy: verifier.name,
       decidedBy: decider.name,
     })
@@ -191,8 +192,7 @@ export function cardOf(
   const { clarification } = row;
   const hasFile =
     clarification.fileKey !== null && clarification.fileRemovedAt === null;
-  const startTime = hourAndMinute(row.startTime);
-  const endTime = hourAndMinute(row.endTime);
+  const { startTime, endTime } = storedHoursOn(row, row.day);
   return {
     id: clarification.id,
     studentId: clarification.studentId,
@@ -232,13 +232,13 @@ export async function readClarificationBoard(
   options: { mayOpenFiles: boolean; now: Date },
 ): Promise<ClarificationBoard> {
   const condition = matching(filters, visible);
-  const [counts, total, dormCohorts] = await Promise.all([
+  const [counts, total, dormDay] = await Promise.all([
     readCounts(db, visible),
     countCards(db, condition),
-    readDormCohorts(db, campusDay(options.now)),
+    readDormDay(db, campusDay(options.now)),
   ]);
   const shownPage = pageWithin(page, total, CLARIFICATIONS_PAGE_SIZE);
-  const dorm = dormInSql(dormCohorts ?? []);
+  const dorm = dormInSql(dormDay);
   const rows = await readPage(db, condition, dorm, shownPage);
   return {
     counts,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROOF_KINDS, type ProofKind } from "./proof-kinds";
+import { PROOF_KINDS, type ProofKind } from "@/proof-files/proof-kinds";
 import {
   DECIDED_STATUSES,
   isRemovable,
@@ -24,6 +24,7 @@ const WAITING: Record<ProofKind, string[]> = {
   activity_clarification: ["submitted"],
   dorm_clarification: ["submitted", "verified"],
   appeal_proof: ["waiting"],
+  cleaning_photo: ["scheduled", "judged"],
 };
 
 function decided(kind: ProofKind, sentOn: string | null): KeptProof {

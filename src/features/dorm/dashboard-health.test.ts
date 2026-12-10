@@ -111,7 +111,7 @@ async function addRecords(db: Database) {
     b(90),
     b(90),
     b(40, { status: "on_leave" }),
-    b(40, { cohortYear: 3909 }),
+    b(40, { cohortYear: 3909, stage: 2 }),
   ]);
   return { programA, programB, kepala, idsA, idsB };
 }
@@ -171,7 +171,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
       if (!firstMan || !secondMan) throw new Error("No resident was added.");
       await db
         .update(students)
-        .set({ cohortYear: 3909 })
+        .set({ cohortYear: 3909, stage: 2 })
         .where(inArray(students.id, [firstMan, secondMan]));
       const actor = await actorWith(db, ["head_of_unit"]);
 
@@ -240,7 +240,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
       if (secondMan === undefined) throw new Error("No resident was added.");
       await db
         .update(students)
-        .set({ cohortYear: 3909 })
+        .set({ cohortYear: 3909, stage: 2 })
         .where(eq(students.id, secondMan));
       const headA = await actorWith(db, ["head_of_program"], programA);
 
@@ -261,7 +261,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
       }
       await db
         .update(students)
-        .set({ cohortYear: 3909 })
+        .set({ cohortYear: 3909, stage: 2 })
         .where(inArray(students.id, [firstMan, secondMan]));
       await db
         .update(students)

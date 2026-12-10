@@ -44,13 +44,14 @@ interface KeptFile {
 /**
  * The file of a clarification, when the clarification is within reach
  * and its schedule is not removed. Null otherwise, and for a
- * clarification whose file is not kept.
+ * clarification whose file is not kept; "removed" once the file was
+ * removed after the decision.
  */
 async function fileWithin(
   db: Database,
   reach: FileReach,
   clarificationId: string,
-): Promise<KeptFile | null> {
+): Promise<KeptFile | "removed" | null> {
   const ofStudent =
     reach.kind === "own"
       ? eq(activityClarifications.studentId, reach.studentId)
@@ -60,6 +61,8 @@ async function fileWithin(
       key: activityClarifications.fileKey,
       name: activityClarifications.fileName,
       contentType: activityClarifications.fileContentType,
+      removedAt: activityClarifications.fileRemovedAt,
+      removedFor: activityClarifications.fileRemovedFor,
     })
     .from(activityClarifications)
     .innerJoin(
@@ -69,13 +72,16 @@ async function fileWithin(
     .where(
       and(
         eq(activityClarifications.id, clarificationId),
-        isNull(activityClarifications.fileRemovedAt),
         ofStudent,
         isNull(activitySchedules.deletedAt),
       ),
     );
-  if (!clarification || clarification.key === null) return null;
-  return { ...clarification, key: clarification.key };
+  if (!clarification) return null;
+  const { removedAt, removedFor, key, name, contentType } = clarification;
+  // One removed as old proof answers as before, as if it did not exist.
+  if (removedAt !== null) return removedFor === null ? null : "removed";
+  if (key === null) return null;
+  return { key, name, contentType };
 }
 
 /**
@@ -117,6 +123,7 @@ export async function openClarificationFile(
 
   const kept = await fileWithin(db, reach, id);
   if (kept === null) return refused("not-found");
+  if (kept === "removed") return refused("removed");
   const bytes = await keptBytes(store, kept.key);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");

@@ -21,8 +21,8 @@ import {
 import {
   ANNOUNCEMENT_TIME,
   APPEAL_HOURS,
+  CHOSEN_PUNISHMENTS,
   OTHER_PUNISHMENT_MAX_LENGTH,
-  PUNISHMENTS,
 } from "./violation-ids";
 import type { ViolationPick } from "./violation-residents";
 import { TypePicker } from "./violation-type-picker";
@@ -222,7 +222,7 @@ export function ViolationForm({
   const [announceTime, setAnnounceTime] = useState(ANNOUNCEMENT_TIME);
   const [picked, setPicked] = useState<ViolationPick | null>(null);
   const [typeId, setTypeId] = useState("");
-  const [punishment, setPunishment] = useState<string>(PUNISHMENTS[0]);
+  const [punishment, setPunishment] = useState<string>(CHOSEN_PUNISHMENTS[0]);
   const [otherPunishment, setOtherPunishment] = useState("");
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [addError, setAddError] = useState<string | null>(null);
@@ -324,7 +324,7 @@ export function ViolationForm({
               value={punishment}
               onChange={(event) => setPunishment(event.target.value)}
             >
-              {PUNISHMENTS.map((each) => (
+              {CHOSEN_PUNISHMENTS.map((each) => (
                 <option key={each} value={each}>
                   {PUNISHMENT_WORDS[each]}
                 </option>

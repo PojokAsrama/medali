@@ -4,6 +4,7 @@ import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { activityAttendanceChanges, activityAttendances } from "@/db/schema";
 import { brokeUniqueRule } from "@/db/unique-violation";
+import type { FileStore } from "@/files/file-store";
 import { waitForOtherAttendanceWrites } from "./attendance-lock";
 import type { AttendanceStatus } from "./attendance-status";
 import { VERIFY_NOT_ALLOWED } from "./decide-attendance";
@@ -24,6 +25,7 @@ import {
 import { mayVerify } from "./may-verify";
 import { readOwnSchedule } from "./own-schedule";
 import { readActiveStudent } from "./record-student";
+import { removeValidatedPhotos } from "./remove-activity-pictures";
 import { NEWEST_FIRST } from "./student-schedules";
 
 /** The database's rule of one waiting or valid attendance per student and schedule. */
@@ -172,13 +174,15 @@ async function saveOrAskAgain(
  * account that may verify attendance; anyone else is refused before
  * anything is read. Nothing in `sent` is trusted. When the student
  * already has a status there, nothing is saved until the person agreed
- * to replace exactly that status.
+ * to replace exactly that status. The photo a record replaces is
+ * removed from `store` at once.
  */
 export async function recordAttendance(
   db: Database,
   account: AccountForAccess,
   sent: SentRecord,
   at: Date,
+  store: FileStore | null,
 ): Promise<RecordAnswer> {
   if (!mayVerify(account)) return refused(VERIFY_NOT_ALLOWED);
   if (sent.studentId === "") return refused(NO_STUDENT_PICKED);
@@ -193,6 +197,7 @@ export async function recordAttendance(
           db,
           { ...student, isActive: true },
           sent.scheduleId,
+          campusDay(at),
         )
       : null;
   const hasStarted = schedule !== null && schedule.startsOn <= campusDay(at);
@@ -209,6 +214,14 @@ export async function recordAttendance(
     const error = confirmWords(student.name, end.status);
     return { state: { error, done: null }, confirm: end.status };
   }
+  await removeValidatedPhotos(
+    db,
+    store,
+    and(
+      eq(activityAttendances.studentId, student.id),
+      eq(activityAttendances.scheduleId, schedule.id),
+    ),
+  );
   return {
     state: { error: null, done: recordedWords(student.name) },
     confirm: null,

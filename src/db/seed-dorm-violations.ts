@@ -5,7 +5,6 @@ import {
   SAMPLE_PAPER_NAME,
   samplePaperBytes,
 } from "./sample-clarification-paper";
-import type { SamplePeriod } from "./sample-data";
 import {
   SAMPLE_TYPE_NAMES,
   SAMPLE_VIOLATION_RESIDENTS,
@@ -95,6 +94,9 @@ export function keptTypeOf(
     throw new Error("A sample violation type is missing.");
   return type;
 }
+/** Why the sample BAM - KI removed the one wrong entry. */
+const REMOVAL_REASON =
+  "Salah memilih mahasiswa; dicatat ulang atas nama yang benar.";
 
 async function accountOfStudent(
   db: Database,
@@ -166,15 +168,16 @@ async function addSampleAppeals(
  * name of the running sample period, in the dorm each lives in, with
  * their appeals. Each keeps its type of the starting list with its
  * points, but the old ones, which are "Belum berjenis". The sample BAM - BPHK records those announced on even
- * days and the sample BAM - KI the others; every entry, the one cancel,
- * and every appeal and decision have their line in the log.
+ * days and the sample BAM - KI the others; the sample BAM - KI removes
+ * the one wrong entry two hours after its announcement. Every entry, the
+ * one cancel, the one removal, and every appeal and decision have their
+ * line in the log.
  */
 export async function addSampleDormViolations(
   db: Database,
-  period: SamplePeriod,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   if (residents.length < SAMPLE_VIOLATION_RESIDENTS) {
     throw new Error("There are too few sample residents for the violations.");
   }
@@ -183,6 +186,7 @@ export async function addSampleDormViolations(
     await sampleAccount(db, "bam_compliance"),
   ];
   const types = await sampleTypesByName(db, SAMPLE_TYPE_NAMES);
+  const [, remover = ""] = recorders;
   const keys = new Map<number, string>();
   const rows: (typeof dormViolations.$inferInsert)[] = [];
   const lines: (typeof dormViolationChanges.$inferInsert)[] = [];
@@ -195,6 +199,10 @@ export async function addSampleDormViolations(
     const enteredAt = enteredAtOf(violation, now);
     const cancel = violation.isCancelled
       ? { cancelledBy: by, cancelledAt: now }
+      : {};
+    const removedAt = new Date(violation.announcedAt.getTime() + 2 * HOUR_MS);
+    const removal = violation.isRemoved
+      ? { removedBy: remover, removedAt, removalReason: REMOVAL_REASON }
       : {};
     rows.push({
       id,
@@ -210,11 +218,20 @@ export async function addSampleDormViolations(
       enteredBy: by,
       enteredAt,
       ...cancel,
+      ...removal,
     });
     const line = { violationId: id, changedBy: by };
     lines.push({ ...line, changedAt: enteredAt, action: "entered" });
     if (violation.isCancelled) {
       lines.push({ ...line, changedAt: now, action: "cancelled" });
+    }
+    if (violation.isRemoved) {
+      lines.push({
+        violationId: id,
+        changedBy: remover,
+        changedAt: removedAt,
+        action: "removed",
+      });
     }
     if (violation.appeal !== null) {
       appealed.push({

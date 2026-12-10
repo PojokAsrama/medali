@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { AbsentPanel } from "./absent-panel";
-import { type CohortCount, countParticipants } from "./participants";
+import { countParticipants, type ParticipantCounts } from "./participants";
 import {
   type AttendanceCount,
   hasStarted,
@@ -34,7 +34,7 @@ const COLUMNS = 8;
  */
 function participantsOf(
   schedule: ScheduleRow,
-  counts: readonly CohortCount[],
+  counts: ParticipantCounts,
 ): number {
   const { target } = schedule;
   if (target.kind === "chosen") return target.participants;
@@ -47,7 +47,7 @@ function ScheduleCells({
   now,
 }: {
   schedule: ScheduleRow;
-  counts: CohortCount[];
+  counts: ParticipantCounts;
   now: CampusMoment;
 }) {
   const { activity, target } = schedule;
@@ -150,7 +150,7 @@ export function ScheduleTable({
 }: {
   schedules: ScheduleRow[];
   /** The Aktif students of each angkatan, to count the participants from. */
-  counts: CohortCount[];
+  counts: ParticipantCounts;
   /** The moment on campus the statuses are told at. */
   now: CampusMoment;
   attendance: ListAttendance;

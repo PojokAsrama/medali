@@ -4,6 +4,7 @@ import { settleCompanionDuties } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { emailChanges, sessions } from "@/db/schema";
 import { settleChosenDorms } from "@/dorms/chosen-dorm";
+import { leaveGroupsOfOtherStage } from "@/mentoring/leave-other-stage-groups";
 import { addStudentAccounts } from "./add-student";
 import { emailChangeOf } from "./email-change";
 import type { UpdateRow } from "./student-file";
@@ -39,9 +40,10 @@ async function saveFields(
   const saved = await db.execute<{ id: string; sex: Sex }>(sql`
     update students as s
     set (religion, birth_date, birth_place, class_name, province, origin_agency,
-        status) = (
+        status, semester, stage, semester_in_stage, semester_set_on) = (
         select r.religion, r.birth_date, r.birth_place, r.class_name,
-          r.province, r.origin_agency, r.status
+          r.province, r.origin_agency, r.status, r.semester, r.stage,
+          r.semester_in_stage, r.semester_set_on
         from jsonb_populate_record(s, e.row -> 'fields') as r
       ),
       version = s.version + 1
@@ -54,27 +56,34 @@ async function saveFields(
 }
 
 /**
- * What follows a change of status on the form follows it here too: a
- * kakak pendamping duty that no longer fits ends, and so does a dorm
- * chosen by hand. Only the status of all that a file changes matters to
- * them, so only students whose status changed are settled, all at once.
+ * What follows a change on the form follows it here too: a kakak
+ * pendamping duty that no longer fits ends, for a student whose status or
+ * Tahapan changed, judged on the day the file set it; a dorm chosen by
+ * hand ends for a student whose status changed. Each is settled all at
+ * once.
  */
-async function settleStatusChanges(
+async function settleChanges(
   db: Database,
   rows: UpdateRow[],
   sexes: ReadonlyMap<string, Sex>,
 ): Promise<void> {
-  const changed = rows.flatMap(({ student, update }) => {
+  const changedStatus = rows.flatMap(({ student, update }) => {
     const { status } = update.fields;
     const sex = sexes.get(student.id);
     if (status === undefined || sex === undefined) return [];
     return [{ id: student.id, status, sex }];
   });
-  await settleCompanionDuties(
-    db,
-    changed.map(({ id }) => id),
-  );
-  await settleChosenDorms(db, changed);
+  // A changed status or Tahapan comes with the day the file set it on.
+  const days = new Map<string, string[]>();
+  for (const { student, update } of rows) {
+    const day = update.fields.semesterSetOn;
+    if (day === undefined) continue;
+    days.set(day, [...(days.get(day) ?? []), student.id]);
+  }
+  for (const [day, ids] of days) {
+    await settleCompanionDuties(db, ids, day);
+  }
+  await settleChosenDorms(db, changedStatus);
 }
 
 /**
@@ -118,10 +127,11 @@ async function putEmailsOn(
  * Saves each row of a file over the data of its registered student, and
  * raises the version of the record. A student who is no longer as the
  * check found them, changed or removed since, is left as that change left
- * them: the version is what tells. The row's address goes on the
- * student's account, and a student with no account gets one with it.
- * Each address is logged as the work of the account `by`. Gives the NIMs
- * of the students saved.
+ * them: the version is what tells. A student whose Tahapan the row
+ * changes leaves a group of the old one, as the work of `by`. The row's
+ * address goes on the student's account, and a student with no account
+ * gets one with it. Each address is logged as the work of the account
+ * `by`. Gives the NIMs of the students saved.
  *
  * The rows are saved a thousand at a time, in a few requests each, so a
  * file of thousands of students does not wait on the database for each.
@@ -146,7 +156,15 @@ async function completePart(
 ): Promise<string[]> {
   const saved = await saveFields(db, rows);
   const kept = rows.filter(({ student }) => saved.has(student.id));
-  await settleStatusChanges(db, kept, saved);
+  await settleChanges(db, kept, saved);
+  const newStage = kept.filter(
+    ({ update }) => update.fields.stage !== undefined,
+  );
+  await leaveGroupsOfOtherStage(
+    db,
+    newStage.map(({ student }) => student.id),
+    by,
+  );
   await putEmailsOn(
     db,
     kept.flatMap(({ student, update }) =>

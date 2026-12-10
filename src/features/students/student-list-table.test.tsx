@@ -23,6 +23,8 @@ const RESIDENT: ListedStudent = {
   cohortYear: 2026,
   className: null,
   province: null,
+  semester: 3,
+  stage: 1,
   mentorName: null,
   dorm: "dana_rakca",
 };
@@ -41,7 +43,6 @@ function tableOf(
       students={[student]}
       scores={new Map([[student.id, scores]])}
       sanctions={sanctions}
-      period={null}
       detailAddressOf={() => "/mahasiswa"}
     />,
   );
@@ -53,6 +54,18 @@ function cellOf(table: string, title: string): string {
 }
 
 describe("StudentListTable", () => {
+  it("shows the student's own semester and Tahapan under the angkatan", () => {
+    expect(cellOf(tableOf(RESIDENT), "Angkatan")).toContain(
+      "Smt 3 · Penanaman",
+    );
+  });
+
+  it("shows no semester for a Non aktif student", () => {
+    const inactive = { ...RESIDENT, status: "inactive" as const };
+
+    expect(cellOf(tableOf(inactive), "Angkatan")).not.toContain("Smt");
+  });
+
   it("shows the dorm of a resident as a tag in the Mahasiswa cell", () => {
     const table = tableOf(RESIDENT);
 

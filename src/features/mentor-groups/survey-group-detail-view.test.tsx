@@ -12,7 +12,7 @@ function shown(detail: GroupSurveyDetail): string {
     <GroupSurveyDetailView
       detail={detail}
       groupId="kelompok-uji"
-      code="KP 25-D3PJK-01"
+      code="KP T2-D3PJK-01"
     />,
   );
 }
@@ -38,7 +38,7 @@ describe("GroupSurveyDetailView", () => {
     const view = shown({ answers: 0, averages: null, suggestions: null });
 
     expect(view).toContain(
-      '<a href="/pengasuh/kelompok?kelompok=kelompok-uji">Buka kelompok KP 25-D3PJK-01</a>',
+      '<a href="/pengasuh/kelompok?kelompok=kelompok-uji">Buka kelompok KP T2-D3PJK-01</a>',
     );
   });
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
+import { stageName } from "@/academic-periods/stages";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
@@ -19,6 +20,7 @@ import {
 import { parseDraftKey } from "./draft-change-input";
 import { fixAssignment } from "./fix-assignment";
 import { NOT_UNDERSTOOD } from "./refusals";
+import { readSentDraftKey } from "./running-key";
 import { saveDecree, submitDraft } from "./save-decree";
 
 /**
@@ -43,7 +45,7 @@ const STEP_WRITES = {
 function doneWords(step: DecreeStep, input: DecreeInput): string {
   if (step === "save") return "Draf disimpan.";
   if (step === "submit") return "Draf diajukan ke Kepala UPK.";
-  return `Penetapan pengasuh angkatan ${input.cohortYear} berlaku.`;
+  return `Penetapan pengasuh tahap ${stageName(input.stage)} berlaku.`;
 }
 
 /**
@@ -56,8 +58,7 @@ export async function decreeStepAction(form: FormData): Promise<FormState> {
   const step = decreeStepOf(text(form, "step"));
   if (step === null) return { error: NOT_UNDERSTOOD.error, done: null };
   const parsed = parseDecree({
-    cohortYear: text(form, "cohortYear"),
-    version: text(form, "version"),
+    ...(await readSentDraftKey(database(), form)),
     decreeNumber: text(form, "decreeNumber"),
     effectiveOn: text(form, "effectiveOn"),
   });
@@ -72,10 +73,7 @@ export async function decreeStepAction(form: FormData): Promise<FormState> {
 /** "Batalkan penetapan", for the fixed penetapan that is shown. */
 export async function cancelAction(form: FormData): Promise<FormState> {
   const actor = await preparer();
-  const parsed = parseDraftKey({
-    cohortYear: text(form, "cohortYear"),
-    version: text(form, "version"),
-  });
+  const parsed = parseDraftKey(await readSentDraftKey(database(), form));
   if (!parsed.ok) return { error: parsed.error, done: null };
 
   const cancelled = await cancelAssignment(database(), actor, parsed.value);

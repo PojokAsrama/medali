@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import { database } from "@/db/database";
 import { carryOutDueReplacements } from "@/mentoring/due-replacements";
 import { currentStage } from "@/settings";
@@ -49,9 +50,14 @@ export const currentSignIn = cache(async (): Promise<SignedIn | null> => {
     defaultAccount,
   });
   // Every screen and every action asks here first, so a replacement whose
-  // start date has come gives its group the new mentor before anything
-  // is shown or saved.
-  if (signedIn) await carryOutDueReplacements(database());
+  // start date has come gives its group the new mentor, and the students
+  // move on in a period that has begun, before anything is shown or saved.
+  if (signedIn) {
+    await Promise.all([
+      carryOutDueReplacements(database()),
+      moveStudentsOn(database()),
+    ]);
+  }
   return signedIn;
 });
 

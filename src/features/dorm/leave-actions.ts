@@ -6,13 +6,14 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
-import { type SentFile, shapeFault } from "@/files/file-check";
+import type { SentFile } from "@/files/file-check";
 import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { askLeave, type SentLeaveRequest } from "./ask-leave";
 import { cancelLeave } from "./cancel-leave";
+import { checkReturn } from "./check-return";
 import { decideLeave } from "./decide-leave";
 import { validateReturn, verifyReturn } from "./decide-return";
 import { describeLeave } from "./describe-leave";
@@ -22,20 +23,22 @@ import {
   type Decided,
   type DecisionAnswer,
   keptDecision,
+  type ReviewAnswer,
   refusedDecision,
 } from "./leave-messages";
 import type { LeaveNote } from "./leave-note";
 import { KIND_WORDS } from "./leave-words";
+import { readRecommendations } from "./recommendation-store";
 import { recordReturn } from "./record-return";
 import { type DecidedStatus, REPORT_DECIDED_WORDS } from "./return-messages";
 import {
   DEPARTURE_PHOTO_FILE_NAME,
-  RETURN_PHOTO_FAULTS,
   RETURN_PHOTO_FILE_NAME,
-  RETURN_PHOTO_RULE,
 } from "./return-photo";
+import { reviewLeave } from "./review-leave";
 import { sendDepartureReport } from "./send-departure-report";
 import { sendReturnReport } from "./send-return-report";
+import { sentCameraPhoto } from "./sent-camera-photo";
 
 /**
  * The signed-in account when it may ask for leave. Any other is refused
@@ -103,7 +106,12 @@ export async function askLeaveAction(
 /** "Batalkan" on a request of the account's own student. */
 export async function cancelLeaveAction(id: string): Promise<FormState> {
   const actor = await resident();
-  const cancelled = await cancelLeave(database(), actor, String(id));
+  const cancelled = await cancelLeave(
+    database(),
+    fileStorage(),
+    actor,
+    String(id),
+  );
   // A refusal stays beside its button, which a reload would take away.
   if (!cancelled.ok) return { error: cancelled.error, done: null };
   revalidatePath(LEAVE_ADDRESS);
@@ -134,6 +142,7 @@ export async function decideLeaveAction(
   const actor = await decider();
   const decided = await decideLeave(
     database(),
+    fileStorage(),
     actor,
     String(id),
     String(decision),
@@ -144,10 +153,86 @@ export async function decideLeaveAction(
   return keptDecision(DECIDED_WORDS[decided.value] ?? null);
 }
 
+/** The signed-in account when it may review every request that waits. */
+async function complianceReviewer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "review_dorm_leave")) forbidden();
+  return account;
+}
+
+/** The signed-in account when it may review sick leave that waits. */
+async function healthReviewer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "review_sick_dorm_leave")) forbidden();
+  return account;
+}
+
+const REVIEWED_WORDS: Record<string, string> = {
+  rejected: "Izin ditolak.",
+  recommended: "Izin direkomendasikan.",
+};
+
+/**
+ * "Rekomendasikan" and "Tolak" of BAM - KI or BAM - Kesehatan on a card. Who reviewed is
+ * the signed-in account, never a field. A refusal stays on its card,
+ * which a reload would take away.
+ */
+export async function reviewLeaveAction(
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const actor = await complianceReviewer();
+  return reviewAs(actor, id, review, note);
+}
+
+/** "Rekomendasikan" and "Tolak" of BAM - Kesehatan, on sick leave only. */
+export async function reviewSickLeaveAction(
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const actor = await healthReviewer();
+  return reviewAs(actor, id, review, note);
+}
+
+async function reviewAs(
+  actor: Account,
+  id: string,
+  review: string,
+  note: string,
+): Promise<ReviewAnswer> {
+  const reviewed = await reviewLeave(
+    database(),
+    fileStorage(),
+    actor,
+    String(id),
+    String(review),
+    String(note),
+  );
+  if (!reviewed.ok) {
+    return { ...refusedDecision(reviewed), recommendations: null };
+  }
+  showDecision();
+  const kept = keptDecision(REVIEWED_WORDS[reviewed.value] ?? null);
+  if (reviewed.value !== "recommended") {
+    return { ...kept, recommendations: null };
+  }
+  const read = await readRecommendations(database(), [String(id)]);
+  return { ...kept, recommendations: read.get(String(id)) ?? [] };
+}
+
 /** The signed-in account when it may verify reports of a return. */
 async function verifier(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "verify_dorm_return")) forbidden();
+  return account;
+}
+
+/** The signed-in account when it may approve and reject reports of a return as BAM - KI. */
+async function checker(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "check_dorm_return")) forbidden();
   return account;
 }
 
@@ -179,6 +264,7 @@ export async function recordReturnAction(
   const actor = await recorder();
   const recorded = await recordReturn(
     database(),
+    fileStorage(),
     actor,
     String(leaveId),
     String(returnedAt),
@@ -224,6 +310,29 @@ export async function verifyReturnAction(
   return answerOf(decided);
 }
 
+/**
+ * "Setujui" and "Tolak" of BAM - KI on a report of a return; "Tolak"
+ * also puts the resident on Pengumuman pelanggaran. Who decided is the
+ * signed-in account, and now is the server's clock, never a field. A refusal stays on its card,
+ * which a reload would take away.
+ */
+export async function checkReturnAction(
+  reportId: string,
+  decision: string,
+  note: string,
+): Promise<DecisionAnswer> {
+  const actor = await checker();
+  const decided = await checkReturn(
+    database(),
+    actor,
+    String(reportId),
+    String(decision),
+    String(note),
+    new Date(),
+  );
+  return answerOf(decided);
+}
+
 /** "Validasi kembali" and "Tolak" of Pengelola Asrama on a report of a return. */
 export async function validateReturnAction(
   reportId: string,
@@ -235,6 +344,7 @@ export async function validateReturnAction(
   const actor = await validator();
   const decided = await validateReturn(
     database(),
+    fileStorage(),
     actor,
     String(reportId),
     String(decision),
@@ -245,27 +355,6 @@ export async function validateReturnAction(
 }
 
 /**
- * The photo of a report from the camera, named by the server, as the
- * name the browser gives is not asked. Refused by its size before it is
- * read.
- */
-async function sentPhoto(
-  form: FormData,
-  name: string,
-): Promise<Parsed<SentFile>> {
-  const photo = form.get("photo");
-  if (!(photo instanceof File)) {
-    return { ok: false, error: RETURN_PHOTO_FAULTS["wrong-kind"] };
-  }
-  const wrongShape = shapeFault(name, photo.size, RETURN_PHOTO_RULE);
-  if (wrongShape) return { ok: false, error: RETURN_PHOTO_FAULTS[wrongShape] };
-  return {
-    ok: true,
-    value: { name, bytes: new Uint8Array(await photo.arrayBuffer()) },
-  };
-}
-
-/**
  * "Kirim laporan kembali". Whose leave it is comes from the account, and
  * the time of the report from the server's clock, never a field.
  */
@@ -273,7 +362,7 @@ export async function sendReturnReportAction(
   form: FormData,
 ): Promise<Parsed<string>> {
   const actor = await reporter();
-  const photo = await sentPhoto(form, RETURN_PHOTO_FILE_NAME);
+  const photo = await sentCameraPhoto(form, RETURN_PHOTO_FILE_NAME);
   if (!photo.ok) return photo;
   const sent = await sendReturnReport(
     database(),
@@ -296,7 +385,7 @@ export async function sendDepartureReportAction(
   form: FormData,
 ): Promise<Parsed<string>> {
   const actor = await reporter();
-  const photo = await sentPhoto(form, DEPARTURE_PHOTO_FILE_NAME);
+  const photo = await sentCameraPhoto(form, DEPARTURE_PHOTO_FILE_NAME);
   if (!photo.ok) return photo;
   const sent = await sendDepartureReport(
     database(),

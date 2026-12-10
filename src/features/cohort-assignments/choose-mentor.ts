@@ -10,7 +10,7 @@ import { GROUP_NOT_IN_DRAFT } from "./refusals";
 const MENTOR_NOT_OFFERED = {
   ok: false,
   error:
-    "Pengasuh ini tidak bisa dipilih untuk angkatan ini. Pilih pengasuh lain dari daftar.",
+    "Pengasuh ini tidak bisa dipilih untuk tahapan ini. Pilih pengasuh lain dari daftar.",
 } as const;
 
 async function isOffered(tx: Database, mentorId: string): Promise<boolean> {

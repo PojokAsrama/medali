@@ -54,6 +54,21 @@ describe("sampleDormViolations", () => {
     }
   });
 
+  it("removes one announced violation without an appeal, within 7 days of its announcement", () => {
+    const removed = sampleDormViolations(MORNING).filter(
+      (violation) => violation.isRemoved,
+    );
+
+    expect(removed).toHaveLength(1);
+    for (const violation of removed) {
+      const age = MORNING.getTime() - violation.announcedAt.getTime();
+      expect(age).toBeGreaterThan(3 * 60 * 60 * 1000);
+      expect(age).toBeLessThan(7 * 24 * 60 * 60 * 1000);
+      expect(violation.isCancelled).toBe(false);
+      expect(violation.appeal).toBeNull();
+    }
+  });
+
   it("cancels only a violation that waits for its announcement", () => {
     const cancelled = sampleDormViolations(MORNING).filter(
       (violation) => violation.isCancelled,

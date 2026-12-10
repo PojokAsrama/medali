@@ -201,6 +201,7 @@ describe("countResidentGroups, by dorm", () => {
         isInternational: true,
         // Semester 3: lives in Wismantara.
         cohortYear: 2689,
+        stage: 2,
       },
       // Semester 3: lives in no dorm.
       {
@@ -208,6 +209,7 @@ describe("countResidentGroups, by dorm", () => {
         nim: "9936660005",
         sex: "female" as const,
         cohortYear: 2689,
+        stage: 2,
       },
       {
         program: own,

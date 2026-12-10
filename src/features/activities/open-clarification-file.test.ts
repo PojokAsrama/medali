@@ -111,6 +111,28 @@ describe("openClarificationFile", () => {
     });
   });
 
+  it("says the file was removed once it was removed after the decision, also while its place is still named", async () => {
+    await inTestDatabase(async (db) => {
+      const { store, student, clarificationId } = await addRecords(db);
+      await db
+        .update(activityClarifications)
+        .set({
+          fileRemovedAt: WHILE_OPEN,
+          fileRemovedFor: "clarification_decided",
+        })
+        .where(eq(activityClarifications.id, clarificationId));
+
+      const opened = await openClarificationFile(
+        db,
+        store,
+        student,
+        clarificationId,
+      );
+
+      expect(opened).toEqual({ ok: false, refusal: "removed" });
+    });
+  });
+
   it("refuses a visitor who is not signed in", async () => {
     await inTestDatabase(async (db) => {
       const { store, clarificationId } = await addRecords(db);

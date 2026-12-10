@@ -40,6 +40,8 @@ export interface SampleViolation {
   announcedAt: Date;
   /** Whether BAM cancelled it before its announcement. */
   isCancelled: boolean;
+  /** Whether BAM - KI removed it as a wrong entry after its announcement. */
+  isRemoved: boolean;
   appeal: SampleAppeal | null;
 }
 
@@ -94,6 +96,7 @@ function violation(
     otherPunishment: "",
     announcedAt,
     isCancelled: false,
+    isRemoved: false,
     appeal: null,
   };
 }
@@ -140,6 +143,17 @@ function untyped(made: SampleViolation, place: number): SampleViolation {
 }
 
 /**
+ * A violation entered for the wrong resident two days before today,
+ * removed by BAM - KI after its announcement, for "Riwayat penghapusan".
+ */
+function removedEntry(today: string): SampleViolation {
+  const day = daysAfter(today, -2);
+  const removed = violation(15, day, campusMoment(day, ANNOUNCEMENT_TIME), 0);
+  removed.isRemoved = true;
+  return removed;
+}
+
+/**
  * Two violations on each of the days before today, announced at 21:00 of
  * their day, and a third for the first resident on every third day, so
  * that one resident has several, with an appeal in each status. One of
@@ -167,7 +181,7 @@ function pastViolations(today: string): SampleViolation[] {
     first.punishment = "other";
     first.otherPunishment = "Membersihkan musala asrama";
   }
-  return past;
+  return [...past, removedEntry(today)];
 }
 
 /**
@@ -222,7 +236,8 @@ function waiting(now: Date): SampleViolation[] {
  * today, which went up to Pengelola Asrama, three in their appeal time,
  * and three of today waiting for their announcement, one of them
  * cancelled. Four of the announced ones have an appeal: two waiting, one
- * accepted and one rejected.
+ * accepted and one rejected. One announced two days ago was removed as
+ * a wrong entry.
  */
 export function sampleDormViolations(now: Date): SampleViolation[] {
   return [

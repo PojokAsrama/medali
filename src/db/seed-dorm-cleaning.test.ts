@@ -1,6 +1,7 @@
 // Sample Tahun akademik of this file: those of the app's sample data.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import { daysAfter } from "@/academic-periods/days-after";
 import { DORM_IDS } from "@/dorms/dorms";
@@ -10,6 +11,8 @@ import {
   accountRoles,
   dormCleaningChanges,
   dormCleaningDuties,
+  dormCleaningPhotos,
+  dormCleaningPhotoTicks,
   dormCleaningPlaces,
   dormRoomPlaces,
 } from "./schema";
@@ -116,4 +119,41 @@ async function expectSampleJudgements(
   }
   expect(repeats).toHaveLength(notMet.length);
   expect(changes).toHaveLength(judged.length + validated.length);
+  await expectSampleProofs(db, judged);
+}
+
+/**
+ * Each duty judged Memenuhi has its photo before and its photo after,
+ * sent by a resident of its room with every resident ticked: on time,
+ * but late for each that still waits for Pengelola Asrama. Their files
+ * come with the sample photos.
+ */
+async function expectSampleProofs(
+  db: Database,
+  judged: (typeof dormCleaningDuties.$inferSelect)[],
+): Promise<void> {
+  const photos = await db.select().from(dormCleaningPhotos);
+  const ticks = await db.select().from(dormCleaningPhotoTicks);
+  const places = await db.select().from(dormRoomPlaces);
+  const met = judged.filter((duty) => duty.result === "met");
+  expect(photos).toHaveLength(met.length * 2);
+  for (const duty of met) {
+    const ofDuty = photos.filter((photo) => photo.dutyId === duty.id);
+    const after = ofDuty.find((photo) => photo.side === "after");
+    expect(ofDuty.map((photo) => photo.side).sort()).toEqual([
+      "after",
+      "before",
+    ]);
+    const residents = places
+      .filter((place) => place.roomId === duty.roomId)
+      .map((place) => place.studentId);
+    expect(residents).toContain(after?.sentBy);
+    const ticked = ticks
+      .filter((tick) => tick.photoId === after?.id)
+      .map((tick) => tick.studentId);
+    expect(ticked.sort()).toEqual(residents.sort());
+    const isLate = campusTime(after?.sentAt ?? new Date()) > "06:00";
+    expect(isLate).toBe(duty.status === "judged");
+  }
+  expect(photos.every((photo) => photo.photoKey === null)).toBe(true);
 }

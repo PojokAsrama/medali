@@ -2,6 +2,7 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
+import { studentSemester } from "@/academic-periods/student-semester";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
 import { readLivedInRoom } from "@/features/dorm/own-room";
@@ -20,6 +21,7 @@ import {
   sampleCommanderRooms,
   sampleFirstYears,
 } from "./sample-dorms";
+import { sampleWaitingSeniors } from "./sample-new-intake";
 import {
   academicPeriodChanges,
   academicPeriods,
@@ -37,10 +39,14 @@ import { withTestDatabase } from "./test-database";
 
 const inTestDatabase = withTestDatabase();
 
-function firstYearsOfToday() {
+/** The students added for the running period: first years and a few older. */
+function newStudentsOfToday() {
   const [running] = samplePeriods(campusDay());
   if (!running) throw new Error("There are no sample periods.");
-  return sampleFirstYears(running.startYear);
+  return [
+    ...sampleFirstYears(running.startYear),
+    ...sampleWaitingSeniors(running.startYear),
+  ];
 }
 
 /** The sample rooms of a dorm, the floor commander rooms among them. */
@@ -57,12 +63,12 @@ function placedIn(dorm: DormId): number {
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("fillWithSampleData", { timeout: 20_000 }, () => {
-  it("adds every sample student, those in their first year today, and rooms on a few floors of each dorm with some of its residents placed", async () => {
+  it("adds every sample student, those in their first year today and a few older who wait for a group, and rooms on a few floors of each dorm with some of its residents placed", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
       const added = await db.select({ nim: students.nim }).from(students);
-      const sample = [...SAMPLE_STUDENTS, ...firstYearsOfToday()];
+      const sample = [...SAMPLE_STUDENTS, ...newStudentsOfToday()];
       expect(added.map((student) => student.nim).sort()).toEqual(
         sample.map((student) => student.nim).sort(),
       );
@@ -84,6 +90,26 @@ describe("fillWithSampleData", { timeout: 20_000 }, () => {
           placedInDorm.map((place) => readStudentDorm(db, place.studentId)),
         );
         expect(livesIn).toEqual(placedInDorm.map(() => dorm));
+      }
+    });
+  });
+
+  it("gives every sample student the Semester and Tahapan of their angkatan in the running period, set today", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const today = campusDay();
+      const [running] = samplePeriods(today);
+      if (!running) throw new Error("There are no sample periods.");
+      const added = await db.select().from(students);
+      for (const student of added) {
+        const semester = studentSemester(student.cohortYear, running);
+        expect(student).toMatchObject({
+          semester,
+          stage: Math.ceil(semester / 2),
+          semesterInStage: semester % 2 === 1 ? 1 : 2,
+          semesterSetOn: today,
+        });
       }
     });
   });
@@ -199,6 +225,17 @@ describe("fillWithSampleData", { timeout: 20_000 }, () => {
       for (const line of logged) {
         expect(line.action).toBe("added");
         expect(line.by).toBe(SAMPLE_ACCOUNTS[0]?.name);
+      }
+    });
+  });
+
+  it("marks every sample period as having moved the students on", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const periods = await db.select().from(academicPeriods);
+      for (const period of periods) {
+        expect(period.studentsMovedOnAt).not.toBeNull();
       }
     });
   });

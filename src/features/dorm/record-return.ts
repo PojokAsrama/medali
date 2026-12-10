@@ -4,11 +4,13 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormLeaves } from "@/db/schema";
+import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import { shownMoment } from "@/ui/day";
 import { LEAVE_NOT_FOUND } from "./leave-messages";
 import { momentOf } from "./leave-time";
 import { isOwnRecord, OWN_RECORD } from "./own-record";
+import { removeLeavePhotos } from "./remove-leave-pictures";
 import {
   RECORD_NOT_ALLOWED,
   RETURN_TIME_NEEDED,
@@ -67,10 +69,12 @@ async function record(
  * waits, which is checked instead. Refused for a role that may not
  * record, and for the account's own leave. It holds the leave first, so
  * of two returns recorded at once, or a return and a validation, the
- * second waits for the first, then is refused.
+ * second waits for the first, then is refused. An on-time return loses its
+ * photos at once.
  */
 export async function recordReturn(
   db: Database,
+  store: FileStore | null,
   actor: Recorder,
   leaveId: string,
   sentTime: string,
@@ -84,7 +88,11 @@ export async function recordReturn(
   const note = returnNoteOf(sentNote.choice, sentNote.text);
   if (!note.ok) return note;
   const kept = note.value;
-  return db.transaction((tx) =>
+  const recorded = await db.transaction((tx) =>
     record(tx, actor, leaveId, returnedAt, kept, now),
   );
+  if (recorded.ok) {
+    await removeLeavePhotos(db, store, eq(dormLeaves.id, leaveId));
+  }
+  return recorded;
 }

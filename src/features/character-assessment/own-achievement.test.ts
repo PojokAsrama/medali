@@ -1,8 +1,10 @@
 // Sample Tahun akademik of this file: 5400 to 5401.
 import { readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestPenaltyOf,
@@ -31,9 +33,9 @@ const LOW_SCORES = { M: 60, E: 55, D: 70, A: 62, L: 64, I: 68 };
 const NOTE = "Catatan penilai uji yang tidak untuk mahasiswa";
 
 /**
- * Ani and Budi, angkatan 5399, each with an account of their own. Ani
- * has two assessments, the latest silver with a Catatan penilai; Budi
- * has one, low.
+ * Ani, in Semester 3, and Budi, angkatan 5399, each with an account of
+ * their own. Ani has two assessments, the latest silver with a Catatan
+ * penilai; Budi has one, low.
  */
 async function addRecords(db: Database) {
   const periodId = await addTestPeriod(db, 5400);
@@ -45,6 +47,7 @@ async function addRecords(db: Database) {
   );
   const [ani, budi] = studentIds;
   if (!ani || !budi) throw new Error("Students missing.");
+  await db.update(students).set({ semester: 3 }).where(eq(students.id, ani));
   const penilai = await addTestActor(db, "Penilai Uji Capaian Sendiri", [
     "assessor",
   ]);
@@ -159,6 +162,20 @@ describe("readOwnAchievement", () => {
         earlier: null,
         mayAssess: false,
       });
+    });
+  });
+
+  it("names the semester entered for the student, not one worked out from their angkatan", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, aniAccount } = await addRecords(db);
+      await db
+        .update(students)
+        .set({ semester: 9 })
+        .where(eq(students.id, ani));
+
+      const shown = await readOwnAchievement(db, aniAccount, TODAY);
+
+      expect(shown?.semester).toBe(9);
     });
   });
 

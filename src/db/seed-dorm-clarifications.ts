@@ -4,7 +4,6 @@ import {
   SAMPLE_PAPER_NAME,
   samplePaperBytes,
 } from "./sample-clarification-paper";
-import type { SamplePeriod } from "./sample-data";
 import {
   type SampleDormClarification,
   sampleDormClarifications,
@@ -90,10 +89,9 @@ function changesOf(
 export async function addSampleDormClarifications(
   db: Database,
   counts: KeptSampleCount[],
-  period: SamplePeriod,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   const staff = {
     bamId: await sampleAccount(db, "bam_bphk"),
     managerId: await sampleAccount(db, "dorm_manager"),

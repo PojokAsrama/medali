@@ -116,6 +116,27 @@ describe("a dorm violation", () => {
     });
   });
 
+  it("takes a reason up to 525 letters only for Klarifikasi ke BAM", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const punishment = "bam_clarification";
+
+      await expect(
+        inOwnStep(db, (tx) =>
+          addViolation(tx, records, { punishment, reason: "a".repeat(526) }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        inOwnStep(db, (tx) =>
+          addViolation(tx, records, { reason: "a".repeat(525) }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        addViolation(db, records, { punishment, reason: "a".repeat(525) }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
   it("says what Hukuman lainnya is, and holds no such words for another punishment", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
@@ -503,6 +524,72 @@ describe("a reduction of a dorm violation", () => {
         .returning();
 
       expect(undone).toMatchObject({ id: violation.id, reducedAt: null });
+    });
+  });
+});
+
+function removedBy(by: string) {
+  return {
+    removedBy: by,
+    removedAt: new Date(ANNOUNCED.getTime() + 60 * 60 * 1000),
+    removalReason: "Salah memilih mahasiswa.",
+  };
+}
+
+describe("a removal of a dorm violation", () => {
+  it("keeps the reason, who and when together", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const whole = removedBy(records.accountId);
+
+      for (const part of [
+        { removedAt: whole.removedAt },
+        { removedBy: whole.removedBy, removedAt: whole.removedAt },
+        { removalReason: whole.removalReason },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) => addViolation(tx, records, part)),
+        ).rejects.toThrow();
+      }
+      await expect(addViolation(db, records, whole)).resolves.toHaveLength(1);
+    });
+  });
+
+  it("is refused a reason under 5 or over 500 letters", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const whole = removedBy(records.accountId);
+
+      for (const removalReason of ["a".repeat(4), "a".repeat(501)]) {
+        await expect(
+          inOwnStep(db, (tx) =>
+            addViolation(tx, records, { ...whole, removalReason }),
+          ),
+        ).rejects.toThrow();
+      }
+      await expect(
+        addViolation(db, records, { ...whole, removalReason: "a".repeat(5) }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("is refused before the announcement, on a cancelled violation and on a reduced one", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const whole = removedBy(records.accountId);
+      const before = new Date(ANNOUNCED.getTime() - 1000);
+
+      for (const more of [
+        { removedAt: before },
+        { cancelledAt: before, cancelledBy: records.accountId },
+        reducedBy(records.accountId),
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) =>
+            addViolation(tx, records, { ...whole, ...more }),
+          ),
+        ).rejects.toThrow();
+      }
     });
   });
 });

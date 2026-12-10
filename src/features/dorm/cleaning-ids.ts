@@ -37,3 +37,8 @@ export const SEND_BACK_MIN_LETTERS = 5;
 
 /** How many rooms one page of "Skor kebersihan kamar" lists. */
 export const RANKING_PAGE_SIZE = 20;
+
+/** The two photos of a proof of cleaning: the place before, and the cleaned place after. */
+export const CLEANING_PHOTO_SIDES = ["before", "after"] as const;
+
+export type CleaningPhotoSide = (typeof CLEANING_PHOTO_SIDES)[number];

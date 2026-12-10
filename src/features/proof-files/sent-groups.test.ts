@@ -6,8 +6,8 @@ import {
   addTestPeriods,
   addTestSchedule,
 } from "@/features/activities/test-records";
+import { PROOF_KINDS } from "@/proof-files/proof-kinds";
 import { countProofs } from "./proof-counts";
-import { PROOF_KINDS } from "./proof-kinds";
 import { readSentGroups } from "./sent-groups";
 import {
   addProofSetting,

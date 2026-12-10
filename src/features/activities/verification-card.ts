@@ -30,7 +30,7 @@ export interface VerificationCard {
   isMeant: boolean;
   /** Whether a file is kept for it here, so the picture can be shown. */
   hasPhoto: boolean;
-  /** What the card says once the photo was removed as old proof, or null. */
+  /** What the card says once the photo was removed, or null. */
   removed: string | null;
   status: AttendanceStatus;
   /** The reason of a rejection, or what else was noted. Empty with none. */

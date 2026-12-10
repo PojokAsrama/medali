@@ -7,6 +7,8 @@ import {
   accountRoles,
   accounts,
   emailChanges,
+  mentorGroupMembers,
+  mentorGroups,
   roleChanges,
   sessions,
   studentBatches,
@@ -18,7 +20,12 @@ import { savedMessage, saveStudentFile } from "./save-student-file";
 import type { UploadedFile } from "./student-file-check";
 import { FILE_COLUMNS } from "./student-file-columns";
 import { cohortChoices, type InputContext } from "./student-input";
-import { addTestActor, addTestProgram, addTestStudent } from "./test-records";
+import {
+  addTestActor,
+  addTestMentorGroup,
+  addTestProgram,
+  addTestStudent,
+} from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
@@ -34,6 +41,8 @@ interface Row {
   tanggal?: string;
   tempat?: string;
   status?: string;
+  /** Semester 1, Penanaman unless given. */
+  semesterAndStage?: string;
 }
 
 /**
@@ -45,7 +54,7 @@ function csvFile(...rows: Row[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = rows.map(
     (row) =>
-      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,${row.status ?? ""},${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"}`,
+      `${row.nim},Nama Di Berkas,${PROGRAM},Alih program,P,2025,${row.kelas ?? ""},${row.provinsi ?? ""},${row.instansi ?? ""},ya,ya,ya,${row.status ?? ""},${row.email ?? ""},${row.agama ?? "Hindu"},${row.tanggal ?? "08/17/2005"},${row.tempat ?? "Kota Contoh"},${row.semesterAndStage ?? "1,Penanaman"}`,
   );
   const text = [titles, ...lines].join("\n");
   return { name: "lengkapi.csv", bytes: new TextEncoder().encode(text) };
@@ -557,6 +566,59 @@ describe("saveStudentFile, for the rows of registered students", () => {
       });
       const after = await studentWithNim(db, "9900004191");
       expect(after).toMatchObject({ className: "2-02", religion: "buddhist" });
+    });
+  });
+
+  it("takes a student whose Tahapan the file changes out of their group, ending it when left empty, and keeps one whose Tahapan stays", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const program = context.programs[0]?.id ?? 0;
+      const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
+      const mentor = await addTestActor(db, "Pengasuh Uji", ["mentor"]);
+      const moved = await addWithAccount(db, program, "9900004191", null);
+      const stays = await addWithAccount(db, program, "9900004192", null);
+      await db
+        .update(students)
+        .set({ semester: 3, stage: 2 })
+        .where(inArray(students.id, [moved, stays]));
+      const left = await addTestMentorGroup(db, program, {
+        number: 1,
+        stage: 2,
+        memberIds: [moved],
+        mentorId: mentor.id,
+        entryPath: "transfer",
+      });
+      const kept = await addTestMentorGroup(db, program, {
+        number: 2,
+        stage: 2,
+        memberIds: [stays],
+        mentorId: mentor.id,
+        entryPath: "transfer",
+      });
+
+      const saved = await saveStudentFile(
+        db,
+        null,
+        actor,
+        csvFile(
+          { nim: "9900004191" },
+          { nim: "9900004192", semesterAndStage: "4,Penumbuhan" },
+        ),
+        context,
+      );
+
+      expect(saved.ok && saved.value.updated).toBe(2);
+      const members = await db
+        .select({ studentId: mentorGroupMembers.studentId })
+        .from(mentorGroupMembers)
+        .where(inArray(mentorGroupMembers.groupId, [left, kept]));
+      expect(members).toEqual([{ studentId: stays }]);
+      const groups = await db
+        .select({ id: mentorGroups.id, endedBy: mentorGroups.endedBy })
+        .from(mentorGroups)
+        .where(inArray(mentorGroups.id, [left, kept]));
+      expect(groups.find((one) => one.id === left)?.endedBy).toBe(actor.id);
+      expect(groups.find((one) => one.id === kept)?.endedBy).toBeNull();
     });
   });
 });

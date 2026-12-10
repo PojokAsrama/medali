@@ -6,7 +6,7 @@ import { FormMessage } from "@/ui/form-message";
 import { moveMemberAction } from "./actions";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { useChangeAnswer, useOneSave } from "./one-save";
 
 /** A group a member may move to. */
@@ -27,7 +27,7 @@ export function MoveSelect({
   targets,
 }: {
   /** The draft the member is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   studentId: string;
   /** For a screen reader. */
   studentName: string;

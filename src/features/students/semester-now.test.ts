@@ -1,30 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { semesterNow } from "./semester-now";
 
-const ODD_2026 = { startYear: 2026, term: "odd" } as const;
-
 describe("semesterNow", () => {
-  it("gives an Aktif student the semester of the running period", () => {
-    const student = { cohortYear: 2025, status: "active" } as const;
+  it("gives an Aktif student their own Semester and Tahapan, whatever pair it is", () => {
+    const student = { status: "active", semester: 3, stage: 1 } as const;
 
-    expect(semesterNow(student, ODD_2026)).toBe(3);
+    expect(semesterNow(student)).toEqual({ semester: 3, stage: 1 });
   });
 
-  it("gives a Cuti student a semester too", () => {
-    const student = { cohortYear: 2026, status: "on_leave" } as const;
+  it("gives a Cuti student theirs too", () => {
+    const student = { status: "on_leave", semester: 2, stage: 1 } as const;
 
-    expect(semesterNow(student, ODD_2026)).toBe(1);
+    expect(semesterNow(student)).toEqual({ semester: 2, stage: 1 });
   });
 
   it("gives a Non aktif student none", () => {
-    const student = { cohortYear: 2025, status: "inactive" } as const;
+    const student = { status: "inactive", semester: 3, stage: 2 } as const;
 
-    expect(semesterNow(student, ODD_2026)).toBeNull();
-  });
-
-  it("gives nobody a semester while no period runs", () => {
-    const student = { cohortYear: 2025, status: "active" } as const;
-
-    expect(semesterNow(student, null)).toBeNull();
+    expect(semesterNow(student)).toBeNull();
   });
 });

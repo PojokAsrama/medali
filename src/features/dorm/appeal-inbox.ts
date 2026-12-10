@@ -2,6 +2,7 @@ import { and, asc, count, eq, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormViolationAppeals, dormViolations, students } from "@/db/schema";
 import { pageWithin } from "@/ui/list-pages";
+import { NOT_REMOVED } from "./violation-conditions";
 import { type Punishment, VIOLATIONS_PAGE_SIZE } from "./violation-ids";
 
 /** One card of "Advokasi masuk". */
@@ -27,7 +28,8 @@ export interface AppealInbox {
   page: number;
 }
 
-const WAITING = eq(dormViolationAppeals.status, "waiting");
+/** Waiting for BAM, of a violation not removed as a wrong entry. */
+const WAITING = and(eq(dormViolationAppeals.status, "waiting"), NOT_REMOVED);
 
 /**
  * How many appeals of the students `visible` holds wait for BAM. Also

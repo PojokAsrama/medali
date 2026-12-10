@@ -1,7 +1,9 @@
+// Sample Tahun akademik of this file: 6031 to 6032.
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "./connect";
 import {
+  academicPeriods,
   accounts,
   cohortAssignmentChanges,
   cohortAssignmentGroups,
@@ -56,6 +58,20 @@ async function addStudent(
   return student.id;
 }
 
+async function addPeriod(db: Database, startYear: number): Promise<string> {
+  const [period] = await db
+    .insert(academicPeriods)
+    .values({
+      startYear,
+      term: "odd",
+      startsOn: `${startYear}-08-01`,
+      endsOn: `${startYear}-12-31`,
+    })
+    .returning();
+  if (!period) throw new Error("The period was not added.");
+  return period.id;
+}
+
 type NewAssignment = Partial<typeof cohortAssignments.$inferInsert>;
 
 function addAssignment(
@@ -87,10 +103,17 @@ async function addDraftGroup(
   assignmentId: string,
   studyProgramId: number,
   number: number,
+  cohortYear = COHORT_YEAR,
 ): Promise<string> {
   const [group] = await db
     .insert(cohortAssignmentGroups)
-    .values({ assignmentId, studyProgramId, entryPath: "regular", number })
+    .values({
+      assignmentId,
+      studyProgramId,
+      cohortYear,
+      entryPath: "regular",
+      number,
+    })
     .returning();
   if (!group) throw new Error("The draft group was not added.");
   return group.id;
@@ -111,6 +134,7 @@ function addGroup(db: Database, studyProgramId: number, endedBy?: string) {
   return db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId,
       cohortYear: COHORT_YEAR,
       entryPath: "regular",
@@ -142,6 +166,38 @@ describe("a penetapan", () => {
       await addAssignment(db, by);
 
       await expect(addAssignment(db, by)).rejects.toThrow();
+    });
+  });
+
+  it("is refused a second time for one Tahapan in one academic period, and kept for another period", async () => {
+    await inTestDatabase(async (db) => {
+      const by = await addAccount(db);
+      const periodId = await addPeriod(db, 6031);
+      const later = await addPeriod(db, 6032);
+      const byStage = { cohortYear: null, stage: 2, periodId };
+      await addAssignment(db, by, byStage);
+      await addAssignment(db, by, { ...byStage, periodId: later });
+
+      await expect(addAssignment(db, by, byStage)).rejects.toThrow();
+    });
+  });
+
+  it("is refused with both an angkatan and a Tahapan, with neither, or with a Tahapan and no period", async () => {
+    await inTestDatabase(async (db) => {
+      const by = await addAccount(db);
+      const periodId = await addPeriod(db, 6031);
+      const refused: NewAssignment[] = [
+        { stage: 1, periodId },
+        { cohortYear: null },
+        { cohortYear: null, stage: 1 },
+        { cohortYear: null, stage: 5, periodId },
+      ];
+
+      for (const more of refused) {
+        await expect(
+          db.transaction((tx) => addAssignment(tx, by, more)),
+        ).rejects.toThrow();
+      }
     });
   });
 
@@ -189,7 +245,7 @@ describe("a penetapan", () => {
 });
 
 describe("the groups of a penetapan", () => {
-  it("refuse a number used twice in one program studi and jalur", async () => {
+  it("refuse a number used twice in one program studi and jalur, whatever the angkatan", async () => {
     await inTestDatabase(async (db) => {
       const assignmentId = await addAssignmentId(db, await addAccount(db));
       const programId = await addProgram(db);
@@ -197,7 +253,7 @@ describe("the groups of a penetapan", () => {
       await addDraftGroup(db, assignmentId, programId, 2);
 
       await expect(
-        addDraftGroup(db, assignmentId, programId, 2),
+        addDraftGroup(db, assignmentId, programId, 2, COHORT_YEAR - 1),
       ).rejects.toThrow();
     });
   });
@@ -254,26 +310,30 @@ describe("the log of a penetapan", () => {
 });
 
 describe("an ended mentor group", () => {
-  it("is refused without who ended it, or without when", async () => {
+  it("is refused with who ended it but not when, and kept without who when the app ended it", async () => {
     await inTestDatabase(async (db) => {
       const programId = await addProgram(db);
       const by = await addAccount(db);
-      const whenOnly = { endedAt: new Date(), endedBy: null };
-      const whoOnly = { endedAt: null, endedBy: by };
+      const [byNobody] = await addGroup(db, programId);
+      await db
+        .update(mentorGroups)
+        .set({ endedAt: new Date(), endedBy: null })
+        .where(eq(mentorGroups.id, byNobody?.id ?? ""));
+      const [whoOnly] = await addGroup(db, programId);
 
-      for (const half of [whenOnly, whoOnly]) {
-        const [group] = await addGroup(db, programId);
-        const ending = db.transaction((tx) =>
-          tx
-            .update(mentorGroups)
-            .set(half)
-            .where(eq(mentorGroups.id, group?.id ?? "")),
-        );
-        await expect(ending).rejects.toThrow();
-        await db
-          .delete(mentorGroups)
-          .where(eq(mentorGroups.id, group?.id ?? ""));
-      }
+      const ending = db.transaction((tx) =>
+        tx
+          .update(mentorGroups)
+          .set({ endedAt: null, endedBy: by })
+          .where(eq(mentorGroups.id, whoOnly?.id ?? "")),
+      );
+
+      await expect(ending).rejects.toThrow();
+      const [ended] = await db
+        .select({ endedAt: mentorGroups.endedAt })
+        .from(mentorGroups)
+        .where(eq(mentorGroups.id, byNobody?.id ?? ""));
+      expect(ended?.endedAt).toBeInstanceOf(Date);
     });
   });
 

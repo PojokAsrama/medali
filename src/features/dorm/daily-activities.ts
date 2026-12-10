@@ -1,7 +1,7 @@
 import { and, eq, gt, gte, isNull, lte, or, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormActivities, dormActivityVersions } from "@/db/schema";
-import { takingPlaceOn } from "./activity-days";
+import { heldOn, takingPlaceOn } from "./activity-days";
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
 
@@ -57,8 +57,8 @@ export async function readDailyActivities(
 }
 
 /**
- * One activity as Jadwal harian shows it on a day, or null when it does
- * not take place on that day.
+ * One activity as Jadwal harian shows it on a day, with the hours of that
+ * day, or null when it does not take place on that day.
  */
 export async function readActivityOn(
   db: Database,
@@ -75,5 +75,5 @@ export async function readActivityOn(
     ),
   );
   const [held] = takingPlaceOn(rows, day);
-  return held ?? null;
+  return held ? heldOn(held, day) : null;
 }

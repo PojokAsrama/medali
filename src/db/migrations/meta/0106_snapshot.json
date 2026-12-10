@@ -1,6 +1,6 @@
 {
-  "id": "de0f07a6-e6da-4b90-9091-5e9c6375483a",
-  "prevId": "f19997ca-31e9-465c-9fc5-49847e6df8e7",
+  "id": "02fb83f9-dc88-4333-8573-3a2c7b556321",
+  "prevId": "6a3d90f4-55a7-49a1-9175-28e62babe7c8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4420,6 +4420,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "other_hours": {
+          "name": "other_hours",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'"
+        },
         "organiser": {
           "name": "organiser",
           "type": "dorm_activity_organiser",
@@ -4562,6 +4569,10 @@
         "dorm_activity_versions_study_programs_without_empty": {
           "name": "dorm_activity_versions_study_programs_without_empty",
           "value": "array_position(\"dorm_activity_versions\".\"study_program_ids\", null) is null"
+        },
+        "dorm_activity_versions_other_hours_daily_or_weekly": {
+          "name": "dorm_activity_versions_other_hours_daily_or_weekly",
+          "value": "jsonb_typeof(\"dorm_activity_versions\".\"other_hours\") = 'array' and (\"dorm_activity_versions\".\"pattern\" in ('daily', 'weekly') or \"dorm_activity_versions\".\"other_hours\" = '[]'::jsonb)"
         },
         "dorm_activity_versions_month_day_in_range": {
           "name": "dorm_activity_versions_month_day_in_range",
@@ -6389,6 +6400,91 @@
       },
       "isRLSEnabled": false
     },
+    "public.dorm_leave_recommendations": {
+      "name": "dorm_leave_recommendations",
+      "schema": "",
+      "columns": {
+        "leave_id": {
+          "name": "leave_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reviewer": {
+          "name": "reviewer",
+          "type": "dorm_leave_reviewer",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recommended_by": {
+          "name": "recommended_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recommended_at": {
+          "name": "recommended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dorm_leave_recommendations_leave_id_dorm_leaves_id_fk": {
+          "name": "dorm_leave_recommendations_leave_id_dorm_leaves_id_fk",
+          "tableFrom": "dorm_leave_recommendations",
+          "tableTo": "dorm_leaves",
+          "columnsFrom": [
+            "leave_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_leave_recommendations_recommended_by_accounts_id_fk": {
+          "name": "dorm_leave_recommendations_recommended_by_accounts_id_fk",
+          "tableFrom": "dorm_leave_recommendations",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "recommended_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dorm_leave_recommendations_leave_id_reviewer_pk": {
+          "name": "dorm_leave_recommendations_leave_id_reviewer_pk",
+          "columns": [
+            "leave_id",
+            "reviewer"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_leave_recommendations_note_length": {
+          "name": "dorm_leave_recommendations_note_length",
+          "value": "char_length(\"dorm_leave_recommendations\".\"note\") <= 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.dorm_leaves": {
       "name": "dorm_leaves",
       "schema": "",
@@ -7459,18 +7555,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "''"
-        },
-        "type_id": {
-          "name": "type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "points": {
-          "name": "points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -7516,225 +7600,12 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "dorm_violation_changes_type_id_dorm_violation_types_id_fk": {
-          "name": "dorm_violation_changes_type_id_dorm_violation_types_id_fk",
-          "tableFrom": "dorm_violation_changes",
-          "tableTo": "dorm_violation_types",
-          "columnsFrom": [
-            "type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dorm_violation_changes_type_only_when_typed": {
-          "name": "dorm_violation_changes_type_only_when_typed",
-          "value": "(\"dorm_violation_changes\".\"action\"::text = 'typed') = (\"dorm_violation_changes\".\"type_id\" is not null) and (\"dorm_violation_changes\".\"type_id\" is null) = (\"dorm_violation_changes\".\"points\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.dorm_violation_type_changes": {
-      "name": "dorm_violation_type_changes",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "type_id": {
-          "name": "type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "action": {
-          "name": "action",
-          "type": "dorm_violation_type_change_action",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "before": {
-          "name": "before",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "after": {
-          "name": "after",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "dorm_violation_type_changes_type": {
-          "name": "dorm_violation_type_changes_type",
-          "columns": [
-            {
-              "expression": "type_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dorm_violation_type_changes_type_id_dorm_violation_types_id_fk": {
-          "name": "dorm_violation_type_changes_type_id_dorm_violation_types_id_fk",
-          "tableFrom": "dorm_violation_type_changes",
-          "tableTo": "dorm_violation_types",
-          "columnsFrom": [
-            "type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "dorm_violation_type_changes_changed_by_accounts_id_fk": {
-          "name": "dorm_violation_type_changes_changed_by_accounts_id_fk",
-          "tableFrom": "dorm_violation_type_changes",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.dorm_violation_types": {
-      "name": "dorm_violation_types",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "level": {
-          "name": "level",
-          "type": "dorm_violation_level",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "points": {
-          "name": "points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "follow_up": {
-          "name": "follow_up",
-          "type": "dorm_violation_follow_up",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "dorm_violation_types_position_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "2147483647",
-            "cache": "1",
-            "cycle": false
-          }
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "dorm_violation_types_name_unique": {
-          "name": "dorm_violation_types_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "dorm_violation_types_name_length": {
-          "name": "dorm_violation_types_name_length",
-          "value": "char_length(\"dorm_violation_types\".\"name\") between 3 and 200"
-        },
-        "dorm_violation_types_points_in_range": {
-          "name": "dorm_violation_types_points_in_range",
-          "value": "\"dorm_violation_types\".\"points\" between 1 and 1000"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.dorm_violations": {
@@ -7778,19 +7649,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "type_id": {
-          "name": "type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "points": {
-          "name": "points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "punishment": {
           "name": "punishment",
@@ -7955,19 +7813,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "dorm_violations_type_id_dorm_violation_types_id_fk": {
-          "name": "dorm_violations_type_id_dorm_violation_types_id_fk",
-          "tableFrom": "dorm_violations",
-          "tableTo": "dorm_violation_types",
-          "columnsFrom": [
-            "type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "dorm_violations_entered_by_accounts_id_fk": {
           "name": "dorm_violations_entered_by_accounts_id_fk",
           "tableFrom": "dorm_violations",
@@ -8012,10 +7857,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "dorm_violations_points_of_type": {
-          "name": "dorm_violations_points_of_type",
-          "value": "(\"dorm_violations\".\"type_id\" is null and \"dorm_violations\".\"points\" = 0) or (\"dorm_violations\".\"type_id\" is not null and \"dorm_violations\".\"points\" between 1 and 1000)"
-        },
         "dorm_violations_reason_length": {
           "name": "dorm_violations_reason_length",
           "value": "char_length(\"dorm_violations\".\"reason\") between 3 and 200"
@@ -15297,6 +15138,14 @@
         "other"
       ]
     },
+    "public.dorm_leave_reviewer": {
+      "name": "dorm_leave_reviewer",
+      "schema": "public",
+      "values": [
+        "compliance",
+        "health"
+      ]
+    },
     "public.dorm_leave_special_reason": {
       "name": "dorm_leave_special_reason",
       "schema": "public",
@@ -15348,27 +15197,7 @@
         "appeal_accepted",
         "appeal_rejected",
         "reduced",
-        "reduction_undone",
-        "typed"
-      ]
-    },
-    "public.dorm_violation_follow_up": {
-      "name": "dorm_violation_follow_up",
-      "schema": "public",
-      "values": [
-        "binsik",
-        "tks",
-        "upk"
-      ]
-    },
-    "public.dorm_violation_level": {
-      "name": "dorm_violation_level",
-      "schema": "public",
-      "values": [
-        "late",
-        "light",
-        "medium",
-        "heavy"
+        "reduction_undone"
       ]
     },
     "public.dorm_violation_punishment": {
@@ -15379,16 +15208,6 @@
         "warning",
         "tks",
         "other"
-      ]
-    },
-    "public.dorm_violation_type_change_action": {
-      "name": "dorm_violation_type_change_action",
-      "schema": "public",
-      "values": [
-        "added",
-        "changed",
-        "switched_off",
-        "switched_on"
       ]
     },
     "public.dorm_warning_letter_change_action": {

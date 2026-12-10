@@ -10,7 +10,7 @@ import type { PpksActivity } from "./ppks-activities";
 import { type FormTarget, PpksPanel } from "./ppks-panel";
 import type { TahapBreakdown } from "./stage-breakdown";
 import { type Parity, semesterOf, TAHAP } from "./stages";
-import { autoTarget, type SemesterCounts, tahapCount } from "./student-numbers";
+import { autoTarget, type StageCounts, tahapCount } from "./student-numbers";
 import type { TahapScores } from "./tahap-scores";
 
 const PARITIES: { parity: Parity; label: string; short: string }[] = [
@@ -55,7 +55,7 @@ export function StagesSection({
   mayChange,
   mayManage,
   newActivityId,
-  semesterCounts,
+  stageCounts,
   scores,
 }: {
   /** The chosen tahap, from 1 to 4. */
@@ -71,7 +71,7 @@ export function StagesSection({
   /** The key for the next activity a form adds. */
   newActivityId: string;
   /** The active students of every program in each semester. */
-  semesterCounts: SemesterCounts;
+  stageCounts: StageCounts;
   /**
    * The averages of the viewer's assessed students in each tahap, from
    * tahap 1 to 4, or null for a tahap with none.
@@ -100,7 +100,7 @@ export function StagesSection({
     return {
       semester: listSemester,
       autoTarget:
-        listSemester === null ? null : autoTarget(semesterCounts, listSemester),
+        listSemester === null ? null : autoTarget(stageCounts, listSemester),
       activities: activities.filter(
         (activity) => activity.semester === listSemester,
       ),
@@ -150,7 +150,7 @@ export function StagesSection({
             <span className={styles.stageName}>{tahap.name}</span>
             <span className={styles.stageText}>{tahap.description}</span>
             <span className={styles.stageCount}>
-              {tahapCount(semesterCounts, tahap.no).toLocaleString("id-ID")}{" "}
+              {tahapCount(stageCounts, tahap.no).toLocaleString("id-ID")}{" "}
               mahasiswa aktif
             </span>
           </button>

@@ -62,7 +62,6 @@ import {
   type AskedDetail,
   askedDetail,
 } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 import { STUDENT_LIST_ADDRESS } from "@/features/students/student-list-address";
 import type { SearchParams } from "@/ui/search-params";
@@ -98,7 +97,6 @@ async function DashboardDetail({
   return (
     <StudentDetailDialog
       detail={detail}
-      period={await runningPeriodNow()}
       openedFrom="dashboard"
       headTagsOf={(studentId) => (
         <StudentSanctionBadge account={account} studentId={studentId} />

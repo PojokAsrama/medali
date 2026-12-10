@@ -1,6 +1,8 @@
 import { lettersIn } from "@/ui/letters-in";
 import type { AppealStatus } from "./appeal-ids";
 import {
+  BAM_CLARIFICATION,
+  type Punishment,
   REDUCTION_REASON_MAX_LENGTH,
   REDUCTION_REASON_MIN_LENGTH,
 } from "./violation-ids";
@@ -33,6 +35,7 @@ export function reductionReasonFault(sent: string): string | null {
 
 /** What a violation is to a reduction, at a moment. */
 export interface ReducedViolation {
+  punishment: Punishment;
   announcedAt: Date;
   cancelledAt: Date | null;
   reducedAt: Date | null;
@@ -43,7 +46,7 @@ export interface ReducedViolation {
  * Whether a violation may be reduced at a moment: only once it went up
  * to Pengelola Asrama, so not while it waits for its announcement, in
  * Masa advokasi, with its appeal waiting or accepted, nor once
- * cancelled; and only once.
+ * cancelled; and only once. Klarifikasi ke BAM never goes up.
  */
 export type ReductionStanding = "reducible" | "reduced" | "not_escalated";
 
@@ -53,6 +56,7 @@ export function reductionStanding(
 ): ReductionStanding {
   if (violation.reducedAt !== null) return "reduced";
   if (violation.cancelledAt !== null) return "not_escalated";
+  if (violation.punishment === BAM_CLARIFICATION) return "not_escalated";
   const status = violationStatus(violation.announcedAt, violation.appeal, now);
   if (status === "escalated") return "reducible";
   return "not_escalated";

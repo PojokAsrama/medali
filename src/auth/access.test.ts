@@ -438,6 +438,51 @@ describe("may", () => {
     }
   });
 
+  it("lets Mahasiswa send proof of their own room's cleaning, and no one else", () => {
+    expect(may(["student"], "send_dorm_cleaning_proof")).toBe(true);
+    expect(ACTION_TITLES.send_dorm_cleaning_proof).toBe(
+      "Mengirim bukti pembersihan kamar sendiri",
+    );
+    const others = ROLE_IDS.filter((role) => role !== "student");
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_household", "bam_bphk"]),
+    );
+    for (const role of others) {
+      expect(may([role], "send_dorm_cleaning_proof")).toBe(false);
+    }
+  });
+
+  it.each(cleaningViewers)("lets %s see the cleaning photos", (role) => {
+    expect(may([role], "view_dorm_cleaning_photos")).toBe(true);
+  });
+
+  it("refuses every other role to see the cleaning photos, Mahasiswa and BAM - KI among them", () => {
+    const others = ROLE_IDS.filter((role) => !cleaningViewers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["student", "bam_compliance", "mentor"]),
+    );
+    for (const role of others) {
+      expect(may([role], "view_dorm_cleaning_photos")).toBe(false);
+    }
+  });
+
+  it("lets only BAM - BPHK and BAM - Kabid Sisfo set the cleaning proof hours", () => {
+    const setters: RoleId[] = ["bam_bphk", "bam_kabid_sisfo"];
+    for (const role of setters) {
+      expect(may([role], "manage_cleaning_proof_hours")).toBe(true);
+    }
+    const others = ROLE_IDS.filter((role) => !setters.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_household", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "manage_cleaning_proof_hours")).toBe(false);
+    }
+    expect(ACTION_TITLES.manage_cleaning_proof_hours).toBe(
+      "Mengatur jam kirim bukti pembersihan asrama",
+    );
+  });
+
   it("gives a right to read cleaning to every role with the tab Pembersihan asrama", () => {
     for (const role of ROLE_IDS) {
       const reads =
@@ -755,6 +800,36 @@ describe("may", () => {
     );
     for (const role of others) {
       expect(may([role], "decide_dorm_leave")).toBe(false);
+    }
+  });
+
+  it("lets BAM - KI review every dorm leave request on Perizinan asrama", () => {
+    expect(may(["bam_compliance"], "review_dorm_leave")).toBe(true);
+    expect(mayOpenTab(["bam_compliance"], "dorm", "leave")).toBe(true);
+  });
+
+  it("refuses every other role to review dorm leave, Pengelola Asrama, BAM - BPHK and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "bam_compliance");
+    expect(others).toEqual(
+      expect.arrayContaining(["dorm_manager", "bam_bphk", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "review_dorm_leave")).toBe(false);
+    }
+  });
+
+  it("lets BAM - Kesehatan read and review the sick leave requests on Perizinan asrama", () => {
+    expect(may(["bam_health"], "review_sick_dorm_leave")).toBe(true);
+    expect(mayOpenTab(["bam_health"], "dorm", "leave")).toBe(true);
+  });
+
+  it("refuses every other role the review of sick leave alone, BAM - KI and Pengelola Asrama among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "bam_health");
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_compliance", "dorm_manager", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "review_sick_dorm_leave")).toBe(false);
     }
   });
 
@@ -2349,6 +2424,21 @@ describe("may", () => {
     }
   });
 
+  it("lets BAM - KI approve and reject a report of a return, on Perizinan asrama", () => {
+    expect(may(["bam_compliance"], "check_dorm_return")).toBe(true);
+    expect(mayOpenTab(["bam_compliance"], "dorm", "leave")).toBe(true);
+  });
+
+  it("refuses every other role to approve or reject a report of a return as BAM - KI, BAM - BPHK and Pengelola Asrama among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "bam_compliance");
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_bphk", "dorm_manager", "head_of_unit"]),
+    );
+    for (const role of others) {
+      expect(may([role], "check_dorm_return")).toBe(false);
+    }
+  });
+
   it("lets Pengelola Asrama validate and reject a report of a return", () => {
     expect(may(["dorm_manager"], "validate_dorm_return")).toBe(true);
   });
@@ -2409,7 +2499,10 @@ describe("may", () => {
   it("gives a way to see dorm leave to every role with the tab Perizinan asrama, and to no other", () => {
     for (const role of ROLE_IDS) {
       const sees =
-        may([role], "view_dorm_leave") || may([role], "ask_dorm_leave");
+        may([role], "view_dorm_leave") ||
+        may([role], "review_dorm_leave") ||
+        may([role], "review_sick_dorm_leave") ||
+        may([role], "ask_dorm_leave");
 
       expect(sees).toBe(mayOpenTab([role], "dorm", "leave"));
     }
@@ -2871,6 +2964,89 @@ describe("may", () => {
     );
     expect(ACTION_TITLES.view_dorm_violation_reductions).toBe(
       "Melihat riwayat pengurangan pelanggaran asrama",
+    );
+  });
+
+  it.each(violationRecorders)(
+    "lets %s remove a wrong entry they recorded, on the day of its announcement",
+    (role) => {
+      expect(may([role], "remove_dorm_violations")).toBe(true);
+    },
+  );
+
+  it("refuses every role that does not record violations the removal of an entry, Pengelola Asrama, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter(
+      (role) => !violationRecorders.includes(role),
+    );
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "dorm_manager",
+        "head_of_unit",
+        "bam_household",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_dorm_violations")).toBe(false);
+    }
+  });
+
+  const lateRemovers: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+
+  it.each(lateRemovers)(
+    "lets %s remove any wrong entry within 7 days of its announcement, and its own on the day",
+    (role) => {
+      expect(may([role], "remove_dorm_violations")).toBe(true);
+      expect(may([role], "remove_any_dorm_violations")).toBe(true);
+    },
+  );
+
+  it("refuses every other role the removal within 7 days, BAM - BPHK, Pengelola Asrama and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !lateRemovers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_spiritual",
+        "dorm_manager",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_any_dorm_violations")).toBe(false);
+    }
+  });
+
+  it.each(reductionReaders)("lets %s read Riwayat penghapusan", (role) => {
+    expect(may([role], "view_dorm_violation_removals")).toBe(true);
+    expect(may([role], "view_dorm_violations")).toBe(true);
+  });
+
+  it("refuses every other role Riwayat penghapusan, the BAM roles and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !reductionReaders.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_compliance",
+        "bam_kabid_sisfo",
+        "director",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "view_dorm_violation_removals")).toBe(false);
+    }
+    expect(ACTION_TITLES.view_dorm_violation_removals).toBe(
+      "Melihat riwayat penghapusan pelanggaran asrama",
+    );
+  });
+
+  it("gives Kepala Unit plain titles for the rights of removals", () => {
+    expect(ACTION_TITLES.remove_dorm_violations).toBe(
+      "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",
+    );
+    expect(ACTION_TITLES.remove_any_dorm_violations).toBe(
+      "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
     );
   });
 
@@ -3964,6 +4140,7 @@ describe("may", () => {
       "report_dorm_return",
       "ask_dorm_clarification",
       "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
       "view_own_dorm_violations",
       "appeal_own_dorm_violation",
       "view_own_siku",
@@ -4020,6 +4197,28 @@ describe("may", () => {
     );
     for (const role of others) {
       expect(may([role], "decide_activity_clarifications")).toBe(false);
+    }
+  });
+
+  it("lets Pegawai UPK remove validated attendance photos, and no other role, Penilai Mahasiswa among them", () => {
+    expect(may(["upk_staff"], "remove_validated_attendance_photos")).toBe(true);
+    const others = ROLE_IDS.filter((role) => role !== "upk_staff");
+    expect(others).toEqual(
+      expect.arrayContaining(["head_of_unit", "assessor", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_validated_attendance_photos")).toBe(false);
+    }
+  });
+
+  it("lets Penilai Mahasiswa remove the attachments of accepted clarifications, and no other role, Pegawai UPK among them", () => {
+    expect(may(["assessor"], "remove_accepted_clarification_files")).toBe(true);
+    const others = ROLE_IDS.filter((role) => role !== "assessor");
+    expect(others).toEqual(
+      expect.arrayContaining(["head_of_unit", "upk_staff", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "remove_accepted_clarification_files")).toBe(false);
     }
   });
 

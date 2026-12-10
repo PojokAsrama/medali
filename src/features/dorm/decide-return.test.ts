@@ -172,7 +172,7 @@ describe("validateReturn", () => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
 
-      await validateReturn(db, manager, reportId, "validate", "", {
+      await validateReturn(db, null, manager, reportId, "validate", "", {
         choice: "other",
         text: " Dijemput orang tua ",
       });
@@ -190,7 +190,7 @@ describe("validateReturn", () => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
 
-      await validateReturn(db, manager, reportId, "validate", "", {
+      await validateReturn(db, null, manager, reportId, "validate", "", {
         choice: "not_left",
         text: "",
       });
@@ -208,10 +208,18 @@ describe("validateReturn", () => {
       await verifyReturn(db, bam, reportId, "verify", "");
 
       expect(
-        await validateReturn(db, manager, reportId, "validate", "", NO_NOTE),
+        await validateReturn(
+          db,
+          null,
+          manager,
+          reportId,
+          "validate",
+          "",
+          NO_NOTE,
+        ),
       ).toEqual(NOTE_NEEDED);
       expect(
-        await validateReturn(db, manager, reportId, "validate", "", {
+        await validateReturn(db, null, manager, reportId, "validate", "", {
           choice: "other",
           text: "",
         }),
@@ -231,10 +239,18 @@ describe("validateReturn", () => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
 
-      await validateReturn(db, manager, reportId, "reject", "Foto buram.", {
-        choice: "late",
-        text: "",
-      });
+      await validateReturn(
+        db,
+        null,
+        manager,
+        reportId,
+        "reject",
+        "Foto buram.",
+        {
+          choice: "late",
+          text: "",
+        },
+      );
 
       expect(await leaveById(db, leaveId)).toMatchObject({
         status: "approved",
@@ -249,7 +265,15 @@ describe("validateReturn", () => {
       await verifyReturn(db, bam, reportId, "verify", "");
 
       expect(
-        await validateReturn(db, bam, reportId, "validate", "", ON_TIME_NOTE),
+        await validateReturn(
+          db,
+          null,
+          bam,
+          reportId,
+          "validate",
+          "",
+          ON_TIME_NOTE,
+        ),
       ).toEqual(VALIDATE_NOT_ALLOWED);
       expect(await leaveById(db, leaveId)).toMatchObject({ returnNote: null });
     });
@@ -262,6 +286,7 @@ describe("validateReturn", () => {
 
       const validated = await validateReturn(
         db,
+        null,
         manager,
         reportId,
         "validate",
@@ -288,11 +313,20 @@ describe("validateReturn", () => {
       await verifyReturn(db, bam, reportId, "verify", "");
 
       expect(
-        await validateReturn(db, manager, reportId, "reject", "", NO_NOTE),
+        await validateReturn(
+          db,
+          null,
+          manager,
+          reportId,
+          "reject",
+          "",
+          NO_NOTE,
+        ),
       ).toEqual(REJECTION_NEEDS_NOTE);
       expect(
         await validateReturn(
           db,
+          null,
           manager,
           reportId,
           "reject",
@@ -315,6 +349,7 @@ describe("validateReturn", () => {
       expect(
         await validateReturn(
           db,
+          null,
           manager,
           reportId,
           "validate",
@@ -331,7 +366,15 @@ describe("validateReturn", () => {
       await verifyReturn(db, bam, reportId, "verify", "");
 
       expect(
-        await validateReturn(db, bam, reportId, "validate", "", ON_TIME_NOTE),
+        await validateReturn(
+          db,
+          null,
+          bam,
+          reportId,
+          "validate",
+          "",
+          ON_TIME_NOTE,
+        ),
       ).toEqual(VALIDATE_NOT_ALLOWED);
       expect((await leaveById(db, leaveId))?.status).toBe("approved");
     });
@@ -341,7 +384,15 @@ describe("validateReturn", () => {
     await inTestDatabase(async (db) => {
       const { bam, manager, leaveId, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
-      await validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE);
+      await validateReturn(
+        db,
+        null,
+        manager,
+        reportId,
+        "validate",
+        "",
+        ON_TIME_NOTE,
+      );
 
       expect(
         await verifyReturn(db, bam, reportId, "reject", "Foto buram."),
@@ -354,11 +405,20 @@ describe("validateReturn", () => {
     await inTestDatabase(async (db) => {
       const { bam, manager, reportId } = await addRecords(db);
       await verifyReturn(db, bam, reportId, "verify", "");
-      await validateReturn(db, manager, reportId, "validate", "", ON_TIME_NOTE);
+      await validateReturn(
+        db,
+        null,
+        manager,
+        reportId,
+        "validate",
+        "",
+        ON_TIME_NOTE,
+      );
 
       expect(
         await validateReturn(
           db,
+          null,
           manager,
           reportId,
           "reject",

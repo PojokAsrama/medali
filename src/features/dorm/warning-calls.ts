@@ -17,7 +17,7 @@ import {
   students,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { pageWithin } from "@/ui/list-pages";
@@ -225,12 +225,12 @@ export async function readCallsIn(
   page: number,
 ): Promise<WarningCalls> {
   const standing = standingsOf(db, semester, now);
-  const [numbers, dormCohorts] = await Promise.all([
+  const [numbers, dormDay] = await Promise.all([
     readCallNumbers(db, standing, visible),
-    readDormCohorts(db, campusDay(now)),
+    readDormDay(db, campusDay(now)),
   ]);
   const shown = pageWithin(page, numbers.active, WARNINGS_PAGE_SIZE);
-  const dorm = dormInSql(dormCohorts ?? []);
+  const dorm = dormInSql(dormDay);
   const rows = await readStandingPage(
     db,
     standing,

@@ -7,21 +7,28 @@ import {
   parseNewGroup,
   parseRename,
 } from "./draft-change-input";
+import { NO_RUNNING_PERIOD } from "./refusals";
 
-const KEY = { cohortYear: "2026", version: "3" };
+const PERIOD = "33333333-3333-4333-8333-333333333333";
+const KEY = { stage: "2", version: "3", periodId: PERIOD };
 const GROUP = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 
 describe("parseDraftKey", () => {
-  it("reads the angkatan and the version the draft was shown with", () => {
+  it("reads the Tahapan and the version the draft was shown with, in the running period", () => {
     expect(parseDraftKey(KEY)).toEqual({
       ok: true,
-      value: { cohortYear: 2026, version: 3 },
+      value: { stage: 2, periodId: PERIOD, version: 3 },
     });
   });
 
+  it("refuses a change while no academic period runs", () => {
+    expect(parseDraftKey({ ...KEY, periodId: "" })).toEqual(NO_RUNNING_PERIOD);
+  });
+
   it.each([
-    { ...KEY, cohortYear: "26" },
+    { ...KEY, stage: "2026" },
+    { ...KEY, stage: "5" },
     { ...KEY, version: "" },
     { ...KEY, version: "1 or 1=1" },
   ])("refuses what the tab would not send: %o", (sent) => {
@@ -39,7 +46,13 @@ describe("parseMentorChoice", () => {
 
     expect(parsed).toEqual({
       ok: true,
-      value: { cohortYear: 2026, version: 3, groupId: GROUP, mentorId: OTHER },
+      value: {
+        stage: 2,
+        periodId: PERIOD,
+        version: 3,
+        groupId: GROUP,
+        mentorId: OTHER,
+      },
     });
   });
 
@@ -65,7 +78,8 @@ describe("parseMove", () => {
     expect(parsed).toEqual({
       ok: true,
       value: {
-        cohortYear: 2026,
+        stage: 2,
+        periodId: PERIOD,
         version: 3,
         studentId: OTHER,
         toGroupId: GROUP,
@@ -76,20 +90,25 @@ describe("parseMove", () => {
   it.each([
     { ...KEY, studentId: "", toGroupId: GROUP },
     { ...KEY, studentId: OTHER, toGroupId: "" },
-    { ...KEY, cohortYear: "", studentId: OTHER, toGroupId: GROUP },
+    { ...KEY, stage: "", studentId: OTHER, toGroupId: GROUP },
   ])("refuses what the tab would not send: %o", (sent) => {
     expect(parseMove(sent).ok).toBe(false);
   });
 });
 
 describe("parseNewGroup", () => {
-  const NEW = { ...KEY, studyProgramId: "12", entryPath: "transfer" };
+  const NEW = {
+    ...KEY,
+    studyProgramId: "12",
+    entryPath: "transfer",
+  };
 
   it("reads the program studi, the jalur and the name as it was typed", () => {
     expect(parseNewGroup({ ...NEW, name: " Kelompok Elang " })).toEqual({
       ok: true,
       value: {
-        cohortYear: 2026,
+        stage: 2,
+        periodId: PERIOD,
         version: 3,
         studyProgramId: 12,
         entryPath: "transfer",
@@ -111,7 +130,13 @@ describe("parseRename", () => {
   it("reads the group and the name as it was typed", () => {
     expect(parseRename({ ...KEY, groupId: GROUP, name: " Elang " })).toEqual({
       ok: true,
-      value: { cohortYear: 2026, version: 3, groupId: GROUP, name: " Elang " },
+      value: {
+        stage: 2,
+        periodId: PERIOD,
+        version: 3,
+        groupId: GROUP,
+        name: " Elang ",
+      },
     });
   });
 
@@ -124,7 +149,7 @@ describe("parseGroupKey", () => {
   it("reads the group", () => {
     expect(parseGroupKey({ ...KEY, groupId: GROUP })).toEqual({
       ok: true,
-      value: { cohortYear: 2026, version: 3, groupId: GROUP },
+      value: { stage: 2, periodId: PERIOD, version: 3, groupId: GROUP },
     });
   });
 
