@@ -20,6 +20,10 @@ const VIOLATION: RemovedViolation = {
   cancelledAt: null,
   reducedAt: null,
   removedAt: null,
+  punishment: "warning",
+  appeal: null,
+  appealDecidedAt: null,
+  latestLetterAt: null,
 };
 
 const RECORDER: RemovalRights = { entered: true, any: false };
@@ -104,5 +108,62 @@ describe("removalReasonFault", () => {
     expect(removalReasonFault("abcde")).toBeNull();
     expect(removalReasonFault("a".repeat(500))).toBeNull();
     expect(removalReasonFault("a".repeat(501))).toBe(REMOVAL_REASON_TOO_LONG);
+  });
+});
+
+describe("removalStanding with an SP issued in the semester of the violation", () => {
+  it("refuses a violation that had gone up to Pengelola Asrama before the SP was issued", () => {
+    const counted = { ...VIOLATION, latestLetterAt: at(3 * HOUR) };
+
+    expect(removalStanding(counted, OTHER, KI, at(4 * HOUR))).toBe("in_letter");
+  });
+
+  it("still lets it be removed when the SP was issued before its appeal time ended", () => {
+    const early = { ...VIOLATION, latestLetterAt: at(3 * HOUR - 1) };
+
+    expect(removalStanding(early, OTHER, KI, at(4 * HOUR))).toBe("removable");
+  });
+
+  it("refuses one whose appeal was rejected before the SP, and not one rejected after it", () => {
+    const rejected = {
+      ...VIOLATION,
+      appeal: "rejected" as const,
+      appealDecidedAt: at(5 * HOUR),
+    };
+
+    expect(
+      removalStanding(
+        { ...rejected, latestLetterAt: at(5 * HOUR) },
+        OTHER,
+        KI,
+        at(6 * HOUR),
+      ),
+    ).toBe("in_letter");
+    expect(
+      removalStanding(
+        { ...rejected, latestLetterAt: at(5 * HOUR - 1) },
+        OTHER,
+        KI,
+        at(6 * HOUR),
+      ),
+    ).toBe("removable");
+  });
+
+  it("lets a violation that never went up be removed: its appeal waiting or accepted, or Klarifikasi ke BAM", () => {
+    const letter = { latestLetterAt: at(DAY) };
+    for (const violation of [
+      { ...VIOLATION, ...letter, appeal: "waiting" as const },
+      {
+        ...VIOLATION,
+        ...letter,
+        appeal: "accepted" as const,
+        appealDecidedAt: at(HOUR),
+      },
+      { ...VIOLATION, ...letter, punishment: "bam_clarification" as const },
+    ]) {
+      expect(removalStanding(violation, OTHER, KI, at(2 * DAY))).toBe(
+        "removable",
+      );
+    }
   });
 });

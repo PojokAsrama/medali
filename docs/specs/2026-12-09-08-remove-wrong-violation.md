@@ -57,7 +57,7 @@ with a reason. It is marked removed, not deleted.
 
 ## Steps
 
-- [ ] 1. "Hapus (salah input)" with its reason, for those allowed, with
+- [x] 1. "Hapus (salah input)" with its reason, for those allowed, with
   its checks.
 - [x] 2. "Riwayat penghapusan" for Pengelola Asrama and Kepala Unit,
   with its checks.

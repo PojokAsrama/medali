@@ -28,3 +28,7 @@ export const REDUCED_NOT_REMOVED = refusal(
 export const REMOVAL_TOO_LATE = refusal(
   "Batas waktu menghapus pelanggaran ini sudah lewat. Pencatat dapat menghapus pada hari pengumuman; BAM - KI dan BAM - Kabid Sisfo dalam 7 hari sejak diumumkan.",
 );
+
+export const COUNTED_IN_LETTER = refusal(
+  "Pelanggaran ini sudah dihitung dalam SP yang terbit, jadi tidak dapat dihapus.",
+);

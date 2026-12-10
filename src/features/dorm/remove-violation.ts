@@ -1,15 +1,23 @@
-import { and, eq, inArray, type SQL } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import { dormViolationChanges, dormViolations, students } from "@/db/schema";
+import {
+  academicPeriods,
+  dormViolationAppeals,
+  dormViolationChanges,
+  dormViolations,
+  dormWarningLetters,
+  students,
+} from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import { isOwnRecord, OWN_RECORD } from "./own-record";
 import {
   ALREADY_REMOVED,
+  COUNTED_IN_LETTER,
   REDUCED_NOT_REMOVED,
   REMOVAL_TOO_LATE,
   REMOVE_NOT_ALLOWED,
@@ -22,6 +30,7 @@ import {
   removalReasonFault,
   removalStanding,
 } from "./removal-rules";
+import { APPEAL_OF_VIOLATION } from "./violation-announcement";
 
 /** A removal as the form sends it: nothing in it is trusted. */
 export interface SentRemoval {
@@ -49,6 +58,7 @@ const REFUSALS: Record<Exclude<RemovalStanding, "removable">, Parsed<never>> = {
   removed: ALREADY_REMOVED,
   not_announced: REMOVED_NOT_FOUND,
   reduced: REDUCED_NOT_REMOVED,
+  in_letter: COUNTED_IN_LETTER,
   not_allowed: REMOVE_NOT_ALLOWED,
   too_late: REMOVAL_TOO_LATE,
 };
@@ -59,23 +69,45 @@ interface CheckedRemoval {
 }
 
 /**
+ * The semester a violation belongs to: the academic period that started
+ * last by its day, as `periodDays` gives it.
+ */
+const SEMESTER_OF_VIOLATION = sql`(select ${academicPeriods.id} from ${academicPeriods} where ${academicPeriods.startsOn} <= ${dormViolations.day} order by ${academicPeriods.startsOn} desc limit 1)`;
+
+/** When the latest SP of the resident in the semester of the violation was issued. */
+const LATEST_LETTER_AT =
+  sql<Date | null>`(select max(${dormWarningLetters.issuedAt}) from ${dormWarningLetters} where ${dormWarningLetters.studentId} = ${dormViolations.studentId} and ${dormWarningLetters.periodId} = ${SEMESTER_OF_VIOLATION})`.mapWith(
+    dormWarningLetters.issuedAt,
+  );
+
+/**
+ * What a violation is to its removal, and its resident. Its read joins
+ * the students, and the appeals by `APPEAL_OF_VIOLATION` with a left join.
+ */
+const REMOVAL_FIELDS = {
+  studentId: dormViolations.studentId,
+  announcedAt: dormViolations.announcedAt,
+  enteredBy: dormViolations.enteredBy,
+  cancelledAt: dormViolations.cancelledAt,
+  reducedAt: dormViolations.reducedAt,
+  removedAt: dormViolations.removedAt,
+  punishment: dormViolations.punishment,
+  appeal: dormViolationAppeals.status,
+  appealDecidedAt: dormViolationAppeals.decidedAt,
+  latestLetterAt: LATEST_LETTER_AT,
+};
+
+/**
  * The violation, held until the transaction ends, so of two removals at
  * the same moment the second waits for the first, then finds it removed;
  * a reduction at the same moment waits the same way.
  */
 async function lockViolation(tx: Database, id: string, visible: SQL) {
   const [found] = await tx
-    .select({
-      studentId: dormViolations.studentId,
-      day: dormViolations.day,
-      announcedAt: dormViolations.announcedAt,
-      enteredBy: dormViolations.enteredBy,
-      cancelledAt: dormViolations.cancelledAt,
-      reducedAt: dormViolations.reducedAt,
-      removedAt: dormViolations.removedAt,
-    })
+    .select({ ...REMOVAL_FIELDS, day: dormViolations.day })
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
+    .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
     .where(and(eq(dormViolations.id, id), visible))
     .for("update", { of: dormViolations });
   return found ?? null;
@@ -128,9 +160,10 @@ function checked(sent: SentRemoval): Parsed<CheckedRemoval> {
  * announcement; BAM - KI and BAM - Kabid Sisfo up to 7 days after its
  * announcement. Refused for any other role before anything is read, for
  * the account's own violation, for one not announced, cancelled,
- * reduced or removed already, and after the time allowed, by the
- * server's clock `now`. What was sent comes from outside and is not
- * trusted. Gives back the day of the violation.
+ * reduced or removed already, for one an SP issued already counted,
+ * and after the time allowed, by the server's clock `now`. What was
+ * sent comes from outside and is not trusted. Gives back the day of the
+ * violation.
  */
 export async function removeViolation(
   db: Database,
@@ -161,17 +194,10 @@ export async function readRemovableIds(
   if (!rights.entered) return [];
   if (ids.length === 0) return [];
   const rows = await db
-    .select({
-      id: dormViolations.id,
-      studentId: dormViolations.studentId,
-      announcedAt: dormViolations.announcedAt,
-      enteredBy: dormViolations.enteredBy,
-      cancelledAt: dormViolations.cancelledAt,
-      reducedAt: dormViolations.reducedAt,
-      removedAt: dormViolations.removedAt,
-    })
+    .select({ ...REMOVAL_FIELDS, id: dormViolations.id })
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
+    .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
     .where(and(inArray(dormViolations.id, ids), removableRows(actor)));
   const removable: string[] = [];
   for (const row of rows) {

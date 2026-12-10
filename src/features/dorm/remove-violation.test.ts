@@ -14,6 +14,7 @@ import { reduceViolations } from "./reduce-violations";
 import { REDUCED_NOT_FOUND } from "./reduction-messages";
 import {
   ALREADY_REMOVED,
+  COUNTED_IN_LETTER,
   REDUCED_NOT_REMOVED,
   REMOVAL_TOO_LATE,
   REMOVE_NOT_ALLOWED,
@@ -30,7 +31,12 @@ import {
   addViolationSetting,
   linesOf,
 } from "./test-violations";
-import { addTestViolations } from "./test-warnings";
+import {
+  addTestLetter,
+  addTestViolations,
+  issuedBy,
+  periodIdOf,
+} from "./test-warnings";
 import { readStaffViolationParams } from "./violation-address";
 import { readAnnouncement } from "./violation-announcement";
 import { readWarningCalls } from "./warning-calls";
@@ -382,6 +388,39 @@ describe("Riwayat penghapusan", () => {
         }),
       ]);
       expect(bam.removals).toBeNull();
+    });
+  });
+});
+
+describe("removeViolation with an SP issued", () => {
+  it("refuses a violation counted in an SP issued in its semester, and not one that went up after it", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, ki, aniIds } = await setUp(db);
+      const manager = await addViolationActor(db, "Pengelola Uji SP Hapus", [
+        "dorm_manager",
+      ]);
+      // 08:00 on campus today: Ani's seven violations had gone up by then.
+      const issuedAt = new Date("7810-10-08T08:00:00+07:00");
+      await addTestLetter(db, {
+        studentId: ani,
+        periodId: await periodIdOf(db, 7810),
+        level: 1,
+        ...issuedBy(manager.id, issuedAt),
+      });
+      // Announced at 06:00 today, so it went up at 09:00, after the SP.
+      const later = await addTestViolation(db, ani, ki.id, "7810-10-08", {
+        announcedAt: new Date("7810-10-08T06:00:00+07:00"),
+        enteredAt: new Date("7810-10-08T05:00:00+07:00"),
+      });
+      const [first = ""] = aniIds;
+
+      expect(await readRemovableIds(db, ki, [first, later], NOW)).toEqual([
+        later,
+      ]);
+      expect(await remove(db, ki, first)).toEqual(COUNTED_IN_LETTER);
+      expect((await markOf(db, first))?.removedAt).toBeNull();
+      expect(await linesOf(db, first)).toHaveLength(0);
+      expect(await remove(db, ki, later)).toMatchObject({ ok: true });
     });
   });
 });
