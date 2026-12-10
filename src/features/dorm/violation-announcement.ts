@@ -5,7 +5,11 @@ import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
 import type { AppealStatus } from "./appeal-ids";
 import { announcedBy, NOT_REDUCED } from "./violation-conditions";
-import { type Punishment, VIOLATIONS_PAGE_SIZE } from "./violation-ids";
+import {
+  BAM_CLARIFICATION,
+  type Punishment,
+  VIOLATIONS_PAGE_SIZE,
+} from "./violation-ids";
 
 /** An announced violation, as the lists of the tab show it. */
 export interface AnnouncedViolation {
@@ -16,7 +20,10 @@ export interface AnnouncedViolation {
   nim: string;
   dorm: DormId;
   reason: string;
-  /** The points it keeps, or null while it is "Belum berjenis". */
+  /**
+   * The points it keeps, or null while it is "Belum berjenis". Klarifikasi
+   * ke BAM has no type and never counts, so it shows 0.
+   */
   points: number | null;
   punishment: Punishment;
   otherPunishment: string;
@@ -67,7 +74,7 @@ export const ANNOUNCED_FIELDS = {
   reason: dormViolations.reason,
   points: sql<
     number | null
-  >`case when ${dormViolations.typeId} is null then null else ${dormViolations.points} end`,
+  >`case when ${dormViolations.punishment} = ${BAM_CLARIFICATION} then 0 when ${dormViolations.typeId} is null then null else ${dormViolations.points} end`,
   punishment: dormViolations.punishment,
   otherPunishment: dormViolations.otherPunishment,
   announcedAt: dormViolations.announcedAt,

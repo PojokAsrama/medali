@@ -1,10 +1,10 @@
-import { and, asc, count, eq, isNull, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, isNull, ne, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormViolations, students } from "@/db/schema";
 import { pageWithin } from "@/ui/list-pages";
 import type { UntypedViolation } from "./untyped-violation";
 import { NOT_REMOVED } from "./violation-conditions";
-import { VIOLATIONS_PAGE_SIZE } from "./violation-ids";
+import { BAM_CLARIFICATION, VIOLATIONS_PAGE_SIZE } from "./violation-ids";
 
 export interface UntypedViolations {
   rows: UntypedViolation[];
@@ -13,11 +13,16 @@ export interface UntypedViolations {
   page: number;
 }
 
-/** Recorded before "Jenis pelanggaran" existed, so without a type, and neither cancelled nor removed. */
+/**
+ * Recorded before "Jenis pelanggaran" existed, so without a type, and
+ * neither cancelled nor removed. Klarifikasi ke BAM is left out: it has
+ * no type and never counts.
+ */
 export const UNTYPED = and(
   isNull(dormViolations.typeId),
   isNull(dormViolations.cancelledAt),
   NOT_REMOVED,
+  ne(dormViolations.punishment, BAM_CLARIFICATION),
 );
 
 /**

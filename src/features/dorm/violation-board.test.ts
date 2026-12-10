@@ -139,6 +139,10 @@ describe("readViolationNumbers", () => {
       expect(
         (await readViolationNumbers(db, EVERYONE, later, EVEN)).escalated,
       ).toBe(4);
+      const own = await readStudentViolations(db, EVERYONE, bea, NOW, EVEN, 1);
+      expect(
+        own?.rows.find((row) => row.punishment === "bam_clarification")?.points,
+      ).toBe(0);
     });
   });
 

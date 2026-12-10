@@ -1,6 +1,6 @@
 // Sample Tahun akademik of this file: 7700 to 7700.
 // Sample NIMs of this file: 9990090000 to 9990090099.
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
@@ -19,6 +19,7 @@ import {
   addViolationSetting,
   linesOf,
 } from "./test-violations";
+import { readUntypedViolations } from "./untyped-violations";
 import { VIOLATION_NOT_FOUND } from "./violation-messages";
 
 const inTestDatabase = withTestDatabase();
@@ -206,6 +207,39 @@ describe("setViolationType", () => {
       expect(
         await setViolationType(db, ki, crypto.randomUUID(), type.id),
       ).toEqual(VIOLATION_NOT_FOUND);
+    });
+  });
+
+  it("leaves Klarifikasi ke BAM and a removed violation out of Pelanggaran belum berjenis, and refuses to type Klarifikasi ke BAM", async () => {
+    await inTestDatabase(async (db) => {
+      const { id, setting } = await oldViolation(db);
+      const ki = await addViolationActor(db, "KI Uji Klarifikasi", [
+        "bam_compliance",
+      ]);
+      const type = await typeNamed(db, "Membawa hewan peliharaan");
+      const clarification = await addTestViolation(
+        db,
+        setting.residents[2] ?? "",
+        ki.id,
+        DAY,
+        {
+          punishment: "bam_clarification",
+          reason: "Laporan kembali ditolak: Foto buram.",
+        },
+      );
+      await addTestViolation(db, setting.residents[3] ?? "", ki.id, DAY, {
+        removedBy: ki.id,
+        removedAt: new Date(`${DAY}T22:00:00+07:00`),
+        removalReason: "Salah memilih mahasiswa.",
+      });
+
+      const untyped = await readUntypedViolations(db, sql`true`, 1);
+
+      expect(untyped.rows.map((row) => row.id)).toEqual([id]);
+      expect(await setViolationType(db, ki, clarification, type.id)).toEqual(
+        VIOLATION_NOT_FOUND,
+      );
+      expect((await violationOf(db, clarification)).typeId).toBeNull();
     });
   });
 });

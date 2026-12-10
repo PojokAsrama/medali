@@ -10,6 +10,7 @@ import {
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import { NOT_ALLOWED_TO_MANAGE_TYPES } from "./save-violation-type";
+import { BAM_CLARIFICATION } from "./violation-ids";
 import { VIOLATION_NOT_FOUND } from "./violation-messages";
 
 export const ALREADY_TYPED = {
@@ -68,7 +69,8 @@ async function setType(
   if (
     !violation ||
     violation.cancelledAt !== null ||
-    violation.removedAt !== null
+    violation.removedAt !== null ||
+    violation.punishment === BAM_CLARIFICATION
   )
     return VIOLATION_NOT_FOUND;
   if (violation.studentId === actor.studentId) {
