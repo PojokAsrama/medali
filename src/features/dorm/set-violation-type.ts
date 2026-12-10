@@ -65,7 +65,12 @@ async function setType(
     .from(dormViolations)
     .where(eq(dormViolations.id, violationId))
     .for("update");
-  if (!violation || violation.cancelledAt !== null) return VIOLATION_NOT_FOUND;
+  if (
+    !violation ||
+    violation.cancelledAt !== null ||
+    violation.removedAt !== null
+  )
+    return VIOLATION_NOT_FOUND;
   if (violation.studentId === actor.studentId) {
     return OWN_VIOLATION_TYPED_BY_OTHERS;
   }

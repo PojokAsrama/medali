@@ -160,7 +160,7 @@ describe("setViolationType", () => {
     });
   });
 
-  it("refuses a cancelled violation, one not there, and the actor's own", async () => {
+  it("refuses a cancelled violation, a removed one, one not there, and the actor's own", async () => {
     await inTestDatabase(async (db) => {
       const { id, studentId, setting } = await oldViolation(db);
       const type = await typeNamed(db, "Membawa hewan peliharaan");
@@ -182,11 +182,25 @@ describe("setViolationType", () => {
           cancelledAt: new Date(`${DAY}T20:30:00+07:00`),
         },
       );
+      const removed = await addTestViolation(
+        db,
+        setting.residents[1] ?? "",
+        bam.id,
+        DAY,
+        {
+          removedBy: ki.id,
+          removedAt: new Date(`${DAY}T22:00:00+07:00`),
+          removalReason: "Salah memilih mahasiswa.",
+        },
+      );
 
       expect(await setViolationType(db, own, id, type.id)).toEqual(
         OWN_VIOLATION_TYPED_BY_OTHERS,
       );
       expect(await setViolationType(db, ki, cancelled, type.id)).toEqual(
+        VIOLATION_NOT_FOUND,
+      );
+      expect(await setViolationType(db, ki, removed, type.id)).toEqual(
         VIOLATION_NOT_FOUND,
       );
       expect(

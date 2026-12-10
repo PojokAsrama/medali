@@ -3,6 +3,7 @@ import type { Database } from "@/db/connect";
 import { dormViolations, students } from "@/db/schema";
 import { pageWithin } from "@/ui/list-pages";
 import type { UntypedViolation } from "./untyped-violation";
+import { NOT_REMOVED } from "./violation-conditions";
 import { VIOLATIONS_PAGE_SIZE } from "./violation-ids";
 
 export interface UntypedViolations {
@@ -12,10 +13,11 @@ export interface UntypedViolations {
   page: number;
 }
 
-/** Recorded before "Jenis pelanggaran" existed, so without a type, and not cancelled. */
+/** Recorded before "Jenis pelanggaran" existed, so without a type, and neither cancelled nor removed. */
 export const UNTYPED = and(
   isNull(dormViolations.typeId),
   isNull(dormViolations.cancelledAt),
+  NOT_REMOVED,
 );
 
 /**
