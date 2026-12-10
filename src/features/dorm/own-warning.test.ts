@@ -11,6 +11,7 @@ import {
   addTestLetter,
   addTestRejection,
   addTestViolations,
+  EACH_POINTS_SP2,
   issuedBy,
   periodIdOf,
 } from "./test-warnings";
@@ -49,7 +50,14 @@ describe("readOwnWarning", () => {
         level: 1,
         ...issuedBy(manager.id, ISSUED_AT),
       });
-      await addTestViolations(db, ani, bam.id, 12, "3295-09-01");
+      await addTestViolations(
+        db,
+        ani,
+        bam.id,
+        12,
+        "3295-09-01",
+        EACH_POINTS_SP2,
+      );
       await addTestRejection(db, ani, bam.id, "3295-10-05");
       await addTestLetter(db, {
         studentId: ani,
@@ -63,8 +71,14 @@ describe("readOwnWarning", () => {
       const own = await readOwnWarning(db, aniAccount, NOW);
 
       expect(own).toMatchObject({
-        standing: { counted: 12, rejected: 1, hasFirst: true, level: 2 },
-        causes: ["12 pelanggaran tercatat"],
+        standing: {
+          counted: 12,
+          points: 108,
+          rejected: 1,
+          hasFirst: true,
+          level: 2,
+        },
+        causes: ["108 poin pelanggaran"],
         schedule: {
           day: "3295-10-21",
           time: "16:00",
@@ -129,7 +143,13 @@ describe("readOwnWarning", () => {
       const { aniAccount } = await setUp(db);
 
       expect(await readOwnWarning(db, aniAccount, NOW)).toMatchObject({
-        standing: { counted: 0, rejected: 0, hasFirst: false, level: null },
+        standing: {
+          counted: 0,
+          points: 0,
+          rejected: 0,
+          hasFirst: false,
+          level: null,
+        },
         causes: [],
         schedule: null,
         letters: [],

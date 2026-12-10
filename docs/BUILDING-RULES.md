@@ -12,13 +12,34 @@ while building.
   area's rules, its database reads and writes, and its screen parts.
 - `src/db/`: the table definitions and the changes to them.
 - `src/academic-periods/`: the running academic period, how a period is
-  named on screen, a student's semester, the tahap a semester belongs
-  to and the angkatan in each tahap, read by every area that needs them.
+  named on screen, the tahap a semester belongs to, and a student's
+  semester and tahap, read by every area that needs them. A student's
+  semester and tahap come from what was entered for them, never from
+  their angkatan. Each student keeps their current semester and tahap,
+  and screens only read them; nothing counts periods for each student.
+  The first page opened on or after the first day of a new period moves
+  every Aktif student on once: one semester, the next tahap after two
+  semesters in one, Semester 12 and Pematangan the last. The period is
+  then marked, so it never moves anyone again, even if its days change
+  or it is removed. A period not yet begun moves nobody. The angkatan
+  still gives the semester of a past period, such as a closed semester
+  or a past schedule. A penetapan of kelompok pengasuhan goes by tahap
+  and academic period, not by angkatan: each tahap has one in the
+  running period, holding its Aktif students who are in no kelompok. A
+  new period starts every tahap again with none. A kelompok goes by
+  tahap, program studi and jalur, and may hold students of any angkatan;
+  its code shows its tahap, as "KP T1-D3PJK-01", numbered within the
+  tahap, program studi and jalur. A student who moves to another tahap,
+  when a new period moves them on or when Kepala Unit changes it by hand
+  or by file, leaves their kelompok and waits in the penetapan of the
+  new tahap; one who moves on a semester within the tahap stays. Their
+  past scores and notes stay with the kelompok, and a kelompok left
+  without members is ended.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.
 - `src/mentoring/`: who is a mentee of a mentor today, which groups are
-  in force, which members of a group are Aktif and how many it holds,
+  in force, how a student leaves a group of another tahap, which members of a group are Aktif and how many it holds,
   how a list marks
   the students whose detail may be opened, with the name that links to
   it, the kinds and follow-ups of a mentoring note with their names, how
@@ -76,6 +97,10 @@ while building.
   is told, such as the "Dasar" of a Penugasan sent from it, whether a
   student has an Instansi asal, and the badge of a suspended or
   dismissed student with its rule, read by every area that needs it.
+- `src/proof-files/`: the kinds of proof file, where each kind is kept
+  with its removal mark, how a marked file leaves the file storage, and
+  the log of removed proof files, read by every area that removes proof
+  files.
 - `src/auth/`: sign-in, the one list of what each role may do, and which
   students an account may see by it.
 - `src/campus/`: what the campus server package checks and does when it
@@ -115,7 +140,12 @@ All code must be:
 7. **Safe.** The server checks every request: who is asking, and whether
    their role may see or change this. Never trust what the browser sends.
    Check every input. No passwords or keys in the code. No personal data
-   in logs or error messages.
+   in logs or error messages. When a database query fails, the log may
+   show the query with its placeholders, such as `$1`, and the
+   database's own code and message. It leaves out the values given to
+   the query, such as an email, a name or a sign-in code. The database's
+   message can still name a value it refused, such as a malformed ID, so
+   every input is checked before it reaches the database.
 8. **Clear for the user.** Screens are designed for a laptop first and
    must work well on a phone. When something goes wrong, the message says
    what happened and what to do next.

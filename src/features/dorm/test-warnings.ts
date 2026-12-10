@@ -8,7 +8,7 @@ import {
 } from "@/db/schema";
 import { addTestActivity } from "./test-activities";
 import { addTestClarification, addTestCount } from "./test-clarifications";
-import { addTestViolation } from "./test-violations";
+import { addTestViolation, startingTypeId } from "./test-violations";
 
 /** Made-up calls, warning letters and what leads to them, for the checks of this area. */
 
@@ -23,8 +23,21 @@ export async function periodIdOf(db: Database, year: number): Promise<string> {
 }
 
 /**
+ * Points each violation of `addTestViolations` keeps unless told
+ * otherwise: 7 of them reach SP 1 (56 points) and 6 do not (48).
+ */
+export const EACH_POINTS = 8;
+
+/**
+ * Points each violation keeps for a check of SP 2: 12 of them reach SP 2
+ * (108 points) and 11 do not (99).
+ */
+export const EACH_POINTS_SP2 = 9;
+
+/**
  * Violations of a resident, one a day from `firstDay` on, each announced
- * at 21:00 that day. Gives back their keys.
+ * at 21:00 that day, each of a type of the starting list and keeping
+ * `points`. Gives back their keys.
  */
 export async function addTestViolations(
   db: Database,
@@ -32,14 +45,18 @@ export async function addTestViolations(
   byId: string,
   amount: number,
   firstDay: string,
+  points: number = EACH_POINTS,
 ): Promise<string[]> {
+  const typeId = await startingTypeId(db);
   const ids: string[] = [];
   const start = new Date(`${firstDay}T00:00:00Z`).getTime();
   for (let place = 0; place < amount; place++) {
     const day = new Date(start + place * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);
-    ids.push(await addTestViolation(db, studentId, byId, day));
+    ids.push(
+      await addTestViolation(db, studentId, byId, day, { typeId, points }),
+    );
   }
   return ids;
 }

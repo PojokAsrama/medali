@@ -15,6 +15,7 @@ function hoursLater(hours: number): Date {
 }
 
 const GONE_UP = {
+  punishment: "warning" as const,
   announcedAt: ANNOUNCED,
   cancelledAt: null,
   reducedAt: null,
@@ -56,6 +57,16 @@ describe("reductionStanding", () => {
         "not_escalated",
       );
     }
+  });
+
+  it("refuses Klarifikasi ke BAM, as it never goes up", () => {
+    const clarification = {
+      ...GONE_UP,
+      punishment: "bam_clarification" as const,
+    };
+    expect(reductionStanding(clarification, hoursLater(30))).toBe(
+      "not_escalated",
+    );
   });
 
   it("refuses one cancelled, and one reduced already", () => {

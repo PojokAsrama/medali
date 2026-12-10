@@ -37,11 +37,15 @@ async function addRecords(db: Database) {
   await add("9986500003", {
     province: "Bali",
     cohortYear: 3330,
+    semester: 3,
+    stage: 2,
     isSeedling: true,
   });
   await add("9986500004", {
     province: "Bali",
     cohortYear: 3330,
+    semester: 3,
+    stage: 2,
     status: "on_leave",
   });
   await addTestStudent(db, otherProgramId, {

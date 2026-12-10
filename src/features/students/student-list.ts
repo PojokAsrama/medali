@@ -20,7 +20,7 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql, livesIn } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql, livesIn } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { CategoryField } from "./labels";
 import type { ListCohorts } from "./list-cohorts";
@@ -53,6 +53,10 @@ export interface ListedStudent {
   cohortYear: number;
   className: string | null;
   province: string | null;
+  /** The Semester the student is in on the day of the list. */
+  semester: number;
+  /** The Tahapan the student is in on the day of the list. */
+  stage: number;
   /** The mentor of today of the student's group. Null without one. */
   mentorName: string | null;
   /** The dorm the student lives in today. Null for one who lives in none. */
@@ -109,21 +113,18 @@ function inCategory(field: CategoryField | null): SQL | undefined {
  * The students of one Asrama choice: the residents of a dorm, or those
  * who live in none.
  */
-export function ofDormChoice(choice: DormChoice, dormCohorts: number[]): SQL {
-  if (choice === NO_DORM) return sql`${dormInSql(dormCohorts)} is null`;
-  return livesIn(choice, dormCohorts);
+export function ofDormChoice(choice: DormChoice, dormDay: DormDay): SQL {
+  if (choice === NO_DORM) return sql`${dormInSql(dormDay)} is null`;
+  return livesIn(choice, dormDay);
 }
 
-function inDorm(
-  choice: DormChoice | null,
-  dormCohorts: number[],
-): SQL | undefined {
-  return choice === null ? undefined : ofDormChoice(choice, dormCohorts);
+function inDorm(choice: DormChoice | null, dormDay: DormDay): SQL | undefined {
+  return choice === null ? undefined : ofDormChoice(choice, dormDay);
 }
 
 /**
- * The students an account may see that match every filter. The Tahapan
- * and Asrama filters read which angkatan is where now from `cohorts`.
+ * The students an account may see that match every filter. The Asrama
+ * filter reads the day of the dorm rule from `cohorts`.
  */
 export function found(
   limit: RowLimit,
@@ -138,7 +139,7 @@ export function found(
     inProgram(filters.studyProgramId),
     byPath(filters.entryPath),
     inCategory(filters.category),
-    inStage(filters.stageNo, cohorts.stages),
+    inStage(filters.stageNo),
     fromProvince(filters.province),
     fromAgency(filters.originAgency),
     inDorm(filters.dorm, cohorts.dorms),
@@ -154,10 +155,50 @@ export interface StudentPage {
   page: number;
 }
 
+async function countMatching(
+  db: Database,
+  condition: SQL | undefined,
+): Promise<number> {
+  const [counted] = await db
+    .select({ matching: count() })
+    .from(students)
+    .where(condition);
+  return counted?.matching ?? 0;
+}
+
+/**
+ * One page of the students that match, by name. A student is in one group
+ * at most and a group has one mentor of today at most, so the mentor
+ * joins add no row.
+ */
+async function readPage(
+  db: Database,
+  condition: SQL | undefined,
+  page: number,
+  cohorts: ListCohorts,
+): Promise<ListedStudent[]> {
+  return db
+    .select({
+      ...ROW,
+      semester: students.semester,
+      stage: students.stage,
+      dorm: dormInSql(cohorts.dorms),
+    })
+    .from(students)
+    .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
+    .leftJoin(mentorGroupMembers, eq(mentorGroupMembers.studentId, students.id))
+    .leftJoin(mentorGroupMentors, HELD_TODAY)
+    .leftJoin(accounts, eq(accounts.id, mentorGroupMentors.mentorId))
+    .where(condition)
+    .orderBy(asc(students.name), asc(students.nim))
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
+}
+
 /**
  * One page of the students an account may see that match the filters, by
- * name. A student is in one group at most and a group has one mentor of
- * today at most, so the mentor joins add no row.
+ * name. The page asked for is read together with the count; only a page
+ * past the last is read again, as the last.
  */
 export async function listStudents(
   db: Database,
@@ -167,25 +208,16 @@ export async function listStudents(
   cohorts: ListCohorts,
 ): Promise<StudentPage> {
   const condition = found(limit, filters, cohorts);
-  const [counted] = await db
-    .select({ matching: count() })
-    .from(students)
-    .where(condition);
-  const matching = counted?.matching ?? 0;
+  const [matching, rows] = await Promise.all([
+    countMatching(db, condition),
+    readPage(db, condition, page, cohorts),
+  ]);
   const given = pageWithin(page, matching);
-  if (matching === 0) return { students: [], matching, page: given };
-  const rows = await db
-    .select({ ...ROW, dorm: dormInSql(cohorts.dorms) })
-    .from(students)
-    .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
-    .leftJoin(mentorGroupMembers, eq(mentorGroupMembers.studentId, students.id))
-    .leftJoin(mentorGroupMentors, HELD_TODAY)
-    .leftJoin(accounts, eq(accounts.id, mentorGroupMentors.mentorId))
-    .where(condition)
-    .orderBy(asc(students.name), asc(students.nim))
-    .limit(PAGE_SIZE)
-    .offset((given - 1) * PAGE_SIZE);
-  return { students: rows, matching, page: given };
+  if (given === page || matching === 0) {
+    return { students: rows, matching, page: given };
+  }
+  const last = await readPage(db, condition, given, cohorts);
+  return { students: last, matching, page: given };
 }
 
 /** The angkatan of the students an account may see, the newest first. */

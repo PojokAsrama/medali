@@ -103,6 +103,7 @@ describe("the cards of leave and its return", () => {
       );
       await recordReturn(
         db,
+        null,
         bam,
         leaveId,
         "2970-10-13T16:20",

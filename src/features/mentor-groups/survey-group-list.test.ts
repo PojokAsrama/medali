@@ -11,7 +11,7 @@ import { NO_RESULT_CHOICES } from "./survey-results-address";
 function group(number: number, more: Partial<SurveyGroup> = {}): SurveyGroup {
   return {
     id: `kelompok-${number}`,
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "regular",
     number,
     programCode: "D3PJK",
@@ -164,7 +164,7 @@ describe("resultPage", () => {
   it("searches the group code and the name of the mentor, whatever the case", () => {
     const byCode = resultPage(rows, {
       ...NO_RESULT_CHOICES,
-      query: "kp 25-asp",
+      query: "kp t2-asp",
     });
     const byMentor = resultPage(rows, { ...NO_RESULT_CHOICES, query: "siti" });
 

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
-import { studentSemester } from "@/academic-periods/student-semester";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { readChosenDorm } from "@/dorms/chosen-dorm";
@@ -17,7 +17,7 @@ import { dormOf } from "@/dorms/resident-rule";
 export async function readStudentDorm(
   db: Database,
   studentId: string,
-  day?: string,
+  day: string = campusDay(),
 ): Promise<DormId | null> {
   const [student] = await db
     .select({
@@ -26,15 +26,15 @@ export async function readStudentDorm(
       sex: students.sex,
       isInternational: students.isInternational,
       isSeedling: students.isSeedling,
-      cohortYear: students.cohortYear,
+      stage: students.stage,
     })
     .from(students)
     .where(and(eq(students.id, studentId), isNull(students.deletedAt)))
     .limit(1);
   if (!student) return null;
   const period = await readRunningPeriod(db, day);
-  const semester = period ? studentSemester(student.cohortYear, period) : null;
+  const stage = period ? student.stage : null;
   const companionDorm = await readCompanionDorm(db, studentId);
   const chosen = await readChosenDorm(db, studentId);
-  return dormOf(student, semester, companionDorm, chosen);
+  return dormOf(student, stage, companionDorm, chosen);
 }

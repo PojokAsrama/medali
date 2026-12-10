@@ -108,7 +108,7 @@ describe("readGroupChoices", () => {
 
       expect(choices.find((choice) => choice.id === groupId)).toEqual({
         id: groupId,
-        code: "KP 04-Prodi Uji Pilih SIKU-01",
+        code: "KP T1-Prodi Uji Pilih SIKU-01",
         members: 2,
       });
     });

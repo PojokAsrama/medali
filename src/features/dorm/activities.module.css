@@ -365,3 +365,13 @@
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
+
+/* A row of Jam lain pada hari tertentu: its days, then its hours. */
+.otherRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding-top: var(--space-sm);
+  border-top: var(--line-width) solid var(--line2);
+}

@@ -1,3 +1,5 @@
+import { SEMESTERS } from "@/academic-periods/entered-semester";
+import { STAGES } from "@/academic-periods/stages";
 import { parseAccountEmail } from "@/auth/account-email";
 import { entryPath, religion, sex, studentStatus } from "@/db/schema";
 import type { StudyProgram } from "@/db/study-programs";
@@ -32,6 +34,10 @@ export interface StudentFields {
   province: string;
   originAgency: string;
   status: string;
+  /** The Semester chosen, "1" to "12". */
+  semester: string;
+  /** The Tahapan chosen, "1" for Penanaman to "4" for Pematangan. */
+  stage: string;
   categories: string[];
 }
 
@@ -56,6 +62,10 @@ export interface StudentInput extends Record<CategoryField, boolean> {
   province: string | null;
   originAgency: string | null;
   status: (typeof studentStatus.enumValues)[number];
+  /** The Semester, 1 to 8. */
+  semester: number;
+  /** The Tahapan, 1 for Penanaman to 4 for Pematangan. */
+  stage: number;
 }
 
 /** A student as stored, with what the form shows beside the record. */
@@ -99,6 +109,10 @@ export const NO_RELIGION = "Agama wajib dipilih.";
 export const UNKNOWN_RELIGION = "Agama tidak dikenal.";
 export const UNKNOWN_PROVINCE = "Provinsi tidak dikenal.";
 export const UNKNOWN_AGENCY = "Instansi asal tidak dikenal.";
+export const NO_SEMESTER = "Semester wajib dipilih.";
+export const UNKNOWN_SEMESTER = "Semester harus Semester 1 sampai Semester 12.";
+export const NO_STAGE = "Tahapan wajib dipilih.";
+export const UNKNOWN_STAGE = "Tahapan tidak dikenal.";
 
 export function invalidCohort(cohortYears: number[]): string {
   return `Angkatan tidak valid (contoh ${cohortYears[0]}).`;
@@ -196,6 +210,35 @@ function parseCategories(
   };
 }
 
+/** A choice of a numbered list: "1" for its first item. Empty when none. */
+function parseNumbered(
+  count: number,
+  text: string,
+  errors: { none: string; unknown: string },
+): Parsed<number> {
+  if (text === "") return refused(errors.none);
+  for (let number = 1; number <= count; number++) {
+    if (text === String(number)) return { ok: true, value: number };
+  }
+  return refused(errors.unknown);
+}
+
+/** The Semester chosen, "1" to "12". */
+export function parseSemester(text: string): Parsed<number> {
+  return parseNumbered(SEMESTERS.length, text, {
+    none: NO_SEMESTER,
+    unknown: UNKNOWN_SEMESTER,
+  });
+}
+
+/** The Tahapan chosen, "1" for Penanaman to "4" for Pematangan. */
+export function parseStage(text: string): Parsed<number> {
+  return parseNumbered(STAGES.length, text, {
+    none: NO_STAGE,
+    unknown: UNKNOWN_STAGE,
+  });
+}
+
 type Choices = Pick<
   StudentInput,
   "studyProgramId" | "entryPath" | "sex" | "religion" | "cohortYear" | "status"
@@ -253,6 +296,10 @@ export function parseStudent(
   if (!choices.ok) return choices;
   const birthDate = parseBirthDate(fields.birthDate, context.today);
   if (!birthDate.ok) return birthDate;
+  const semester = parseSemester(fields.semester);
+  if (!semester.ok) return semester;
+  const stage = parseStage(fields.stage);
+  if (!stage.ok) return stage;
   const birthPlace = parseBirthPlace(fields.birthPlace);
   if (!birthPlace.ok) return birthPlace;
   const className = parseClassName(fields.className);
@@ -281,6 +328,8 @@ export function parseStudent(
       className: className.value,
       province: province.value,
       originAgency: isTransfer ? agency.value : null,
+      semester: semester.value,
+      stage: stage.value,
       ...categories.value,
     },
   };

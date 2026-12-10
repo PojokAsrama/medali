@@ -1,9 +1,7 @@
 import { asc, eq } from "drizzle-orm";
-import { studentSemester } from "@/academic-periods/student-semester";
 import { dormOf } from "@/dorms/resident-rule";
 import { loggedMarks } from "@/features/dorm/count-marks";
 import type { Database } from "./connect";
-import type { SamplePeriod } from "./sample-data";
 import {
   afterEnd,
   type KeptSampleActivity,
@@ -22,18 +20,17 @@ import {
   students,
 } from "./schema";
 
-/** The residents of the running sample period, by name. */
-export async function sampleResidents(
-  db: Database,
-  period: SamplePeriod,
-): Promise<SampleResident[]> {
+/**
+ * The residents of today, by name: the sample students' own Tahapan was
+ * set today, so it is the one of the running sample period.
+ */
+export async function sampleResidents(db: Database): Promise<SampleResident[]> {
   const residents: SampleResident[] = [];
   const all = await db.select().from(students).orderBy(asc(students.name));
   for (const student of all) {
-    const semester = studentSemester(student.cohortYear, period);
     const dorm = dormOf(
       student,
-      semester,
+      student.stage,
       sampleCompanionDorm(student.nim),
       null,
     );
@@ -123,10 +120,9 @@ async function addCount(
 export async function addSampleDormCounts(
   db: Database,
   activities: KeptSampleActivity[],
-  period: SamplePeriod,
   day: string,
 ): Promise<KeptSampleCount[]> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   const counter = await sampleCounter(db);
   const kept: KeptSampleCount[] = [];
   for (const count of sampleDormCounts(day, activities, residents)) {

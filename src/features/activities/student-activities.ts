@@ -36,8 +36,8 @@ import {
 export interface StudentActivities {
   /** The moment on campus every status here is told at. */
   now: CampusMoment;
-  /** The semester they are in now, or null while none is known. */
-  semester: number | null;
+  /** The tahap they are in now, or null while none is known. */
+  stage: number | null;
   /** Nilai kehadiran kegiatan, over the running period. */
   score: ScoreParts;
   /** The photos of the running period that wait to be checked. */
@@ -110,12 +110,12 @@ export async function readStudentActivities(
   historyPage: number,
   keepsFiles: boolean,
 ): Promise<StudentActivitiesAnswer> {
+  const now = { day: campusDay(at), time: campusTime(at) };
   const student = await readOwnStudent(db, account);
   if (student === null) return { kind: "refused" };
-  const now = { day: campusDay(at), time: campusTime(at) };
   const periods = await readAcademicPeriods(db);
   const semesters = student.isActive
-    ? semestersByPeriod(student.cohortYear, periods)
+    ? semestersByPeriod(student, periods, now.day)
     : [];
   const running = runningPeriodOn(periods, now.day);
   const ofRunning = semesters.filter(
@@ -158,7 +158,7 @@ export async function readStudentActivities(
     kind: "found",
     activities: {
       now,
-      semester: ofRunning[0]?.semester ?? null,
+      stage: ofRunning.length > 0 ? student.stage : null,
       score: {
         activities: attendanceScore(countedOwn.map(scored), now.day),
         meetings: meetingScore(marks),

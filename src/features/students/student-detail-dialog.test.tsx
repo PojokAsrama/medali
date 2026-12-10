@@ -12,7 +12,6 @@ function notFoundBox(openedFrom: DetailOpenedFrom): string {
   return renderToStaticMarkup(
     <StudentDetailDialog
       detail={{ kind: "not_found" }}
-      period={{ startYear: 2026, term: "odd" }}
       openedFrom={openedFrom}
       closeAddress="/kembali"
       groupAddressOf={() => null}
@@ -51,7 +50,6 @@ describe("the brief of a student", () => {
             status: "on_leave",
           },
         }}
-        period={{ startYear: 2026, term: "odd" }}
         openedFrom="siku_lists"
         closeAddress="/kembali"
         groupAddressOf={() => null}
@@ -92,7 +90,6 @@ describe("the tags another area adds beside the status", () => {
     return renderToStaticMarkup(
       <StudentDetailDialog
         detail={detail}
-        period={{ startYear: 2026, term: "odd" }}
         openedFrom="penalty_list"
         closeAddress="/kembali"
         groupAddressOf={() => null}
@@ -127,6 +124,8 @@ describe("the tags another area adds beside the status", () => {
         province: null,
         birthPlace: null,
         sex: "female",
+        semester: 3,
+        stage: 2,
         mentorGroup: null,
         residence: null,
       },

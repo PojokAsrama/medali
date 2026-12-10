@@ -1,7 +1,7 @@
 import { and, asc, inArray, isNotNull, ne, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql } from "@/dorms/resident-condition";
 import { searchText } from "@/ui/search-text";
@@ -20,7 +20,7 @@ export interface ViolationPick {
 
 /** The dorm each student row lives in on a day, worked out by the database. */
 async function dormOn(db: Database, day: string): Promise<SQL<DormId | null>> {
-  return dormInSql((await readDormCohorts(db, day)) ?? []);
+  return dormInSql(await readDormDay(db, day));
 }
 
 function notThemselves(ownStudentId: string | null): SQL | undefined {

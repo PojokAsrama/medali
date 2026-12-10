@@ -12,7 +12,9 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import type { ShownGroup } from "@/ui/group-code";
+import type { AssignmentKey } from "./assignment-key";
 import type { AssignmentStatus, ChangeAction } from "./assignment-steps";
+import { isAssignmentOf } from "./assignment-writes";
 import { LEFT_DRAFT } from "./dropped-members";
 import { membersToday } from "./members-today";
 import { inProgramsOf } from "./visible-assignments";
@@ -37,6 +39,7 @@ export interface DraftMember
     | "className"
     | "studyProgramId"
     | "entryPath"
+    | "cohortYear"
   > {
   /**
    * The program studi and jalur the student had when added by hand to a
@@ -55,7 +58,10 @@ export interface ChosenMentor {
   title: string | null;
 }
 
-/** A group of a penetapan, with the mentor chosen for it and its members. */
+/**
+ * A group of a penetapan, with the mentor chosen for it and its members.
+ * It is of the Tahapan of its penetapan.
+ */
 export interface DraftGroup extends ShownGroup {
   id: string;
   studyProgramId: number;
@@ -80,10 +86,11 @@ export interface LogLine {
   by: string;
 }
 
-/** The penetapan of one angkatan, as far as an account may see it. */
+/** The penetapan of one Tahapan, as far as an account may see it. */
 export interface StoredAssignment {
   id: string;
-  cohortYear: number;
+  /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+  stage: number;
   status: AssignmentStatus;
   decreeNumber: string | null;
   effectiveOn: string | null;
@@ -103,7 +110,6 @@ export interface StoredAssignment {
 
 const ASSIGNMENT = {
   id: cohortAssignments.id,
-  cohortYear: cohortAssignments.cohortYear,
   status: cohortAssignments.status,
   decreeNumber: cohortAssignments.decreeNumber,
   effectiveOn: cohortAssignments.effectiveOn,
@@ -148,6 +154,7 @@ const MEMBER = {
   className: students.className,
   studyProgramId: students.studyProgramId,
   entryPath: students.entryPath,
+  cohortYear: students.cohortYear,
   hasLeft: LEFT_DRAFT,
 };
 
@@ -249,6 +256,7 @@ function membersOf(rows: MemberRow[], groupId: string): DraftMember[] {
       className: row.className,
       studyProgramId: row.studyProgramId,
       entryPath: row.entryPath,
+      cohortYear: row.cohortYear,
       placedIn: placedIn(row),
     });
   }
@@ -257,21 +265,21 @@ function membersOf(rows: MemberRow[], groupId: string): DraftMember[] {
 
 function draftGroup(
   row: GroupRow,
-  cohortYear: number,
   members: MemberRow[],
+  stage: number,
 ): DraftGroup {
   const { mentorId, mentorName, mentorTitle, ...group } = row;
   return {
     ...group,
-    cohortYear,
+    stage,
     mentor: chosenMentor(row),
     members: membersOf(members, row.id),
   };
 }
 
 /**
- * The penetapan of an angkatan with its groups, their members and its
- * log, or null for an angkatan that has none. An account held to its
+ * The penetapan of a Tahapan in an academic period with its groups,
+ * their members and its log, or null for a Tahapan that has none there. An account held to its
  * study programs is given the groups of those programs only. The groups
  * of a fixed one hold the members and the mentor they have today, and
  * those of any other the members and the mentor prepared for them: see
@@ -283,14 +291,14 @@ function draftGroup(
 export async function readAssignment(
   db: Database,
   limit: RowLimit,
-  cohortYear: number,
+  key: AssignmentKey,
   withLog = true,
 ): Promise<StoredAssignment | null> {
   const [assignment] = await db
     .select(ASSIGNMENT)
     .from(cohortAssignments)
     .innerJoin(accounts, eq(accounts.id, cohortAssignments.savedBy))
-    .where(eq(cohortAssignments.cohortYear, cohortYear));
+    .where(isAssignmentOf(key));
   if (!assignment) return null;
   const [groups, members, log] = await Promise.all([
     readGroupRows(db, limit, assignment.id),
@@ -299,7 +307,8 @@ export async function readAssignment(
   ]);
   return {
     ...assignment,
-    groups: groups.map((group) => draftGroup(group, cohortYear, members)),
+    stage: key.stage,
+    groups: groups.map((group) => draftGroup(group, members, key.stage)),
     dropped: members.filter((member) => member.hasLeft).length,
     log,
   };

@@ -12,7 +12,7 @@ import { readOccupiedRooms } from "./cleaning-rooms";
 const inTestDatabase = withTestDatabase();
 
 /** Angkatan 3100 is in semester 1 in its odd period, so it lives in the dorm. */
-const COHORTS = [3100];
+const DORM_DAY = "3100-10-12";
 
 describe("readOccupiedRooms", () => {
   it("gives the rooms of the dorm with residents and their number, and leaves an empty room out", async () => {
@@ -33,7 +33,7 @@ describe("readOccupiedRooms", () => {
       await placeTestResident(db, full, one);
       await placeTestResident(db, full, two);
 
-      const rooms = await readOccupiedRooms(db, "cipta_bakti", COHORTS);
+      const rooms = await readOccupiedRooms(db, "cipta_bakti", DORM_DAY);
 
       expect(rooms.filter((room) => room.number.startsWith("BK"))).toEqual([
         { id: full, number: "BK101", residents: 2 },
@@ -53,7 +53,7 @@ describe("readOccupiedRooms", () => {
       const roomId = await addTestRoom(db, { number: "BK103" });
       await placeTestResident(db, roomId, away);
 
-      const rooms = await readOccupiedRooms(db, "cipta_bakti", COHORTS);
+      const rooms = await readOccupiedRooms(db, "cipta_bakti", DORM_DAY);
 
       expect(rooms.map((room) => room.id)).not.toContain(roomId);
     });

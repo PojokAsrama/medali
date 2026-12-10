@@ -23,6 +23,8 @@ function student(nim: string): StudentInput {
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
@@ -63,6 +65,8 @@ describe("previewOf", () => {
       province: "Riau",
       originAgency: "Direktorat Jenderal Pajak",
       status: "on_leave",
+      semester: 6,
+      stage: 3,
       isSeedling: true,
     };
     const file = {
@@ -97,6 +101,8 @@ describe("previewOf", () => {
         "Islam",
         "08/17/2005",
         "Kota Contoh",
+        "Semester 1",
+        "Penanaman",
       ],
       [
         "9900000601",
@@ -116,6 +122,8 @@ describe("previewOf", () => {
         "Konghucu",
         "01/31/2004",
         "Kabupaten Contoh",
+        "Semester 6",
+        "Pengembangan",
       ],
     ]);
   });
@@ -206,6 +214,10 @@ describe("previewOf", () => {
         province: "Riau",
         originAgency: "Direktorat Jenderal Pajak",
         status: "inactive",
+        semester: 4,
+        stage: 2,
+        semesterInStage: 2,
+        semesterSetOn: "2026-11-10",
       },
       email: null,
     };
@@ -215,7 +227,7 @@ describe("previewOf", () => {
     };
 
     expect(previewOf(file, programs).firstUpdated[0]?.changes).toBe(
-      "Tempat lahir: Kota Contoh; Provinsi: Riau; Instansi asal: Direktorat Jenderal Pajak; Status: Non Aktif",
+      "Tempat lahir: Kota Contoh; Provinsi: Riau; Instansi asal: Direktorat Jenderal Pajak; Status: Non Aktif; Semester: Semester 4; Tahapan: Penumbuhan",
     );
   });
 });
@@ -237,5 +249,8 @@ function registered(nim: string, name: string): RegisteredStudent {
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
+    semesterInStage: 1,
   };
 }

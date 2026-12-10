@@ -21,7 +21,7 @@ import {
   dormClarifications,
   students,
 } from "@/db/schema";
-import { hourAndMinute } from "@/db/stored-time";
+import { storedHoursOn } from "./activity-reads";
 import {
   type CoveredParticipant,
   type DayAttendance,
@@ -47,6 +47,7 @@ async function readAnnounced(db: Database, day: string) {
       announcedBy: accounts.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      otherHours: dormActivityVersions.otherHours,
     })
     .from(dormAttendanceCounts)
     .innerJoin(accounts, eq(accounts.id, dormAttendanceCounts.announcedBy))
@@ -70,10 +71,9 @@ async function readAnnounced(db: Database, day: string) {
         isNotNull(dormAttendanceCounts.announcedAt),
       ),
     );
-  return rows.map((row) => ({
+  return rows.map(({ otherHours, ...row }) => ({
     ...row,
-    startTime: hourAndMinute(row.startTime),
-    endTime: hourAndMinute(row.endTime),
+    ...storedHoursOn({ ...row, otherHours }, day),
   }));
 }
 

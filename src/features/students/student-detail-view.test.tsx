@@ -16,7 +16,7 @@ const GROUP: StudentMentorGroup = {
   id: "00000000-0000-4000-8000-000000000093",
   studyProgramId: 1,
   mentorId: MENTOR_ID,
-  cohortYear: 2025,
+  stage: 2,
   entryPath: "regular",
   number: 1,
   programCode: "UJI",
@@ -42,11 +42,12 @@ const STUDENT: StudentDetail = {
   province: "Bali",
   birthPlace: "Kota Contoh",
   sex: "female",
+  semester: 3,
+  stage: 2,
   mentorGroup: GROUP,
   residence: null,
 };
 
-const PERIOD = { startYear: 2026, term: "odd" } as const;
 const GROUP_PAGE = "/pengasuh/kelompok/uji";
 
 const MENTOR_PAGE = "/pengasuh/daftar/uji";
@@ -59,7 +60,7 @@ const mayNotOpenMentor: MentorAddressOf = () => null;
 const NAME_TO_MENTOR =
   /<a[^>]*href="\/pengasuh\/daftar\/uji"[^>]*>Pengasuh Uji Detail, M\.Si\.<\/a>/;
 const CODE_TO_GROUP =
-  /<a[^>]*href="\/pengasuh\/kelompok\/uji"[^>]*>KP 25-UJI-01<\/a>/;
+  /<a[^>]*href="\/pengasuh\/kelompok\/uji"[^>]*>KP T2-UJI-01<\/a>/;
 
 function viewOf(
   student: StudentDetail,
@@ -69,7 +70,6 @@ function viewOf(
   return renderToStaticMarkup(
     <StudentDetailView
       student={student}
-      period={PERIOD}
       groupAddressOf={groupAddressOf}
       mentorAddressOf={mentorAddressOf}
     />,
@@ -124,7 +124,7 @@ describe("StudentDetailView", () => {
 
     expect(view).toMatch(NAME_TO_MENTOR);
     expect(view).toContain(
-      "Kelompok pengasuhan KP 25-UJI-01, diasuh sejak 1 Agu 2025.",
+      "Kelompok pengasuhan KP T2-UJI-01, diasuh sejak 1 Agu 2025.",
     );
     expect(linksIn(view)).toBe(1);
   });
@@ -134,7 +134,7 @@ describe("StudentDetailView", () => {
 
     expect(view).toContain("Pengasuh Uji Detail, M.Si.");
     expect(view).toContain(
-      "Kelompok pengasuhan KP 25-UJI-01, diasuh sejak 1 Agu 2025.",
+      "Kelompok pengasuhan KP T2-UJI-01, diasuh sejak 1 Agu 2025.",
     );
     expect(linksIn(view)).toBe(0);
   });

@@ -10,9 +10,10 @@ const CALL: WarningCall = {
   nim: "9900990101",
   room: "Asrama Dana Rakca, kamar 101",
   counted: 12,
+  points: 100,
   level: 2,
   causes: [
-    "12 pelanggaran tercatat",
+    "100 poin pelanggaran",
     "klarifikasi kehadiran ditolak lagi (2 kali)",
   ],
   mark: 1,
@@ -54,7 +55,7 @@ describe("WarningCallsPanel", () => {
     expect(shown).toContain("9900990101 · Asrama Dana Rakca, kamar 101");
     expect(shown).toContain("Penetapan SP 2");
     expect(shown).toContain(
-      "12 pelanggaran tercatat dan klarifikasi kehadiran ditolak lagi (2 kali)",
+      "100 poin pelanggaran dan klarifikasi kehadiran ditolak lagi (2 kali)",
     );
     expect(shown).toContain(">SP 1<");
     expect(shown).toContain("Belum dijadwalkan");

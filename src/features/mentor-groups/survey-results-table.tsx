@@ -5,7 +5,7 @@ import { groupName } from "@/ui/group-code";
 import { PressableRow } from "@/ui/pressable-row";
 import pressable from "@/ui/pressable-row.module.css";
 import { ResultBadge } from "./evaluation-badge";
-import { programAndCohort } from "./group-list-table";
+import { programAndStage } from "./group-list-table";
 import { NO_MENTOR } from "./mentor-history";
 import type { SurveyGroupRow } from "./survey-group-list";
 import type { SurveyGroupResult } from "./survey-result";
@@ -36,7 +36,7 @@ function ResultRow({ row, address }: { row: SurveyGroupRow; address: string }) {
         <Link href={address} className={pressable.open} scroll={false}>
           <b>{groupName(group)}</b>
         </Link>
-        <small className={shared.detail}>{programAndCohort(group)}</small>
+        <small className={shared.detail}>{programAndStage(group)}</small>
       </td>
       <td data-title="Pengasuh">{row.mentorName ?? NO_MENTOR}</td>
       <td data-title="Responden">

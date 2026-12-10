@@ -61,6 +61,19 @@ async function fileKeyOf(db: Database, id: string): Promise<string | null> {
 }
 
 describe("addSampleLeaveAttachments", () => {
+  it("gives none to a request whose picture was removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ fileRemovedAt: new Date() })
+        .where(eq(dormLeaves.id, records.firstId));
+
+      expect(await addSampleLeaveAttachments(db, memoryStore())).toBe(1);
+      expect(await fileKeyOf(db, records.firstId)).toBeNull();
+    });
+  });
+
   it("keeps the drawn picture for each request that names one, each a copy of its own, and leaves the others as they are", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

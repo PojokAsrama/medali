@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6070 to 6070.
 import { describe, expect, it } from "vitest";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
@@ -11,10 +12,17 @@ import {
   testGroupsOf,
 } from "./test-drafts";
 import { testLiveIdOf } from "./test-live-groups";
-import { addTestMentor, onlyProgram } from "./test-records";
+import { addTestKey, addTestMentor, onlyProgram } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 
 const inTestDatabase = withTestDatabase();
+
+const PERIOD_YEAR = 6070;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
 
 const YEAR = 2070;
 const FIRST_NIM = 9970000001;
@@ -27,8 +35,14 @@ const REPLACED_ON = "2070-10-05";
  * by a new mentor, set to start on `REPLACED_ON` and not carried out yet.
  */
 async function addFixedWithReplacement(db: Database) {
-  const draft = await addFixedTestDraft(db, YEAR, FIRST_NIM, TAG);
-  const [first] = await testGroupsOf(db, YEAR, draft.large);
+  const draft = await addFixedTestDraft(
+    db,
+    await keyOf(db),
+    YEAR,
+    FIRST_NIM,
+    TAG,
+  );
+  const [first] = await testGroupsOf(db, await keyOf(db), draft.large);
   if (!first?.mentor) throw new Error("No group was fixed with a mentor.");
   const newMentorId = await addTestMentor(db, {
     name: `Pengasuh ${TAG} Baru`,
@@ -45,7 +59,7 @@ async function addFixedWithReplacement(db: Database) {
 
 /** The mentor and its first day the tab reads for each group, by group id. */
 async function shownMentors(db: Database, limit: RowLimit = EVERY_ROW) {
-  const shown = await readAssignment(db, limit, YEAR, false);
+  const shown = await readAssignment(db, limit, await keyOf(db), false);
   const mentors = new Map<
     string,
     { id: string | undefined; since: string | null }
@@ -62,7 +76,7 @@ describe("the mentor of a group of a fixed penetapan", () => {
       const fixed = await addFixedWithReplacement(db);
       await carryOutDueReplacements(db, REPLACED_ON);
 
-      const shown = await readAssignment(db, EVERY_ROW, YEAR, false);
+      const shown = await readAssignment(db, EVERY_ROW, await keyOf(db), false);
       const first = shown?.groups.find((group) => group.id === fixed.first.id);
 
       expect(first?.mentor).toEqual({
@@ -109,8 +123,14 @@ describe("the mentor of a group of a fixed penetapan", () => {
 describe("the mentor of a group of a penetapan that is not fixed", () => {
   it("is the one chosen, with no first day", async () => {
     await inTestDatabase(async (db) => {
-      const draft = await addCompleteTestDraft(db, YEAR, FIRST_NIM, TAG);
-      const [first] = await testGroupsOf(db, YEAR, draft.large);
+      const draft = await addCompleteTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        TAG,
+      );
+      const [first] = await testGroupsOf(db, await keyOf(db), draft.large);
 
       expect(first?.mentor).not.toBeNull();
       expect(first?.mentorSince).toBeNull();

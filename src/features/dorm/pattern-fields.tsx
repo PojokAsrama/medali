@@ -1,4 +1,3 @@
-import { useState } from "react";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import {
@@ -38,17 +37,21 @@ function Weekdays({ start }: { start: number[] }) {
 /**
  * The fields of a repeating activity: Pola pengulangan with the days of
  * the week of a weekly one or the date of a monthly one, Berlaku mulai
- * and sampai, and the days without the activity.
+ * and sampai, and the days without the activity. The form keeps the
+ * pattern chosen, as other fields depend on it.
  */
 export function PatternFields({
   start,
   today,
+  pattern,
+  setPattern,
 }: {
   start: FormStart;
   /** The day on campus. */
   today: string;
+  pattern: RoutinePattern;
+  setPattern: (pattern: RoutinePattern) => void;
 }) {
-  const [pattern, setPattern] = useState<RoutinePattern>(start.pattern);
   return (
     <>
       <label className={shared.field}>

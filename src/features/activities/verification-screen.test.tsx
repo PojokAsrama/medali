@@ -5,6 +5,7 @@ import { ListPager } from "@/ui/list-pager";
 import { TabbedHead } from "@/ui/tabbed-head";
 import { ManualRecordForm } from "./manual-record-form";
 import { PhotoCards } from "./photo-cards";
+import { RemoveAllButton } from "./remove-all-button";
 import { draw } from "./test-press";
 import { TEST_CARD, TEST_EMPTY_VERIFICATION } from "./test-verification";
 import type { Verification } from "./verification";
@@ -19,6 +20,8 @@ vi.mock("./verification-actions", () => ({
   searchRecordStudentsAction: vi.fn(),
   readRecordActivitiesAction: vi.fn(),
   recordAttendanceAction: vi.fn(),
+  removeValidatedPhotoAction: vi.fn(),
+  removeAllValidatedPhotosAction: vi.fn(),
 }));
 
 const TABS = {
@@ -191,6 +194,23 @@ describe("VerificationScreen", () => {
       'href="/kegiatan/verifikasi?status=semua&amp;hal=2"',
     );
   });
+
+  it('offers "Hapus semua foto tervalidasi (n)" with how many validated photos are still kept', () => {
+    const screen = shown({ keptValidPhotos: 3 });
+
+    expect(screen).toMatch(
+      /<button type="submit"[^>]*>Hapus semua foto tervalidasi \(3\)<\/button>/,
+    );
+    expect(screen).not.toMatch(/disabled=""[^>]*>Hapus semua foto/);
+  });
+
+  it('switches "Hapus semua foto tervalidasi (0)" off while no validated photo is kept', () => {
+    const screen = shown({ keptValidPhotos: 0 });
+
+    expect(screen).toMatch(
+      /<button type="submit"[^>]*disabled=""[^>]*>Hapus semua foto tervalidasi \(0\)<\/button>/,
+    );
+  });
 });
 
 describe("the photo cards of the screen", () => {
@@ -200,6 +220,7 @@ describe("the photo cards of the screen", () => {
     ListPager,
     ManualRecordForm,
     PhotoCards,
+    RemoveAllButton,
     TabbedHead,
     VerificationNumbersView,
   ];

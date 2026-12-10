@@ -17,7 +17,7 @@ import { addTestCompanion, EVERYONE } from "./test-records";
 const inTestDatabase = withTestDatabase();
 
 /** The angkatan in a semester that lives in the dorm. */
-const DORM_COHORTS = [2026];
+const DORM_DAY = "2026-10-12";
 
 interface TestRows {
   ownProgram: number;
@@ -85,7 +85,7 @@ describe("readRooms", () => {
     await inTestDatabase(async (db) => {
       const { roomId } = await addTestRows(db);
 
-      const rooms = await readRooms(db, "cipta_bakti", DORM_COHORTS);
+      const rooms = await readRooms(db, "cipta_bakti", DORM_DAY);
 
       expect(rooms.find((room) => room.id === roomId)?.taken).toBe(3);
     });

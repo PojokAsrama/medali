@@ -26,6 +26,7 @@ import {
   APPEAL_TIME_OVER,
   APPEAL_VIOLATION_NOT_FOUND,
   NO_PROOF_STORAGE,
+  NOT_APPEALABLE,
   PROOF_NOT_KEPT,
 } from "./appeal-messages";
 import { appealStanding, keptReason, reasonFault } from "./appeal-rules";
@@ -68,6 +69,7 @@ async function refusalOf(
 ): Promise<Parsed<string> | null> {
   const [found] = await db
     .select({
+      punishment: dormViolations.punishment,
       announcedAt: dormViolations.announcedAt,
       appealId: dormViolationAppeals.id,
     })
@@ -81,6 +83,7 @@ async function refusalOf(
         eq(dormViolations.id, violationId),
         eq(dormViolations.studentId, studentId),
         isNull(dormViolations.cancelledAt),
+        isNull(dormViolations.removedAt),
       ),
     );
   if (!found) return APPEAL_VIOLATION_NOT_FOUND;
@@ -88,8 +91,10 @@ async function refusalOf(
     found.announcedAt,
     found.appealId !== null,
     at,
+    found.punishment,
   );
   if (standing === "not_announced") return APPEAL_VIOLATION_NOT_FOUND;
+  if (standing === "not_appealable") return NOT_APPEALABLE;
   if (standing === "appealed") return ALREADY_APPEALED;
   if (standing === "over") return APPEAL_TIME_OVER;
   return null;

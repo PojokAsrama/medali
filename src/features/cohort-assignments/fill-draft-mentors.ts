@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { cohortAssignmentGroups } from "@/db/schema";
 import type { Parsed } from "@/parsed";
+import type { AssignmentKey } from "./assignment-key";
 import { changeDraft, type DraftActor } from "./change-draft";
 import type { DraftKey } from "./draft-change-input";
 import { fillEmptyMentors } from "./fill-mentors";
@@ -22,8 +23,8 @@ const NOBODY_LEFT = {
 } as const;
 
 /** The groups of a draft as filling reads them, in the order of the tab. */
-async function readGroupsToFill(tx: Database, cohortYear: number) {
-  const draft = await readAssignment(tx, EVERY_ROW, cohortYear);
+async function readGroupsToFill(tx: Database, key: AssignmentKey) {
+  const draft = await readAssignment(tx, EVERY_ROW, key);
   if (draft === null) return null;
   return draft.groups.map((group) => ({
     id: group.id,
@@ -35,7 +36,7 @@ async function readGroupsToFill(tx: Database, cohortYear: number) {
 /**
  * "Isi otomatis yang kosong": gives the groups of a draft that have no
  * mentor one each, as `fillEmptyMentors` picks them from the mentors that
- * may be chosen for the angkatan. Gives back how many groups it filled,
+ * may be chosen for the Tahapan. Gives back how many groups it filled,
  * and saves nothing when it filled none.
  */
 export function fillDraftMentors(
@@ -43,8 +44,8 @@ export function fillDraftMentors(
   actor: DraftActor,
   key: DraftKey,
 ): Promise<Parsed<number>> {
-  return changeDraft(db, actor, key, async (tx, draft) => {
-    const groups = await readGroupsToFill(tx, draft.cohortYear);
+  return changeDraft(db, actor, key, async (tx) => {
+    const groups = await readGroupsToFill(tx, key);
     if (groups === null) return NO_DRAFT;
     const emptyIds = groups
       .filter((group) => group.mentorId === null)

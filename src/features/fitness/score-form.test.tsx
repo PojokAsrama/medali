@@ -7,7 +7,7 @@ import { MemberTable, ScoreForm } from "./score-form";
 const GROUPS = [
   {
     id: "00000000-0000-4000-8000-000000000701",
-    code: "KP 26-D3PJK-01",
+    code: "KP T1-D3PJK-01",
     members: 12,
   },
 ];
@@ -36,7 +36,7 @@ describe("the group form of Input hasil tes kebugaran", () => {
 
     expect(page).toContain("Kelompok mahasiswa");
     expect(page).toContain(">Pilih kelompok pengasuhan…</option>");
-    expect(page).toContain(">KP 26-D3PJK-01 (12)</option>");
+    expect(page).toContain(">KP T1-D3PJK-01 (12)</option>");
     expect(page).toContain(
       "Pilih kelompok untuk mengisi skor seluruh anggotanya sekaligus.",
     );

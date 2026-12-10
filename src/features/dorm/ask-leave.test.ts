@@ -64,10 +64,10 @@ async function addRecords(db: Database) {
     ["9937820001", "9937820002", "9937820003"],
   );
   if (!ani || !bea || !senior) throw new Error("The residents were not added.");
-  // Angkatan 2849 is in semester 3 then: it lives in no dorm.
+  // In Penumbuhan then: she lives in no dorm.
   await db
     .update(students)
-    .set({ cohortYear: 2849 })
+    .set({ stage: 2 })
     .where(eq(students.id, senior.studentId));
   return { ani, bea, senior };
 }

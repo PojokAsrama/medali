@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
+import type { AssignmentKey } from "./assignment-key";
 import { chooseMentor } from "./choose-mentor";
 import { fixAssignment } from "./fix-assignment";
 import { ALREADY_FIXED } from "./refusals";
 import { addCompleteTestDraft, addTestDraft, testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor } from "./test-records";
+import { addTestActor, addTestKey } from "./test-records";
 
 /*
  * The log of a penetapan cannot be emptied, so no rows are removed after
@@ -15,10 +16,15 @@ import { addTestActor } from "./test-records";
  */
 const own = withOwnTestDatabase("penetapan");
 
+const PERIOD_YEAR = 6253;
+
+/** The penetapan of a Tahapan in the period of this file. */
+function keyOf(db: Database, stage: number): Promise<AssignmentKey> {
+  return addTestKey(db, PERIOD_YEAR, stage);
+}
+
 const YEAR = 2053;
-const INPUT = {
-  cohortYear: YEAR,
-  version: 2,
+const DECREE = {
   decreeNumber: "KEP-53/UJI/2053",
   effectiveOn: "2053-09-01",
 };
@@ -26,22 +32,27 @@ const INPUT = {
 const OTHER_YEAR = 2056;
 
 /**
- * A draft of another angkatan whose three groups have the mentors of the
+ * A draft of another Tahapan whose three groups have the mentors of the
  * three groups of a complete draft. Each choice raises its version by 1.
  */
-async function addDraftWithMentorsOf(db: Database, cohortYear: number) {
+async function addDraftWithMentorsOf(
+  db: Database,
+  key: AssignmentKey,
+  otherKey: AssignmentKey,
+) {
   const { actor } = await addTestDraft(
     db,
+    otherKey,
     OTHER_YEAR,
     9956000001,
     "UJIDUAANGKATAN",
   );
-  const taken = (await testDraftOf(db, cohortYear)).groups;
-  const groups = (await testDraftOf(db, OTHER_YEAR)).groups;
+  const taken = (await testDraftOf(db, key)).groups;
+  const groups = (await testDraftOf(db, otherKey)).groups;
   let version = 1;
   for (const [place, group] of groups.entries()) {
     const chosen = await chooseMentor(db, actor, {
-      cohortYear: OTHER_YEAR,
+      ...otherKey,
       version,
       groupId: group.id,
       mentorId: taken[place]?.mentor?.id ?? null,
@@ -54,41 +65,43 @@ async function addDraftWithMentorsOf(db: Database, cohortYear: number) {
 
 describe("two people who fix one penetapan at the same moment", () => {
   it("fixes it once: the second waits, is refused, and adds no group", async () => {
-    await addCompleteTestDraft(own.db, YEAR, 9953000001, "UJISERENTAK");
+    const key = await keyOf(own.db, 1);
+    await addCompleteTestDraft(own.db, key, YEAR, 9953000001, "UJISERENTAK");
     const head = await addTestActor(own.db, ["head_of_unit"], "Kepala Satu");
     const other = await addTestActor(own.db, ["head_of_unit"], "Kepala Dua");
+    const input = { ...key, version: 2, ...DECREE };
 
     const both = await own.atOnce(
-      (db) => fixAssignment(db, head, INPUT),
-      (db) => fixAssignment(db, other, INPUT),
+      (db) => fixAssignment(db, head, input),
+      (db) => fixAssignment(db, other, input),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: null });
     expect(both.later).toEqual(ALREADY_FIXED);
     expect(await testLiveGroupsOf(own.db, YEAR)).toHaveLength(3);
-    const fixed = await testDraftOf(own.db, YEAR);
+    const fixed = await testDraftOf(own.db, key);
     expect(fixed).toMatchObject({ status: "fixed", savedBy: "Kepala Satu" });
     const fixes = fixed.log.filter((line) => line.action === "fixed");
     expect(fixes).toHaveLength(1);
   });
 });
 
-describe("two angkatan with the same mentors that are fixed at the same moment", () => {
+describe("two Tahapan with the same mentors that are fixed at the same moment", () => {
   it("fixes both, and gives the mentors groups of the two angkatan", async () => {
     const year = 2055;
-    await addCompleteTestDraft(own.db, year, 9955000001, "UJIDUA");
-    const version = await addDraftWithMentorsOf(own.db, year);
+    const key = await keyOf(own.db, 2);
+    const otherKey = await keyOf(own.db, 3);
+    await addCompleteTestDraft(own.db, key, year, 9955000001, "UJIDUA");
+    const version = await addDraftWithMentorsOf(own.db, key, otherKey);
     const head = await addTestActor(own.db, ["head_of_unit"], "Kepala Tiga");
     const decree = {
       decreeNumber: "KEP-55/UJI/2055",
-      effectiveOn: INPUT.effectiveOn,
+      effectiveOn: DECREE.effectiveOn,
     };
 
     const both = await own.atOnce(
-      (db) =>
-        fixAssignment(db, head, { cohortYear: year, version: 2, ...decree }),
-      (db) =>
-        fixAssignment(db, head, { cohortYear: OTHER_YEAR, version, ...decree }),
+      (db) => fixAssignment(db, head, { ...key, version: 2, ...decree }),
+      (db) => fixAssignment(db, head, { ...otherKey, version, ...decree }),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: null });

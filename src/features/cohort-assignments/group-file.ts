@@ -1,3 +1,4 @@
+import { stageName } from "@/academic-periods/stages";
 import { PREVIEW_SKIPPED, shortLine } from "@/files/csv-file";
 import {
   type NumberedRow,
@@ -23,8 +24,8 @@ const REPLACE_SUBMITTED =
   "Ganti draf dengan isi berkas ini? Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf, dan susunan serta pengasuhnya diganti.";
 
 /**
- * What "Simpan" asks before a file replaces what the angkatan holds, or
- * null for an angkatan without a penetapan, where nothing is replaced.
+ * What "Simpan" asks before a file replaces what the Tahapan holds, or
+ * null for a Tahapan without a penetapan, where nothing is replaced.
  */
 export function askBeforeReplacing(
   status: AssignmentStatus | null,
@@ -33,9 +34,9 @@ export function askBeforeReplacing(
   return status === "submitted" ? REPLACE_SUBMITTED : REPLACE_DRAFT;
 }
 
-/** Why a known student who does not wait for a group of the angkatan is skipped. */
-export function notNewStudent(cohortYear: number): string {
-  return `Bukan mahasiswa baru angkatan ${cohortYear} yang belum punya kelompok.`;
+/** Why a known student who does not wait for a group of the Tahapan is skipped. */
+export function notWaitingStudent(stage: number): string {
+  return `Bukan mahasiswa aktif tahap ${stageName(stage)} yang belum punya kelompok.`;
 }
 
 /** The columns of a group file, in the order of the template. */
@@ -77,22 +78,23 @@ export interface GroupLine {
   name: string;
 }
 
-/** What the check reads of a new student of the angkatan. */
+/** What the check reads of a waiting student of the Tahapan. */
 export type FileStudent = PlacedStudent & { nim: string };
 
 /** What the rows of a file are checked against, all read at the server. */
 export interface FileFacts {
-  cohortYear: number;
-  /** The new students of the angkatan: those who wait for a group. */
+  /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+  stage: number;
+  /** The students of the Tahapan who wait for a group. */
   waiting: FileStudent[];
   /** Of the NIMs the file names, those that are in the data. */
   knownNims: ReadonlySet<string>;
-  /** The names the groups in force of the angkatan are shown by. */
+  /** The names the groups in force of the Tahapan are shown by. */
   takenNames: string[];
 }
 
 /** A group the file makes, with no mentor. */
-export interface FileGroup extends Omit<PlacedStudent, "id"> {
+export interface FileGroup extends Omit<FileStudent, "id" | "nim"> {
   /** As the file spells it in the group's first row. */
   name: string;
   studentIds: string[];
@@ -109,7 +111,7 @@ export interface GroupFileRows {
   groups: FileGroup[];
   /** By their place in the file. */
   skipped: SkippedGroupRow[];
-  /** New students of the angkatan that no kept row names. */
+  /** Waiting students of the Tahapan that no kept row names. */
   notInFile: number;
 }
 
@@ -161,7 +163,7 @@ function checkLine(
   const student = waitingByNim.get(line.nim);
   if (!student) {
     const known = facts.knownNims.has(line.nim);
-    const error = known ? notNewStudent(facts.cohortYear) : UNKNOWN_NIM;
+    const error = known ? notWaitingStudent(facts.stage) : UNKNOWN_NIM;
     return { ok: false, error };
   }
   const problem = nameProblem(line.name, []);
@@ -220,9 +222,9 @@ function skippedRow(line: GroupLine, reason: string): SkippedGroupRow {
  * Decides, row by row, kept or skipped and why, and makes one group of
  * the kept rows of each Nama Kelompok, the case of its letters aside. A
  * NIM in more than one row is skipped in every row, as the file does not
- * say which group is meant. A group that holds students of more than one
- * program studi or jalur, or that is named as a group in force, is
- * skipped whole.
+ * say which group is meant. A group may hold students of any angkatan;
+ * one that holds students of more than one program studi or jalur, or
+ * that is named as a group in force, is skipped whole.
  */
 export function checkGroupFile(
   lines: readonly GroupLine[],
@@ -260,7 +262,7 @@ export function checkGroupFile(
 export interface GroupFilePreview {
   groups: number;
   members: number;
-  /** New students of the angkatan that no group of the file holds. */
+  /** Waiting students of the Tahapan that no group of the file holds. */
   notInFile: number;
   skipped: number;
   /** The first skipped rows, by their place in the file. */
@@ -277,7 +279,10 @@ export function groupFilePreviewOf(rows: GroupFileRows): GroupFilePreview {
   };
 }
 
-/** A group of the file with its number, from 1 within its program studi and jalur. */
+/**
+ * A group of the file with its number, from 1 within its program studi
+ * and jalur.
+ */
 export type NumberedFileGroup = FileGroup & { number: number };
 
 export function numberFileGroups(groups: FileGroup[]): NumberedFileGroup[] {

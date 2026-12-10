@@ -158,12 +158,12 @@ describe("readStudentActivities", () => {
       await addTestSchedule(db, scheduleIn(records, -3));
       await addTestSchedule(db, scheduleIn(records, 1));
 
-      const { current, semester } = await shownTo(db, records.student);
+      const { current, stage } = await shownTo(db, records.student);
 
       expect(idsOf(current).sort()).toEqual(
         [open, laterToday, stillOpen].sort(),
       );
-      expect(semester).toBe(3);
+      expect(stage).toBe(2);
     });
   });
 
@@ -347,6 +347,29 @@ describe("readStudentActivities", () => {
       expect(clarifications[scheduleId]).toMatchObject({
         file: null,
         removed: "Berkas sudah dihapus pada 1 Apr 2362.",
+      });
+    });
+  });
+
+  it("says the file of the student's clarification was removed once it was decided", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { staffId, student } = records;
+      const scheduleId = await addTestSchedule(db, scheduleIn(records, -5));
+      await addTestClarification(db, staffId, {
+        scheduleId,
+        studentId: student.studentId,
+        status: "accepted",
+        fileKey: null,
+        fileRemovedAt: new Date("2362-04-01T03:00:00Z"),
+        fileRemovedFor: "clarification_decided",
+      });
+
+      const { clarifications } = await shownTo(db, student);
+
+      expect(clarifications[scheduleId]).toMatchObject({
+        file: null,
+        removed: "Lampiran dihapus setelah klarifikasi diputuskan",
       });
     });
   });

@@ -9,10 +9,12 @@ import { saveViolations } from "./save-violations";
 import { EVERYONE } from "./test-records";
 import {
   addTestAppeal,
+  addTestViolation,
   addViolationActor,
   addViolationSetting,
   sentList,
   sentRow,
+  startingTypeId,
   violationsUnder,
 } from "./test-violations";
 import { readAnnouncement } from "./violation-announcement";
@@ -70,11 +72,23 @@ async function setUp(db: Database): Promise<Setting> {
     if (!saved.ok) throw new Error(saved.error);
     return key;
   }
-  await save("3157-01-30", [sentRow(ani), sentRow(ani), sentRow(bea)]);
-  await save("3157-02-02", [sentRow(ani)]);
-  await save("3157-02-03", [sentRow(ani), sentRow(cici)], "20:00");
-  await save("3157-02-03", [sentRow(setting.otherDorm)], "23:00");
-  const cancelled = await save("3157-02-01", [sentRow(bea)]);
+  await save("3157-01-30", [
+    sentRow(ani, setting.typeId),
+    sentRow(ani, setting.typeId),
+    sentRow(bea, setting.typeId),
+  ]);
+  await save("3157-02-02", [sentRow(ani, setting.typeId)]);
+  await save(
+    "3157-02-03",
+    [sentRow(ani, setting.typeId), sentRow(cici, setting.typeId)],
+    "20:00",
+  );
+  await save(
+    "3157-02-03",
+    [sentRow(setting.otherDorm, setting.typeId)],
+    "23:00",
+  );
+  const cancelled = await save("3157-02-01", [sentRow(bea, setting.typeId)]);
   const [row] = await violationsUnder(db, cancelled);
   const undone = await cancelViolation(
     db,
@@ -102,6 +116,36 @@ describe("readViolationNumbers", () => {
     });
   });
 
+  it("counts Klarifikasi ke BAM as announced, never in Masa advokasi nor gone up", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      const actor = await addViolationActor(db, "BAM Uji KI", [
+        "bam_compliance",
+      ]);
+      const announcedAt = new Date("3157-02-03T21:30:00+07:00");
+      await addTestViolation(db, bea, actor.id, "3157-02-03", {
+        punishment: "bam_clarification",
+        reason: "Laporan kembali ditolak: Foto buram.",
+        announcedAt,
+        enteredAt: announcedAt,
+      });
+      const later = new Date("3157-03-03T21:30:00+07:00");
+
+      expect(await readViolationNumbers(db, EVERYONE, NOW, EVEN)).toEqual({
+        announcedToday: 3,
+        inAppeal: 2,
+        escalated: 1,
+      });
+      expect(
+        (await readViolationNumbers(db, EVERYONE, later, EVEN)).escalated,
+      ).toBe(4);
+      const own = await readStudentViolations(db, EVERYONE, bea, NOW, EVEN, 1);
+      expect(
+        own?.rows.find((row) => row.punishment === "bam_clarification")?.points,
+      ).toBe(0);
+    });
+  });
+
   it("moves a violation up exactly 3 hours after its announcement, and announces one at its hour", async () => {
     await inTestDatabase(async (db) => {
       await setUp(db);
@@ -118,7 +162,7 @@ describe("readViolationNumbers", () => {
 });
 
 describe("readViolationRekap", () => {
-  it("lists each student with an announced violation of the semester, the most Tercatat first", async () => {
+  it("lists each student with an announced violation of the semester, the most points first", async () => {
     await inTestDatabase(async (db) => {
       await setUp(db);
 
@@ -303,6 +347,48 @@ describe("the numbers and lists with appeals", () => {
       expect(counts(odd)).toEqual([
         ["Ani Uji Pelanggaran", 2, 0, 0],
         ["Bea Uji Pelanggaran", 0, 0, 1],
+      ]);
+    });
+  });
+
+  it("give each student the points of the violations that count, without an accepted appeal, with a rejected one", async () => {
+    await inTestDatabase(async (db) => {
+      await withAppeals(db);
+
+      const even = await readViolationRekap(db, EVERYONE, NOW, EVEN, "", 1);
+      const odd = await readViolationRekap(db, EVERYONE, NOW, ODD, "", 1);
+
+      const points = (rekap: typeof even) =>
+        rekap.rows.map((row) => [row.name, row.points]);
+      expect(points(even)).toEqual([
+        ["Ani Uji Pelanggaran", 1],
+        ["Cici Uji Pelanggaran", 1],
+      ]);
+      expect(points(odd)).toEqual([
+        ["Ani Uji Pelanggaran", 2],
+        ["Bea Uji Pelanggaran", 0],
+      ]);
+    });
+  });
+
+  it("puts the most points first, before the most Tercatat, and counts an old one Belum berjenis as 0", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      const bam = await addViolationActor(db, "BAM Uji Poin", ["bam_bphk"]);
+      const hewan = await startingTypeId(db, "Membawa hewan peliharaan");
+      await addTestViolation(db, bea, bam.id, "3157-01-29", {
+        typeId: hewan,
+        points: 15,
+      });
+      await addTestViolation(db, bea, bam.id, "3157-01-28");
+
+      const odd = await readViolationRekap(db, EVERYONE, NOW, ODD, "", 1);
+
+      expect(
+        odd.rows.map((row) => [row.name, row.escalated, row.points]),
+      ).toEqual([
+        ["Bea Uji Pelanggaran", 3, 16],
+        ["Ani Uji Pelanggaran", 2, 2],
       ]);
     });
   });

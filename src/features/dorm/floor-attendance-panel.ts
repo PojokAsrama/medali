@@ -3,6 +3,7 @@ import { campusDay } from "@/academic-periods/campus-day";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor } from "@/dorms/floor-commanders";
+import { heldOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readParticipants } from "./count-participants";
@@ -71,7 +72,8 @@ export async function readFloorPanels(
   if (activities.length === 0) return [];
 
   const panels: FloorPanelView[] = [];
-  for (const activity of activities) {
+  for (const row of activities) {
+    const activity = heldOn(row, now.day);
     if (!hasStarted({ ...activity, day: now.day }, now)) {
       panels.push({ kind: "not_started", activity, floor });
       continue;

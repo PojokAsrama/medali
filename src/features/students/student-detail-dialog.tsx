@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { ModalDialog } from "@/ui/modal-dialog";
 import { NotFoundDialog } from "@/ui/not-found-dialog";
-import type { RunningPeriod } from "./semester-now";
 import type { DetailOrBrief } from "./student-brief";
 import { StudentDetailView } from "./student-detail-view";
 import { StudentHead } from "./student-head";
@@ -50,7 +49,6 @@ const RETURN_PLACE: Record<DetailOpenedFrom, string> = {
 /** The detail of one student, over the list it was opened from. */
 export function StudentDetailDialog({
   detail,
-  period,
   openedFrom,
   closeAddress,
   groupAddressOf,
@@ -60,7 +58,6 @@ export function StudentDetailDialog({
   headTagsOf,
 }: {
   detail: DetailOrBrief;
-  period: RunningPeriod;
   openedFrom: DetailOpenedFrom;
   /** The address of the list as it was left. */
   closeAddress: string;
@@ -103,7 +100,6 @@ export function StudentDetailDialog({
     <ModalDialog label="Profil mahasiswa" closeAddress={closeAddress}>
       <StudentDetailView
         student={detail.student}
-        period={period}
         groupAddressOf={groupAddressOf}
         mentorAddressOf={mentorAddressOf}
         headTags={headTagsOf?.(detail.student.id)}

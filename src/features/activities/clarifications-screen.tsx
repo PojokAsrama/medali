@@ -2,6 +2,7 @@ import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
+import { removeAllAcceptedAttachmentsAction } from "./clarification-actions";
 import { ClarificationCards } from "./clarification-cards";
 import { ClarificationFilterRow } from "./clarification-filters";
 import {
@@ -11,6 +12,11 @@ import {
 import { ClarificationNumbersView } from "./clarification-numbers-view";
 import type { Clarifications } from "./clarifications";
 import styles from "./clarifications.module.css";
+import {
+  allAttachmentsQuestion,
+  removeAllAttachmentsWords,
+} from "./removable-proofs";
+import { RemoveAllButton } from "./remove-all-button";
 
 export const NO_CLARIFICATION_MATCHES =
   "Tidak ada klarifikasi pada filter ini.";
@@ -18,7 +24,8 @@ export const NO_CLARIFICATION_MATCHES =
 /**
  * The tab "Klarifikasi kehadiran": the four numbers, the flow in one
  * sentence, the search and the status choice, and the clarification
- * cards, the newest first.
+ * cards, the newest first, with "Hapus semua lampiran diterima (n)"
+ * above them.
  */
 export function ClarificationsScreen({
   tabs,
@@ -27,7 +34,8 @@ export function ClarificationsScreen({
   tabs: TabLinksProps;
   clarifications: Clarifications;
 }) {
-  const { counts, filters, askedPage, list } = clarifications;
+  const { counts, filters, askedPage, list, keptAcceptedAttachments } =
+    clarifications;
   return (
     <>
       <TabbedHead
@@ -44,6 +52,12 @@ export function ClarificationsScreen({
       <section className={shared.panel}>
         <h2 className={shared.heading}>Klarifikasi kehadiran</h2>
         <ClarificationFilterRow filters={filters} />
+        <RemoveAllButton
+          words={removeAllAttachmentsWords(keptAcceptedAttachments)}
+          question={allAttachmentsQuestion(keptAcceptedAttachments)}
+          files={keptAcceptedAttachments}
+          remove={removeAllAcceptedAttachmentsAction}
+        />
         {/*
           Made anew for each address, so a decision made on one page of the
           cards is not shown on another. By the page the address asked for,

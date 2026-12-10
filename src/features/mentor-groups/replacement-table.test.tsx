@@ -16,7 +16,7 @@ const WAITING: ListedReplacement = {
   group: {
     id: GROUP_ID,
     studyProgramId: 7,
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "regular",
     number: 1,
     programCode: "UJI",
@@ -73,7 +73,7 @@ describe("ReplacementTable", () => {
 
     for (const words of [
       "2 Nov 2026",
-      "KP 25-UJI-01",
+      "KP T2-UJI-01",
       "1.234 mahasiswa",
       "Pengasuh Uji Lama",
       "menjadi tidak aktif",

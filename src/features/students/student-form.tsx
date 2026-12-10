@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
+import { SEMESTERS } from "@/academic-periods/entered-semester";
+import { STAGES } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
 import shared from "@/ui/data-screen.module.css";
 import { text, texts } from "@/ui/form-data";
@@ -19,7 +21,7 @@ import {
   type StudentFormState,
 } from "./form-values";
 import {
-  type ChosenCohort,
+  type ChosenPlace,
   fittingGroups,
   fullGroupWarning,
   groupHint,
@@ -45,11 +47,19 @@ import { MentorGroupField } from "./mentor-group-field";
 import { type ListPlace, newStudentsAddress } from "./new-students-address";
 import { type ResidentFields, residentNote } from "./resident-note";
 import { SelectField } from "./select-field";
-import type { RunningPeriod } from "./semester-now";
+import { type RunningPeriod, semesterHint } from "./semester-now";
 import type { StoredStudent } from "./student-input";
 import { useNotify } from "./student-notice";
 
 const BIRTH_PLACE_HINT = "Misalnya Kota Bandung";
+
+const SEMESTER_CHOICES = SEMESTERS.map(
+  (semester) => [String(semester), `Semester ${semester}`] as const,
+);
+
+const STAGE_CHOICES = STAGES.map(
+  (name, place) => [String(place + 1), name] as const,
+);
 
 function sameAsShown(values: readonly (string | number)[]) {
   return values.map((value) => [String(value), String(value)] as const);
@@ -112,7 +122,7 @@ export interface StudentFormProps {
   groups: GroupChoice[];
   /** The search and the page of the list, kept when the form is left. */
   place: ListPlace;
-  /** The academic period that runs now, which says the semester of an angkatan. */
+  /** The academic period that runs now: while none does, no Reguler student lives in the dorm. */
   period: RunningPeriod;
 }
 
@@ -120,15 +130,15 @@ function residentFields(form: FormData): ResidentFields {
   return {
     entryPath: text(form, "entryPath"),
     sex: text(form, "sex"),
-    cohortYear: text(form, "cohortYear"),
+    stage: text(form, "stage"),
     status: text(form, "status"),
     categories: texts(form, "categories"),
   };
 }
 
-function chosenCohort(form: FormData): ChosenCohort {
+function chosenPlace(form: FormData): ChosenPlace {
   return {
-    cohortYear: text(form, "cohortYear"),
+    stage: text(form, "stage"),
     studyProgramId: text(form, "studyProgramId"),
     entryPath: text(form, "entryPath"),
   };
@@ -150,7 +160,7 @@ export function StudentForm({
   });
   const [entryPath, setEntryPath] = useState(start.entryPath);
   const [resident, setResident] = useState<ResidentFields>(start);
-  const [cohort, setCohort] = useState<ChosenCohort>(start);
+  const [groupPlace, setGroupPlace] = useState<ChosenPlace>(start);
   const [groupId, setGroupId] = useState(start.mentorGroupId);
   // Kept from the first draw: the page is read again while the form stays
   // open, such as after another row is removed, and the newer record must
@@ -159,14 +169,14 @@ export function StudentForm({
     version: editing?.version,
     groupId: start.mentorGroupId,
   });
-  const fitting = fittingGroups(groups, cohort);
+  const fitting = fittingGroups(groups, groupPlace);
 
   /** A group that no longer fits what was just chosen is cleared for good. */
   function followForm(form: FormData) {
-    const chosen = chosenCohort(form);
+    const chosen = chosenPlace(form);
     const stillFitting = fittingGroups(groups, chosen);
     setResident(residentFields(form));
-    setCohort(chosen);
+    setGroupPlace(chosen);
     setGroupId(keptGroupId(text(form, "mentorGroupId"), stillFitting));
   }
 
@@ -183,7 +193,7 @@ export function StudentForm({
     const shownAfter = formShows(after, start);
     setEntryPath(shownAfter.entryPath);
     setResident(shownAfter);
-    setCohort(shownAfter);
+    setGroupPlace(shownAfter);
     setGroupId(shownAfter.mentorGroupId);
     if (after.done && editing) {
       const list = newStudentsAddress(place);
@@ -199,7 +209,7 @@ export function StudentForm({
   const shown = formShows(state, start);
   const note = residentNote(resident, period);
   const program = programs.find(
-    ({ id }) => String(id) === cohort.studyProgramId,
+    ({ id }) => String(id) === groupPlace.studyProgramId,
   );
   const chosenGroupId = keptGroupId(groupId, fitting);
   const chosenGroup = fitting.find((group) => group.id === chosenGroupId);
@@ -335,11 +345,24 @@ export function StudentForm({
           choices={Object.entries(STATUS_LABELS)}
           chosen={shown.status}
         />
+        <SelectField
+          label="Semester"
+          name="semester"
+          choices={[["", "Pilih semester"], ...SEMESTER_CHOICES]}
+          chosen={shown.semester}
+          hint={semesterHint(period)}
+        />
+        <SelectField
+          label="Tahapan"
+          name="stage"
+          choices={[["", "Pilih tahapan"], ...STAGE_CHOICES]}
+          chosen={shown.stage}
+        />
         <Categories chosen={shown.categories} />
         <MentorGroupField
           groups={fitting}
           chosen={chosenGroupId}
-          hint={groupHint(fitting, cohort, program?.name ?? "")}
+          hint={groupHint(fitting, groupPlace, program?.name ?? "")}
           warning={fullGroupWarning(chosenGroup, start.mentorGroupId)}
           onChoose={setGroupId}
         />

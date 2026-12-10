@@ -153,12 +153,16 @@ export function ownLeavePageOf(params: SearchParams): number {
  * trusted: a part that is not understood counts as not chosen, and a
  * text too long to search for is left out.
  */
-export function readLeaveListParams(params: SearchParams): LeaveListParams {
+export function readLeaveListParams(
+  params: SearchParams,
+  /** Whether the account chooses a kind: not when it reads one kind only. */
+  kinds = true,
+): LeaveListParams {
   return {
     filters: {
       query: searchText(firstParam(params.cari)) ?? "",
       status: statusNamed(firstParam(params.status)),
-      kind: kindNamed(firstParam(params.jenis)),
+      kind: kinds ? kindNamed(firstParam(params.jenis)) : "all",
     },
     page: pageOf(params),
     ownPage: ownLeavePageOf(params),

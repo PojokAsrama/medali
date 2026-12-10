@@ -17,7 +17,7 @@ function mentor(
     hasMentorRole: true,
     leftAsInactive: false,
     isPromised: false,
-    heldCohortYears: [],
+    heldStages: [],
     ...more,
   };
 }
@@ -28,13 +28,9 @@ describe("mayBeChosen", () => {
   });
 
   it("takes a mentor who holds groups, of this angkatan or of another", () => {
-    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2026, 2026] }))).toBe(
-      true,
-    );
-    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2025] }))).toBe(true);
-    expect(mayBeChosen(mentor("Ani", { heldCohortYears: [2026, 2024] }))).toBe(
-      true,
-    );
+    expect(mayBeChosen(mentor("Ani", { heldStages: [2026, 2026] }))).toBe(true);
+    expect(mayBeChosen(mentor("Ani", { heldStages: [2025] }))).toBe(true);
+    expect(mayBeChosen(mentor("Ani", { heldStages: [2026, 2024] }))).toBe(true);
   });
 
   it("refuses a Tidak aktif mentor: no group and no Pengasuh role", () => {
@@ -52,7 +48,7 @@ describe("mayBeChosen", () => {
   it("takes a mentor who lost the role and still holds groups, since that one is Mengasuh", () => {
     const stillHolding = mentor("Ani", {
       hasMentorRole: false,
-      heldCohortYears: [2025],
+      heldStages: [2025],
     });
 
     expect(mayBeChosen(stillHolding)).toBe(true);
@@ -63,9 +59,9 @@ describe("mentorsToChoose", () => {
   it("gives the mentors that may be chosen, by name", () => {
     const mentors = [
       mentor("Dewi"),
-      mentor("Budi", { heldCohortYears: [2025] }),
+      mentor("Budi", { heldStages: [2025] }),
       mentor("Candra", { hasMentorRole: false }),
-      mentor("Ani", { heldCohortYears: [2026] }),
+      mentor("Ani", { heldStages: [2026] }),
     ];
 
     const names = mentorsToChoose(mentors).map((one) => one.name);

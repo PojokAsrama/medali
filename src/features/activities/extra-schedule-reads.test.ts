@@ -11,7 +11,7 @@ import { withTestDatabase } from "@/db/test-database";
 import { readAbsent } from "./absent-students";
 import { readAttendanceCounts } from "./attendance-counts";
 import { readAttendanceNumbers } from "./attendance-numbers";
-import { readCohortCounts } from "./cohort-counts";
+import { readParticipantCounts } from "./cohort-counts";
 import { listSchedules } from "./list-schedules";
 import type { ScheduleScope } from "./schedule-list-address";
 import type { ScheduleRow } from "./schedule-row";
@@ -214,7 +214,7 @@ describe("listSchedules on Kegiatan tambahan", () => {
 
 describe("the attendance of a schedule of an extra activity", () => {
   async function countsFor(db: Database, visible: SQL) {
-    const cohorts = await readCohortCounts(db);
+    const cohorts = await readParticipantCounts(db);
     const schedules = await listedExtra(db);
     return readAttendanceCounts(db, visible, schedules, cohorts, TODAY);
   }
@@ -272,7 +272,7 @@ describe("the attendance of a schedule of an extra activity", () => {
         db,
         records.everyone,
         byStudent,
-        await readCohortCounts(db),
+        await readParticipantCounts(db),
         1,
       );
 
@@ -290,7 +290,7 @@ describe("a chosen student who was not a student yet in the period of the schedu
     const schedules = await listedExtra(db);
     const byClass = schedules.find(({ id }) => id === records.byClass);
     if (!byClass) throw new Error("The schedule is not listed.");
-    const cohorts = await readCohortCounts(db);
+    const cohorts = await readParticipantCounts(db);
     const { everyone } = records;
     return {
       target: byClass.target,

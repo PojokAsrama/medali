@@ -38,6 +38,7 @@ export function inputOf(
     daysOff,
     startTime: hourAndMinute(version.startTime),
     endTime: hourAndMinute(version.endTime),
+    otherHours: version.otherHours,
     organiser: version.organiser,
     organiserName: version.organiserName,
     audience: version.audience,

@@ -8,8 +8,8 @@ import {
   STARTING_DRAFT,
 } from "./participant-draft";
 import {
-  type CohortCount,
   countParticipants,
+  type ParticipantCounts,
   type PeriodParts,
 } from "./participants";
 import type { ScheduleRow } from "./schedule-row";
@@ -38,7 +38,7 @@ export interface FormParts {
   extra: ExtraFormParts | null;
   periods: FormPeriod[];
   /** The Aktif students of each angkatan. */
-  counts: CohortCount[];
+  counts: ParticipantCounts;
   /** Today on campus, the first and last day a new schedule starts with. */
   today: string;
   /** The key for the next schedule a form adds. */

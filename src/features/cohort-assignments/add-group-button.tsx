@@ -8,7 +8,7 @@ import { addGroupAction } from "./actions";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
 import { useDialogSave } from "./dialog-save";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import type { GroupPlace } from "./group-places";
 
 /**
@@ -21,7 +21,7 @@ export function AddGroupButton({
   places,
 }: {
   /** The draft the button is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   /** Each program studi and jalur of the draft. */
   places: GroupPlace[];
 }) {

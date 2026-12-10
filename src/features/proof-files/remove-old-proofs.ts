@@ -1,13 +1,4 @@
-import {
-  and,
-  getTableColumns,
-  inArray,
-  isNotNull,
-  isNull,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, inArray, isNull, or } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import { may } from "@/auth/access";
@@ -15,18 +6,19 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
-import { NOT_SET_WORDS } from "./keep-days";
-import { NOT_ALLOWED } from "./not-allowed";
-import type { SentGroup } from "./proof-counts";
-import { noCounts, PROOF_KINDS, totalOf } from "./proof-kinds";
+import { finishMarked } from "@/proof-files/finish-marked";
+import { noCounts, PROOF_KINDS, totalOf } from "@/proof-files/proof-kinds";
 import {
   campusDayOf,
   keepsFile,
   PROOF_SOURCES,
   type ProofSource,
-} from "./proof-sources";
+} from "@/proof-files/proof-sources";
+import { writeRemovalLine } from "@/proof-files/removal-log";
+import { NOT_SET_WORDS } from "./keep-days";
+import { NOT_ALLOWED } from "./not-allowed";
+import type { SentGroup } from "./proof-counts";
 import { DECIDED_STATUSES, isRemovable, type KeepingRule } from "./removable";
-import { writeRemovalLine } from "./removal-log";
 import { readSentGroups } from "./sent-groups";
 import { readKeepDays } from "./stored-keep-days";
 
@@ -46,9 +38,6 @@ export const STOPPED_REFUSAL = {
   error:
     "Penghapusan berhenti sebelum selesai. Tekan Hapus berkas lama lagi untuk menyelesaikannya.",
 } as const;
-
-/** How many files are removed from the storage at once. */
-const BATCH_SIZE = 50;
 
 /** The days on which the removable files of a kind were sent. */
 function removableDays(
@@ -89,76 +78,6 @@ async function markRemovable(
       ),
     )
     .returning({ id: source.id });
-  return marked.length;
-}
-
-interface MarkedFile {
-  id: string;
-  keys: string[];
-}
-
-/** The marked files of one kind that still wait to leave the storage. */
-async function readMarked(
-  db: Database,
-  source: ProofSource,
-): Promise<MarkedFile[]> {
-  const keys: SQL<string[]> =
-    sql`json_build_array(${sql.join([...source.keys], sql`, `)})`;
-  const rows = await db
-    .select({ id: sql<string>`${source.id}`, keys })
-    .from(source.table)
-    .where(and(keepsFile(source), isNotNull(source.removedAt)));
-  return rows.map((row) => ({ id: row.id, keys: row.keys }));
-}
-
-/** Clears where the files of some rows were kept, once they are gone. */
-async function clearPlaces(
-  db: Database,
-  source: ProofSource,
-  ids: string[],
-): Promise<void> {
-  const columns = Object.entries(getTableColumns(source.table));
-  const places = columns.filter(([, column]) => source.keys.includes(column));
-  const cleared = Object.fromEntries(places.map(([name]) => [name, null]));
-  await db.update(source.table).set(cleared).where(inArray(source.id, ids));
-}
-
-/**
- * Removes files from the storage. A storage that fails is not an error
- * to pass on: the files stay marked for the next press, and the cause is
- * logged, which names no person and no key.
- */
-async function removeFromStorage(
-  store: FileStore,
-  keys: string[],
-): Promise<boolean> {
-  try {
-    await Promise.all(keys.map((key) => store.remove(key)));
-    return true;
-  } catch (error) {
-    console.error("Old proof files were not all removed.", error);
-    return false;
-  }
-}
-
-/**
- * Removes the marked files of one kind from the storage, a few at a time,
- * and clears their places once they are gone. Gives back how many went,
- * or that the storage stopped.
- */
-async function finishMarked(
-  db: Database,
-  store: FileStore,
-  source: ProofSource,
-): Promise<number | "stopped"> {
-  const marked = await readMarked(db, source);
-  for (let start = 0; start < marked.length; start += BATCH_SIZE) {
-    const batch = marked.slice(start, start + BATCH_SIZE);
-    const keys = batch.flatMap((file) => file.keys);
-    if (!(await removeFromStorage(store, keys))) return "stopped";
-    const ids = batch.map((file) => file.id);
-    await clearPlaces(db, source, ids);
-  }
   return marked.length;
 }
 

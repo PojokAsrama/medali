@@ -17,8 +17,8 @@ import {
   dormClarificationChanges,
   dormClarifications,
 } from "@/db/schema";
-import { hourAndMinute } from "@/db/stored-time";
 import { WRITTEN_NOW } from "@/db/written-now";
+import { storedHoursOn } from "./activity-reads";
 import {
   type DormClarificationStatus,
   WAITING_STATUSES,
@@ -67,6 +67,7 @@ export async function readOwnMark(
       isAbsent: dormAttendanceMarks.isAbsent,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      otherHours: dormActivityVersions.otherHours,
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
     })
     .from(dormAttendanceCounts)
@@ -87,11 +88,8 @@ export async function readOwnMark(
     )
     .limit(1);
   if (!found) return null;
-  return {
-    ...found,
-    startTime: hourAndMinute(found.startTime),
-    endTime: hourAndMinute(found.endTime),
-  };
+  const { otherHours, ...mark } = found;
+  return { ...mark, ...storedHoursOn({ ...mark, otherHours }, day) };
 }
 
 /**

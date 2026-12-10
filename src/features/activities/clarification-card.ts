@@ -44,7 +44,7 @@ export interface ClarificationCard extends ClarificationSummary {
   explanation: string;
   /** Null when no file is kept for it here. */
   file: ClarificationFile | null;
-  /** What the card says once the file was removed as old proof, or null. */
+  /** What the card says once the file was removed, or null. */
   removed: string | null;
 }
 

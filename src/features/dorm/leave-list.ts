@@ -10,6 +10,7 @@ import {
   lte,
   or,
   type SQL,
+  sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { campusDay } from "@/academic-periods/campus-day";
@@ -17,12 +18,13 @@ import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
 import {
   accounts,
+  dormLeaveRecommendations,
   dormLeaves,
   dormRoomPlaces,
   dormRooms,
   students,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownMoment } from "@/ui/day";
@@ -34,12 +36,18 @@ import {
   type LeaveFilters,
   type StatusChoice,
 } from "./leave-address";
-import { type LeaveCard, type ReturnWords, warningsOf } from "./leave-card";
+import {
+  type LeaveCard,
+  type RecommendationWords,
+  type ReturnWords,
+  warningsOf,
+} from "./leave-card";
 import { coveredActivities } from "./leave-cover";
 import { APPROVED_STATUSES } from "./leave-ids";
 import { rowOfLeave } from "./leave-row";
 import { readActivityRows } from "./leave-store";
 import { campusTimeOf } from "./leave-time";
+import { readRecommendations } from "./recommendation-store";
 import { departureCardOf, type ReportCard, reportCardOf } from "./return-card";
 import { lateAt, outAt, REPORT_WAITING } from "./return-conditions";
 import { returnNoteLine } from "./return-note";
@@ -154,18 +162,32 @@ function matching(
   );
 }
 
+/** Whether a request was recommended by BAM - KI or BAM - Kesehatan. */
+const IS_RECOMMENDED = sql<boolean>`exists (select 1 from ${dormLeaveRecommendations} where ${dormLeaveRecommendations.leaveId} = ${dormLeaves.id})`;
+
 /**
- * Those that wait come soonest first, as they are decided in that order;
- * any other list the latest start first.
+ * Those that wait come recommended first, then the others, each soonest
+ * first, as they are decided in that order; any other list the latest
+ * start first.
  */
 function orderOf(filters: LeaveFilters) {
   if (filters.status === "submitted") {
-    return [asc(dormLeaves.startsAt), asc(dormLeaves.id)];
+    return [desc(IS_RECOMMENDED), asc(dormLeaves.startsAt), asc(dormLeaves.id)];
   }
   return [desc(dormLeaves.startsAt), asc(dormLeaves.id)];
 }
 
 const recorder = alias(accounts, "recorder");
+
+/**
+ * Whether the picture of a request may be opened: always, when no reach
+ * is given, never for a null one.
+ */
+function attachmentOpenIn(attachments: SQL | null | undefined): SQL<boolean> {
+  if (attachments === undefined) return sql<boolean>`true`;
+  if (attachments === null) return sql<boolean>`false`;
+  return sql<boolean>`coalesce((${attachments}), false)`;
+}
 
 function readPage(
   db: Database,
@@ -173,10 +195,12 @@ function readPage(
   filters: LeaveFilters,
   dorm: SQL<DormId | null>,
   page: number,
+  attachments: SQL | null | undefined,
 ) {
   return db
     .select({
       leave: dormLeaves,
+      attachmentOpen: attachmentOpenIn(attachments),
       name: students.name,
       nim: students.nim,
       dorm,
@@ -248,6 +272,7 @@ function returnedOf(row: PageRow): ReturnWords | null {
 interface PageReports {
   returns: Map<string, LatestStoredReport>;
   departures: Map<string, StoredDeparture>;
+  recommendations: Map<string, RecommendationWords[]>;
 }
 
 function cardOf(
@@ -270,8 +295,12 @@ function cardOf(
   const latest = reports.returns.get(leave.id);
   const departure = reports.departures.get(leave.id);
   const waiting = isOpenReport(latest?.report ?? null) ? latest : undefined;
+  const shown = rowOfLeave(leave, covered);
   return {
-    ...rowOfLeave(leave, covered),
+    ...shown,
+    attachment: row.attachmentOpen ? shown.attachment : null,
+    endsAt: campusTimeOf(leave.endsAt),
+    attachmentRemoved: row.attachmentOpen ? shown.attachmentRemoved : null,
     studentId: leave.studentId,
     name: row.name,
     nim: row.nim,
@@ -283,6 +312,8 @@ function cardOf(
     isOut: isOut(leave, waiting !== undefined, now),
     isLate: isLateReturn(leave, waiting?.report ?? null, now),
     returned: returnedOf(row),
+    specialReason: leave.specialReason,
+    recommendations: reports.recommendations.get(leave.id) ?? [],
   };
 }
 
@@ -293,9 +324,10 @@ function cardOf(
  * cards that match the filters, each with where the student lives today,
  * for ITMK the activities of their dorm it covers, and for the other
  * kinds the report of leaving and the latest report of a return with
- * who checked it. A fixed number
+ * who checked it, and its recommendations. A fixed number
  * of reads, however many requests there are. Whether the account may
- * read them is checked by the caller.
+ * read them is checked by the caller. A card shows Lampiran only for the
+ * requests `attachments` holds, when it is given.
  */
 export async function readLeaveBoard(
   db: Database,
@@ -303,23 +335,32 @@ export async function readLeaveBoard(
   filters: LeaveFilters,
   page: number,
   now: Date,
+  attachments?: SQL | null,
 ): Promise<LeaveBoard> {
   const condition = matching(filters, visible, now);
-  const [counts, total, dormCohorts] = await Promise.all([
+  const [counts, total, dormDay] = await Promise.all([
     readCounts(db, visible, now),
     countWhere(db, condition),
-    readDormCohorts(db, campusDay(now)),
+    readDormDay(db, campusDay(now)),
   ]);
   const shownPage = pageWithin(page, total, LEAVE_CARDS_PAGE_SIZE);
-  const dorm = dormInSql(dormCohorts ?? []);
-  const rows = await readPage(db, condition, filters, dorm, shownPage);
+  const dorm = dormInSql(dormDay);
+  const rows = await readPage(
+    db,
+    condition,
+    filters,
+    dorm,
+    shownPage,
+    attachments,
+  );
   const ids = rows.map((row) => row.leave.id);
-  const [activities, returns, departures] = await Promise.all([
+  const [activities, returns, departures, recommendations] = await Promise.all([
     readRowsFor(db, rows),
     readLatestReports(db, ids),
     readDepartures(db, ids),
+    readRecommendations(db, ids),
   ]);
-  const reports = { returns, departures };
+  const reports = { returns, departures, recommendations };
   return {
     counts,
     list: {

@@ -14,7 +14,7 @@ import {
   GROUP_NOT_AVAILABLE,
   holdFittingGroup,
   parseGroupChoice,
-  type StudentCohort,
+  type StudentPlace,
 } from "./fitting-group";
 import {
   addTestActor,
@@ -27,8 +27,8 @@ const inTestDatabase = withTestDatabase();
 const FITS = { ok: true, value: null };
 const GROUP_ID = "00000000-0000-4000-8000-000000000026";
 
-const STUDENT: StudentCohort = {
-  cohortYear: 2026,
+const STUDENT: StudentPlace = {
+  stage: 1,
   studyProgramId: 3,
   entryPath: "regular",
 };
@@ -45,13 +45,13 @@ describe("parseGroupChoice", () => {
   });
 
   it("refuses what has not the shape of an id", () => {
-    expect(parseGroupChoice("KP 26-D3PJK-01")).toEqual(GROUP_NOT_AVAILABLE);
+    expect(parseGroupChoice("KP T1-D3PJK-01")).toEqual(GROUP_NOT_AVAILABLE);
     expect(parseGroupChoice("1 or 1=1")).toEqual(GROUP_NOT_AVAILABLE);
   });
 });
 
 describe("checkGroupFits", () => {
-  it("takes a group in force of the student's angkatan, program studi and jalur", () => {
+  it("takes a group in force of the student's Tahapan, program studi and jalur", () => {
     expect(checkGroupFits(GROUP, STUDENT)).toEqual(FITS);
   });
 
@@ -66,7 +66,7 @@ describe("checkGroupFits", () => {
   });
 
   it.each([
-    ["angkatan", { cohortYear: 2025 }],
+    ["Tahapan", { stage: 2 }],
     ["program studi", { studyProgramId: 4 }],
     ["jalur", { entryPath: "transfer" as const }],
   ])("refuses a group of another %s", (_name, other) => {
@@ -85,7 +85,7 @@ async function addGroup(db: Database, tag: string) {
     memberIds: [],
     mentorId: mentor.id,
   });
-  const student: StudentCohort = { ...STUDENT, studyProgramId: program };
+  const student: StudentPlace = { ...STUDENT, studyProgramId: program };
   return { program, mentor, groupId, student };
 }
 
@@ -104,12 +104,12 @@ describe("holdFittingGroup", () => {
     });
   });
 
-  it("refuses a group of another angkatan, program studi or jalur", async () => {
+  it("refuses a group of another Tahapan, program studi or jalur", async () => {
     await inTestDatabase(async (db) => {
       const { groupId, student } = await addGroup(db, "Lain");
       const otherProgram = await addTestProgram(db, "Prodi Cocok Kedua");
-      const others: StudentCohort[] = [
-        { ...student, cohortYear: 2025 },
+      const others: StudentPlace[] = [
+        { ...student, stage: 2 },
         { ...student, studyProgramId: otherProgram },
         { ...student, entryPath: "transfer" },
       ];
@@ -154,6 +154,7 @@ describe("holdFittingGroup", () => {
         .values({
           assignmentId: draft.id,
           studyProgramId: program,
+          cohortYear: 2026,
           entryPath: "regular",
           number: 2,
         })

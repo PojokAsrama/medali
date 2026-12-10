@@ -10,6 +10,12 @@ import {
   activitySchedules,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import type { FileStore } from "@/files/file-store";
+import {
+  type MemoryStore,
+  memoryStore,
+  unreachableStore,
+} from "@/files/memory-store";
 import { type Decision, decideAttendance } from "./decide-attendance";
 import {
   addTestActivity,
@@ -31,6 +37,7 @@ import {
 const inTestDatabase = withTestDatabase();
 
 const AT = new Date("2220-09-10T06:00:00Z");
+const PHOTO_KEY = "attendance-photos/uji-putusan";
 const VALID: Decision = { status: "valid" };
 const REJECTED: Decision = {
   status: "rejected",
@@ -69,7 +76,7 @@ async function addRecords(db: Database): Promise<Records> {
     scheduleId,
     studentId: student.studentId,
     status: "waiting",
-    photoKey: "attendance-photos/uji-putusan",
+    photoKey: PHOTO_KEY,
   });
   return {
     staff: accountOf(staff.id, staff.roles),
@@ -92,17 +99,33 @@ function logLines(db: Database) {
   return db.select().from(activityAttendanceChanges);
 }
 
-function decide(db: Database, records: Records, decision: Decision) {
+function decide(
+  db: Database,
+  records: Records,
+  decision: Decision,
+  store: FileStore = memoryStore(),
+) {
   const { staff, attendanceId } = records;
-  return decideAttendance(db, staff, attendanceId, decision, AT, true);
+  return decideAttendance(db, staff, attendanceId, decision, AT, store);
+}
+
+/** A store that keeps the photo of the records. */
+async function storeWithPhoto(): Promise<MemoryStore> {
+  const store = memoryStore();
+  await store.put(PHOTO_KEY, {
+    bytes: new Uint8Array([1]),
+    contentType: "image/jpeg",
+  });
+  return store;
 }
 
 describe("decideAttendance", () => {
-  it("validates a waiting photo: the card shows Hadir with the name of Pegawai UPK", async () => {
+  it("validates a waiting photo: the card shows Hadir with the name of Pegawai UPK, and the photo is removed", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
+      const store = await storeWithPhoto();
 
-      const answer = await decide(db, records, VALID);
+      const answer = await decide(db, records, VALID, store);
 
       expect(answer.state).toEqual({
         error: null,
@@ -113,6 +136,8 @@ describe("decideAttendance", () => {
         status: "valid",
         note: "",
         decidedBy: "Pegawai Uji Putusan",
+        hasPhoto: false,
+        removed: "Foto dihapus setelah divalidasi",
       });
       expect(await stored(db, records.attendanceId)).toMatchObject({
         status: "valid",
@@ -120,8 +145,47 @@ describe("decideAttendance", () => {
         decidedAt: AT,
         decidedBy: records.staff.id,
         sentAt: TEST_SENT_AT,
-        photoKey: "attendance-photos/uji-putusan",
+        photoKey: null,
+        fileRemovedFor: "validated",
       });
+      expect(store.files.has(PHOTO_KEY)).toBe(false);
+    });
+  });
+
+  it("still validates when the file storage does not answer: the photo is marked, never served again, and left for the next start", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      const answer = await decide(db, records, VALID, unreachableStore());
+
+      expect(answer.state.done).toBe("Presensi divalidasi.");
+      expect(answer.card).toMatchObject({
+        hasPhoto: false,
+        removed: "Foto dihapus setelah divalidasi",
+      });
+      const after = await stored(db, records.attendanceId);
+      expect(after).toMatchObject({
+        status: "valid",
+        photoKey: PHOTO_KEY,
+        fileRemovedFor: "validated",
+      });
+      expect(after.fileRemovedAt).not.toBeNull();
+    });
+  });
+
+  it("keeps a rejected photo while its clarification may still be sent", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = await storeWithPhoto();
+
+      const answer = await decide(db, records, REJECTED, store);
+
+      expect(answer.card).toMatchObject({ hasPhoto: true, removed: null });
+      expect(await stored(db, records.attendanceId)).toMatchObject({
+        photoKey: PHOTO_KEY,
+        fileRemovedAt: null,
+      });
+      expect(store.files.has(PHOTO_KEY)).toBe(true);
     });
   });
 
@@ -196,7 +260,7 @@ describe("decideAttendance", () => {
             records.attendanceId,
             decision,
             AT,
-            true,
+            memoryStore(),
           );
 
           expect(answer).toEqual({
@@ -278,9 +342,9 @@ describe("decideAttendance", () => {
       const unknown = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
       for (const id of [unknown, "bukan-kunci", "", byHand]) {
-        expect(await decideAttendance(db, staff, id, VALID, AT, true)).toEqual(
-          notFound,
-        );
+        expect(
+          await decideAttendance(db, staff, id, VALID, AT, memoryStore()),
+        ).toEqual(notFound);
       }
       await db
         .update(activitySchedules)

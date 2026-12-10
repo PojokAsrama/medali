@@ -17,7 +17,7 @@ import {
   students,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { pageWithin } from "@/ui/list-pages";
@@ -44,6 +44,8 @@ export interface WarningCall {
   room: string;
   /** Violations of the semester gone up to Pengelola Asrama. */
   counted: number;
+  /** The points those violations keep. */
+  points: number;
   /** The SP they are called for. */
   level: WarningLevel;
   causes: string[];
@@ -114,6 +116,7 @@ export function readStandingPage(
       dorm,
       room: dormRooms.number,
       counted: standing.counted,
+      points: standing.points,
       rejected: standing.rejected,
       hasFirst: standing.hasFirst,
       hasSecond: standing.hasSecond,
@@ -222,12 +225,12 @@ export async function readCallsIn(
   page: number,
 ): Promise<WarningCalls> {
   const standing = standingsOf(db, semester, now);
-  const [numbers, dormCohorts] = await Promise.all([
+  const [numbers, dormDay] = await Promise.all([
     readCallNumbers(db, standing, visible),
-    readDormCohorts(db, campusDay(now)),
+    readDormDay(db, campusDay(now)),
   ]);
   const shown = pageWithin(page, numbers.active, WARNINGS_PAGE_SIZE);
-  const dorm = dormInSql(dormCohorts ?? []);
+  const dorm = dormInSql(dormDay);
   const rows = await readStandingPage(
     db,
     standing,
@@ -251,6 +254,7 @@ export async function readCallsIn(
       nim: row.nim,
       room: roomWords(row.dorm, row.room),
       counted: row.counted,
+      points: row.points,
       level: row.level,
       causes: causesOf(kept, row.level),
       mark: letterMark(kept),

@@ -80,6 +80,8 @@ export function formValues(
       province: "",
       originAgency: "",
       status: "active",
+      semester: "",
+      stage: "",
       categories: [],
       mentorGroupId: NO_GROUP,
     };
@@ -99,6 +101,8 @@ export function formValues(
     province: student.province ?? "",
     originAgency: student.originAgency ?? "",
     status: student.status,
+    semester: String(student.semester),
+    stage: String(student.stage),
     categories: CATEGORIES.map((category) => category.field).filter(
       (field) => student[field],
     ),

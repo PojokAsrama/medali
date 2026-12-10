@@ -1,4 +1,3 @@
-import { studentSemester } from "@/academic-periods/student-semester";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { readChosenDorm } from "@/dorms/chosen-dorm";
@@ -40,12 +39,13 @@ async function readShownRoom(
   return { plotted: true, ...room };
 }
 
-type StudentToPlace = ResidentFacts & { id: string; cohortYear: number };
+/** A student with their own Tahapan now. */
+type StudentToPlace = ResidentFacts & { id: string; stage: number };
 
 /**
  * Where a student lives in the running academic period. Null for a student
- * who lives in no dorm. While no period runs no semester is known, as
- * everywhere the resident rule is read.
+ * who lives in no dorm. While no period runs no Reguler student lives in
+ * the dorm, as everywhere the resident rule is read.
  */
 async function readResidence(
   db: Database,
@@ -53,10 +53,10 @@ async function readResidence(
   period: RunningPeriod,
   mayBeShownRoom: boolean,
 ): Promise<StudentResidence | null> {
-  const semester = period ? studentSemester(student.cohortYear, period) : null;
+  const stage = period ? student.stage : null;
   const companionDorm = await readCompanionDorm(db, student.id);
   const chosen = await readChosenDorm(db, student.id);
-  const dorm = dormOf(student, semester, companionDorm, chosen);
+  const dorm = dormOf(student, stage, companionDorm, chosen);
   if (dorm === null) return null;
   if (!mayBeShownRoom) return { dorm, room: null };
   return { dorm, room: await readShownRoom(db, student.id, dorm) };

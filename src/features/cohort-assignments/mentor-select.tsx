@@ -6,7 +6,7 @@ import { FormMessage } from "@/ui/form-message";
 import { chooseMentorAction } from "./actions";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import type { MentorOption } from "./mentor-options";
 import { useChangeAnswer, useOneSave } from "./one-save";
 
@@ -23,7 +23,7 @@ export function MentorSelect({
   options,
 }: {
   /** The draft the choice is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groupId: string;
   /** The name of the group, for a screen reader. */
   groupCode: string;

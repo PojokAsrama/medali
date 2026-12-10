@@ -1,16 +1,24 @@
+// Sample Tahun akademik of this file: 6067 to 6067.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { listCohorts } from "./cohort-list";
+import { listStages } from "./cohort-list";
 import { readAssignment } from "./stored-assignment";
 import { addFixedTestDraft, addTestDraft, testGroupsOf } from "./test-drafts";
 import { placeTestMember, testLiveIdOf } from "./test-live-groups";
-import { addTestStudents, onlyProgram } from "./test-records";
+import { addTestKey, addTestStudents, onlyProgram } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 
 const inTestDatabase = withTestDatabase();
+
+const PERIOD_YEAR = 6067;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
 
 const YEAR = 2067;
 const FIRST_NIM = 9967000001;
@@ -21,9 +29,15 @@ const LATE_NIM = 9967000201;
  * and 20 in one group of another, with the kelompok each group became.
  */
 async function addFixed(db: Database) {
-  const draft = await addFixedTestDraft(db, YEAR, FIRST_NIM, "UJIKINI");
-  const [first, second] = await testGroupsOf(db, YEAR, draft.large);
-  const [small] = await testGroupsOf(db, YEAR, draft.small);
+  const draft = await addFixedTestDraft(
+    db,
+    await keyOf(db),
+    YEAR,
+    FIRST_NIM,
+    "UJIKINI",
+  );
+  const [first, second] = await testGroupsOf(db, await keyOf(db), draft.large);
+  const [small] = await testGroupsOf(db, await keyOf(db), draft.small);
   if (!first || !second || !small) throw new Error("No group was fixed.");
   return {
     ...draft,
@@ -37,7 +51,7 @@ async function addFixed(db: Database) {
 
 /** The NIMs of the members the tab reads for each group, by group id. */
 async function shownNims(db: Database, limit = EVERY_ROW) {
-  const shown = await readAssignment(db, limit, YEAR);
+  const shown = await readAssignment(db, limit, await keyOf(db));
   const nims = new Map<string, string[]>();
   for (const group of shown?.groups ?? []) {
     nims.set(
@@ -58,12 +72,16 @@ describe("the members of a fixed penetapan", () => {
       await placeTestMember(db, late ?? "", fixed.firstLive);
 
       const nims = await shownNims(db);
-      const cohorts = await listCohorts(db, EVERY_ROW);
+      const cohorts = await listStages(
+        db,
+        EVERY_ROW,
+        (await keyOf(db)).periodId,
+      );
 
       expect(nims.get(fixed.first.id)).toHaveLength(31);
       expect(nims.get(fixed.first.id)).toContain(String(LATE_NIM));
       expect(cohorts).toContainEqual(
-        expect.objectContaining({ cohortYear: YEAR, students: 81 }),
+        expect.objectContaining({ stage: 1, students: 81 }),
       );
     });
   });
@@ -92,12 +110,16 @@ describe("the members of a fixed penetapan", () => {
       await placeTestMember(db, out.id, null);
 
       const nims = await shownNims(db);
-      const cohorts = await listCohorts(db, EVERY_ROW);
+      const cohorts = await listStages(
+        db,
+        EVERY_ROW,
+        (await keyOf(db)).periodId,
+      );
 
       expect(nims.get(fixed.first.id)).toHaveLength(29);
       expect(nims.get(fixed.first.id)).not.toContain(out.nim);
       expect(cohorts).toContainEqual(
-        expect.objectContaining({ cohortYear: YEAR, students: 79 }),
+        expect.objectContaining({ stage: 1, students: 79 }),
       );
     });
   });
@@ -113,11 +135,15 @@ describe("the members of a fixed penetapan", () => {
         .where(eq(students.id, onLeave.id));
 
       const nims = await shownNims(db);
-      const cohorts = await listCohorts(db, EVERY_ROW);
+      const cohorts = await listStages(
+        db,
+        EVERY_ROW,
+        (await keyOf(db)).periodId,
+      );
 
       expect(nims.get(fixed.first.id)).toHaveLength(29);
       expect(cohorts).toContainEqual(
-        expect.objectContaining({ cohortYear: YEAR, students: 79 }),
+        expect.objectContaining({ stage: 1, students: 79 }),
       );
     });
   });
@@ -132,15 +158,27 @@ describe("the members of a fixed penetapan", () => {
 
       const ownNims = await shownNims(db, onlyProgram(fixed.large));
       const otherNims = await shownNims(db, onlyProgram(fixed.small));
-      const own = await listCohorts(db, onlyProgram(fixed.large));
-      const other = await listCohorts(db, onlyProgram(fixed.small));
+      const own = await listStages(
+        db,
+        onlyProgram(fixed.large),
+        (await keyOf(db)).periodId,
+      );
+      const other = await listStages(
+        db,
+        onlyProgram(fixed.small),
+        (await keyOf(db)).periodId,
+      );
 
       expect([...ownNims.keys()]).toEqual([fixed.first.id, fixed.second.id]);
       expect(ownNims.get(fixed.first.id)).toHaveLength(31);
       expect([...otherNims.keys()]).toEqual([fixed.smallGroup.id]);
       expect(otherNims.get(fixed.smallGroup.id)).toHaveLength(20);
-      expect(own).toMatchObject([{ cohortYear: YEAR, students: 61 }]);
-      expect(other).toMatchObject([{ cohortYear: YEAR, students: 20 }]);
+      expect(own).toContainEqual(
+        expect.objectContaining({ stage: 1, students: 61 }),
+      );
+      expect(other).toContainEqual(
+        expect.objectContaining({ stage: 1, students: 20 }),
+      );
     });
   });
 });
@@ -148,14 +186,24 @@ describe("the members of a fixed penetapan", () => {
 describe("the members of a penetapan that is not fixed", () => {
   it("are those prepared for each group", async () => {
     await inTestDatabase(async (db) => {
-      const draft = await addTestDraft(db, YEAR, FIRST_NIM, "UJIKINI");
-      const [first] = await testGroupsOf(db, YEAR, draft.large);
+      const draft = await addTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJIKINI",
+      );
+      const [first] = await testGroupsOf(db, await keyOf(db), draft.large);
 
-      const cohorts = await listCohorts(db, EVERY_ROW);
+      const cohorts = await listStages(
+        db,
+        EVERY_ROW,
+        (await keyOf(db)).periodId,
+      );
 
       expect(first?.members).toHaveLength(30);
       expect(cohorts).toContainEqual(
-        expect.objectContaining({ cohortYear: YEAR, status: "draft" }),
+        expect.objectContaining({ stage: 1, status: "draft" }),
       );
     });
   });

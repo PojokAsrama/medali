@@ -11,7 +11,6 @@ import {
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
 import { shownMoment } from "@/ui/day";
-import { removedFileWords } from "@/ui/removed-file";
 import {
   type ClarificationCard,
   type ClarificationSummary,
@@ -21,6 +20,7 @@ import {
   resultWords,
 } from "./clarification-card";
 import { REASON_WORDS } from "./clarification-reasons";
+import { pictureRemovedWords } from "./picture-removal";
 
 export const OF_CLARIFICATION = eq(
   activitySchedules.id,
@@ -62,6 +62,7 @@ const DETAILS = {
   explanation: activityClarifications.explanation,
   fileKey: activityClarifications.fileKey,
   fileRemovedAt: activityClarifications.fileRemovedAt,
+  fileRemovedFor: activityClarifications.fileRemovedFor,
   fileName: activityClarifications.fileName,
   fileContentType: activityClarifications.fileContentType,
   fileSize: activityClarifications.fileSize,
@@ -160,6 +161,6 @@ export function cardOf(
           facts: fileFacts(isPdf, stored.fileSize),
         }
       : null,
-    removed: removedFileWords(stored.fileRemovedAt),
+    removed: pictureRemovedWords(stored.fileRemovedAt, stored.fileRemovedFor),
   };
 }

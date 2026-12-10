@@ -231,7 +231,12 @@ export async function sendClarification(
   if (student === null) return CLARIFICATION_NOT_ALLOWED;
   const asked = checked(sent);
   if (!asked.ok) return asked;
-  const schedule = await readOwnSchedule(db, student, sent.scheduleId);
+  const schedule = await readOwnSchedule(
+    db,
+    student,
+    sent.scheduleId,
+    campusDay(at),
+  );
   if (schedule === null) return NOT_OWN_ACTIVITY;
   const today = campusDay(at);
   const before = await answerOfKept(db, student.id, schedule, today);

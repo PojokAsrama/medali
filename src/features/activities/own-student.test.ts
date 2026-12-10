@@ -30,6 +30,7 @@ describe("readOwnStudent", () => {
         cohortYear: 2159,
         className: "MS-01",
         isActive: true,
+        stage: 1,
       });
     });
   });

@@ -25,6 +25,7 @@ import {
 import {
   APPEAL_ACCEPTED,
   announcedBy,
+  countedPointsAt,
   escalatedBy,
   inAppealOrWaitingAt,
   inPeriodDays,
@@ -61,6 +62,8 @@ export interface OwnRecordData {
   dorm: DormId;
   /** "Pelanggaran tercatat": gone up to Pengelola Asrama, in the running semester. */
   recorded: number;
+  /** "Poin pelanggaran": the points of those, in the running semester, which give the zone. */
+  points: number;
   /** "Dalam masa advokasi": in Masa advokasi or Advokasi diproses now, of any day. */
   inAppeal: number;
   /** "Advokasi diterima": accepted, in the running semester. */
@@ -91,6 +94,19 @@ async function countWhere(db: Database, where: SQL | undefined) {
     .from(dormViolations)
     .where(where);
   return counted?.amount ?? 0;
+}
+
+/** The points of the violations `where` holds that count at `now`. */
+async function pointsWhere(
+  db: Database,
+  where: SQL | undefined,
+  now: Date,
+): Promise<number> {
+  const [summed] = await db
+    .select({ points: countedPointsAt(now) })
+    .from(dormViolations)
+    .where(where);
+  return summed?.points ?? 0;
 }
 
 /** A violation with no appeal reads its appeal as null. */
@@ -151,7 +167,7 @@ async function readHistory(
 /**
  * The own record of a resident, at `now` by the server's clock: how many
  * of their own violations of the running semester went up to Pengelola
- * Asrama and how many of them had their appeal accepted, how many of
+ * Asrama, with their points, and how many had their appeal accepted, how many of
  * their own are in their appeal time or wait for BAM, their own
  * announced violations of the period chosen, and where they stand
  * toward an SP. The student is the
@@ -183,6 +199,10 @@ export async function readOwnRecord(
     runningDays === null
       ? 0
       : countWhere(db, and(own, where, inPeriodDays(runningDays)));
+  const points =
+    runningDays === null
+      ? 0
+      : await pointsWhere(db, and(own, inPeriodDays(runningDays)), now);
   const [recorded, inAppeal, accepted, history, warning] = await Promise.all([
     ofRunning(escalatedBy(now)),
     countWhere(db, and(own, inAppealOrWaitingAt(now))),
@@ -194,6 +214,7 @@ export async function readOwnRecord(
     kind: "shown",
     dorm,
     recorded,
+    points,
     inAppeal,
     accepted,
     semester:

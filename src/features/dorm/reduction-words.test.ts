@@ -34,14 +34,14 @@ describe("the words of the ticks in Proses", () => {
   });
 
   it("say the call is no longer active once the count falls under the SP", () => {
-    expect(manyReducedWords(2, { counted: 5, level: null })).toBe(
-      "2 pelanggaran dikurangi. Panggilan klarifikasi tidak lagi aktif (5 pelanggaran tercatat).",
+    expect(manyReducedWords(2, { counted: 5, points: 35, level: null })).toBe(
+      "2 pelanggaran dikurangi. Panggilan klarifikasi tidak lagi aktif (5 pelanggaran tercatat, 35 poin).",
     );
   });
 
   it("say the call is still active otherwise", () => {
-    expect(manyReducedWords(1, { counted: 7, level: 1 })).toBe(
-      "1 pelanggaran dikurangi. Panggilan SP 1 masih aktif (7 pelanggaran tercatat).",
+    expect(manyReducedWords(1, { counted: 7, points: 55, level: 1 })).toBe(
+      "1 pelanggaran dikurangi. Panggilan SP 1 masih aktif (7 pelanggaran tercatat, 55 poin).",
     );
   });
 

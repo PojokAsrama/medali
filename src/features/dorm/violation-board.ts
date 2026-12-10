@@ -15,6 +15,7 @@ import {
   announcedBy,
   announcedToday,
   campusDayStart,
+  countedPointsAt,
   escalatedBy,
   inAppealOrWaitingAt,
   inPeriodDays,
@@ -42,6 +43,8 @@ export interface RekapRow {
   dorm: DormId;
   /** Gone up to Pengelola Asrama: Tercatat. */
   escalated: number;
+  /** The points of those gone up to Pengelola Asrama: Poin. */
+  points: number;
   /** In Masa advokasi or Advokasi diproses: Proses advokasi. */
   inAppeal: number;
   /** Advokasi diterima, which does not count. */
@@ -106,8 +109,9 @@ const LATEST_DORM = sql<DormId>`(array_agg(${dormViolations.dorm} order by ${dor
  * "Rekap pelanggaran per mahasiswa": each student `visible` holds with an
  * announced violation on a day of the semester, whose name or NIM holds
  * the search text, with how many went up to Pengelola Asrama, how many
- * are in Masa advokasi or Advokasi diproses, and how many had their
- * appeal accepted. The most Tercatat first, then by name, 20 a page.
+ * are in Masa advokasi or Advokasi diproses, how many had their appeal
+ * accepted, and the points of those that count. The most points first,
+ * then the most Tercatat, then by name, 20 a page.
  */
 export async function readViolationRekap(
   db: Database,
@@ -133,6 +137,7 @@ export async function readViolationRekap(
   const matching = counted?.matching ?? 0;
   const shown = pageWithin(page, matching, VIOLATIONS_PAGE_SIZE);
   const escalated = countOf(escalatedBy(now));
+  const points = countedPointsAt(now);
   const rows = await db
     .select({
       studentId: students.id,
@@ -140,6 +145,7 @@ export async function readViolationRekap(
       nim: students.nim,
       dorm: LATEST_DORM,
       escalated,
+      points,
       inAppeal: countOf(inAppealOrWaitingAt(now)),
       accepted: countOf(APPEAL_ACCEPTED),
     })
@@ -147,7 +153,12 @@ export async function readViolationRekap(
     .innerJoin(students, eq(students.id, dormViolations.studentId))
     .where(where)
     .groupBy(students.id)
-    .orderBy(desc(escalated), asc(students.name), asc(students.nim))
+    .orderBy(
+      desc(points),
+      desc(escalated),
+      asc(students.name),
+      asc(students.nim),
+    )
     .limit(VIOLATIONS_PAGE_SIZE)
     .offset((shown - 1) * VIOLATIONS_PAGE_SIZE);
   return { rows, matching, page: shown };

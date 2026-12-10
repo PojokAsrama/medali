@@ -28,6 +28,8 @@ const ROW: OwnLeaveRow = {
   decisionNote: "",
   covered: [],
   attachment: null,
+  attachmentRemoved: null,
+  photosRemoved: null,
   departure: { kind: "none" },
   return: { kind: "none" },
 };
@@ -140,6 +142,21 @@ describe("Riwayat izin saya", () => {
     expect(withPicture).toContain("Lampiran: ");
     expect(withPicture).toContain(">bukti-izin.jpg</button>");
     expect(without).not.toContain("Lampiran:");
+  });
+
+  it("says why the picture was removed in place of it", () => {
+    const removed = table(
+      [
+        {
+          ...APPROVED,
+          attachmentRemoved: "Lampiran dihapus setelah izin disetujui",
+        },
+      ],
+      null,
+    );
+
+    expect(removed).toContain("Lampiran dihapus setelah izin disetujui");
+    expect(removed).not.toContain("<button");
   });
 });
 

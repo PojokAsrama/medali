@@ -59,6 +59,7 @@ describe("recordReturn", () => {
 
       await recordReturn(
         db,
+        null,
         bam,
         leaveId,
         "2960-10-13T12:00",
@@ -67,6 +68,7 @@ describe("recordReturn", () => {
       );
       await recordReturn(
         db,
+        null,
         manager,
         other,
         "2960-10-12T17:00",
@@ -93,6 +95,7 @@ describe("recordReturn", () => {
 
       await recordReturn(
         db,
+        null,
         bam,
         leaveId,
         "2960-10-13T16:50",
@@ -114,6 +117,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           time,
@@ -124,6 +128,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           time,
@@ -134,6 +139,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           time,
@@ -155,6 +161,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           head,
           leaveId,
           "2960-10-13T16:00",
@@ -172,6 +179,7 @@ describe("recordReturn", () => {
 
       await recordReturn(
         db,
+        null,
         bam,
         leaveId,
         "2960-10-13T16:20",
@@ -181,6 +189,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           manager,
           leaveId,
           "2960-10-13T16:25",
@@ -201,6 +210,7 @@ describe("recordReturn", () => {
 
       const recorded = await recordReturn(
         db,
+        null,
         bam,
         leaveId,
         "2960-10-13T16:20",
@@ -227,6 +237,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           manager,
           leaveId,
           "2960-10-13T12:00",
@@ -247,6 +258,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           "2960-10-13T17:01",
@@ -257,6 +269,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           "2960-10-13T08:59",
@@ -265,7 +278,7 @@ describe("recordReturn", () => {
         ),
       ).toEqual(RETURN_BEFORE_START);
       expect(
-        await recordReturn(db, bam, leaveId, "", ON_TIME_NOTE, NOW),
+        await recordReturn(db, null, bam, leaveId, "", ON_TIME_NOTE, NOW),
       ).toEqual(RETURN_TIME_NEEDED);
       expect((await leaveById(db, leaveId))?.status).toBe("approved");
     });
@@ -279,6 +292,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           "2960-10-13T16:00",
@@ -293,6 +307,7 @@ describe("recordReturn", () => {
       });
       await recordReturn(
         db,
+        null,
         manager,
         other,
         "2960-10-12T16:00",
@@ -302,6 +317,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           other,
           "2960-10-12T16:05",
@@ -326,6 +342,7 @@ describe("recordReturn", () => {
         expect(
           await recordReturn(
             db,
+            null,
             own,
             key,
             "2960-10-13T15:00",
@@ -342,6 +359,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           leaveId,
           "2960-10-13T16:20",
@@ -359,6 +377,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           head,
           leaveId,
           "2960-10-13T16:20",
@@ -369,6 +388,7 @@ describe("recordReturn", () => {
       expect(
         await recordReturn(
           db,
+          null,
           bam,
           crypto.randomUUID(),
           "2960-10-13T16:20",

@@ -19,7 +19,7 @@ import {
   students,
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { takesRoomIn } from "@/dorms/resident-condition";
+import { type DormDay, takesRoomIn } from "@/dorms/resident-condition";
 import { UNPLACED_SHOWN } from "./room-limits";
 
 /*
@@ -56,7 +56,7 @@ export interface PlacedResident extends Resident {
  */
 export interface ResidentScope {
   dorm: DormId;
-  dormCohorts: number[];
+  dormDay: DormDay;
   /** The student rows the account may see, as a condition. */
   visible: SQL;
 }
@@ -64,7 +64,7 @@ export interface ResidentScope {
 const RESIDENT = { id: students.id, name: students.name, nim: students.nim };
 
 function inScope(scope: ResidentScope): SQL | undefined {
-  return and(scope.visible, takesRoomIn(scope.dorm, scope.dormCohorts));
+  return and(scope.visible, takesRoomIn(scope.dorm, scope.dormDay));
 }
 
 /** The join that finds the room a student has in one dorm, if any. */
@@ -97,7 +97,7 @@ export const PLACED_AS_COMPANION = sql`exists (
 export async function readRooms(
   db: Database,
   dorm: DormId,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<Room[]> {
   return db
     .select({
@@ -113,7 +113,7 @@ export async function readRooms(
       students,
       and(
         eq(students.id, dormRoomPlaces.studentId),
-        takesRoomIn(dorm, dormCohorts),
+        takesRoomIn(dorm, dormDay),
       ),
     )
     .where(eq(dormRooms.dorm, dorm))

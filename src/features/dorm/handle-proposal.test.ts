@@ -12,6 +12,7 @@ import { addViolationActor, addViolationSetting } from "./test-violations";
 import {
   addTestLetter,
   addTestViolations,
+  EACH_POINTS_SP2,
   issuedBy,
   letterLinesOf,
   lettersOf,
@@ -53,7 +54,7 @@ async function setUp(db: Database) {
     "head_of_unit",
   ]);
   const periodId = await periodIdOf(db, 3203);
-  await addTestViolations(db, ani, bam.id, 12, "3203-09-01");
+  await addTestViolations(db, ani, bam.id, 12, "3203-09-01", EACH_POINTS_SP2);
   await addTestLetter(db, {
     studentId: ani,
     periodId,

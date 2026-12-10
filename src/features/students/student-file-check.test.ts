@@ -30,14 +30,14 @@ function fileOf(...rows: string[]): UploadedFile {
 
 /** A valid row with a Kelas and an address, which may be empty. */
 function rowWith(nim: string, className: string, email: string): string {
-  return `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,${className},,,,,,,${email},Islam,08/17/2005,Kota Contoh`;
+  return `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,${className},,,,,,,${email},Islam,08/17/2005,Kota Contoh,1,Penanaman`;
 }
 
 function csvFile(name: string, ...nims: string[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const rows = nims.map(
     (nim) =>
-      `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,,,,,,,,,Islam,08/17/2005,Kota Contoh`,
+      `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,,,,,,,,,Islam,08/17/2005,Kota Contoh,1,Penanaman`,
   );
   const text = [titles, ...rows].join("\n");
   return { name, bytes: new TextEncoder().encode(text) };

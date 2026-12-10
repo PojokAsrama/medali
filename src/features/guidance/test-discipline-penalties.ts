@@ -93,6 +93,7 @@ export async function addPenaltyGroup(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId: programId,
       cohortYear: 2026,
       entryPath: "regular",

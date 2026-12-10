@@ -22,6 +22,8 @@ export const FILE_COLUMNS = [
   { title: "agama", others: [] },
   { title: "tanggal_lahir", others: ["tanggal lahir"] },
   { title: "tempat_lahir", others: ["tempat lahir"] },
+  { title: "semester", others: [] },
+  { title: "tahapan", others: [] },
 ] as const satisfies readonly { title: string; others: readonly string[] }[];
 
 export type FileColumn = (typeof FILE_COLUMNS)[number]["title"];
@@ -56,6 +58,8 @@ const TEMPLATE_EXAMPLE: FileCells = {
   agama: "Islam",
   tanggal_lahir: "08/17/2005",
   tempat_lahir: "Kota Contoh",
+  semester: "1",
+  tahapan: "Penanaman",
 };
 
 export function templateCsv(): string {

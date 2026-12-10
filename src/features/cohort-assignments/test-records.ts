@@ -1,7 +1,9 @@
+import { and, eq } from "drizzle-orm";
 import type { RowLimit } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import {
+  academicPeriods,
   accountRoles,
   accounts,
   mentorGroupMembers,
@@ -11,16 +13,54 @@ import {
   studyPrograms,
 } from "@/db/schema";
 
+import type { AssignmentKey } from "./assignment-key";
+
 /**
  * Made-up records for the checks of this area. Each file of checks uses
- * an angkatan, a program name and NIMs of its own: the database makes two
- * checks that add the same one wait for each other.
+ * an angkatan, a Tahun akademik, a program name and NIMs of its own: the
+ * database makes two checks that add the same one wait for each other.
  */
 
 export const TEST_STARTS_ON = "2041-09-01";
 
 export function onlyProgram(id: number): RowLimit {
   return { kind: "some", studyProgramIds: [id], menteesOf: [], studentIds: [] };
+}
+
+/**
+ * The odd academic period of a year, added when it is not there yet. The
+ * year must be one its file of checks names as its own.
+ */
+export async function addTestPeriod(
+  db: Database,
+  startYear: number,
+): Promise<string> {
+  const ofYear = and(
+    eq(academicPeriods.startYear, startYear),
+    eq(academicPeriods.term, "odd"),
+  );
+  const [kept] = await db.select().from(academicPeriods).where(ofYear);
+  if (kept) return kept.id;
+  const [added] = await db
+    .insert(academicPeriods)
+    .values({
+      startYear,
+      term: "odd",
+      startsOn: `${startYear}-08-01`,
+      endsOn: `${startYear}-12-31`,
+    })
+    .returning({ id: academicPeriods.id });
+  if (!added) throw new Error("The period was not added.");
+  return added.id;
+}
+
+/** The penetapan of a Tahapan, Penanaman when none is given, in the odd period of a year. */
+export async function addTestKey(
+  db: Database,
+  periodYear: number,
+  stage = 1,
+): Promise<AssignmentKey> {
+  return { stage, periodId: await addTestPeriod(db, periodYear) };
 }
 
 /** A study program whose name is also its code. */
@@ -108,7 +148,9 @@ export async function addTestStudents(
 }
 
 interface TestLiveGroup {
+  /** The angkatan a check adds the group for, as groups before Tahapan kept. */
   cohortYear?: number;
+  stage?: number;
   number?: number;
   /** A group whose penetapan was cancelled. */
   isEnded?: boolean;
@@ -118,12 +160,18 @@ interface TestLiveGroup {
 export async function addTestLiveGroup(
   db: Database,
   studyProgramId: number,
-  { cohortYear = 2041, number = 1, isEnded = false }: TestLiveGroup = {},
+  {
+    cohortYear = 2041,
+    stage = 1,
+    number = 1,
+    isEnded = false,
+  }: TestLiveGroup = {},
 ): Promise<string> {
   const ender = isEnded ? await addTestActor(db, ["head_of_unit"]) : null;
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage,
       studyProgramId,
       cohortYear,
       entryPath: "regular",

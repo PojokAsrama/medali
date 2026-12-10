@@ -13,6 +13,7 @@ import type {
   ClarificationListParams,
 } from "./clarification-list-address";
 import { mayDecideClarifications } from "./may-decide-clarifications";
+import { countKeptAcceptedAttachments } from "./remove-accepted-attachments";
 
 /** What the tab "Klarifikasi kehadiran" shows. */
 export interface Clarifications {
@@ -25,6 +26,8 @@ export interface Clarifications {
    */
   askedPage: number;
   list: ClarificationList;
+  /** How many accepted attachments are still kept; none where no file storage is. */
+  keptAcceptedAttachments: number;
 }
 
 export type ClarificationsAnswer =
@@ -44,12 +47,19 @@ export async function readClarifications(
 ): Promise<ClarificationsAnswer> {
   if (!mayDecideClarifications(account)) return { kind: "refused" };
   const { filters, page } = params;
-  const [counts, list] = await Promise.all([
+  const [counts, list, keptAcceptedAttachments] = await Promise.all([
     countClarifications(db),
     readClarificationList(db, filters, page, keepsFiles),
+    keepsFiles ? countKeptAcceptedAttachments(db) : 0,
   ]);
   return {
     kind: "found",
-    clarifications: { counts, filters, askedPage: page, list },
+    clarifications: {
+      counts,
+      filters,
+      askedPage: page,
+      list,
+      keptAcceptedAttachments,
+    },
   };
 }

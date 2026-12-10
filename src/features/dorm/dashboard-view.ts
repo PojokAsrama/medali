@@ -2,7 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { livesInAny } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
@@ -116,8 +116,8 @@ export async function loadDashboard(
 ): Promise<DashboardView> {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const days = daysShown(now.day);
-  const dormCohorts = (await readDormCohorts(db, now.day)) ?? [];
-  const inDorms = livesInAny(dorms, dormCohorts);
+  const dormDay = await readDormDay(db, now.day);
+  const inDorms = livesInAny(dorms, dormDay);
   const visible = narrowed(reader.visible, inDorms);
   const namesVisible =
     reader.namesVisible === null
@@ -135,10 +135,10 @@ export async function loadDashboard(
   const forDorms = rows.filter((row) => reachesAny(row, dorms));
   const lines = linesOf(forDorms, counts, now);
   const [counted, out] = await Promise.all([
-    readCountMarks(db, lines, days, visible, dormCohorts),
+    readCountMarks(db, lines, days, visible, dormDay),
     namesVisible === null
       ? null
-      : readOutList(db, namesVisible, moment, dormCohorts),
+      : readOutList(db, namesVisible, moment, dormDay),
   ]);
   const { groups, changed } = counted;
   return {

@@ -1,6 +1,7 @@
 import type { Parsed } from "@/parsed";
 import type { FormState } from "@/ui/form-message";
 import { refusedSave } from "@/ui/save-not-sent";
+import type { RecommendationWords } from "./leave-card";
 import type { LeaveStatus } from "./leave-ids";
 import { STATUS_WORDS } from "./leave-words";
 
@@ -15,6 +16,20 @@ export const DECIDE_NOT_ALLOWED = {
   ok: false,
   error: "Anda tidak berhak menyetujui atau menolak izin asrama.",
 } as const;
+
+/** What a review answers to a role without the right to review that request. */
+export const REVIEW_NOT_ALLOWED = {
+  ok: false,
+  error: "Anda tidak berhak memeriksa izin asrama ini.",
+} as const;
+
+/** What a review answers once the reviewer's role recommended the request. */
+export const ALREADY_RECOMMENDED: StaleRefusal = {
+  ok: false,
+  error:
+    "Izin ini sudah direkomendasikan peran Anda, jadi pemeriksaan Anda tidak disimpan. Muat ulang halaman.",
+  stale: true,
+};
 
 /** What asking answers to a student who lives in no dorm today. */
 export const NOT_A_RESIDENT = {
@@ -96,6 +111,11 @@ export function tooLateToDecide(status: LeaveStatus): StaleRefusal {
 export interface DecisionAnswer extends FormState {
   /** Whether it was refused as decided or cancelled first. */
   stale: boolean;
+}
+
+/** What a review answers the screen: with a recommendation, the request's recommendations now. */
+export interface ReviewAnswer extends DecisionAnswer {
+  recommendations: RecommendationWords[] | null;
 }
 
 /** A decision that threw on its way, with its words. */

@@ -1,8 +1,8 @@
 import {
+  SP1_POINTS,
   SP1_REJECTIONS,
-  SP1_VIOLATIONS,
+  SP2_POINTS,
   SP2_REJECTIONS,
-  SP2_VIOLATIONS,
   type WarningLevel,
 } from "./warning-ids";
 
@@ -16,6 +16,8 @@ import {
 export interface WarningStanding {
   /** Violations of the semester gone up to Pengelola Asrama. */
   counted: number;
+  /** The points those violations keep, which call for an SP. */
+  points: number;
   /**
    * Activities of the semester whose latest clarification of the
    * resident's absence was rejected, by BAM or by Pengelola Asrama.
@@ -28,21 +30,17 @@ export interface WarningStanding {
 }
 
 function meetsFirst(standing: WarningStanding): boolean {
-  return (
-    standing.counted >= SP1_VIOLATIONS || standing.rejected >= SP1_REJECTIONS
-  );
+  return standing.points >= SP1_POINTS || standing.rejected >= SP1_REJECTIONS;
 }
 
 function meetsSecond(standing: WarningStanding): boolean {
-  return (
-    standing.counted >= SP2_VIOLATIONS || standing.rejected >= SP2_REJECTIONS
-  );
+  return standing.points >= SP2_POINTS || standing.rejected >= SP2_REJECTIONS;
 }
 
 /**
- * The SP a resident is called for: SP 1 at 7 counted violations or one
- * rejected clarification; after SP 1, SP 2 at 12 counted violations in
- * all or a second rejected clarification; or none.
+ * The SP a resident is called for: SP 1 at 50 points of counted
+ * violations or one rejected clarification; after SP 1, SP 2 at 100
+ * points in all or a second rejected clarification; or none.
  */
 export function neededLevel(standing: WarningStanding): WarningLevel | null {
   if (standing.hasSecond) return null;
@@ -55,11 +53,10 @@ export function causesOf(
   standing: WarningStanding,
   level: WarningLevel,
 ): string[] {
-  const { counted, rejected } = standing;
+  const { points, rejected } = standing;
   const causes: string[] = [];
-  const violationsNeeded = level === 1 ? SP1_VIOLATIONS : SP2_VIOLATIONS;
-  if (counted >= violationsNeeded)
-    causes.push(`${counted} pelanggaran tercatat`);
+  const pointsNeeded = level === 1 ? SP1_POINTS : SP2_POINTS;
+  if (points >= pointsNeeded) causes.push(`${points} poin pelanggaran`);
   if (level === 1 && rejected >= SP1_REJECTIONS) {
     causes.push("klarifikasi kehadiran ditolak");
   }
@@ -69,29 +66,29 @@ export function causesOf(
   return causes;
 }
 
-/** How far a resident's counted violations are from their next SP, as a number card says it. */
+/** How far a resident's points are from their next SP, as a number card says it. */
 export interface WarningProgress {
   label: "Menuju panggilan SP 1" | "Menuju SP 2";
-  /** As 3/7. */
+  /** As 30/50. */
   amount: string;
   note: string;
 }
 
 /**
- * The counted violations of the semester toward the call for SP 1, out
- * of 7, or after SP 1 toward SP 2, out of 12 in all, as in the prototype.
- * A rejected clarification calls on its own and is not counted here.
+ * The points of the semester toward the call for SP 1, out of 50, or
+ * after SP 1 toward SP 2, out of 100 in all. A rejected clarification
+ * calls on its own and is not counted here.
  */
 export function progressOf(standing: WarningStanding): WarningProgress {
-  const target = standing.hasFirst ? SP2_VIOLATIONS : SP1_VIOLATIONS;
+  const target = standing.hasFirst ? SP2_POINTS : SP1_POINTS;
   const label = standing.hasFirst ? "Menuju SP 2" : "Menuju panggilan SP 1";
-  const amount = `${Math.min(standing.counted, target)}/${target}`;
+  const amount = `${Math.min(standing.points, target)}/${target}`;
   if (standing.hasSecond) return { label, amount, note: "SP 2 sudah terbit" };
-  if (standing.counted >= target) {
+  if (standing.points >= target) {
     return { label, amount, note: "panggilan aktif" };
   }
-  const left = target - standing.counted;
-  return { label, amount, note: `${left} pelanggaran lagi` };
+  const left = target - standing.points;
+  return { label, amount, note: `${left} poin lagi` };
 }
 
 /** The highest SP a resident was issued in the semester, or none. */

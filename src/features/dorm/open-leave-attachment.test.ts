@@ -2,13 +2,13 @@
 // Sample NIMs of this file: 9937981200 to 9937981299.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { type AccountForAccess, rowLimitForAction } from "@/auth/access";
-import { visibleTo } from "@/auth/visible-students";
+import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
-import { students } from "@/db/schema";
+import { dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { memoryStore, unreachableStore } from "@/files/memory-store";
+import { leaveAttachmentReach } from "./leave-reach";
 import { openLeaveAttachment } from "./open-leave-attachment";
 import { addTestResidents } from "./test-leave";
 import { addTestActor } from "./test-records";
@@ -143,9 +143,9 @@ describe("openLeaveAttachment for the resident", () => {
   });
 });
 
-/** What the address of a picture passes on for an account that sees dorm leave. */
+/** What the address of a picture passes on for an account. */
 function seenBy(account: AccountForAccess) {
-  return visibleTo(rowLimitForAction(account, "view_dorm_leave"));
+  return leaveAttachmentReach(account);
 }
 
 describe("openLeaveAttachment for staff", () => {
@@ -196,6 +196,127 @@ describe("openLeaveAttachment for staff", () => {
       );
 
       expect(opened).toEqual({ ok: false, refusal: "not-allowed" });
+    });
+  });
+});
+
+describe("openLeaveAttachment for BAM - KI", () => {
+  async function addWaiting(
+    db: Database,
+    studentId: string,
+    deciderId: string,
+  ) {
+    return addApprovedLeave(
+      db,
+      studentId,
+      deciderId,
+      { startsAt: "2922-10-20T09:00", endsAt: "2922-10-20T16:00" },
+      {
+        status: "submitted",
+        decidedBy: null,
+        decidedAt: null,
+        fileKey: KEY,
+        fileName: "bukti-izin.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: PICTURE.length,
+      },
+    );
+  }
+
+  it("gives the picture of a request that waits", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, leaveId, store } = await addRecords(db);
+      await db.delete(dormLeaves).where(eq(dormLeaves.id, leaveId));
+      const waitingId = await addWaiting(db, ani.id, manager.id);
+      const compliance = accountOf("ki", ["bam_compliance"]);
+
+      expect(
+        await openLeaveAttachment(
+          db,
+          store,
+          compliance,
+          seenBy(compliance),
+          waitingId,
+        ),
+      ).toEqual(OPENED);
+    });
+  });
+
+  it("answers a request that no longer waits as if there were no picture", async () => {
+    await inTestDatabase(async (db) => {
+      const { leaveId, store } = await addRecords(db);
+      const compliance = accountOf("ki", ["bam_compliance"]);
+
+      expect(
+        await openLeaveAttachment(
+          db,
+          store,
+          compliance,
+          seenBy(compliance),
+          leaveId,
+        ),
+      ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("still gives a resident who is also BAM - KI the picture of their own request that no longer waits", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, leaveId, store } = await addRecords(db);
+      const herself = accountOf(ani.id, ["bam_compliance", "student"], {
+        studentId: ani.studentId,
+      });
+
+      expect(
+        await openLeaveAttachment(db, store, herself, seenBy(herself), leaveId),
+      ).toEqual(OPENED);
+    });
+  });
+});
+
+describe("openLeaveAttachment for BAM - Kesehatan", () => {
+  const health = accountOf("kesehatan", ["bam_health"]);
+
+  it("gives the picture of Izin khusus for Sakit atau berobat, also once it no longer waits", async () => {
+    await inTestDatabase(async (db) => {
+      const { leaveId, store } = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ specialReason: "sick" })
+        .where(eq(dormLeaves.id, leaveId));
+
+      expect(
+        await openLeaveAttachment(db, store, health, seenBy(health), leaveId),
+      ).toEqual(OPENED);
+    });
+  });
+
+  it("answers the picture of any other request as if there were none", async () => {
+    await inTestDatabase(async (db) => {
+      const { leaveId, store } = await addRecords(db);
+
+      expect(
+        await openLeaveAttachment(db, store, health, seenBy(health), leaveId),
+      ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+});
+
+describe("openLeaveAttachment once the picture was removed", () => {
+  it("says the picture was removed, to the resident and to staff", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, leaveId, store } = await addRecords(db);
+      await db
+        .update(dormLeaves)
+        .set({ fileRemovedAt: new Date(), fileKey: null })
+        .where(eq(dormLeaves.id, leaveId));
+
+      expect(await openLeaveAttachment(db, store, ani, null, leaveId)).toEqual({
+        ok: false,
+        refusal: "removed",
+      });
+      expect(
+        await openLeaveAttachment(db, store, manager, seenBy(manager), leaveId),
+      ).toEqual({ ok: false, refusal: "removed" });
     });
   });
 });

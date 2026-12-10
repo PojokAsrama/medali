@@ -8,7 +8,7 @@ import { renameGroupAction } from "./actions";
 import { changeForm } from "./change-form";
 import styles from "./cohort-assignments.module.css";
 import { useDialogSave } from "./dialog-save";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 
 /**
  * "Ubah nama" on the row of a group, in a box over the page with the name
@@ -20,7 +20,7 @@ export function RenameGroupButton({
   name,
 }: {
   /** The draft the button is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groupId: string;
   /** The name the group is shown by now. */
   name: string;

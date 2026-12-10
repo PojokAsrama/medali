@@ -98,7 +98,7 @@ describe("readMentor", () => {
       const answer = await readMentor(db, EVERYONE, id, null);
 
       const ownCode = {
-        cohortYear: 2025,
+        stage: 2,
         entryPath: "regular",
         number: 1,
         programCode: "UJIPGSATU",
@@ -106,7 +106,7 @@ describe("readMentor", () => {
       };
       const foreignCode = {
         ...ownCode,
-        cohortYear: 2024,
+        stage: 3,
         programCode: "UJIPGDUA",
         name: null,
       };
@@ -149,7 +149,7 @@ describe("readMentor", () => {
               endsOn: "2026-08-31",
               endReason: "Uji penggantian",
               ...ownCode,
-              cohortYear: 2023,
+              stage: 4,
             },
           ],
           members: [
@@ -238,19 +238,19 @@ describe("readMentor", () => {
       const own = await found(db, onlyPrograms([program]), id);
       const foreign = await found(db, onlyPrograms([other]), id);
 
-      expect(own.groups.map(groupName)).toEqual(["KP 25-UJIPGSATU-01"]);
+      expect(own.groups.map(groupName)).toEqual(["KP T2-UJIPGSATU-01"]);
       expect(own.students).toBe(2);
       expect(own.assignments.map(groupName)).toEqual([
-        "KP 25-UJIPGSATU-01",
-        "KP 23-UJIPGSATU-01",
+        "KP T2-UJIPGSATU-01",
+        "KP T4-UJIPGSATU-01",
       ]);
       expect(own.members.map((member) => member.nim)).toEqual([
         "9900020001",
         "9900020002",
         "9900020003",
       ]);
-      expect(foreign.groups.map(groupName)).toEqual(["KP 24-UJIPGDUA-01"]);
-      expect(foreign.assignments.map(groupName)).toEqual(["KP 24-UJIPGDUA-01"]);
+      expect(foreign.groups.map(groupName)).toEqual(["KP T3-UJIPGDUA-01"]);
+      expect(foreign.assignments.map(groupName)).toEqual(["KP T3-UJIPGDUA-01"]);
       expect(foreign.members.map((member) => member.nim)).toEqual([
         "9900020006",
       ]);
@@ -329,7 +329,7 @@ describe("readMentor", () => {
         members: [],
       });
       expect(mentor.assignments.map(groupName)).toEqual([
-        "KP 26-UJIPGLEPAS-01",
+        "KP T1-UJIPGLEPAS-01",
       ]);
     });
   });

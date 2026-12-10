@@ -3,6 +3,7 @@ import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { activityAttendances } from "@/db/schema";
+import type { FileStore } from "@/files/file-store";
 import {
   BULK_MAX,
   type BulkAnswer,
@@ -19,6 +20,7 @@ import {
   VERIFY_NOT_ALLOWED,
 } from "./decide-attendance";
 import { mayVerify } from "./may-verify";
+import { removeValidatedPhotos } from "./remove-activity-pictures";
 import { cardOf, IS_CARD, storedCards } from "./verification-cards";
 
 function refused(error: string): BulkAnswer {
@@ -63,14 +65,15 @@ async function readCards(
  * for an account that may verify attendance; anyone else is refused
  * before anything is read. `sent` comes from outside and is not trusted:
  * only keys of cards are read, and more than one page of them is
- * refused. The answer holds each card as it stands afterwards.
+ * refused. Each validated photo is removed from `store` at once. The
+ * answer holds each card as it stands afterwards.
  */
 export async function validateTicked(
   db: Database,
   account: AccountForAccess,
   sent: unknown,
   at: Date,
-  keepsPhotos: boolean,
+  store: FileStore | null,
 ): Promise<BulkAnswer> {
   if (!mayVerify(account)) return refused(VERIFY_NOT_ALLOWED);
   const ids = sentIds(sent).filter(isUuid);
@@ -79,6 +82,11 @@ export async function validateTicked(
   const count = await validateEach(db, account.id, ids, at);
   const foundNone = count.validated === 0 && count.decidedBefore === 0;
   if (foundNone) return refused(CARD_NOT_FOUND);
-  const cards = await readCards(db, ids, keepsPhotos);
+  await removeValidatedPhotos(
+    db,
+    store,
+    inArray(activityAttendances.id, [...ids]),
+  );
+  const cards = await readCards(db, ids, store !== null);
   return { state: { error: null, done: bulkDoneWords(count) }, cards };
 }

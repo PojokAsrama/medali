@@ -54,7 +54,7 @@ async function addSampleAttachment(
  * Keeps the drawn sample picture for every request that names a picture
  * not kept yet, and says how many got one. That is the sample requests
  * alone: the picture a resident sends is kept before their request is
- * saved. Each gets a copy of its own. Run a second time it finds none
+ * saved. A request whose picture was removed gets none again. Each gets a copy of its own. Run a second time it finds none
  * left. It is for sample data only, so it is never run on the campus
  * server.
  */
@@ -65,7 +65,13 @@ export async function addSampleLeaveAttachments(
   const without = await db
     .select({ id: dormLeaves.id })
     .from(dormLeaves)
-    .where(and(isNull(dormLeaves.fileKey), isNotNull(dormLeaves.fileName)));
+    .where(
+      and(
+        isNull(dormLeaves.fileKey),
+        isNotNull(dormLeaves.fileName),
+        isNull(dormLeaves.fileRemovedAt),
+      ),
+    );
   for (let first = 0; first < without.length; first += AT_A_TIME) {
     const together = without.slice(first, first + AT_A_TIME);
     await Promise.all(

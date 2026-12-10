@@ -14,7 +14,7 @@ import { readAttendanceCounts } from "./attendance-counts";
 import { readAttendanceNumbers } from "./attendance-numbers";
 import { PHOTO_FILE_NAME } from "./attendance-photo";
 import type { ParticipantChoice } from "./chosen-participants";
-import { readCohortCounts } from "./cohort-counts";
+import { readParticipantCounts } from "./cohort-counts";
 import { listSchedules } from "./list-schedules";
 import { readMeanScore } from "./read-mean-score";
 import { readRecordActivities } from "./record-activities";
@@ -469,7 +469,7 @@ describe("participants changed after photos came in", () => {
         db,
         ofProgram(records),
         shown,
-        await readCohortCounts(db),
+        await readParticipantCounts(db),
         DAY_AFTER_UPLOAD,
       );
       expect(counts[records.scheduleId]).toEqual({

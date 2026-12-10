@@ -2,8 +2,8 @@ import { forbidden } from "next/navigation";
 import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import {
-  readAskedCohort,
   readAskedGroup,
+  readAskedStage,
 } from "@/features/cohort-assignments/assignment-address";
 import { AssignmentScreen } from "@/features/cohort-assignments/assignment-screen";
 import { STEP_ACTIONS } from "@/features/cohort-assignments/assignment-steps";
@@ -23,7 +23,7 @@ export default async function CohortAssignmentsPage(
       limit={limit}
       mayPrepare={may(account.roles, STEP_ACTIONS.form)}
       mayFix={may(account.roles, STEP_ACTIONS.fix)}
-      askedYear={readAskedCohort(params)}
+      askedStage={readAskedStage(params)}
       askedGroupId={readAskedGroup(params)}
     />
   );

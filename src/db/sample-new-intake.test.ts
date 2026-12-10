@@ -11,6 +11,7 @@ import {
   SAMPLE_NEW_INTAKE_PROGRAMS,
   sampleGroupedFirstYears,
   sampleNewIntake,
+  sampleWaitingSeniors,
 } from "./sample-new-intake";
 
 const YEAR = 2026;
@@ -104,5 +105,26 @@ describe("the sample new angkatan", () => {
     for (const program of SAMPLE_NEW_INTAKE_PROGRAMS) {
       expect(spareUnits).toContain(jurusanOf(program));
     }
+  });
+});
+
+describe("the sample students of older angkatan who wait", () => {
+  const seniors = sampleWaitingSeniors(YEAR);
+
+  it("are a few of each of the three angkatan before the running one, in the programs of the new angkatan", () => {
+    const years = seniors.map((student) => student.cohortYear);
+    expect([...new Set(years)].sort()).toEqual([YEAR - 3, YEAR - 2, YEAR - 1]);
+    for (const student of seniors) {
+      expect(SAMPLE_NEW_INTAKE_PROGRAMS).toContain(student.studyProgram);
+    }
+  });
+
+  it("share no NIM with another sample student", () => {
+    const nims = [
+      ...seniors,
+      ...sampleFirstYears(YEAR),
+      ...SAMPLE_STUDENTS,
+    ].map((student) => student.nim);
+    expect(new Set(nims).size).toBe(nims.length);
   });
 });

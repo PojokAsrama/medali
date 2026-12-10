@@ -1,4 +1,5 @@
 import shared from "@/ui/data-screen.module.css";
+import styles from "./new-students.module.css";
 
 interface SelectFieldProps {
   label: string;
@@ -9,6 +10,8 @@ interface SelectFieldProps {
   chosen: string;
   /** Given when another part of the form follows this choice. */
   onChoose?: (value: string) => void;
+  /** A line under the choice, given when the choice needs one. */
+  hint?: string;
 }
 
 export function SelectField({
@@ -17,14 +20,17 @@ export function SelectField({
   choices,
   chosen,
   onChoose,
+  hint,
 }: SelectFieldProps) {
-  return (
+  const hintId = `${name}-hint`;
+  const field = (
     <label className={shared.field}>
       {label}
       <select
         name={name}
         className={shared.input}
         defaultValue={chosen}
+        aria-describedby={hint === undefined ? undefined : hintId}
         onChange={onChoose && ((event) => onChoose(event.target.value))}
       >
         {choices.map(([value, shown]) => (
@@ -34,5 +40,14 @@ export function SelectField({
         ))}
       </select>
     </label>
+  );
+  if (hint === undefined) return field;
+  return (
+    <div className={styles.hintedField}>
+      {field}
+      <p id={hintId} className={shared.detail}>
+        {hint}
+      </p>
+    </div>
   );
 }

@@ -32,7 +32,6 @@ export default async function OwnProfilePage() {
   return (
     <OwnProfileScreen
       student={answer.student}
-      period={period}
       survey={survey}
       sanction={sanction}
       morePanels={

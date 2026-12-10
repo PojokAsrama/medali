@@ -17,6 +17,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("./clarification-actions", () => ({
   decideClarificationAction: vi.fn(),
+  removeAcceptedAttachmentAction: vi.fn(),
+  removeAllAcceptedAttachmentsAction: vi.fn(),
 }));
 
 const TABS = {
@@ -142,6 +144,23 @@ describe("ClarificationsScreen", () => {
     }
     expect(screen).not.toContain("<dt>Keputusan</dt>");
     expect(screen).not.toContain("/mahasiswa");
+  });
+
+  it('offers "Hapus semua lampiran diterima (n)" with how many accepted attachments are still kept', () => {
+    const screen = shown({ keptAcceptedAttachments: 2 });
+
+    expect(screen).toMatch(
+      /<button type="submit"[^>]*>Hapus semua lampiran diterima \(2\)<\/button>/,
+    );
+    expect(screen).not.toMatch(/disabled=""[^>]*>Hapus semua lampiran/);
+  });
+
+  it('switches "Hapus semua lampiran diterima (0)" off while no accepted attachment is kept', () => {
+    const screen = shown({ keptAcceptedAttachments: 0 });
+
+    expect(screen).toMatch(
+      /<button type="submit"[^>]*disabled=""[^>]*>Hapus semua lampiran diterima \(0\)<\/button>/,
+    );
   });
 
   it("shows a dash for a card without a file, and the decision of a decided card with who decided and when", () => {

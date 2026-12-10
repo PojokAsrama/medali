@@ -134,6 +134,21 @@ describe("addSamplePhotos", () => {
     });
   });
 
+  it("gives no picture again to an attendance whose photo was removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await db
+        .update(activityAttendances)
+        .set({ fileRemovedAt: new Date(), fileRemovedFor: "validated" })
+        .where(eq(activityAttendances.id, records.waitingId));
+
+      const added = await addSamplePhotos(db, memoryStore());
+
+      expect(added).toBe(1);
+      expect(await photoKeyOf(db, records.waitingId)).toBeNull();
+    });
+  });
+
   it("adds nothing the second time", async () => {
     await inTestDatabase(async (db) => {
       await addRecords(db);

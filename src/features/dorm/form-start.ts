@@ -2,6 +2,7 @@ import type {
   ActivityCategory,
   Audience,
   Organiser,
+  OtherHours,
   Religion,
   RoutinePattern,
   RundownLine,
@@ -22,6 +23,7 @@ export interface FormStart {
   day: string;
   startTime: string;
   endTime: string;
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -52,6 +54,7 @@ export function newStart(day: string): FormStart {
     day,
     startTime: "16:00",
     endTime: "17:30",
+    otherHours: [],
     organiser: "upk",
     organiserName: "",
     audience: "all",
@@ -79,6 +82,7 @@ export function changeStart(activity: ActivityRow): FormStart {
     day: activity.startsOn,
     startTime: activity.startTime,
     endTime: activity.endTime,
+    otherHours: activity.otherHours,
     organiser: activity.organiser,
     organiserName: activity.organiserName,
     audience: activity.audience,
