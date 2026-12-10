@@ -319,3 +319,12 @@
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
+
+/* A press that removes every file of a kind, with what it answered beside it. */
+.removeAll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  margin-top: var(--space-md);
+}

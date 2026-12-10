@@ -46,6 +46,7 @@ async function addResidents(db: Database): Promise<Residents> {
     nim: "9936670002",
     name: "Senior Uji",
     cohortYear: 2699,
+    stage: 2,
   });
   return { woman, senior };
 }

@@ -8,7 +8,7 @@ import {
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import {
   readSickList,
@@ -59,7 +59,7 @@ export async function residentParts(
   limits: FitnessLimits,
   today: string,
 ): Promise<SickParts> {
-  const cohorts = (await readDormCohorts(db, today)) ?? [];
+  const cohorts = await readDormDay(db, today);
   return sickParts(db, limits, cohorts);
 }
 

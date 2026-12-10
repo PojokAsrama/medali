@@ -7,7 +7,7 @@ import { withTestDatabase } from "@/db/test-database";
 import { readAbsent } from "./absent-students";
 import { readAttendanceCounts } from "./attendance-counts";
 import { readAttendanceNumbers } from "./attendance-numbers";
-import { readCohortCounts } from "./cohort-counts";
+import { readParticipantCounts } from "./cohort-counts";
 import { readListAttendance } from "./list-attendance";
 import { listSchedules } from "./list-schedules";
 import type { ScheduleScope } from "./schedule-list-address";
@@ -147,7 +147,7 @@ async function listed(db: Database): Promise<ScheduleRow[]> {
 }
 
 async function countsFor(db: Database, visible: SQL) {
-  const cohorts = await readCohortCounts(db);
+  const cohorts = await readParticipantCounts(db);
   return readAttendanceCounts(db, visible, await listed(db), cohorts, TODAY);
 }
 
@@ -159,7 +159,7 @@ async function absentFor(
 ) {
   const schedule = (await listed(db)).find(({ id }) => id === scheduleId);
   if (!schedule) throw new Error("The schedule is not listed.");
-  const cohorts = await readCohortCounts(db);
+  const cohorts = await readParticipantCounts(db);
   return readAbsent(db, visible, schedule, cohorts, page);
 }
 
@@ -303,7 +303,7 @@ describe("readListAttendance", () => {
       db,
       records.everyone,
       await listed(db),
-      await readCohortCounts(db),
+      await readParticipantCounts(db),
       { scheduleId: openId, page: 1 },
       TODAY,
     );
@@ -313,7 +313,7 @@ describe("readListAttendance", () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       const schedules = await listed(db);
-      const cohorts = await readCohortCounts(db);
+      const cohorts = await readParticipantCounts(db);
 
       const closed = await readListAttendance(
         db,

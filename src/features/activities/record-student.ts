@@ -63,6 +63,8 @@ export interface ActiveStudent {
   id: string;
   name: string;
   cohortYear: number;
+  /** Their own Tahapan. */
+  stage: number;
   /** Null for a student with no class. */
   className: string | null;
 }
@@ -82,6 +84,7 @@ export async function readActiveStudent(
       id: students.id,
       name: students.name,
       cohortYear: students.cohortYear,
+      stage: students.stage,
       className: students.className,
     })
     .from(students)

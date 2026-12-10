@@ -67,6 +67,9 @@ function sentActivity(form: FormData): SentActivity {
     daysOff: texts(form, "daysOff"),
     rundownTimes: texts(form, "rundownTime"),
     rundownActivities: texts(form, "rundownActivity"),
+    otherWeekdays: texts(form, "otherWeekday"),
+    otherStartTimes: texts(form, "otherStartTime"),
+    otherEndTimes: texts(form, "otherEndTime"),
   };
 }
 

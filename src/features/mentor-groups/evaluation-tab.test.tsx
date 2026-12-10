@@ -11,7 +11,7 @@ const WAITING: ListedReplacement = {
   group: {
     id: "00000000-0000-4000-8000-000000000001",
     studyProgramId: 7,
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "regular",
     number: 1,
     programCode: "UJI",

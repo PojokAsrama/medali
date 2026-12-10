@@ -5,29 +5,30 @@ import { GroupFileUpload } from "./group-file-upload";
 
 /** "2. Bentuk kelompok". */
 export function FormingPanel({
-  cohortYear,
+  stage,
   version,
   status,
 }: {
-  cohortYear: number;
-  /** The version of the draft shown, or 0 for an angkatan without one. */
+  /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+  stage: number;
+  /** The version of the draft shown, or 0 for a Tahapan without one. */
   version: number;
-  /** Null for an angkatan without a penetapan. */
+  /** Null for a Tahapan without a penetapan. */
   status: AssignmentStatus | null;
 }) {
   return (
     <section className={shared.panel}>
       <h2 className={shared.heading}>2. Bentuk kelompok</h2>
-      {/* Made anew for each angkatan, so no file of another shows here. */}
+      {/* Made anew for each Tahapan, so no file of another shows here. */}
       <GroupFileUpload
-        key={cohortYear}
-        cohortYear={cohortYear}
+        key={stage}
+        stage={stage}
         version={version}
         status={status}
       />
       <p className={styles.hint}>
-        Mahasiswa baru yang tidak masuk kelompok mana pun dari berkas tetap
-        belum punya kelompok dan bisa ditambahkan dengan "Tambah anggota".
+        Mahasiswa yang tidak masuk kelompok mana pun dari berkas tetap belum
+        punya kelompok dan bisa ditambahkan dengan "Tambah anggota".
       </p>
     </section>
   );

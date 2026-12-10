@@ -34,7 +34,13 @@ export function noLeaveWords(filters: LeaveFilters): string {
 
 /** Whether an account may only see the cards, and change nothing. */
 function onlySees(rights: LeaveRights): boolean {
-  return !rights.decide && !rights.verify && !rights.validate && !rights.record;
+  const changesNothing =
+    !rights.decide &&
+    !rights.verify &&
+    !rights.check &&
+    !rights.validate &&
+    !rights.record;
+  return changesNothing && rights.reviewers.length === 0;
 }
 
 /**
@@ -42,8 +48,10 @@ function onlySees(rights: LeaveRights): boolean {
  * kembali menunggu, Sedang di luar, Terlambat kembali and Izin 30 hari
  * terakhir, the search with the status and kind choices, and one
  * page of request cards. Pengelola Asrama approves and rejects there,
- * BAM - BPHK verifies reports of a return and Pengelola validates them,
- * and both record a return directly; every other role only reads.
+ * BAM - BPHK verifies reports of a return, BAM - KI approves or rejects
+ * them, and Pengelola validates them,
+ * and both record a return directly, BAM - KI rejects or recommends a
+ * request that waits, BAM - Kesehatan one for "Sakit atau berobat"; every other role only reads.
  * `ownPart` is the resident part of an account that also lives in the
  * dorm, shown above the numbers.
  */
@@ -54,6 +62,7 @@ export function StaffLeaveScreen({
   rights,
   ownPart,
   ownStudentId,
+  showsKinds,
 }: {
   tabs: TabLinksProps;
   params: LeaveListParams;
@@ -63,6 +72,8 @@ export function StaffLeaveScreen({
   ownPart: ReactNode;
   /** The student the account belongs to, whose own leave it does not decide. */
   ownStudentId: string | null;
+  /** Whether the kind choice shows: not for BAM - Kesehatan, who reads one kind. */
+  showsKinds: boolean;
 }) {
   const { counts, list } = board;
   const { filters } = params;
@@ -106,7 +117,11 @@ export function StaffLeaveScreen({
         />
       </NumberCards>
       <section className={shared.panel}>
-        <LeaveFilterRow filters={filters} ownPage={ownPage} />
+        <LeaveFilterRow
+          filters={filters}
+          ownPage={ownPage}
+          showsKinds={showsKinds}
+        />
         {/*
           Made anew for each address, so a decision made on one page is not
           shown on another. By the page the address asked for, not the one

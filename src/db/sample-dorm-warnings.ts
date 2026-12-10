@@ -4,13 +4,12 @@ import {
   ANNOUNCEMENT_TIME,
   APPEAL_HOURS,
   type Punishment,
-  VIOLATION_REASONS,
 } from "@/features/dorm/violation-ids";
 import {
   DEFAULT_CALL_PLACE,
   DEFAULT_CALL_TIME,
-  SP1_VIOLATIONS,
-  SP2_VIOLATIONS,
+  SP1_POINTS,
+  SP2_POINTS,
   type WarningLevel,
 } from "@/features/dorm/warning-ids";
 import { SAMPLE_VIOLATION_RESIDENTS } from "./sample-dorm-violations";
@@ -32,6 +31,22 @@ export const SAMPLE_WARNING_RESIDENTS = {
   handledLetter: SAMPLE_VIOLATION_RESIDENTS + 3,
 } as const;
 
+/**
+ * The types of the starting list the sample violations behind the calls
+ * take turns at, each of 10 points.
+ */
+export const SAMPLE_WARNING_TYPE_NAMES = [
+  "Berada di dalam kamar saat jam produktif",
+  "Membawa makanan atau paket dari luar tanpa izin UPK (GoFood, jastip, dll)",
+];
+
+/** The points each of those types has in the starting list. */
+export const SAMPLE_WARNING_POINTS = 10;
+
+/** How many of them reach SP 1, and SP 2 in all: 5 and 10. */
+const TO_FIRST = SP1_POINTS / SAMPLE_WARNING_POINTS;
+const TO_SECOND = SP2_POINTS / SAMPLE_WARNING_POINTS;
+
 /** A reduction by Pengelola Asrama of a sample violation. */
 export interface SampleReduction {
   at: Date;
@@ -42,6 +57,7 @@ export interface SampleReduction {
 export interface SampleCountedViolation {
   resident: number;
   day: string;
+  /** The name of its type, one of `SAMPLE_WARNING_TYPE_NAMES`. */
   reason: string;
   punishment: Punishment;
   announcedAt: Date;
@@ -117,7 +133,9 @@ function violationsOf(
     made.push({
       resident,
       day,
-      reason: VIOLATION_REASONS[place % VIOLATION_REASONS.length] ?? "",
+      reason:
+        SAMPLE_WARNING_TYPE_NAMES[place % SAMPLE_WARNING_TYPE_NAMES.length] ??
+        "",
       punishment: PUNISHMENTS[place % PUNISHMENTS.length] ?? "warning",
       announcedAt: campusMoment(day, ANNOUNCEMENT_TIME),
       reduction: null,
@@ -184,10 +202,11 @@ function reduceLatest(
 
 /**
  * Four residents past the ones the other sample violations are spread
- * over: one with 7 counted violations, called for tomorrow at 16:00; one
- * with 8, given SP 1 ten days ago; one with 12, given SP 1 fourteen days
- * ago and SP 2 three days ago, with its proposal to Kepala Unit still
- * Diajukan; and one with 12, given SP 1 eighteen days ago and SP 2 seven
+ * over, each violation of 10 points: one with 5 counted violations, 50
+ * points, called for tomorrow at 16:00; one with 6, given SP 1 ten days
+ * ago; one with 10, 100 points, given SP 1 fourteen days ago and SP 2
+ * three days ago, with its proposal to Kepala Unit still Diajukan; and
+ * one with 10, given SP 1 eighteen days ago and SP 2 seven
  * days ago, its proposal Diproses five days ago. Their violations fall
  * on the days of the running period before that. The latest violation
  * of the second was reduced five days ago, and the latest of the third
@@ -202,24 +221,18 @@ export function sampleDormWarnings(
   const { called, firstLetter, secondLetter, handledLetter } =
     SAMPLE_WARNING_RESIDENTS;
   const counted = [
-    ...violationsOf(handledLetter, SP1_VIOLATIONS, 26, today, periodStart),
+    ...violationsOf(handledLetter, TO_FIRST, 26, today, periodStart),
     ...violationsOf(
       handledLetter,
-      SP2_VIOLATIONS - SP1_VIOLATIONS,
+      TO_SECOND - TO_FIRST,
       15,
       today,
       periodStart,
     ),
-    ...violationsOf(called, SP1_VIOLATIONS, 18, today, periodStart),
-    ...violationsOf(firstLetter, SP1_VIOLATIONS + 1, 20, today, periodStart),
-    ...violationsOf(secondLetter, SP1_VIOLATIONS, 22, today, periodStart),
-    ...violationsOf(
-      secondLetter,
-      SP2_VIOLATIONS - SP1_VIOLATIONS,
-      12,
-      today,
-      periodStart,
-    ),
+    ...violationsOf(called, TO_FIRST, 18, today, periodStart),
+    ...violationsOf(firstLetter, TO_FIRST + 1, 20, today, periodStart),
+    ...violationsOf(secondLetter, TO_FIRST, 22, today, periodStart),
+    ...violationsOf(secondLetter, TO_SECOND - TO_FIRST, 12, today, periodStart),
   ];
   const firstReduced = reduceLatest(
     counted,

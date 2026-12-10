@@ -9,7 +9,7 @@ import {
 describe("groupChoiceOf", () => {
   const group = {
     id: "1",
-    cohortYear: 2024,
+    stage: 3,
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
@@ -21,7 +21,7 @@ describe("groupChoiceOf", () => {
 
     expect(groupChoiceOf({ ...group, mentor })).toEqual({
       id: "1",
-      code: "KP 24-D3PJK-01",
+      code: "KP T3-D3PJK-01",
       mentor: "Pengasuh Uji Satu, M.Si.",
     });
   });
@@ -33,17 +33,17 @@ describe("groupChoiceOf", () => {
 
 const TAX: GroupChoice = {
   id: "1",
-  code: "KP 24-D3PJK-01",
+  code: "KP T3-D3PJK-01",
   mentor: "Pengasuh Uji Satu, M.Si.",
 };
 const CUSTOMS: GroupChoice = {
   id: "2",
-  code: "KP 25-D3KBC-AJ-02",
+  code: "KP T2-D3KBC-AJ-02",
   mentor: "Pengasuh Uji Dua",
 };
 const WITHOUT_MENTOR: GroupChoice = {
   id: "3",
-  code: "KP 26-D4AKT-01",
+  code: "KP T1-D4AKT-01",
   mentor: "-",
 };
 const GROUPS = [TAX, CUSTOMS, WITHOUT_MENTOR];
@@ -51,7 +51,7 @@ const GROUPS = [TAX, CUSTOMS, WITHOUT_MENTOR];
 describe("matchingGroups", () => {
   it("finds a group by a part of its code", () => {
     expect(matchingGroups(GROUPS, "d3kbc")).toEqual([CUSTOMS]);
-    expect(matchingGroups(GROUPS, "24-")).toEqual([TAX]);
+    expect(matchingGroups(GROUPS, "t3-")).toEqual([TAX]);
   });
 
   it("finds a group by a part of its mentor's name, whatever the capitals", () => {
@@ -74,7 +74,7 @@ describe("matchingGroups", () => {
 
 describe("choiceWords", () => {
   it("names a group by its code and its mentor", () => {
-    expect(choiceWords(TAX)).toBe("KP 24-D3PJK-01 · Pengasuh Uji Satu, M.Si.");
-    expect(choiceWords(WITHOUT_MENTOR)).toBe("KP 26-D4AKT-01 · -");
+    expect(choiceWords(TAX)).toBe("KP T3-D3PJK-01 · Pengasuh Uji Satu, M.Si.");
+    expect(choiceWords(WITHOUT_MENTOR)).toBe("KP T1-D4AKT-01 · -");
   });
 });

@@ -81,7 +81,7 @@ describe("a dispensation recorded by hand and a photo sent at the same moment", 
     const store = memoryStore();
 
     const both = await own.atOnce<unknown>(
-      (db) => recordAttendance(db, staff, dispensation, at),
+      (db) => recordAttendance(db, staff, dispensation, at, null),
       (db) => sendAttendancePhoto(db, store, student, scheduleId, PHOTO, at),
     );
 
@@ -105,7 +105,7 @@ describe("a dispensation recorded by hand and a photo sent at the same moment", 
 
     const both = await own.atOnce<unknown>(
       (db) => sendAttendancePhoto(db, store, student, scheduleId, PHOTO, at),
-      (db) => recordAttendance(db, staff, dispensation, at),
+      (db) => recordAttendance(db, staff, dispensation, at, null),
     );
 
     expect(both.sooner).toEqual({

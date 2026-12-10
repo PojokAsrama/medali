@@ -26,7 +26,7 @@ function csvFile(name: string, ...nims: string[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const lines = nims.map(
     (nim) =>
-      `${nim},Berkas Uji ${nim},${PROGRAM},Reguler,L,2026,,,,,,,Aktif,,Islam,08/17/2005,Kota Contoh`,
+      `${nim},Berkas Uji ${nim},${PROGRAM},Reguler,L,2026,,,,,,,Aktif,,Islam,08/17/2005,Kota Contoh,1,Penanaman`,
   );
   const text = [titles, ...lines].join("\r\n");
   return { name, bytes: new TextEncoder().encode(text) };
@@ -258,7 +258,7 @@ describe("saveStudentFile, where file keeping is off", () => {
       expect(saved.ok && saved.value.saved).toBe(2);
       expect(await db.$count(studentBatches)).toBe(0);
       expect(await db.$count(studentBatchFiles)).toBe(0);
-      const listed = await listAddedStudents(db, "9900001011", []);
+      const listed = await listAddedStudents(db, "9900001011", null);
       expect(listed.students).toMatchObject([
         {
           nim: "9900001011",

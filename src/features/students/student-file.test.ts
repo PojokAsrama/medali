@@ -22,7 +22,7 @@ const context = {
 };
 
 const TITLES =
-  "nim,nama,prodi,jalur,jenis_kelamin,angkatan,kelas,provinsi,instansi_asal,afirmasi,pembibitan,internasional,status,agama,tanggal_lahir,tempat_lahir";
+  "nim,nama,prodi,jalur,jenis_kelamin,angkatan,kelas,provinsi,instansi_asal,afirmasi,pembibitan,internasional,status,agama,tanggal_lahir,tempat_lahir,semester,tahapan";
 
 /**
  * The cells of a valid row for a made-up student, in the order of TITLES,
@@ -46,6 +46,8 @@ function cellsOf(nim: string, changed: Record<number, string>): string[] {
     "Islam",
     "08/17/2005",
     "Kota Contoh",
+    "1",
+    "Penanaman",
   ];
   for (const [place, text] of Object.entries(changed)) {
     cells[Number(place)] = text;
@@ -61,7 +63,7 @@ function row(nim: string, changed: Record<number, string> = {}): string {
 /** A valid row in the order of the template, for a file with no titles. */
 function untitledRow(nim: string, email = ""): string {
   const cells = cellsOf(nim, {});
-  return [...cells.slice(0, -3), email, ...cells.slice(-3)].join(",");
+  return [...cells.slice(0, 13), email, ...cells.slice(13)].join(",");
 }
 
 function read(...lines: string[]) {
@@ -73,7 +75,7 @@ function read(...lines: string[]) {
 /** Why the row of a new student is skipped, once no NIM is found registered. */
 function reasonFor(changed: Record<number, string>): string | undefined {
   const rows = read(TITLES, row("9900001601", changed));
-  return sortRegistered(rows, new Map()).skipped[0]?.reason;
+  return sortRegistered(rows, new Map(), context.today).skipped[0]?.reason;
 }
 
 describe("readStudentFile", () => {
@@ -101,6 +103,8 @@ describe("readStudentFile", () => {
               province: "Jawa Barat",
               originAgency: null,
               status: "active",
+              semester: 1,
+              stage: 1,
               isAffirmation: false,
               isSeedling: false,
               isInternational: false,
@@ -152,6 +156,8 @@ describe("readStudentFile", () => {
       province: "Jawa Barat",
       originAgency: "Direktorat Jenderal Pajak",
       status: "inactive",
+      semester: 1,
+      stage: 1,
       isAffirmation: true,
       isSeedling: true,
       isInternational: false,
@@ -173,6 +179,23 @@ describe("readStudentFile", () => {
       const line = row("9900001604", { 12: cell });
 
       expect(read(TITLES, line).ready[0]?.student.status).toBe(status);
+    },
+  );
+
+  it.each([
+    ["3", "Penumbuhan", 3, 2],
+    [" Semester 8 ", " pematangan ", 8, 4],
+    ["SEMESTER  2", "PENANAMAN", 2, 1],
+    ["semester5", "Pengembangan", 5, 3],
+  ])(
+    "reads the Semester %j and the Tahapan %j without minding capitals or spaces",
+    (semester, tahapan, semesterNo, stageNo) => {
+      const line = row("9900001605", { 16: semester, 17: tahapan });
+
+      expect(read(TITLES, line).ready[0]?.student).toMatchObject({
+        semester: semesterNo,
+        stage: stageNo,
+      });
     },
   );
 
@@ -269,6 +292,19 @@ describe("readStudentFile", () => {
     ],
     ["an empty Tempat lahir", { 15: "" }, "Tempat lahir wajib diisi."],
     ["a Tempat lahir of spaces", { 15: "   " }, "Tempat lahir wajib diisi."],
+    ["an empty Semester", { 16: "" }, "Semester wajib diisi."],
+    [
+      "Semester 13",
+      { 16: "13" },
+      "Semester harus Semester 1 sampai Semester 12: 13.",
+    ],
+    [
+      "a Semester that is no number",
+      { 16: "tiga" },
+      "Semester harus Semester 1 sampai Semester 12: tiga.",
+    ],
+    ["an empty Tahapan", { 17: " " }, "Tahapan wajib diisi."],
+    ["an unknown Tahapan", { 17: "Lulus" }, "Tahapan tidak dikenal: Lulus."],
     [
       "a Tempat lahir longer than 60 characters",
       { 15: "K".repeat(61) },
@@ -381,8 +417,8 @@ describe("readStudentFile", () => {
 
   it("follows the titles of the first row, in any order and spelling", () => {
     const rows = read(
-      "Status;JK;Program Studi;Nama;NIM;angkatan;jalur;kelas;provinsi;instansi;afirmasi;pembibitan;internasional;Agama;Tanggal Lahir;Tempat Lahir;catatan",
-      "Cuti;P;Prodi Uji Satu;Berkas Uji Empat;9900001607;2026;;;;;;;;KRISTEN PROTESTAN;12/01/2006;Kota Contoh;abaikan",
+      "Status;JK;Program Studi;Nama;NIM;angkatan;jalur;kelas;provinsi;instansi;afirmasi;pembibitan;internasional;Agama;Tanggal Lahir;Tempat Lahir;catatan;Tahapan;Semester",
+      "Cuti;P;Prodi Uji Satu;Berkas Uji Empat;9900001607;2026;;;;;;;;KRISTEN PROTESTAN;12/01/2006;Kota Contoh;abaikan;Penanaman;1",
     );
 
     expect(rows.skipped).toEqual([]);
@@ -462,7 +498,7 @@ describe("readStudentFile", () => {
     expect(result).toEqual({
       ok: false,
       error:
-        "Kolom tidak ditemukan: jenis_kelamin, kelas, provinsi, instansi_asal, afirmasi, pembibitan, internasional, status, agama, tanggal_lahir, tempat_lahir. Samakan judul kolom dengan templat.",
+        "Kolom tidak ditemukan: jenis_kelamin, kelas, provinsi, instansi_asal, afirmasi, pembibitan, internasional, status, agama, tanggal_lahir, tempat_lahir, semester, tahapan. Samakan judul kolom dengan templat.",
     });
   });
 
@@ -592,6 +628,9 @@ function registered(
     religion: "islam",
     birthDate: "2005-08-17",
     birthPlace: "Kota Contoh",
+    semester: 1,
+    stage: 1,
+    semesterInStage: 1,
     className: null,
     province: null,
     originAgency: null,
@@ -605,14 +644,23 @@ describe("sortRegistered", () => {
     const rows = read(TITLES, row("9900001665", { 12: "Cuti" }));
     const found = new Map([["9900001665", registered("9900001665")]]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.unchanged).toEqual([]);
     expect(sorted.updated).toEqual([
       {
         row: 2,
         student: found.get("9900001665"),
-        update: { fields: { status: "on_leave" }, email: null },
+        update: {
+          fields: {
+            status: "on_leave",
+            semester: 1,
+            stage: 1,
+            semesterInStage: 1,
+            semesterSetOn: context.today,
+          },
+          email: null,
+        },
       },
     ]);
   });
@@ -629,7 +677,7 @@ describe("sortRegistered", () => {
       ["9900001667", registered("9900001667", onLeave)],
     ]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.unchanged).toEqual([
       { row: 2, nim: "9900001666", reason: "Datanya sudah sama." },
@@ -643,7 +691,7 @@ describe("sortRegistered", () => {
     const rows = read(TITLES, row("9900001668", { 12: "Lulus" }));
     const found = new Map([["9900001668", registered("9900001668")]]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated).toEqual([]);
     expect(sorted.skipped.map(({ reason }) => reason)).toEqual([
@@ -665,7 +713,7 @@ describe("sortRegistered", () => {
       ["9900001654", registered("9900001654", { removed: true })],
     ]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.ready.map(({ student }) => student.nim)).toEqual([
       "9900001651",
@@ -692,7 +740,7 @@ describe("sortRegistered", () => {
     const rows = read(TITLES, row("9900001655", { 13: "Bukan Agama" }));
     const found = new Map([["9900001655", registered("9900001655")]]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated).toEqual([]);
     expect(sorted.skipped).toEqual([
@@ -715,7 +763,7 @@ describe("sortRegistered", () => {
       ["9900001656", registered("9900001656", { religion: "hindu" })],
     ]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated).toEqual([
       {
@@ -740,7 +788,7 @@ describe("sortRegistered", () => {
       ["9900001659", registered("9900001659")],
     ]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated).toEqual([]);
     expect(sorted.skipped.map(({ reason }) => reason)).toEqual([
@@ -757,7 +805,7 @@ describe("sortRegistered", () => {
     );
     const found = new Map([["9900001661", registered("9900001661")]]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated).toEqual([
       {
@@ -778,7 +826,7 @@ describe("sortRegistered", () => {
     );
     const found = new Map([["9900001662", registered("9900001662")]]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated.map(({ row, update }) => [row, update])).toEqual([
       [3, { fields: { className: "2-02" }, email: null }],
@@ -794,7 +842,7 @@ describe("sortRegistered", () => {
     );
     const found = new Map([["9900001663", registered("9900001663")]]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.updated.map(({ row, update }) => [row, update])).toEqual([
       [3, { fields: { className: "2-02" }, email: null }],
@@ -805,7 +853,7 @@ describe("sortRegistered", () => {
   it("keeps an earlier complete row of a new NIM when a later row of it is incomplete", () => {
     const rows = read(TITLES, row("9900001664"), row("9900001664", { 13: "" }));
 
-    const sorted = sortRegistered(rows, new Map());
+    const sorted = sortRegistered(rows, new Map(), context.today);
 
     expect(sorted.ready.map(({ row }) => row)).toEqual([2]);
     expect(sorted.skipped).toEqual([
@@ -819,7 +867,7 @@ describe("sortRegistered", () => {
       ["9900001660", registered("9900001660", { removed: true })],
     ]);
 
-    const sorted = sortRegistered(rows, found);
+    const sorted = sortRegistered(rows, found, context.today);
 
     expect(sorted.registered).toEqual([]);
     expect(sorted.skipped).toEqual([
@@ -889,6 +937,7 @@ describe("skipUsedEmails", () => {
         ["9900001641", registered("9900001641")],
         ["9900001642", registered("9900001642")],
       ]),
+      context.today,
     );
 
     const checked = skipUsedEmails(
@@ -914,6 +963,7 @@ describe("skipUsedEmails", () => {
     const sorted = sortRegistered(
       rows,
       new Map([["9900001643", registered("9900001643")]]),
+      context.today,
     );
 
     const checked = skipUsedEmails(sorted, new Set());

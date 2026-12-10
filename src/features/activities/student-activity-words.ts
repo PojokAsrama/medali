@@ -1,4 +1,4 @@
-import { stageNameOf } from "@/academic-periods/stages";
+import { stageName } from "@/academic-periods/stages";
 import { shownDay, shownMoment } from "@/ui/day";
 import { shownDays, shownHours } from "./schedule-words";
 import type { StudentSchedule } from "./student-schedule";
@@ -7,11 +7,11 @@ import { type UploadRange, uploadDeadline } from "./upload-range";
 const HOW_IT_WORKS =
   "Unggah foto kehadiran selama masa unggah dibuka, lalu Pegawai UPK memverifikasinya. Kehadiran yang tervalidasi menjadi nilai kehadiran kegiatan.";
 
-/** The line under the title, which names the tahap of the student's semester. */
-export function ledeWords(semester: number | null): string {
-  if (semester === null) return `Kegiatan karakter untuk Anda. ${HOW_IT_WORKS}`;
-  const stage = stageNameOf(semester).toLowerCase();
-  return `Kegiatan tahap ${stage} untuk Anda. ${HOW_IT_WORKS}`;
+/** The line under the title, which names the student's own tahap. */
+export function ledeWords(stage: number | null): string {
+  if (stage === null) return `Kegiatan karakter untuk Anda. ${HOW_IT_WORKS}`;
+  const name = stageName(stage).toLowerCase();
+  return `Kegiatan tahap ${name} untuk Anda. ${HOW_IT_WORKS}`;
 }
 
 /** The place of a schedule, or a dash when none was given. */

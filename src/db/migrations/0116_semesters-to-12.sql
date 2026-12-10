@@ -1,0 +1,2 @@
+ALTER TABLE "students" DROP CONSTRAINT "students_semester_1_to_8";--> statement-breakpoint
+ALTER TABLE "students" ADD CONSTRAINT "students_semester_1_to_12" CHECK ("students"."semester" between 1 and 12);

@@ -123,6 +123,8 @@ function cellsOf(row: NumberedRow): FileCells {
     agama: cell(14),
     tanggal_lahir: cell(15),
     tempat_lahir: cell(16),
+    semester: cell(17),
+    tahapan: cell(18),
   };
 }
 
@@ -277,11 +279,12 @@ function byRow<T extends { row: number }>(rows: T[]): T[] {
  * registered student when its NIM has one who is not removed, and is
  * skipped otherwise. Of the rows of one registered student only the last
  * is kept; the others count as repeated. `found` holds the students by
- * NIM.
+ * NIM, and a changed Semester and Tahapan are set `today`.
  */
 export function sortRegistered(
   rows: FileRows,
   found: ReadonlyMap<string, RegisteredStudent>,
+  today: string,
 ): FileRows {
   const ready: ReadyRow[] = [];
   const skipped = [...rows.skipped];
@@ -316,7 +319,7 @@ export function sortRegistered(
   for (const [nim, { row, input }] of toUpdate) {
     const student = found.get(nim);
     if (!student) continue;
-    const update = updateOf(student, input);
+    const update = updateOf(student, input, today);
     if (update) updated.push({ row, student, update });
     else unchanged.push({ row, nim, reason: UNCHANGED });
   }

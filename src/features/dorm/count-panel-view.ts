@@ -1,6 +1,7 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor, CommanderDorm } from "@/dorms/floor-commanders";
+import { heldOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
@@ -33,8 +34,9 @@ export async function loadCountPanel(
     sight?: ReasonSight;
   } | null = null,
 ): Promise<CountPanelView | null> {
-  const activity = chosenActivity(activities, wantedId, day, now);
-  if (activity === null) return null;
+  const chosen = chosenActivity(activities, wantedId, day, now);
+  if (chosen === null) return null;
+  const activity = heldOn(chosen, day);
   if (activity.byFloorCommanders && floors !== null) {
     const { floor, dorms } = floors;
     if (dorms.length === 0) return { kind: "by_commanders", activity };

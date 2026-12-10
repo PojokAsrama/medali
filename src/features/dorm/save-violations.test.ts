@@ -1,8 +1,10 @@
 // Sample Tahun akademik of this file: 3151 to 3151.
 // Sample NIMs of this file: 9982020000 to 9982020099.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { dormViolationTypes } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { saveViolations } from "./save-violations";
 import {
@@ -11,18 +13,20 @@ import {
   linesOf,
   sentList,
   sentRow,
+  startingTypeId,
   violationsUnder,
 } from "./test-violations";
 import {
   ANNOUNCED_BEFORE_DAY,
   DAY_IN_FUTURE,
-  NEEDS_REASON,
+  NEEDS_TYPE,
   NOT_FOR_YOURSELF,
 } from "./violation-input";
 import {
   LIST_ALREADY_SENT,
   NOT_ALLOWED_TO_RECORD,
   NOT_RESIDENTS,
+  TYPES_NOT_OFFERED,
 } from "./violation-messages";
 
 const inTestDatabase = withTestDatabase();
@@ -52,18 +56,19 @@ describe("saveViolations", () => {
       const actor = await bam(db);
       const key = crypto.randomUUID();
       const [ani = "", bea = ""] = setting.residents;
+      const hewan = await startingTypeId(db, "Membawa hewan peliharaan");
 
       const saved = await saveViolations(
         db,
         actor,
         key,
         sentList(TODAY, [
-          sentRow(ani),
-          sentRow(setting.otherDorm, {
+          sentRow(ani, setting.typeId),
+          sentRow(setting.otherDorm, setting.typeId, {
             punishment: "other",
             otherPunishment: "Menyapu aula",
           }),
-          sentRow(bea, { reason: "Keluar asrama tanpa izin" }),
+          sentRow(bea, hewan),
         ]),
         MOMENT,
       );
@@ -78,6 +83,14 @@ describe("saveViolations", () => {
           [ani, "cipta_bakti"],
           [setting.otherDorm, "dana_rakca"],
           [bea, "cipta_bakti"],
+        ]),
+      );
+      expect(
+        kept.map((row) => [row.studentId, row.typeId, row.reason, row.points]),
+      ).toEqual(
+        expect.arrayContaining([
+          [ani, setting.typeId, "Terlambat apel dan/atau pengecekan", 1],
+          [bea, hewan, "Membawa hewan peliharaan", 15],
         ]),
       );
       for (const row of kept) {
@@ -108,7 +121,7 @@ describe("saveViolations", () => {
         db,
         actor,
         crypto.randomUUID(),
-        sentList(TODAY, [sentRow(setting.residents[0] ?? "")]),
+        sentList(TODAY, [sentRow(setting.residents[0] ?? "", setting.typeId)]),
         MOMENT,
       );
 
@@ -134,7 +147,9 @@ describe("saveViolations", () => {
           db,
           actor,
           key,
-          sentList(TODAY, [sentRow(setting.residents[0] ?? "")]),
+          sentList(TODAY, [
+            sentRow(setting.residents[0] ?? "", setting.typeId),
+          ]),
           MOMENT,
         );
 
@@ -155,7 +170,10 @@ describe("saveViolations", () => {
         db,
         actor,
         key,
-        sentList(TODAY, [sentRow(bea), sentRow(ani)]),
+        sentList(TODAY, [
+          sentRow(bea, setting.typeId),
+          sentRow(ani, setting.typeId),
+        ]),
         MOMENT,
       );
 
@@ -175,8 +193,8 @@ describe("saveViolations", () => {
         actor,
         key,
         sentList(TODAY, [
-          sentRow(setting.residents[0] ?? ""),
-          sentRow(setting.outsider),
+          sentRow(setting.residents[0] ?? "", setting.typeId),
+          sentRow(setting.outsider, setting.typeId),
         ]),
         MOMENT,
       );
@@ -186,11 +204,11 @@ describe("saveViolations", () => {
     });
   });
 
-  it("refuses a violation day in the future, an announcement before the violation day, and a reason under 3 letters", async () => {
+  it("refuses a violation day in the future, an announcement before the violation day, and typed words in place of a type", async () => {
     await inTestDatabase(async (db) => {
       const setting = await setUp(db);
       const actor = await bam(db);
-      const row = sentRow(setting.residents[0] ?? "");
+      const row = sentRow(setting.residents[0] ?? "", setting.typeId);
 
       const lists = [
         [sentList("3151-10-13", [row]), DAY_IN_FUTURE],
@@ -198,7 +216,10 @@ describe("saveViolations", () => {
           sentList(TODAY, [row], { announceDay: "3151-10-11" }),
           ANNOUNCED_BEFORE_DAY,
         ],
-        [sentList(TODAY, [{ ...row, reason: "ab" }]), NEEDS_REASON],
+        [
+          sentList(TODAY, [{ ...row, typeId: "Terlambat apel pagi" }]),
+          NEEDS_TYPE,
+        ],
       ] as const;
       for (const [list, error] of lists) {
         const key = crypto.randomUUID();
@@ -211,14 +232,59 @@ describe("saveViolations", () => {
     });
   });
 
+  it("refuses a type that is off or not in the list, keeping nothing of the list", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const actor = await bam(db);
+      const hewan = await startingTypeId(db, "Membawa hewan peliharaan");
+      await db
+        .update(dormViolationTypes)
+        .set({ active: false })
+        .where(eq(dormViolationTypes.id, hewan));
+      const [ani = "", bea = ""] = setting.residents;
+
+      for (const typeId of [hewan, crypto.randomUUID()]) {
+        const key = crypto.randomUUID();
+        const list = sentList(TODAY, [
+          sentRow(ani, setting.typeId),
+          sentRow(bea, typeId),
+        ]);
+        expect(await saveViolations(db, actor, key, list, MOMENT)).toEqual(
+          TYPES_NOT_OFFERED,
+        );
+        expect(await violationsUnder(db, key)).toEqual([]);
+      }
+    });
+  });
+
+  it("keeps the points of the moment it was recorded when the points of its type change later", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const actor = await bam(db);
+      const key = crypto.randomUUID();
+      const list = sentList(TODAY, [
+        sentRow(setting.residents[0] ?? "", setting.typeId),
+      ]);
+      await saveViolations(db, actor, key, list, MOMENT);
+
+      await db
+        .update(dormViolationTypes)
+        .set({ points: 9 })
+        .where(eq(dormViolationTypes.id, setting.typeId));
+
+      const [kept] = await violationsUnder(db, key);
+      expect(kept?.points).toBe(1);
+    });
+  });
+
   it("answers a list sent again as the first time, keeping it once", async () => {
     await inTestDatabase(async (db) => {
       const setting = await setUp(db);
       const actor = await bam(db);
       const key = crypto.randomUUID();
       const list = sentList(TODAY, [
-        sentRow(setting.residents[0] ?? ""),
-        sentRow(setting.residents[1] ?? ""),
+        sentRow(setting.residents[0] ?? "", setting.typeId),
+        sentRow(setting.residents[1] ?? "", setting.typeId),
       ]);
 
       const first = await saveViolations(db, actor, key, list, MOMENT);
@@ -235,10 +301,11 @@ describe("saveViolations", () => {
       const actor = await bam(db);
       const other = await addViolationActor(db, "BAM Lain Uji", ["bam_bphk"]);
       const key = crypto.randomUUID();
-      const row = sentRow(setting.residents[0] ?? "");
+      const row = sentRow(setting.residents[0] ?? "", setting.typeId);
       await saveViolations(db, actor, key, sentList(TODAY, [row]), MOMENT);
 
-      const changed = sentList(TODAY, [{ ...row, reason: "Lain lagi" }]);
+      const hewan = await startingTypeId(db, "Membawa hewan peliharaan");
+      const changed = sentList(TODAY, [{ ...row, typeId: hewan }]);
       expect(await saveViolations(db, actor, key, changed, MOMENT)).toEqual(
         LIST_ALREADY_SENT,
       );
@@ -254,7 +321,7 @@ describe("saveViolations", () => {
       const setting = await setUp(db);
       const actor = await bam(db);
       const key = crypto.randomUUID();
-      const row = sentRow(setting.residents[0] ?? "");
+      const row = sentRow(setting.residents[0] ?? "", setting.typeId);
       await saveViolations(db, actor, key, sentList(TODAY, [row]), MOMENT);
 
       const later = sentList(TODAY, [row], { announceTime: "22:00" });
@@ -273,7 +340,9 @@ describe("saveViolations", () => {
       const setting = await setUp(db);
       const actor = await bam(db);
       const key = crypto.randomUUID();
-      const list = sentList(TODAY, [sentRow(setting.residents[0] ?? "")]);
+      const list = sentList(TODAY, [
+        sentRow(setting.residents[0] ?? "", setting.typeId),
+      ]);
       const justBefore = new Date("3151-10-12T13:59:59Z");
       const justAfter = new Date("3151-10-12T14:00:01Z");
 
@@ -290,7 +359,7 @@ describe("saveViolations", () => {
       const setting = await setUp(db);
       const actor = await bam(db);
       const key = crypto.randomUUID();
-      const row = sentRow(setting.residents[0] ?? "");
+      const row = sentRow(setting.residents[0] ?? "", setting.typeId);
       const passed = sentList(TODAY, [row], { announceTime: "08:00" });
       const first = await saveViolations(db, actor, key, passed, MOMENT);
 

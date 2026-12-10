@@ -38,6 +38,7 @@ async function addSenior(nim: string): Promise<string> {
     nim,
     name: `Uji ${nim}`,
     cohortYear: 3501,
+    stage: 2,
   });
 }
 

@@ -9,7 +9,10 @@ import type { DepartureCard, ReportCard } from "./return-card";
 
 vi.mock("./leave-actions", () => ({
   decideLeaveAction: vi.fn(),
+  reviewLeaveAction: vi.fn(),
+  reviewSickLeaveAction: vi.fn(),
   verifyReturnAction: vi.fn(),
+  checkReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
 }));
 
@@ -39,6 +42,7 @@ const CARD: LeaveCard = {
   status: "approved",
   start: "14 Okt 2026, 09.00",
   end: "14 Okt 2026, 16.00",
+  endsAt: "2026-10-14T16:00",
   length: "7 jam",
   purpose: "Membeli buku kuliah",
   destination: "Bintaro",
@@ -46,6 +50,8 @@ const CARD: LeaveCard = {
   decisionNote: "",
   covered: [],
   attachment: null,
+  attachmentRemoved: null,
+  photosRemoved: null,
   name: "Penghuni Contoh",
   nim: "9937970001",
   room: "Asrama Dana Rakca, kamar 101",
@@ -56,13 +62,18 @@ const CARD: LeaveCard = {
   isOut: false,
   isLate: false,
   returned: null,
+  specialReason: null,
+  recommendations: [],
 };
 
 const NONE: LeaveRights = {
   decide: false,
   verify: false,
+  check: false,
   validate: false,
   record: false,
+  photos: true,
+  reviewers: [],
 };
 const BAM: LeaveRights = { ...NONE, verify: true, record: true };
 const MANAGER: LeaveRights = {
@@ -72,7 +83,18 @@ const MANAGER: LeaveRights = {
   record: true,
 };
 
-const NOTHING_DONE = { leave: null, report: null, recorded: false };
+const COMPLIANCE: LeaveRights = {
+  ...NONE,
+  photos: false,
+  reviewers: ["compliance"],
+};
+
+const NOTHING_DONE = {
+  leave: null,
+  report: null,
+  recordedAt: null,
+  recommendations: null,
+};
 
 function shown(
   card: LeaveCard,
@@ -115,6 +137,20 @@ describe("the picture of a request on a card", () => {
   it("shows no Lampiran on a request sent without a picture", () => {
     expect(shown(CARD, MANAGER)).not.toContain("<dt>Lampiran</dt>");
   });
+
+  it("says why the picture was removed under Lampiran", () => {
+    const card = shown(
+      {
+        ...CARD,
+        attachmentRemoved: "Lampiran dihapus setelah izin disetujui",
+      },
+      NONE,
+    );
+
+    expect(card).toContain(
+      "<dt>Lampiran</dt><dd>Lampiran dihapus setelah izin disetujui</dd>",
+    );
+  });
 });
 
 describe("Keluar and Masuk on a card", () => {
@@ -133,6 +169,43 @@ describe("Keluar and Masuk on a card", () => {
     );
   });
 
+  it("are not shown to a role that reviews the requests but does not see leave", () => {
+    const card = shown(CARD, { ...NONE, photos: false });
+
+    expect(card).not.toContain(">Keluar</b>");
+    expect(card).not.toContain("/asrama/izin/foto");
+  });
+
+  it("are shown to BAM - KI on leave with a report of a return", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    expect(shown(CARD, ki)).toContain(
+      `src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`,
+    );
+    expect(shown(CARD, ki)).toContain(`src="/asrama/izin/foto/${REPORT.id}"`);
+  });
+
+  it("show BAM - KI the photo of leaving with its name and time before a report of a return, also past the return time", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    for (const card of [OUT, { ...OUT, isLate: true }]) {
+      const html = shown(card, ki);
+      expect(html).toContain(`src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`);
+      expect(html).toContain(
+        "<span>Penghuni Contoh</span><span>14 Okt 2026, 09.04</span></figcaption>",
+      );
+      expect(html).toContain("Belum lapor kembali");
+    }
+  });
+
+  it("tell BAM - KI Belum lapor keluar while the resident has not reported leaving", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    expect(shown({ ...OUT, departure: null }, ki)).toContain(
+      "Belum lapor keluar",
+    );
+  });
+
   it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {
     const card = shown({ ...OUT, departure: null }, NONE);
 
@@ -148,6 +221,24 @@ describe("Keluar and Masuk on a card", () => {
 
     expect(card).toContain("Foto tidak tersimpan di sini.");
     expect(card).not.toContain("/asrama/izin/foto-keluar/");
+  });
+
+  it("say the photos were removed after an on-time return, and keep the server's times", () => {
+    const card = shown(
+      {
+        ...CARD,
+        status: "completed",
+        photosRemoved: "Foto dihapus setelah kembali tepat waktu",
+      },
+      NONE,
+    );
+
+    expect(card).not.toContain("/asrama/izin/foto");
+    expect(card.split("Foto dihapus setelah kembali tepat waktu")).toHaveLength(
+      3,
+    );
+    expect(card).toContain("<span>14 Okt 2026, 09.04</span>");
+    expect(card).toContain("<span>14 Okt 2026, 16.12</span>");
   });
 
   it("are not shown on ITMK, nor on leave that waits, was rejected or cancelled", () => {
@@ -183,6 +274,31 @@ describe("the report of a return on a card", () => {
     expect(card).toContain(">Tolak</button>");
     expect(card).not.toContain("Validasi kembali");
     expect(card).not.toContain(">Kembali tepat waktu</option>");
+  });
+
+  it("offers Setujui and Tolak to BAM - KI on a report that waits for BAM, and nothing once it no longer waits", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+    const card = shown(CARD, ki);
+    const verified = shown(
+      withReport({
+        status: "verified",
+        verification: { by: "Bima BAM", result: "Diverifikasi", note: "" },
+      }),
+      ki,
+    );
+
+    expect(card).toContain(">Setujui</button>");
+    expect(card).toContain(">Tolak</button>");
+    expect(card).toContain('maxLength="500"');
+    expect(card).not.toContain(">Verifikasi</button>");
+    expect(verified).not.toContain("<button");
+  });
+
+  it("shows BAM - KI the line in place of Setujui and Tolak on their own report", () => {
+    const card = shown(CARD, { ...COMPLIANCE, check: true }, ANI);
+
+    expect(card).toContain(OWN_RECORD_NOTE);
+    expect(card).not.toContain("<button");
   });
 
   it("asks Pengelola Asrama for the Catatan of the return beside Validasi kembali", () => {
@@ -339,6 +455,133 @@ describe("the own card of a resident who is also BAM - BPHK", () => {
   });
 });
 
+describe("the review of BAM - KI on a card", () => {
+  const WAITING: LeaveCard = {
+    ...CARD,
+    status: "submitted",
+    decision: null,
+    departure: null,
+    report: null,
+  };
+
+  it("offers Catatan, Rekomendasikan and Tolak on a request that waits", () => {
+    const card = shown(WAITING, COMPLIANCE);
+
+    expect(card).toContain('aria-label="Catatan"');
+    expect(card).toContain(">Rekomendasikan</button>");
+    expect(card).toContain(">Tolak</button>");
+    expect(card).not.toContain(">Setujui</button>");
+  });
+
+  it("offers nothing once BAM - KI recommended it, nor on a request that no longer waits", () => {
+    const recommended = {
+      ...WAITING,
+      recommendations: [
+        {
+          reviewer: "compliance" as const,
+          by: "BAM Contoh",
+          at: "13 Okt 2026, 10.00",
+          note: "",
+        },
+      ],
+    };
+
+    for (const card of [
+      recommended,
+      { ...WAITING, status: "rejected" as const },
+    ]) {
+      expect(shown(card, COMPLIANCE)).not.toContain("<button");
+    }
+  });
+
+  it("shows the line in place of the buttons on the reviewer's own request", () => {
+    const card = shown(WAITING, COMPLIANCE, ANI);
+
+    expect(card).toContain(OWN_RECORD_NOTE);
+    expect(card).not.toContain("Rekomendasikan");
+  });
+
+  it("offers the review of BAM - Kesehatan on sick leave only, until it recommended it", () => {
+    const health: LeaveRights = { ...COMPLIANCE, reviewers: ["health"] };
+    const sick: LeaveCard = {
+      ...WAITING,
+      kind: "special",
+      specialReason: "sick",
+    };
+    const byKi = {
+      reviewer: "compliance" as const,
+      by: "BAM KI Contoh",
+      at: "13 Okt 2026, 10.00",
+      note: "",
+    };
+
+    expect(shown(sick, health)).toContain(">Rekomendasikan</button>");
+    expect(shown({ ...sick, recommendations: [byKi] }, health)).toContain(
+      ">Rekomendasikan</button>",
+    );
+    expect(
+      shown(
+        { ...sick, recommendations: [{ ...byKi, reviewer: "health" }] },
+        health,
+      ),
+    ).not.toContain("<button");
+    expect(shown({ ...sick, specialReason: "family" }, health)).not.toContain(
+      "<button",
+    );
+  });
+});
+
+describe("the recommendations on a card", () => {
+  const KI = {
+    reviewer: "compliance" as const,
+    by: "BAM KI Contoh",
+    at: "13 Okt 2026, 10.00",
+    note: "Lengkap.",
+  };
+  const HEALTH = {
+    reviewer: "health" as const,
+    by: "BAM Kesehatan Contoh",
+    at: "13 Okt 2026, 09.00",
+    note: "",
+  };
+  const WAITING: LeaveCard = { ...CARD, status: "submitted", decision: null };
+
+  it("names who recommended it, when, and the note, in a maroon frame for BAM - KI", () => {
+    const card = shown({ ...WAITING, recommendations: [KI] }, MANAGER);
+
+    expect(card).toContain("<dt>Direkomendasikan BAM - KI</dt>");
+    expect(card).toContain("BAM KI Contoh · 13 Okt 2026, 10.00 · Lengkap.");
+    expect(card).toContain("recommendedCompliance");
+    expect(card).toContain(">Diajukan</span>");
+  });
+
+  it("shows both labels, in the frame of the one that came first", () => {
+    const card = shown({ ...WAITING, recommendations: [HEALTH, KI] }, MANAGER);
+
+    expect(card).toContain("<dt>Direkomendasikan BAM - Kesehatan</dt>");
+    expect(card).toContain("<dt>Direkomendasikan BAM - KI</dt>");
+    expect(card).toContain("recommendedHealth");
+    expect(card).not.toContain("recommendedCompliance");
+  });
+
+  it("has no frame and no label while nobody recommended it", () => {
+    const card = shown(WAITING, MANAGER);
+
+    expect(card).not.toContain("Direkomendasikan");
+    expect(card).not.toContain("recommended");
+  });
+
+  it("shows a recommendation made here at once", () => {
+    const after = cardAfter(WAITING, {
+      ...NOTHING_DONE,
+      recommendations: [KI],
+    });
+
+    expect(after.recommendations).toEqual([KI]);
+    expect(after.status).toBe("submitted");
+  });
+});
+
 describe("the labels of a card", () => {
   it("shows Di luar asrama in place of Disetujui while the resident is out", () => {
     const card = shown(OUT, NONE);
@@ -365,6 +608,13 @@ describe("cardAfter", () => {
     expect(after.report?.status).toBe("validated");
   });
 
+  it("keeps a request Diajukan once it is recommended here", () => {
+    const waiting: LeaveCard = { ...CARD, status: "submitted" };
+    const after = cardAfter(waiting, { ...NOTHING_DONE, leave: "recommended" });
+
+    expect(after.status).toBe("submitted");
+  });
+
   it("keeps the leave as it is after a rejected report", () => {
     const after = cardAfter(CARD, { ...NOTHING_DONE, report: "rejected" });
 
@@ -373,9 +623,72 @@ describe("cardAfter", () => {
   });
 
   it("makes leave Selesai, and no longer out, once its return is recorded here", () => {
-    const after = cardAfter(OUT, { ...NOTHING_DONE, recorded: true });
+    const after = cardAfter(OUT, {
+      ...NOTHING_DONE,
+      recordedAt: "2026-10-14T17:00",
+    });
 
     expect(after.status).toBe("completed");
     expect(after.isOut).toBe(false);
+  });
+
+  it("says the picture was removed once the request is approved or rejected here", () => {
+    const attachment = {
+      name: "bukti-izin.jpg",
+      isPdf: false,
+      facts: "Gambar · 12 KB",
+    };
+    const waiting: LeaveCard = { ...CARD, status: "submitted", attachment };
+
+    const approved = cardAfter(waiting, { ...NOTHING_DONE, leave: "approved" });
+    const rejected = cardAfter(waiting, { ...NOTHING_DONE, leave: "rejected" });
+    const recommended = cardAfter(waiting, {
+      ...NOTHING_DONE,
+      leave: "recommended",
+    });
+
+    expect(approved.attachment).toBeNull();
+    expect(approved.attachmentRemoved).toBe(
+      "Lampiran dihapus setelah izin disetujui",
+    );
+    expect(rejected.attachmentRemoved).toBe(
+      "Lampiran dihapus setelah izin ditolak",
+    );
+    expect(recommended.attachment).toEqual(attachment);
+    expect(
+      cardAfter(CARD, { ...NOTHING_DONE, leave: "approved" }).attachmentRemoved,
+    ).toBeNull();
+  });
+
+  it("says the photos were removed once an on-time return is validated or recorded here, and keeps them for a late one", () => {
+    const onTimeReport = withReport({
+      status: "verified",
+      timeliness: { late: false, words: "Tepat waktu" },
+    });
+    const lateReport = withReport({ status: "verified" });
+    const removed = "Foto dihapus setelah kembali tepat waktu";
+
+    expect(
+      cardAfter(onTimeReport, { ...NOTHING_DONE, report: "validated" })
+        .photosRemoved,
+    ).toBe(removed);
+    expect(
+      cardAfter(lateReport, { ...NOTHING_DONE, report: "validated" })
+        .photosRemoved,
+    ).toBeNull();
+    expect(
+      cardAfter(OUT, { ...NOTHING_DONE, recordedAt: "2026-10-14T16:00" })
+        .photosRemoved,
+    ).toBe(removed);
+    expect(
+      cardAfter(OUT, { ...NOTHING_DONE, recordedAt: "2026-10-14T16:01" })
+        .photosRemoved,
+    ).toBeNull();
+    expect(
+      cardAfter(
+        { ...OUT, departure: null },
+        { ...NOTHING_DONE, recordedAt: "2026-10-14T15:00" },
+      ).photosRemoved,
+    ).toBeNull();
   });
 });

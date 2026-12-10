@@ -1,6 +1,5 @@
 // Sample NIMs of this file: 9900001400 to 9900001499.
 import { describe, expect, it } from "vitest";
-import { stageCohorts } from "@/academic-periods/stage-cohorts";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
@@ -19,17 +18,12 @@ const inTestDatabase = withTestDatabase();
 const TAX = "Direktorat Jenderal Pajak";
 const CUSTOMS = "Direktorat Jenderal Bea dan Cukai";
 
-/** In this period angkatan 2026 is in tahap 1, 2025 in 2 and 2023 in 4. */
-const COHORTS: ListCohorts = {
-  stages: stageCohorts([2026, 2025, 2023], { startYear: 2026, term: "odd" }),
-  dorms: [2026],
-};
-const NO_PERIOD: ListCohorts = {
-  stages: stageCohorts([2026, 2025, 2023], null),
-  dorms: [],
-};
+const COHORTS: ListCohorts = { dorms: "2026-11-10" };
 
-/** One program with students of three tahap, of every status. */
+/**
+ * One program with students of three Tahapan, of every status. The one
+ * of Tahapan Penumbuhan is of the angkatan of those of Penanaman.
+ */
 async function addRows(db: Database): Promise<RowLimit> {
   const program = await addTestProgram(db, "Prodi Uji Tahap");
   const rows = [
@@ -49,7 +43,9 @@ async function addRows(db: Database): Promise<RowLimit> {
     {
       nim: "9900001404",
       name: "Tahap Dua Alih",
-      cohortYear: 2025,
+      cohortYear: 2026,
+      semester: 1,
+      stage: 2,
       entryPath: "transfer" as const,
       originAgency: TAX,
       province: "Bali",
@@ -58,6 +54,8 @@ async function addRows(db: Database): Promise<RowLimit> {
       nim: "9900001405",
       name: "Tahap Empat Alih",
       cohortYear: 2023,
+      semester: 7,
+      stage: 4,
       entryPath: "transfer" as const,
       originAgency: CUSTOMS,
     },
@@ -136,11 +134,16 @@ describe("the Tahapan filter", () => {
     });
   });
 
-  it("finds nobody while no period runs", async () => {
+  it("goes by each student's own Tahapan, not by their angkatan", async () => {
     await inTestDatabase(async (db) => {
       const limit = await addRows(db);
 
-      expect(await nimsFound(db, limit, { stageNo: 1 }, NO_PERIOD)).toEqual([]);
+      expect(await nimsFound(db, limit, { stageNo: 2 })).toEqual([
+        "9900001404",
+      ]);
+      expect(await nimsFound(db, limit, { stageNo: 4 })).toEqual([
+        "9900001405",
+      ]);
     });
   });
 });
@@ -266,7 +269,6 @@ describe("the counts of Tahapan, Provinsi and Instansi", () => {
         new Map([
           [1, 1],
           [2, 1],
-          [4, 0],
         ]),
       );
       expect(counts.provinces).toEqual(
@@ -277,16 +279,6 @@ describe("the counts of Tahapan, Provinsi and Instansi", () => {
       );
       expect(counts.agencies).toEqual(new Map([[NO_AGENCY, 1]]));
       expect(counts.entryPaths).toEqual({ regular: 1, transfer: 0 });
-    });
-  });
-
-  it("offer no tahap while no period runs", async () => {
-    await inTestDatabase(async (db) => {
-      const limit = await addRows(db);
-
-      const counts = await countChoices(db, limit, NO_FILTERS, NO_PERIOD);
-
-      expect(counts.stages).toEqual(new Map());
     });
   });
 });

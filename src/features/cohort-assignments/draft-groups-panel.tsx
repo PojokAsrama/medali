@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { stageName } from "@/academic-periods/stages";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
 import { mentorLabel } from "@/ui/mentor-label";
@@ -14,9 +15,11 @@ import type { DraftGroup, StoredAssignment } from "./stored-assignment";
 const COLUMNS = 4;
 
 function GroupRow({
+  stage,
   group,
   openGroupId,
 }: {
+  stage: number;
   group: DraftGroup;
   openGroupId: string | null | undefined;
 }) {
@@ -36,11 +39,7 @@ function GroupRow({
         </td>
         {namesMembers && (
           <td>
-            <MembersLink
-              cohortYear={group.cohortYear}
-              groupId={group.id}
-              isOpen={isOpen}
-            />
+            <MembersLink stage={stage} groupId={group.id} isOpen={isOpen} />
           </td>
         )}
       </tr>
@@ -57,12 +56,7 @@ function GroupRow({
 
 type Shown = Pick<
   StoredAssignment,
-  | "cohortYear"
-  | "status"
-  | "groups"
-  | "decreeNumber"
-  | "effectiveOn"
-  | "savedBy"
+  "stage" | "status" | "groups" | "decreeNumber" | "effectiveOn" | "savedBy"
 >;
 
 /**
@@ -92,7 +86,7 @@ export function DraftGroupsPanel({
   /** What stands under the table, for an account that may see it. */
   children?: ReactNode;
 }) {
-  const { cohortYear, status, groups } = assignment;
+  const { stage, status, groups } = assignment;
   const isFixed = status === "fixed";
   return (
     <section className={shared.panel}>
@@ -100,7 +94,7 @@ export function DraftGroupsPanel({
         <div>
           <h2 className={shared.heading}>
             {isFixed
-              ? `Angkatan ${cohortYear} sudah ditetapkan`
+              ? `Tahap ${stageName(stage)} sudah ditetapkan`
               : "Draf penetapan"}
           </h2>
           {isFixed && <p className={styles.sub}>{fixedWords(assignment)}</p>}
@@ -126,6 +120,7 @@ export function DraftGroupsPanel({
             {groups.map((group) => (
               <GroupRow
                 key={group.id}
+                stage={stage}
                 group={group}
                 openGroupId={openGroupId}
               />

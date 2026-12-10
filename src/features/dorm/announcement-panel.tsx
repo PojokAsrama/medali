@@ -2,6 +2,7 @@ import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
 import { ListPager } from "@/ui/list-pager";
+import { RemovableTable } from "./removable-table";
 import { VIOLATIONS_ADDRESS } from "./violation-address";
 import type { Announcement } from "./violation-announcement";
 import { VIOLATIONS_PAGE_SIZE } from "./violation-ids";
@@ -48,7 +49,8 @@ function DayChoice({
 /**
  * "Pengumuman pelanggaran": the violations announced on one violation
  * day, chosen from every day that has any, 20 a page. `keep` holds the
- * other parts of the address, which a new day keeps.
+ * other parts of the address, which a new day keeps. For staff who may
+ * remove violations, "Hapus (salah input)" on the rows of `removableIds`.
  */
 export function AnnouncementPanel({
   announcement,
@@ -57,6 +59,7 @@ export function AnnouncementPanel({
   lede,
   keep,
   addressOfPage,
+  removableIds = null,
 }: {
   announcement: Announcement;
   now: Date;
@@ -64,6 +67,8 @@ export function AnnouncementPanel({
   lede: string;
   keep: [string, string][];
   addressOfPage: (page: number) => string;
+  /** The rows the account may remove, or null for an account that removes none. */
+  removableIds?: string[] | null;
 }) {
   return (
     <section className={shared.panel}>
@@ -74,7 +79,14 @@ export function AnnouncementPanel({
         </div>
         <DayChoice announcement={announcement} keep={keep} />
       </div>
-      {announcement.rows.length === 0 ? (
+      {removableIds !== null ? (
+        <RemovableTable
+          rows={announcement.rows}
+          removableIds={removableIds}
+          now={now}
+          empty={NOTHING_ANNOUNCED}
+        />
+      ) : announcement.rows.length === 0 ? (
         <p className={shared.empty}>{NOTHING_ANNOUNCED}</p>
       ) : (
         <AnnouncedTable

@@ -15,7 +15,7 @@ import {
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
-import { readCohortCounts, readScoreGroups } from "./stored-student-numbers";
+import { readScoreGroups, readStageCounts } from "./stored-student-numbers";
 import { tahapScores } from "./tahap-scores";
 import { addTestActor, addTestPeriod } from "./test-records";
 
@@ -24,12 +24,15 @@ const inTestDatabase = withTestDatabase();
 /** The angkatan only this file adds students to. */
 const COHORT = 3300;
 
-async function countOfCohort(db: Database): Promise<number | undefined> {
-  const counts = await readCohortCounts(db);
-  return counts.find((cohort) => cohort.cohortYear === COHORT)?.students;
+/** A Semester and Tahapan only this file puts students in. */
+const PLACE = { semester: 7, stage: 3 };
+
+async function countOfPlace(db: Database): Promise<number | undefined> {
+  const counts = await readStageCounts(db);
+  return counts.find((counted) => counted.stage === PLACE.stage)?.students;
 }
 
-describe("readCohortCounts", () => {
+describe("readStageCounts", () => {
   it("counts the Aktif students of every program, not those on Cuti, Non aktif or removed", async () => {
     await inTestDatabase(async (db) => {
       const one = await addTestProgram(db, "Prodi Uji Kurikulum A");
@@ -39,6 +42,7 @@ describe("readCohortCounts", () => {
           nim,
           name: `Mahasiswa Uji ${nim}`,
           cohortYear: COHORT,
+          ...PLACE,
           ...more,
         });
       await add(one, "9988700001");
@@ -51,26 +55,27 @@ describe("readCohortCounts", () => {
         .set({ deletedAt: new Date() })
         .where(eq(students.id, removed));
 
-      expect(await countOfCohort(db)).toBe(2);
+      expect(await countOfPlace(db)).toBe(2);
     });
   });
 
-  it("gives no row for an angkatan without an Aktif student", async () => {
+  it("gives no row for a Tahapan without an Aktif student", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, "Prodi Uji Kurikulum A");
       await addTestStudent(db, program, {
         nim: "9988700006",
         name: "Mahasiswa Uji Cuti",
         cohortYear: COHORT,
+        ...PLACE,
         status: "on_leave",
       });
 
-      expect(await countOfCohort(db)).toBeUndefined();
+      expect(await countOfPlace(db)).toBeUndefined();
     });
   });
 });
 
-/** The period in which angkatan 3300 is in semester 1, tahap 1. */
+/** The running period of the scores. */
 const PERIOD = { startYear: COHORT, term: "odd" } as const;
 
 function same(score: number): Scores {
@@ -87,6 +92,7 @@ async function addGroup(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId: programId,
       cohortYear: COHORT,
       entryPath: "regular",
@@ -102,7 +108,7 @@ async function addGroup(
 }
 
 /**
- * Assessed students of angkatan 3300: in program A, an anak asuh of the
+ * Assessed students of angkatan 3300 in Pengembangan: in program A, an anak asuh of the
  * mentor (84, after an earlier 50), one with no mentor (70), one on Cuti
  * (40) and one never assessed; in program B, an anak asuh of another
  * mentor (90).
@@ -119,6 +125,7 @@ async function addAssessed(db: Database) {
       nim,
       name: `Mahasiswa Uji ${nim}`,
       cohortYear: COHORT,
+      ...PLACE,
       ...more,
     });
   const assess = (studentId: string, scores: Scores, day: string) =>
@@ -161,12 +168,11 @@ function viewer(
   return { id, roles, studyProgramId, studentId: null };
 }
 
-/** The scores of tahap 1 as the viewer of Kurikulum gets them. */
+/** The scores of the tahap of this file as the viewer of Kurikulum gets them. */
 async function scoresFor(db: Database, account: AccountForAccess) {
   const visible = visibleTo(rowLimitForPage(account, "curriculum"));
   const groups = await readScoreGroups(db, visible);
-  const ours = groups.filter((group) => group.cohortYear === COHORT);
-  return tahapScores(ours, PERIOD, 1);
+  return tahapScores(groups, PERIOD, PLACE.stage);
 }
 
 describe("readScoreGroups", () => {

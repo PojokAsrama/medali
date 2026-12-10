@@ -44,6 +44,8 @@ function newStudent(nim: string, studyProgramId: number): StudentInput {
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
@@ -115,16 +117,16 @@ describe("inputStudent with a kelompok pengasuhan chosen", () => {
     });
   });
 
-  it("refuses a group of another angkatan, program studi or jalur, and adds nobody", async () => {
+  it("refuses a group of another Tahapan, program studi or jalur, and adds nobody", async () => {
     await inTestDatabase(async (db) => {
       const { program, mentor, groupId } = await addGroup(db, "Beda");
       const actor = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
       const otherProgram = await addTestProgram(db, "Prodi Susulan Kedua");
-      const otherYear = await addTestMentorGroup(db, program, {
+      const otherStage = await addTestMentorGroup(db, program, {
         number: 1,
         memberIds: [],
         mentorId: mentor.id,
-        cohortYear: 2025,
+        stage: 2,
       });
       const otherPath = await addTestMentorGroup(db, program, {
         number: 1,
@@ -137,7 +139,7 @@ describe("inputStudent with a kelompok pengasuhan chosen", () => {
 
       const answers = [
         await inputStudent(db, actor, fromOtherProgram, groupId),
-        await inputStudent(db, actor, student, otherYear),
+        await inputStudent(db, actor, student, otherStage),
         await inputStudent(db, actor, student, otherPath),
       ];
 

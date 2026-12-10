@@ -90,6 +90,14 @@ export async function addTestStudent(
 
 type TestGroup = Partial<typeof mentorGroups.$inferInsert>;
 
+/**
+ * The Tahapan of a test group of an angkatan, unless it names one: 2026 is
+ * in Tahapan 1, each older angkatan one Tahapan on, up to 4.
+ */
+function stageOfCohort(cohortYear: number): number {
+  return Math.min(4, Math.max(1, 2027 - cohortYear));
+}
+
 /** A group with no member and no mentor yet. */
 export async function addTestGroup(
   db: Database,
@@ -99,6 +107,7 @@ export async function addTestGroup(
   const [added] = await db
     .insert(mentorGroups)
     .values({
+      stage: stageOfCohort(group.cohortYear ?? 2026),
       studyProgramId,
       cohortYear: 2026,
       entryPath: "regular",

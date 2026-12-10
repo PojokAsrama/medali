@@ -1,6 +1,6 @@
 import { asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
-import { studentSemester } from "@/academic-periods/student-semester";
 import type { Database } from "@/db/connect";
 import {
   dormCompanions,
@@ -47,7 +47,7 @@ const ROW = {
   name: students.name,
   nim: students.nim,
   studyProgram: studyPrograms.name,
-  cohortYear: students.cohortYear,
+  semester: students.semester,
   dorm: dormCompanions.dorm,
   roomId: dormRooms.id,
   roomFloor: dormRooms.floor,
@@ -99,13 +99,14 @@ async function countCompanions(db: Database, visible: SQL) {
 /**
  * One page of the kakak pendamping among the students an account may see,
  * the active ones first, with how many there are and how many are active.
- * The semester is that of the day, today when none is given.
+ * The semester is the student's own, shown while a period runs on the
+ * day, today when none is given.
  */
 export async function listCompanions(
   db: Database,
   visible: SQL,
   page: number,
-  day?: string,
+  day: string = campusDay(),
 ): Promise<CompanionPage> {
   const { matching, active } = await countCompanions(db, visible);
   const given = pageWithin(page, matching);
@@ -120,7 +121,7 @@ export async function listCompanions(
     name: row.name,
     nim: row.nim,
     studyProgram: row.studyProgram,
-    semester: period ? studentSemester(row.cohortYear, period) : null,
+    semester: period ? row.semester : null,
     dorm: row.dorm,
     room: roomOf(row),
     note: row.note,

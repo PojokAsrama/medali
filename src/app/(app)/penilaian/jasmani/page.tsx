@@ -4,6 +4,7 @@ import { openPage } from "@/auth/open-page";
 import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { StudentSanctionBadge } from "@/discipline-penalties/student-sanction-badge";
+import { readDormDay } from "@/dorms/dorm-day";
 import { ScoreHistoryPanel } from "@/features/character-assessment/score-history-panel";
 import { StudentAchievementPanel } from "@/features/character-assessment/student-achievement-panel";
 import { StudentGradePanel } from "@/features/character-grades/student-grade-panel";
@@ -27,10 +28,7 @@ import {
 import { FitnessScreen, ReadOnlyNote } from "@/features/fitness/fitness-screen";
 import { HealthPart } from "@/features/fitness/health-part";
 import { readHealthRecap } from "@/features/fitness/health-recap";
-import {
-  dormCohortsOn,
-  mayWriteNotes,
-} from "@/features/fitness/health-subject";
+import { mayWriteNotes } from "@/features/fitness/health-subject";
 import { LimitsForm } from "@/features/fitness/limits-form";
 import { ReadOnlyLimits } from "@/features/fitness/read-only-limits";
 import { readRecapParams } from "@/features/fitness/recap-address";
@@ -44,7 +42,6 @@ import { StudentNotesPanel } from "@/features/mentoring/student-notes-panel";
 import { noteRowsFor } from "@/features/mentoring/visible-notes";
 import { StudentSikuPanel } from "@/features/siku/student-siku-panel";
 import { askedDetailOrBrief } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 import { readFitnessLimits } from "@/health-notes/fitness-limits";
 import { activeAmong } from "@/mentoring/active-member";
@@ -79,7 +76,7 @@ export default async function FitnessPage(
   const { limits } = inForce;
   const mayEnter = may(account.roles, "enter_fitness_scores");
   const showsNotes = may(account.roles, "view_health_notes");
-  const readable = healthReadableTo(account, await dormCohortsOn(db, today));
+  const readable = healthReadableTo(account, await readDormDay(db, today));
   const [numbers, list, groups, recap, detail] = await Promise.all([
     readFitnessNumbers(db, visible, limits, today),
     readFitnessList(db, visible, limits, params, readable),
@@ -137,7 +134,6 @@ export default async function FitnessPage(
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={await runningPeriodNow()}
           openedFrom="fitness_list"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

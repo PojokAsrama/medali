@@ -54,10 +54,11 @@ describe("countResidentGroups", () => {
       // Not Muslim, or not in the dorm: they do not.
       await student(own, "9990050004", { religion: "protestant" });
       await student(own, "9990050005", { religion: null });
-      await student(own, "9990050006", { cohortYear: 7492 });
+      await student(own, "9990050006", { cohortYear: 7492, stage: 2 });
       // Internasional of a later semester lives in Wismantara.
       await student(own, "9990050007", {
         cohortYear: 7492,
+        stage: 2,
         isInternational: true,
       });
 

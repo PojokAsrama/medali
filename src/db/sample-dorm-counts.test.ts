@@ -139,3 +139,18 @@ describe("sampleFloorCounts", () => {
     expect(new Set(ghuslIds).size).toBe(ghuslIds.length);
   });
 });
+
+describe("the sample Kebersihan kamar", () => {
+  const cleaning = activities.find(
+    ({ sample }) => sample.versions[0]?.name === "Kebersihan kamar",
+  );
+  const endTimes = counts
+    .filter((count) => count.activityId === cleaning?.id)
+    .map((count) => [count.day, count.endTime]);
+
+  it("ends at 06:00, but at 08:30 on Sabtu and Minggu", () => {
+    expect(endTimes).toContainEqual(["2026-10-09", "06:00"]);
+    expect(endTimes).toContainEqual(["2026-10-10", "08:30"]);
+    expect(endTimes).toContainEqual(["2026-10-11", "08:30"]);
+  });
+});

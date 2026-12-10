@@ -1,4 +1,9 @@
-import type { LeaveKind, LeaveStatus, SpecialReason } from "./leave-ids";
+import type {
+  LeaveKind,
+  LeaveReviewer,
+  LeaveStatus,
+  SpecialReason,
+} from "./leave-ids";
 
 /*
  * How the screens name the kinds and statuses of leave. Read by the
@@ -43,6 +48,12 @@ export const SPECIAL_REASON_WORDS: Record<SpecialReason, string> = {
   competition: "Kegiatan lomba atau tugas institusi",
   administration: "Keperluan administrasi",
   other: "Lainnya",
+};
+
+/** Who recommended a request, as its card names them. */
+export const REVIEWER_WORDS: Record<LeaveReviewer, string> = {
+  compliance: "BAM - KI",
+  health: "BAM - Kesehatan",
 };
 
 /** The names of the start and the end of a leave of a kind. */

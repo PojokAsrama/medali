@@ -1,16 +1,16 @@
 import shared from "@/ui/data-screen.module.css";
 
-/** "Alur penetapan": the four steps from new students to fixed groups. */
+/** "Alur penetapan": the four steps from waiting students to fixed groups. */
 export function FlowPanel() {
   return (
     <section className={shared.panel}>
       <h2 className={shared.heading}>Alur penetapan</h2>
       <ol className={shared.flow}>
         <li>
-          <b>Data mahasiswa baru masuk</b>
+          <b>Mahasiswa menunggu kelompok</b>
           <span>
-            Mahasiswa angkatan baru belum punya kelompok pengasuhan dan tampil
-            "Belum ditetapkan" sampai penetapan dilakukan.
+            Mahasiswa aktif setiap tahapan yang belum punya kelompok pengasuhan
+            menunggu penetapan pada periode akademik berjalan.
           </span>
         </li>
         <li>
@@ -32,8 +32,8 @@ export function FlowPanel() {
           <b>Tetapkan</b>
           <span>
             Pegawai UPK mengajukan, Kepala Unit menetapkan dengan nomor surat.
-            Kelompok berlaku sampai lulus; perubahan selanjutnya lewat
-            penggantian pengasuh.
+            Kelompok berlaku selama anggotanya ada di tahapan ini; perubahan
+            pengasuh selanjutnya lewat penggantian pengasuh.
           </span>
         </li>
       </ol>

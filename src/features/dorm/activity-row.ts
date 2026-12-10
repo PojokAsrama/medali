@@ -4,6 +4,7 @@ import {
   type Audience,
   ONE_OFF,
   type Organiser,
+  type OtherHours,
   type Religion,
   type RundownLine,
 } from "./activity-ids";
@@ -38,6 +39,8 @@ export interface ActivityRow {
   /** The hour and minute, such as 05:30. */
   startTime: string;
   endTime: string;
+  /** "Jam lain pada hari tertentu"; empty for none. */
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;

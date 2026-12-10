@@ -27,6 +27,9 @@
   --ok: #2e7d5b;
   --warn: #c07a12;
   --bad: #b23a48;
+  /* The frames of a leave request recommended by BAM - KI and BAM - Kesehatan. */
+  --reviewer-compliance: #7a1f2b;
+  --reviewer-health: #2563b0;
   --fit-good: #7fb89a;
   --pass-light: #a9cdb8;
   --pass-lighter: #c9ddd1;
@@ -262,6 +265,19 @@
   --badge-plain-bg: var(--surface);
   --badge-plain-line: var(--line);
 
+  /*
+   * The colour zone of a resident's violation points in a semester, from
+   * putih to hitam, as a small square beside its name. The same in light
+   * and dark mode, as each names its colour.
+   */
+  --zone-white: var(--sidestrong);
+  --zone-green: var(--ok);
+  --zone-yellow: #d4a514;
+  --zone-orange: #d9731a;
+  --zone-brown: var(--perunggu);
+  --zone-red: var(--bad);
+  --zone-black: #111111;
+
   --card-padding: var(--space-md) var(--space-lg);
   --card-radius: var(--radius-lg);
   --card-shadow: none;
@@ -368,6 +384,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    --reviewer-compliance: #d0707e;
+    --reviewer-health: #6ea6e6;
     --bg: #0e1626;
     --surface: #152036;
     --surface2: #1a2740;

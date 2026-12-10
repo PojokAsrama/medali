@@ -43,22 +43,27 @@ function choiceOf(student: OfferedStudent) {
 }
 
 /**
- * "Tambah anggota" of a group: first the new students of the angkatan
- * who are in no group of the draft, then the members of each other group
- * of the draft, of any program studi or jalur, by group in the order of
- * the draft. A group without members offers nothing.
+ * "Tambah anggota" of a group: first the new students of the Tahapan who
+ * are in no group of the draft, then the members of each other group of
+ * the draft, of any program studi or jalur, by group in the order of the
+ * draft, of any angkatan. A group with no other members offers nothing.
  */
 export function memberChoices(
   groups: OfferingGroup[],
   groupId: string,
   outside: OfferedStudent[] = [],
 ): MemberChoiceGroup[] {
+  const to = groups.find((group) => group.id === groupId);
+  if (!to) return [];
   const choices: MemberChoiceGroup[] = [];
   if (outside.length > 0) {
-    choices.push({ groupName: OUTSIDE_TITLE, students: outside.map(choiceOf) });
+    choices.push({
+      groupName: OUTSIDE_TITLE,
+      students: outside.map(choiceOf),
+    });
   }
   for (const group of groups) {
-    if (group.id === groupId || group.members.length === 0) continue;
+    if (group.id === to.id || group.members.length === 0) continue;
     choices.push({
       groupName: group.shownName,
       students: group.members.map(choiceOf),

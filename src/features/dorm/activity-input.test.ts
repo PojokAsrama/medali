@@ -26,6 +26,7 @@ describe("parseActivity for a repeating activity", () => {
         daysOff: [],
         startTime: "05:30",
         endTime: "06:15",
+        otherHours: [],
         organiser: "coach",
         organiserName: "Tim Pelatih Uji",
         audience: "all",
@@ -333,5 +334,133 @@ describe("parseActivity for Boleh Haid and Boleh Mandi wajib", () => {
 
     expect(parsed.ok && parsed.value.allowsMenstruation).toBe(false);
     expect(parsed.ok && parsed.value.allowsGhusl).toBe(false);
+  });
+});
+
+/** "Jam lain pada hari tertentu" as the form sends it: row and day ticks. */
+function otherRows(rows: [string[], string, string][]): Partial<SentActivity> {
+  return {
+    otherWeekdays: rows.flatMap(([weekdays], row) =>
+      weekdays.map((weekday) => `${row}:${weekday}`),
+    ),
+    otherStartTimes: rows.map(([, startTime]) => startTime),
+    otherEndTimes: rows.map(([, , endTime]) => endTime),
+  };
+}
+
+describe("parseActivity for Jam lain pada hari tertentu", () => {
+  it("keeps the rows of a daily one, each day once and in order", () => {
+    const parsed = parseActivity({
+      ...SENT_ROUTINE,
+      ...otherRows([
+        [["6", "0", "6"], "07:30", "08:30"],
+        [["5"], "05:00", "05:30"],
+      ]),
+    });
+
+    expect(parsed.ok && parsed.value.otherHours).toEqual([
+      { weekdays: [0, 6], startTime: "07:30", endTime: "08:30" },
+      { weekdays: [5], startTime: "05:00", endTime: "05:30" },
+    ]);
+  });
+
+  it("keeps a row of a weekly one on its own days", () => {
+    const parsed = parseActivity({
+      ...SENT_ROUTINE,
+      pattern: "weekly",
+      weekdays: ["3", "6"],
+      ...otherRows([[["6"], "07:30", "08:30"]]),
+    });
+
+    expect(parsed.ok && parsed.value.otherHours).toEqual([
+      { weekdays: [6], startTime: "07:30", endTime: "08:30" },
+    ]);
+  });
+
+  it("keeps none when no row is sent", () => {
+    const parsed = parseActivity(SENT_ROUTINE);
+    expect(parsed.ok && parsed.value.otherHours).toEqual([]);
+  });
+
+  it.each<[string, Partial<SentActivity>, string]>([
+    [
+      "a day the activity does not take place on",
+      {
+        pattern: "weekly",
+        weekdays: ["3"],
+        ...otherRows([[["6"], "07:30", "08:30"]]),
+      },
+      "Sabtu bukan hari kegiatan ini. Hapus centang Sabtu di jam lain.",
+    ],
+    [
+      "a day already in another row",
+      otherRows([
+        [["0", "6"], "07:30", "08:30"],
+        [["6"], "09:00", "10:00"],
+      ]),
+      "Sabtu dicentang di lebih dari satu baris jam lain.",
+    ],
+    [
+      "a row without a day",
+      otherRows([[[], "07:30", "08:30"]]),
+      "Centang minimal satu hari pada setiap baris jam lain.",
+    ],
+    [
+      "a row that ends before it starts",
+      otherRows([[["6"], "08:30", "07:30"]]),
+      "Jam selesai pada jam lain harus setelah jam mulai.",
+    ],
+    [
+      "a row that ends when it starts",
+      otherRows([[["6"], "07:30", "07:30"]]),
+      "Jam selesai pada jam lain harus setelah jam mulai.",
+    ],
+    [
+      "a row of a monthly one",
+      {
+        pattern: "monthly",
+        monthDay: "1",
+        ...otherRows([[["6"], "07:30", "08:30"]]),
+      },
+      "Jam lain pada hari tertentu hanya untuk pola Harian atau Mingguan.",
+    ],
+  ])("refuses %s, with a message", (_kind, sent, message) => {
+    expect(refusal(sent)).toBe(message);
+  });
+
+  it("refuses a row of a one-off activity", () => {
+    const sent = otherRows([[["3"], "07:30", "08:30"]]);
+    expect(refusal(sent, SENT_ONE_OFF)).toBe(
+      "Jam lain pada hari tertentu hanya untuk pola Harian atau Mingguan.",
+    );
+  });
+
+  it.each<[string, Partial<SentActivity>]>([
+    ["a start hour that is no hour", otherRows([[["6"], "7:30", "08:30"]])],
+    ["an end hour that is no hour", otherRows([[["6"], "07:30", "24:00"]])],
+    [
+      "hours that do not pair up",
+      { ...otherRows([[["6"], "07:30", "08:30"]]), otherEndTimes: [] },
+    ],
+    [
+      "a day of a row not sent",
+      { ...otherRows([[["6"], "07:30", "08:30"]]), otherWeekdays: ["1:6"] },
+    ],
+    [
+      "a day of the week 7",
+      { ...otherRows([[["6"], "07:30", "08:30"]]), otherWeekdays: ["0:7"] },
+    ],
+    [
+      "more than 7 rows",
+      otherRows(
+        Array.from({ length: 8 }, (_, row): [string[], string, string] => [
+          [String(row % 7)],
+          "07:30",
+          "08:30",
+        ]),
+      ),
+    ],
+  ])("refuses %s", (_kind, sent) => {
+    expect(refusal(sent)).not.toBeNull();
   });
 });

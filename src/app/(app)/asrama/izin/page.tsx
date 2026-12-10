@@ -1,14 +1,17 @@
 import { forbidden } from "next/navigation";
-import { may, rowLimitForAction } from "@/auth/access";
+import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
-import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import {
   ownLeavePageOf,
   readLeaveListParams,
 } from "@/features/dorm/leave-address";
 import { readLeaveBoard } from "@/features/dorm/leave-list";
+import {
+  leaveAttachmentReach,
+  leaveBoardReach,
+} from "@/features/dorm/leave-reach";
 import { leaveScreensOf } from "@/features/dorm/leave-screens";
 import { type OwnLeave, readOwnLeave } from "@/features/dorm/own-leave";
 import { residentHeader } from "@/features/dorm/resident-header";
@@ -16,6 +19,7 @@ import {
   ResidentLeavePart,
   ResidentLeaveScreen,
 } from "@/features/dorm/resident-leave-screen";
+import { reviewersOf } from "@/features/dorm/review-leave";
 import { StaffLeaveScreen } from "@/features/dorm/staff-leave-screen";
 import type { SearchParams } from "@/ui/search-params";
 
@@ -38,7 +42,8 @@ async function ownLeaveOf(
 /**
  * The tab Perizinan asrama. Staff see the requests of the students they
  * may see through the roles that may see leave: Ketua Program Studi
- * those of their own program only. A student who lives in the dorm asks
+ * those of their own program only, and BAM - KI every request through
+ * the right to review. A student who lives in the dorm asks
  * for leave and sees their own requests. A resident who is also staff
  * sees the resident part above the staff screen.
  */
@@ -47,8 +52,9 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
   const { account } = opened;
   const tabs = { pagePath: "asrama", tabs: opened.tabs, open: "izin" };
   const searchParams = await props.searchParams;
-  const staffList = leaveScreensOf(account.roles).staff
-    ? readLeaveListParams(searchParams)
+  const screens = leaveScreensOf(account.roles);
+  const staffList = screens.staff
+    ? readLeaveListParams(searchParams, screens.kinds)
     : null;
   const leave = await ownLeaveOf(account, searchParams);
   const part =
@@ -60,14 +66,15 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
           newReportId: crypto.randomUUID(),
           staffList,
         };
-  if (staffList !== null) {
-    const visible = visibleTo(rowLimitForAction(account, "view_dorm_leave"));
+  const visible = staffList === null ? null : leaveBoardReach(account);
+  if (staffList !== null && visible !== null) {
     const board = await readLeaveBoard(
       database(),
       visible,
       staffList.filters,
       staffList.page,
       new Date(),
+      leaveAttachmentReach(account),
     );
     return (
       <StaffLeaveScreen
@@ -77,11 +84,15 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
         rights={{
           decide: may(account.roles, "decide_dorm_leave"),
           verify: may(account.roles, "verify_dorm_return"),
+          check: may(account.roles, "check_dorm_return"),
           validate: may(account.roles, "validate_dorm_return"),
           record: may(account.roles, "record_dorm_return"),
+          photos: may(account.roles, "view_dorm_leave"),
+          reviewers: reviewersOf(account.roles),
         }}
         ownPart={part === null ? null : <ResidentLeavePart {...part} />}
         ownStudentId={account.studentId}
+        showsKinds={screens.kinds}
       />
     );
   }

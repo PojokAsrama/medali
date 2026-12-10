@@ -3,7 +3,9 @@ import {
   type CohortCount,
   countParticipants,
   isInSemester,
+  isMeantByPpks,
   meantCohortYears,
+  type ParticipantCounts,
   semestersByPeriod,
 } from "./participants";
 
@@ -17,6 +19,19 @@ const COUNTS: CohortCount[] = [
   { cohortYear: 2022, students: 20 },
   { cohortYear: 2021, students: 3 },
 ];
+
+/** The counts while no period runs now: every period goes by angkatan. */
+const BY_COHORT: ParticipantCounts = { cohorts: COUNTS, running: null };
+
+/** The counts while Ganjil 2026/2027 runs, with the students by own Tahapan. */
+const RUNNING_ODD_2026: ParticipantCounts = {
+  cohorts: COUNTS,
+  running: {
+    ...ODD_2026,
+    periodId: "odd-2026",
+    stages: { 1: 150, 2: 70 },
+  },
+};
 
 describe("isInSemester", () => {
   it("puts an angkatan in the semester its years since the start give", () => {
@@ -45,29 +60,40 @@ describe("isInSemester", () => {
 
 describe("countParticipants", () => {
   it("counts the students of the angkatan in that semester", () => {
-    expect(countParticipants(COUNTS, 1, ODD_2026)).toBe(100);
-    expect(countParticipants(COUNTS, 3, ODD_2026)).toBe(90);
+    expect(countParticipants(BY_COHORT, 1, ODD_2026)).toBe(100);
+    expect(countParticipants(BY_COHORT, 3, ODD_2026)).toBe(90);
   });
 
   it("counts nobody for a semester no angkatan is in", () => {
-    expect(countParticipants(COUNTS, 2, ODD_2026)).toBe(0);
+    expect(countParticipants(BY_COHORT, 2, ODD_2026)).toBe(0);
   });
 
   it("leaves out the students who came after the period of the schedule", () => {
     // In Genap 2025/2026 the angkatan 2025 is in semester 2 and the
     // angkatan 2026 is not there yet.
-    expect(countParticipants(COUNTS, 2, EVEN_2025)).toBe(90);
-    expect(countParticipants(COUNTS, 1, EVEN_2025)).toBe(0);
+    expect(countParticipants(BY_COHORT, 2, EVEN_2025)).toBe(90);
+    expect(countParticipants(BY_COHORT, 1, EVEN_2025)).toBe(0);
   });
 
   it("adds up every angkatan that counts as semester 8", () => {
     const late = { startYear: 2028, term: "even" } as const;
 
-    expect(countParticipants(COUNTS, 8, late)).toBe(90 + 80 + 20 + 3);
+    expect(countParticipants(BY_COHORT, 8, late)).toBe(90 + 80 + 20 + 3);
+  });
+
+  it("counts the students of the running period by their own Tahapan", () => {
+    expect(countParticipants(RUNNING_ODD_2026, 1, ODD_2026)).toBe(150);
+    expect(countParticipants(RUNNING_ODD_2026, 2, ODD_2026)).toBe(150);
+    expect(countParticipants(RUNNING_ODD_2026, 3, ODD_2026)).toBe(70);
+    expect(countParticipants(RUNNING_ODD_2026, 5, ODD_2026)).toBe(0);
+  });
+
+  it("counts the students of another period by angkatan while one runs", () => {
+    expect(countParticipants(RUNNING_ODD_2026, 2, EVEN_2025)).toBe(90);
   });
 
   it("counts nobody while no period is known", () => {
-    expect(countParticipants(COUNTS, 1, null)).toBe(0);
+    expect(countParticipants(BY_COHORT, 1, null)).toBe(0);
   });
 });
 
@@ -88,25 +114,46 @@ describe("meantCohortYears", () => {
   });
 });
 
+describe("isMeantByPpks", () => {
+  const student = { cohortYear: 2025, stage: 1 };
+
+  it("goes by the student's own Tahapan in the running period", () => {
+    expect(isMeantByPpks(student, 1, ODD_2026, ODD_2026)).toBe(true);
+    expect(isMeantByPpks(student, 2, ODD_2026, ODD_2026)).toBe(true);
+    expect(isMeantByPpks(student, 3, ODD_2026, ODD_2026)).toBe(false);
+  });
+
+  it("goes by angkatan in any other period", () => {
+    expect(isMeantByPpks(student, 2, EVEN_2025, ODD_2026)).toBe(true);
+    expect(isMeantByPpks(student, 1, EVEN_2025, ODD_2026)).toBe(false);
+    expect(isMeantByPpks(student, 3, ODD_2026, null)).toBe(true);
+  });
+});
+
 describe("semestersByPeriod", () => {
   const PERIODS = [
-    { id: "odd-2026", ...ODD_2026 },
-    { id: "even-2025", ...EVEN_2025 },
-    { id: "odd-2025", startYear: 2025, term: "odd" },
+    { id: "odd-2026", ...ODD_2026, startsOn: "2026-08-01" },
+    { id: "even-2025", ...EVEN_2025, startsOn: "2026-02-01" },
+    { id: "odd-2025", startYear: 2025, term: "odd", startsOn: "2025-08-01" },
   ] as const;
+  const DAY = "2026-10-12";
 
-  it("gives the semester a student was in during each period", () => {
-    expect(semestersByPeriod(2025, PERIODS)).toEqual([
-      { periodId: "odd-2026", semester: 3 },
-      { periodId: "even-2025", semester: 2 },
-      { periodId: "odd-2025", semester: 1 },
+  it("gives both semesters of the student's own Tahapan in the running period, and by angkatan in the others", () => {
+    expect(
+      semestersByPeriod({ cohortYear: 2025, stage: 1 }, PERIODS, DAY),
+    ).toEqual([
+      { periodId: "odd-2026", semesters: [1, 2] },
+      { periodId: "even-2025", semesters: [2] },
+      { periodId: "odd-2025", semesters: [1] },
     ]);
   });
 
-  it("leaves out the periods before the student's angkatan started", () => {
-    expect(semestersByPeriod(2026, PERIODS)).toEqual([
-      { periodId: "odd-2026", semester: 1 },
-    ]);
-    expect(semestersByPeriod(2027, PERIODS)).toEqual([]);
+  it("leaves out the periods before the student's angkatan started, but not the running one", () => {
+    expect(
+      semestersByPeriod({ cohortYear: 2026, stage: 1 }, PERIODS, DAY),
+    ).toEqual([{ periodId: "odd-2026", semesters: [1, 2] }]);
+    expect(
+      semestersByPeriod({ cohortYear: 2027, stage: 1 }, PERIODS, DAY),
+    ).toEqual([{ periodId: "odd-2026", semesters: [1, 2] }]);
   });
 });

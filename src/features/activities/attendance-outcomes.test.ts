@@ -44,11 +44,19 @@ const SCHEDULES = [
   schedule("special-open", "2026-10-19", { semester: null, uploadCount: 5 }),
 ];
 
-/** Angkatan 2025 is in semester 3, 2023 in 5, and 2027 is not yet. */
+/**
+ * Angkatan 2025 is in semester 3 and Tahapan Penumbuhan, 2023 in 5 and
+ * Pengembangan, and 2027 is not yet.
+ */
 const COHORTS = [2023, 2025, 2027];
+const PARTICIPANTS = COHORTS.map((cohortYear) => ({
+  cohortYear,
+  stage: 2027 - cohortYear,
+}));
 
 interface Student {
   cohortYear: number;
+  stage: number;
   statuses: Record<string, AttendanceStatus>;
   chosenIn: string[];
   marks: MarkTally;
@@ -60,6 +68,7 @@ function addedUp(outcomes: readonly ScheduleOutcome[], student: Student) {
   let counted = 0;
   for (const outcome of outcomes) {
     if (outcome.cohortYear !== student.cohortYear) continue;
+    if (outcome.stage !== student.stage) continue;
     if (outcome.status !== (student.statuses[outcome.scheduleId] ?? null)) {
       continue;
     }
@@ -92,6 +101,7 @@ function byTheRule(student: Student): AttendanceScore {
     SCHEDULES,
     PERIOD,
     TODAY,
+    PERIOD,
   );
 }
 
@@ -113,11 +123,12 @@ function shiftedStatuses(shift: number): Record<string, AttendanceStatus> {
 /** Students of every cohort, standing every way at every schedule. */
 function students(): Student[] {
   const made: Student[] = [];
-  for (const cohortYear of COHORTS) {
+  for (const { cohortYear, stage } of PARTICIPANTS) {
     for (let shift = 0; shift < STANDINGS.length; shift += 1) {
       for (const chosenIn of [["special", "special-open"], []]) {
         made.push({
           cohortYear,
+          stage,
           statuses: shiftedStatuses(shift),
           chosenIn,
           marks: { present: 2, excused: 1, sick: 1, absent: shift },
@@ -130,7 +141,7 @@ function students(): Student[] {
 
 describe("scheduleOutcomes and markOutcomes", () => {
   it("add up to the score the rule gives each student", () => {
-    const outcomes = scheduleOutcomes(SCHEDULES, COHORTS, PERIOD, TODAY);
+    const outcomes = scheduleOutcomes(SCHEDULES, PARTICIPANTS, PERIOD, TODAY);
 
     const made = students();
     for (const student of made) {
@@ -142,7 +153,7 @@ describe("scheduleOutcomes and markOutcomes", () => {
   });
 
   it("leaves out what adds nothing", () => {
-    const outcomes = scheduleOutcomes(SCHEDULES, COHORTS, PERIOD, TODAY);
+    const outcomes = scheduleOutcomes(SCHEDULES, PARTICIPANTS, PERIOD, TODAY);
 
     for (const outcome of outcomes) {
       expect(outcome.attended + outcome.counted).toBeGreaterThan(0);

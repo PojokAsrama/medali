@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6154 to 6154.
 import { count, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
@@ -8,33 +9,43 @@ import {
   students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { isAssignmentOf } from "./assignment-writes";
 import { droppedWords } from "./dropped-members";
 import { fixAssignment } from "./fix-assignment";
 import { saveDecree } from "./save-decree";
 import { addCompleteTestDraft, testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor } from "./test-records";
+import { addTestActor, addTestKey } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
+
+const PERIOD_YEAR = 6154;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
 
 const YEAR = 2054;
 const FIRST_NIM = 9954000001;
 /** A complete draft stands at version 2: formed, then its mentors filled. */
-const INPUT = {
-  cohortYear: YEAR,
-  version: 2,
-  decreeNumber: "KEP-54/UJI/2054",
-  effectiveOn: "2054-09-01",
-};
+async function sentInput(db: Database) {
+  return {
+    ...(await keyOf(db)),
+    version: 2,
+    decreeNumber: "KEP-54/UJI/2054",
+    effectiveOn: "2054-09-01",
+  };
+}
 
 /**
  * A complete draft of 80 students of which one was removed and two went
  * on Cuti after it was saved, with the Kepala Unit who saves next.
  */
 async function addDraftWithGoneMembers(db: Database) {
-  await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJIKELUAR");
+  await addCompleteTestDraft(db, await keyOf(db), YEAR, FIRST_NIM, "UJIKELUAR");
   const head = await addTestActor(db, ["head_of_unit"], "Kepala Uji Keluar");
-  const [group] = (await testDraftOf(db, YEAR)).groups;
+  const [group] = (await testDraftOf(db, await keyOf(db))).groups;
   const [removed, ...onLeave] =
     group?.members.slice(0, 3).map((member) => member.id) ?? [];
   await db
@@ -61,7 +72,7 @@ async function storedMembers(db: Database): Promise<number> {
       cohortAssignments,
       eq(cohortAssignments.id, cohortAssignmentGroups.assignmentId),
     )
-    .where(eq(cohortAssignments.cohortYear, YEAR));
+    .where(isAssignmentOf(await keyOf(db)));
   return stored?.members ?? 0;
 }
 
@@ -78,7 +89,7 @@ describe("a draft that names a student who was removed or is not Aktif any more"
     await inTestDatabase(async (db) => {
       const { gone } = await addDraftWithGoneMembers(db);
 
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
 
       expect(draft.dropped).toBe(3);
       const shown = draft.groups.flatMap((group) => group.members);
@@ -98,11 +109,11 @@ describe("a draft that names a student who was removed or is not Aktif any more"
     await inTestDatabase(async (db) => {
       const { head } = await addDraftWithGoneMembers(db);
 
-      const saved = await saveDecree(db, head, INPUT);
+      const saved = await saveDecree(db, head, await sentInput(db));
 
       expect(saved.ok).toBe(true);
       expect(await storedMembers(db)).toBe(77);
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft.dropped).toBe(0);
       expect(
         draft.log.slice(0, 2).map((line) => [line.action, line.by]),
@@ -117,11 +128,14 @@ describe("a draft that names a student who was removed or is not Aktif any more"
     await inTestDatabase(async (db) => {
       const { head } = await addDraftWithGoneMembers(db);
 
-      const stale = await saveDecree(db, head, { ...INPUT, version: 1 });
+      const stale = await saveDecree(db, head, {
+        ...(await sentInput(db)),
+        version: 1,
+      });
 
       expect(stale.ok).toBe(false);
       expect(await storedMembers(db)).toBe(80);
-      expect((await testDraftOf(db, YEAR)).log).toHaveLength(2);
+      expect((await testDraftOf(db, await keyOf(db))).log).toHaveLength(2);
     });
   });
 
@@ -129,26 +143,36 @@ describe("a draft that names a student who was removed or is not Aktif any more"
     await inTestDatabase(async (db) => {
       const { head, gone } = await addDraftWithGoneMembers(db);
 
-      const fixed = await fixAssignment(db, head, INPUT);
+      const fixed = await fixAssignment(db, head, await sentInput(db));
 
       expect(fixed).toEqual({ ok: true, value: null });
       const live = await testLiveGroupsOf(db, YEAR);
       const placed = live.flatMap((group) => group.studentIds);
       expect(placed).toHaveLength(77);
       for (const id of gone) expect(placed).not.toContain(id);
-      const actions = (await testDraftOf(db, YEAR)).log.map((l) => l.action);
+      const actions = (await testDraftOf(db, await keyOf(db))).log.map(
+        (l) => l.action,
+      );
       expect(actions.slice(0, 2)).toEqual(["fixed", "members_dropped"]);
     });
   });
 
   it("adds no line of its own to a save of a draft that lost nobody", async () => {
     await inTestDatabase(async (db) => {
-      await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJIKELUAR");
+      await addCompleteTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJIKELUAR",
+      );
       const head = await addTestActor(db, ["head_of_unit"]);
 
-      await saveDecree(db, head, INPUT);
+      await saveDecree(db, head, await sentInput(db));
 
-      const actions = (await testDraftOf(db, YEAR)).log.map((l) => l.action);
+      const actions = (await testDraftOf(db, await keyOf(db))).log.map(
+        (l) => l.action,
+      );
       expect(actions).not.toContain("members_dropped");
     });
   });

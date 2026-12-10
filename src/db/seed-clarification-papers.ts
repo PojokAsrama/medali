@@ -58,7 +58,12 @@ async function addActivityPapers(
   const without = await db
     .select({ id: activityClarifications.id })
     .from(activityClarifications)
-    .where(isNull(activityClarifications.fileKey));
+    .where(
+      and(
+        isNull(activityClarifications.fileKey),
+        isNull(activityClarifications.fileRemovedAt),
+      ),
+    );
   await givePapers(
     store,
     without.map(({ id }) => id),

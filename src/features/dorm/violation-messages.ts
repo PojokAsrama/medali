@@ -16,6 +16,16 @@ export const NOT_RESIDENTS = {
 } as const;
 
 /**
+ * What a save answers when a type picked is switched off, or is not in
+ * the list. Nothing of the list is kept.
+ */
+export const TYPES_NOT_OFFERED = {
+  ok: false,
+  error:
+    "Ada alasan pelanggaran yang sudah dinonaktifkan atau tidak ada di daftar jenis pelanggaran, jadi belum ada yang disimpan. Muat ulang halaman, lalu pilih lagi.",
+} as const;
+
+/**
  * What a save answers when its key is that of a list it did not just
  * keep: the form was sent before and changed since, or the key is not
  * its own.

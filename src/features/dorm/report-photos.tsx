@@ -7,7 +7,7 @@ import {
 } from "./return-card";
 
 /** One photo as a side of the card shows it, or why there is none. */
-interface ShownPhoto {
+export interface ShownPhoto {
   /** The address it is shown from, or null when none is kept here. */
   address: string | null;
   /** Said in its place when none is kept here. */
@@ -17,12 +17,19 @@ interface ShownPhoto {
   alt: string;
 }
 
+/** Whether a photo of the card is kept and may be shown. */
+function isKept(card: LeaveCard, report: { hasPhoto: boolean }): boolean {
+  return report.hasPhoto && card.photosRemoved === null;
+}
+
 function departurePhoto(card: LeaveCard): ShownPhoto | null {
   const { departure } = card;
   if (departure === null) return null;
   return {
-    address: departure.hasPhoto ? departurePhotoAddress(departure.id) : null,
-    missing: NO_RETURN_PHOTO_HERE,
+    address: isKept(card, departure)
+      ? departurePhotoAddress(departure.id)
+      : null,
+    missing: card.photosRemoved ?? NO_RETURN_PHOTO_HERE,
     sentAt: departure.sentAt,
     alt: "Foto lapor keluar",
   };
@@ -32,8 +39,8 @@ function returnPhoto(card: LeaveCard): ShownPhoto | null {
   const { report } = card;
   if (report === null) return null;
   return {
-    address: report.hasPhoto ? returnPhotoAddress(report.id) : null,
-    missing: report.removed ?? NO_RETURN_PHOTO_HERE,
+    address: isKept(card, report) ? returnPhotoAddress(report.id) : null,
+    missing: card.photosRemoved ?? report.removed ?? NO_RETURN_PHOTO_HERE,
     sentAt: report.sentAt,
     alt: "Foto lapor kembali",
   };
@@ -44,7 +51,7 @@ function returnPhoto(card: LeaveCard): ShownPhoto | null {
  * with the resident's name and the server's time of the report over it,
  * or what is said while there is no report.
  */
-function PhotoSide({
+export function PhotoSide({
   title,
   photo,
   name,

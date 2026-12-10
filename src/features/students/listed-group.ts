@@ -41,7 +41,7 @@ export const GROUP_MENTOR = eq(groupMentor.id, mentorGroupMentors.mentorId);
 export const IN_NO_GROUP = isNull(mentorGroups.id);
 
 export const GROUP_COLUMNS = {
-  groupCohortYear: mentorGroups.cohortYear,
+  groupStage: mentorGroups.stage,
   groupEntryPath: mentorGroups.entryPath,
   groupNumber: mentorGroups.number,
   groupName: mentorGroups.name,
@@ -51,7 +51,7 @@ export const GROUP_COLUMNS = {
 
 /** The group columns of one row. All are null for a student in no group. */
 export interface GroupColumns {
-  groupCohortYear: number | null;
+  groupStage: number | null;
   groupEntryPath: ListedGroup["entryPath"] | null;
   groupNumber: number | null;
   groupName: string | null;
@@ -62,7 +62,7 @@ export interface GroupColumns {
 /** The group those columns tell of, or null for a student in none. */
 export function listedGroupOf(row: GroupColumns): ListedGroup | null {
   if (
-    row.groupCohortYear === null ||
+    row.groupStage === null ||
     row.groupEntryPath === null ||
     row.groupNumber === null ||
     row.groupProgramCode === null
@@ -70,7 +70,7 @@ export function listedGroupOf(row: GroupColumns): ListedGroup | null {
     return null;
   }
   return {
-    cohortYear: row.groupCohortYear,
+    stage: row.groupStage,
     entryPath: row.groupEntryPath,
     number: row.groupNumber,
     name: row.groupName,

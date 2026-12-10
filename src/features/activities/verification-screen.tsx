@@ -5,7 +5,10 @@ import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
 import { ManualRecordForm } from "./manual-record-form";
 import { PhotoCards } from "./photo-cards";
+import { allPhotosQuestion, removeAllPhotosWords } from "./removable-proofs";
+import { RemoveAllButton } from "./remove-all-button";
 import type { Verification } from "./verification";
+import { removeAllValidatedPhotosAction } from "./verification-actions";
 import {
   CARDS_PAGE_SIZE,
   VERIFICATION_ADDRESS,
@@ -26,7 +29,8 @@ export function emptyWords(filters: VerificationFilters): string {
 /**
  * The tab "Verifikasi presensi": the four numbers, the choices of
  * activity and status, the photo cards, the oldest first, and under them
- * the folded form that records an attendance by hand.
+ * the folded form that records an attendance by hand. "Hapus semua foto
+ * tervalidasi (n)" sits above the cards.
  */
 export function VerificationScreen({
   tabs,
@@ -35,7 +39,8 @@ export function VerificationScreen({
   tabs: TabLinksProps;
   verification: Verification;
 }) {
-  const { numbers, choices, filters, askedPage, list } = verification;
+  const { numbers, choices, filters, askedPage, list, keptValidPhotos } =
+    verification;
   return (
     <>
       <TabbedHead
@@ -53,6 +58,12 @@ export function VerificationScreen({
         >
           <VerificationFilterRow filters={filters} choices={choices} />
         </AutoSubmitForm>
+        <RemoveAllButton
+          words={removeAllPhotosWords(keptValidPhotos)}
+          question={allPhotosQuestion(keptValidPhotos)}
+          files={keptValidPhotos}
+          remove={removeAllValidatedPhotosAction}
+        />
         {/*
           Made anew for each address, so a decision made on one page of the
           cards is not shown on another. By the page the address asked for,

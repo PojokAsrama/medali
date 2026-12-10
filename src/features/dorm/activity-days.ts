@@ -65,25 +65,62 @@ export interface Occurrence<Row> {
   activity: Row;
 }
 
-function byStartTime(
-  a: Pick<ActivityRow, "startTime" | "name">,
-  b: Pick<ActivityRow, "startTime" | "name">,
-): number {
-  if (a.startTime !== b.startTime) return a.startTime < b.startTime ? -1 : 1;
-  return a.name.localeCompare(b.name, "id");
+/** The hours of an activity on one day. */
+export interface Hours {
+  startTime: string;
+  endTime: string;
 }
 
-/** The rows that take place on a day, the earliest hour first. */
+/**
+ * The hours an activity is held on a day: those of its row of "Jam lain
+ * pada hari tertentu" that holds the day of the week, or else Mulai and
+ * Selesai.
+ */
+export function hoursOn(
+  activity: Pick<ActivityRow, "startTime" | "endTime" | "otherHours">,
+  day: string,
+): Hours {
+  const weekday = weekdayOf(day);
+  const other = activity.otherHours.find((row) =>
+    row.weekdays.includes(weekday),
+  );
+  if (other) return { startTime: other.startTime, endTime: other.endTime };
+  return { startTime: activity.startTime, endTime: activity.endTime };
+}
+
+/**
+ * A row with Mulai and Selesai of a day, for a screen that shows the
+ * activity on that day only and never opens it to "Ubah".
+ */
+export function heldOn<Row extends ActivityRow>(row: Row, day: string): Row {
+  return { ...row, ...hoursOn(row, day) };
+}
+
+/** The earliest hour of the day first, then by name. */
+function byStartTimeOn(day: string) {
+  return (a: ActivityRow, b: ActivityRow): number => {
+    const first = hoursOn(a, day).startTime;
+    const second = hoursOn(b, day).startTime;
+    if (first !== second) return first < second ? -1 : 1;
+    return a.name.localeCompare(b.name, "id");
+  };
+}
+
+/**
+ * The rows that take place on a day, the earliest hour of that day first.
+ * Each row keeps its own Mulai and Selesai: `hoursOn` gives those of the day.
+ */
 export function takingPlaceOn<Row extends ActivityRow>(
   rows: Row[],
   day: string,
 ): Row[] {
-  return rows.filter((row) => takesPlaceOn(row, day)).sort(byStartTime);
+  return rows.filter((row) => takesPlaceOn(row, day)).sort(byStartTimeOn(day));
 }
 
 /**
  * The next times any of the rows takes place after a day, the soonest
- * first, at most `limit` of them and none more than a year ahead.
+ * first, at most `limit` of them and none more than a year ahead, each
+ * with the hours of its day.
  */
 export function nextOccurrences<Row extends ActivityRow>(
   rows: Row[],
@@ -95,7 +132,7 @@ export function nextOccurrences<Row extends ActivityRow>(
     if (found.length >= limit) break;
     const day = daysAfter(after, ahead);
     for (const activity of takingPlaceOn(rows, day)) {
-      found.push({ day, activity });
+      found.push({ day, activity: heldOn(activity, day) });
     }
   }
   return found.slice(0, limit);

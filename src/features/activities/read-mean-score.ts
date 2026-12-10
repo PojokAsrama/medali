@@ -73,7 +73,8 @@ function markCount(column: SQL.Aliased<number>) {
 }
 
 /**
- * What is read of each student: their angkatan, only what changes a
+ * What is read of each student: their angkatan, their own Tahapan, only
+ * what changes a
  * score, a valid attendance or a dispensation, the schedules of special
  * or additional activities they take part in, and how often each mark
  * was given them at the meetings of the period.
@@ -92,6 +93,7 @@ function standingsOf(
   const changesScore = sql`${newest.status} in ('valid', 'dispensation')`;
   const columns = {
     cohortYear: students.cohortYear,
+    stage: students.stage,
     kept: sql<
       StudentGroup["kept"]
     >`coalesce(jsonb_object_agg(${newest.scheduleId}, ${newest.status}) filter (where ${changesScore}), '{}'::jsonb)`.as(
@@ -179,6 +181,7 @@ async function readGroups(
   const rows = await db
     .select({
       cohortYear: perStudent.cohortYear,
+      stage: perStudent.stage,
       kept: perStudent.kept,
       chosenIn: perStudent.chosenIn,
       present: perStudent.present,
@@ -190,6 +193,7 @@ async function readGroups(
     .from(perStudent)
     .groupBy(
       perStudent.cohortYear,
+      perStudent.stage,
       perStudent.kept,
       perStudent.chosenIn,
       perStudent.present,

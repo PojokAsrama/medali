@@ -4,6 +4,7 @@ import type {
   ActivityPattern,
   Audience,
   Organiser,
+  OtherHours,
   Religion,
   RundownLine,
 } from "@/features/dorm/activity-ids";
@@ -26,6 +27,8 @@ export interface SampleActivityVersion {
   endsOn: string | null;
   startTime: string;
   endTime: string;
+  /** "Jam lain pada hari tertentu"; empty for none. */
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -83,6 +86,7 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     monthDay: null,
     startsOn: daysAfter(day, ROUTINES_BEGAN),
     endsOn: null,
+    otherHours: [],
     audience: "all",
     religions: [],
     studyPrograms: [],
@@ -105,6 +109,7 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     monthDay: null,
     startsOn: on,
     endsOn: on,
+    otherHours: [],
     audience: "all",
     religions: [],
     studyPrograms: [],
@@ -161,6 +166,16 @@ function routines(day: string): SampleDormActivity[] {
         { time: "19:30", activity: "Belajar mandiri dan kelompok" },
         { time: "20:45", activity: "Refleksi harian" },
       ],
+    }),
+    routine(day, {
+      name: "Kebersihan kamar",
+      category: "cleaning",
+      location: "Kamar masing-masing",
+      startTime: "05:00",
+      endTime: "06:00",
+      otherHours: [{ weekdays: [0, 6], startTime: "07:30", endTime: "08:30" }],
+      ...BAM,
+      rundown: [],
     }),
     routine(day, {
       name: "Apel malam dan pengecekan kamar",
@@ -387,7 +402,7 @@ function oneOffs(day: string): SampleDormActivity[] {
 /**
  * The made-up dorm activities around a day: repeating ones of every
  * pattern and for every kind of Peserta, one of them changed two weeks
- * ago and with a day off, and one-off ones that are over, today and to
+ * ago and with a day off, one with other hours on Sabtu and Minggu, and one-off ones that are over, today and to
  * come, Sholat Dhuhur of today among them, whose attendance the floor
  * commanders fill. `day` is today on campus.
  */

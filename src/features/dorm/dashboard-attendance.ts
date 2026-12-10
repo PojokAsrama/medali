@@ -16,7 +16,7 @@ import {
   dormClarifications,
   students,
 } from "@/db/schema";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import type { AcceptedAs } from "./clarification-ids";
 import type {
   ActivityLine,
@@ -210,11 +210,11 @@ export async function readCountMarks(
   lines: ActivityLine[],
   days: DaysShown,
   visible: SQL,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<CountMarks> {
   const announced = lines.filter((line) => line.countId !== null);
   if (announced.length === 0) return { groups: [], changed: [] };
-  const dorm = dormInSql(dormCohorts);
+  const dorm = dormInSql(dormDay);
   const countIds = [...heldOf(announced).keys()];
   const [groups, changed] = await Promise.all([
     readGroups(db, countIds, visible, dorm),

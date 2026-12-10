@@ -17,18 +17,24 @@ import {
   OwnViolationsView,
 } from "@/features/dorm/own-violations-view";
 import { ProposalsPanel } from "@/features/dorm/proposals-panel";
+import { readRemovableIds } from "@/features/dorm/remove-violation";
 import { residentHeader } from "@/features/dorm/resident-header";
 import { readStaffViolations } from "@/features/dorm/staff-violations";
 import { StaffViolationsScreen } from "@/features/dorm/staff-violations-screen";
+import { readUntypedViolations } from "@/features/dorm/untyped-violations";
+import { UntypedViolationsPanel } from "@/features/dorm/untyped-violations-panel";
 import {
   readOwnViolationParams,
   readStaffViolationParams,
   type StaffViolationParams,
   staffViolationsAddress,
 } from "@/features/dorm/violation-address";
+import type { Announcement } from "@/features/dorm/violation-announcement";
 import { ViolationForm } from "@/features/dorm/violation-form";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
+import { readViolationTypes } from "@/features/dorm/violation-types";
+import { ViolationTypesPanel } from "@/features/dorm/violation-types-panel";
 import { readWarningCalls } from "@/features/dorm/warning-calls";
 import { readWarningProcess } from "@/features/dorm/warning-process";
 import { WarningProcessDialog } from "@/features/dorm/warning-process-dialog";
@@ -74,6 +80,32 @@ async function ownRecordOf(
 }
 
 /**
+ * "Jenis pelanggaran" and "Pelanggaran belum berjenis" for BAM - KI and
+ * BAM - Kabid Sisfo; null for any other account.
+ */
+async function typesOf(account: Account, params: StaffViolationParams) {
+  if (!may(account.roles, "manage_dorm_violation_types")) return null;
+  const db = database();
+  const types = await readViolationTypes(db);
+  const untyped = await readUntypedViolations(
+    db,
+    visibleTo(rowLimitForAction(account, "manage_dorm_violation_types")),
+    params.untypedPage,
+  );
+  return (
+    <>
+      <UntypedViolationsPanel
+        untyped={untyped}
+        types={types.filter((type) => type.active)}
+        params={params}
+        ownStudentId={account.studentId}
+      />
+      <ViolationTypesPanel types={types} />
+    </>
+  );
+}
+
+/**
  * "Proses" of the resident the address names, for Pengelola Asrama only,
  * with the ticks "Kurangi". Null for any other account, for none named,
  * and for the account's own student, whose call another Pengelola Asrama
@@ -105,6 +137,20 @@ async function callProcessOf(
       reduces={may(account.roles, "reduce_dorm_violations")}
     />
   );
+}
+
+/**
+ * The rows of the announcement shown that the account may remove with
+ * "Hapus (salah input)", or null for an account that removes none.
+ */
+async function removableIdsOf(
+  account: Account,
+  announcement: Announcement,
+  now: Date,
+): Promise<string[] | null> {
+  if (!may(account.roles, "remove_dorm_violations")) return null;
+  const ids = announcement.rows.map((row) => row.id);
+  return readRemovableIds(database(), account, ids, now);
 }
 
 /**
@@ -168,6 +214,7 @@ async function StaffScreen({
       now,
       may(account.roles, "view_dorm_warning_results"),
       may(account.roles, "view_dorm_violation_reductions"),
+      may(account.roles, "view_dorm_violation_removals"),
     ),
     readWarningCalls(db, visible, now, params.callPage),
   ]);
@@ -185,6 +232,7 @@ async function StaffScreen({
       newListId={crypto.randomUUID()}
       today={campusDay(now)}
       ownStudentId={account.studentId}
+      types={await readViolationTypes(db, true)}
     />
   ) : null;
   const decides = may(account.roles, "decide_dorm_violation_appeals");
@@ -220,6 +268,8 @@ async function StaffScreen({
       reduces={may(account.roles, "reduce_dorm_violations")}
       callProcess={await callProcessOf(account, params, now)}
       ownRecord={await ownRecordOf(account, params, now)}
+      types={await typesOf(account, params)}
+      removableIds={await removableIdsOf(account, board.announcement, now)}
     />
   );
 }

@@ -1,7 +1,7 @@
 import { and, count, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { dormInSql } from "@/dorms/resident-condition";
 import type { ResidentGroup } from "./activity-audience";
@@ -22,8 +22,8 @@ export async function countResidentGroups(
   visible: SQL,
   day?: string,
 ): Promise<ResidentGroup[]> {
-  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
-  const dorm = dormInSql(dormCohorts);
+  const dormDay = await readDormDay(db, day);
+  const dorm = dormInSql(dormDay);
   const counted = await db
     .select({
       dorm,

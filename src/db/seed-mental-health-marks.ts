@@ -1,6 +1,5 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import type { Database } from "./connect";
-import type { SamplePeriod } from "./sample-data";
 import { SAMPLE_MENTAL_HEALTH_MARKS } from "./sample-mental-health-marks";
 import { mentalHealthMarkChanges, mentalHealthMarks } from "./schema";
 import { noteResidents } from "./seed-health-notes";
@@ -14,11 +13,10 @@ import { momentOf, sampleAccountOf } from "./seed-siku-adjustments";
  */
 export async function addSampleMentalHealthMarks(
   db: Database,
-  period: SamplePeriod,
   today: string,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await noteResidents(db, period);
+  const residents = await noteResidents(db);
   const writers = {
     bam_health: await sampleAccountOf(db, "bam_health"),
     head_of_unit: await sampleAccountOf(db, "head_of_unit"),

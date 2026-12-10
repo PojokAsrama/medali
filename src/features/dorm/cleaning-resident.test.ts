@@ -323,6 +323,7 @@ describe("readOwnCleaning", () => {
         nim: "9981030003",
         name: "Kakak Uji Bersih",
         cohortYear: 3129,
+        stage: 2,
       });
       await placeTestResident(db, setting.ownRoom, senior);
       await addTestCompanion(db, senior);
@@ -368,6 +369,7 @@ describe("readOwnCleaning", () => {
         nim: "9981030004",
         name: "Luar Uji Bersih",
         cohortYear: 3129,
+        stage: 2,
       });
 
       expect(await readOwnCleaning(db, studentOf(outside), TODAY)).toEqual({

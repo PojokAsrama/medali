@@ -14,6 +14,7 @@ import {
   addTestLetter,
   addTestRejection,
   addTestViolations,
+  EACH_POINTS_SP2,
   issuedBy,
   letterLinesOf,
   lettersOf,
@@ -59,7 +60,7 @@ async function setUp(db: Database) {
     level: 1,
     ...issuedBy(manager.id),
   });
-  await addTestViolations(db, bea, bam.id, 12, "3294-09-01");
+  await addTestViolations(db, bea, bam.id, 12, "3294-09-01", EACH_POINTS_SP2);
   return { ani, bea, cici, bam, manager, periodId };
 }
 

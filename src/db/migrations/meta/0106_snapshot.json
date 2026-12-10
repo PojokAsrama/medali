@@ -1,6 +1,6 @@
 {
-  "id": "f10a53c4-e548-4819-a232-07a2f393431b",
-  "prevId": "5a9ec88b-8a9a-49b2-acab-1390a9023533",
+  "id": "02fb83f9-dc88-4333-8573-3a2c7b556321",
+  "prevId": "6a3d90f4-55a7-49a1-9175-28e62babe7c8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4420,6 +4420,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "other_hours": {
+          "name": "other_hours",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'"
+        },
         "organiser": {
           "name": "organiser",
           "type": "dorm_activity_organiser",
@@ -4463,20 +4470,6 @@
         },
         "by_floor_commanders": {
           "name": "by_floor_commanders",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "allows_menstruation": {
-          "name": "allows_menstruation",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "allows_ghusl": {
-          "name": "allows_ghusl",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4576,6 +4569,10 @@
         "dorm_activity_versions_study_programs_without_empty": {
           "name": "dorm_activity_versions_study_programs_without_empty",
           "value": "array_position(\"dorm_activity_versions\".\"study_program_ids\", null) is null"
+        },
+        "dorm_activity_versions_other_hours_daily_or_weekly": {
+          "name": "dorm_activity_versions_other_hours_daily_or_weekly",
+          "value": "jsonb_typeof(\"dorm_activity_versions\".\"other_hours\") = 'array' and (\"dorm_activity_versions\".\"pattern\" in ('daily', 'weekly') or \"dorm_activity_versions\".\"other_hours\" = '[]'::jsonb)"
         },
         "dorm_activity_versions_month_day_in_range": {
           "name": "dorm_activity_versions_month_day_in_range",
@@ -4822,13 +4819,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "dorm_mark_reason",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -4888,10 +4878,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "dorm_attendance_marks_reason_not_absent": {
-          "name": "dorm_attendance_marks_reason_not_absent",
-          "value": "\"dorm_attendance_marks\".\"reason\" is null or not \"dorm_attendance_marks\".\"is_absent\""
-        },
         "dorm_attendance_marks_note_length": {
           "name": "dorm_attendance_marks_note_length",
           "value": "char_length(\"dorm_attendance_marks\".\"note\") <= 200"
@@ -6410,6 +6396,91 @@
         "dorm_health_statuses_removal_is_whole": {
           "name": "dorm_health_statuses_removal_is_whole",
           "value": "(\"dorm_health_statuses\".\"removed_by\" is null) = (\"dorm_health_statuses\".\"removed_at\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dorm_leave_recommendations": {
+      "name": "dorm_leave_recommendations",
+      "schema": "",
+      "columns": {
+        "leave_id": {
+          "name": "leave_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reviewer": {
+          "name": "reviewer",
+          "type": "dorm_leave_reviewer",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recommended_by": {
+          "name": "recommended_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recommended_at": {
+          "name": "recommended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dorm_leave_recommendations_leave_id_dorm_leaves_id_fk": {
+          "name": "dorm_leave_recommendations_leave_id_dorm_leaves_id_fk",
+          "tableFrom": "dorm_leave_recommendations",
+          "tableTo": "dorm_leaves",
+          "columnsFrom": [
+            "leave_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_leave_recommendations_recommended_by_accounts_id_fk": {
+          "name": "dorm_leave_recommendations_recommended_by_accounts_id_fk",
+          "tableFrom": "dorm_leave_recommendations",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "recommended_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dorm_leave_recommendations_leave_id_reviewer_pk": {
+          "name": "dorm_leave_recommendations_leave_id_reviewer_pk",
+          "columns": [
+            "leave_id",
+            "reviewer"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_leave_recommendations_note_length": {
+          "name": "dorm_leave_recommendations_note_length",
+          "value": "char_length(\"dorm_leave_recommendations\".\"note\") <= 500"
         }
       },
       "isRLSEnabled": false
@@ -15067,6 +15138,14 @@
         "other"
       ]
     },
+    "public.dorm_leave_reviewer": {
+      "name": "dorm_leave_reviewer",
+      "schema": "public",
+      "values": [
+        "compliance",
+        "health"
+      ]
+    },
     "public.dorm_leave_special_reason": {
       "name": "dorm_leave_special_reason",
       "schema": "public",
@@ -15087,15 +15166,6 @@
         "rejected",
         "cancelled",
         "completed"
-      ]
-    },
-    "public.dorm_mark_reason": {
-      "name": "dorm_mark_reason",
-      "schema": "public",
-      "values": [
-        "late",
-        "menstruation",
-        "ghusl"
       ]
     },
     "public.dorm_return_report_status": {

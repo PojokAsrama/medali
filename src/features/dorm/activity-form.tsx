@@ -12,6 +12,7 @@ import {
   AUDIENCES,
   ONE_OFF,
   ORGANISERS,
+  type RoutinePattern,
 } from "./activity-ids";
 import {
   LOCATION_MAX_LENGTH,
@@ -27,6 +28,7 @@ import {
 import { AudienceFields, type ProgramChoice } from "./audience-fields";
 import { FloorCommanderFields } from "./floor-commander-fields";
 import { changeStart, type FormStart, newStart } from "./form-start";
+import { OtherHoursField } from "./other-hours-field";
 import { PatternFields } from "./pattern-fields";
 import { RundownField } from "./rundown-field";
 
@@ -127,12 +129,25 @@ function DaysFields({
   isRoutine,
   start,
   today,
+  pattern,
+  setPattern,
 }: {
   isRoutine: boolean;
   start: FormStart;
   today: string;
+  pattern: RoutinePattern;
+  setPattern: (pattern: RoutinePattern) => void;
 }) {
-  if (isRoutine) return <PatternFields start={start} today={today} />;
+  if (isRoutine) {
+    return (
+      <PatternFields
+        start={start}
+        today={today}
+        pattern={pattern}
+        setPattern={setPattern}
+      />
+    );
+  }
   return (
     <label className={shared.field}>
       <input type="hidden" name="pattern" value={ONE_OFF} />
@@ -180,6 +195,9 @@ export function ActivityForm({
   // it is read again, and two presses of "Simpan kegiatan" must send the
   // same one.
   const [newId] = useState(newActivityId);
+  const [pattern, setPattern] = useState<RoutinePattern>(start.pattern);
+  const hasOtherHours =
+    isRoutine && (pattern === "daily" || pattern === "weekly");
 
   async function save(before: FormState, form: FormData): Promise<FormState> {
     const after = await saveActivityAction(before, form);
@@ -218,9 +236,16 @@ export function ActivityForm({
           start={start.location}
           maxLength={LOCATION_MAX_LENGTH}
         />
-        <DaysFields isRoutine={isRoutine} start={start} today={today} />
+        <DaysFields
+          isRoutine={isRoutine}
+          start={start}
+          today={today}
+          pattern={pattern}
+          setPattern={setPattern}
+        />
         <TimeField label="Mulai" name="startTime" start={start.startTime} />
         <TimeField label="Selesai" name="endTime" start={start.endTime} />
+        {hasOtherHours && <OtherHoursField start={start.otherHours} />}
         <ChoiceField
           label="Penanggung jawab"
           name="organiser"

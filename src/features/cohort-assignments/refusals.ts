@@ -20,19 +20,19 @@ export const DRAFT_CHANGED = {
 
 export const ALREADY_FIXED = {
   ok: false,
-  error: "Angkatan ini sudah ditetapkan, sehingga tidak bisa diubah lagi.",
+  error: "Tahapan ini sudah ditetapkan, sehingga tidak bisa diubah lagi.",
 } as const;
 
-/** What a cancel is told for an angkatan that is not fixed. */
+/** What a cancel is told for a Tahapan that is not fixed. */
 export const NOT_FIXED = {
   ok: false,
-  error: "Angkatan ini belum ditetapkan, sehingga tidak ada yang dibatalkan.",
+  error: "Tahapan ini belum ditetapkan, sehingga tidak ada yang dibatalkan.",
 } as const;
 
-/** What a change is told for an angkatan whose groups are not formed. */
+/** What a change is told for a Tahapan whose groups are not formed. */
 export const NO_DRAFT = {
   ok: false,
-  error: "Kelompok angkatan ini belum dibentuk. Bentuk kelompok lebih dulu.",
+  error: "Kelompok tahapan ini belum dibentuk. Bentuk kelompok lebih dulu.",
 } as const;
 
 /** What a change is told for a group that is not of the draft. */
@@ -55,4 +55,11 @@ export const MOVE_MEMBERS_FIRST = "Pindahkan dulu anggotanya.";
 export const STILL_HAS_MEMBERS = {
   ok: false,
   error: `Kelompok ini masih punya anggota. ${MOVE_MEMBERS_FIRST}`,
+} as const;
+
+/** What a change is told while no academic period runs. */
+export const NO_RUNNING_PERIOD = {
+  ok: false,
+  error:
+    "Belum ada periode akademik berjalan, sehingga penetapan belum bisa dimulai.",
 } as const;
