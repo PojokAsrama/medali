@@ -22,6 +22,7 @@ import {
   DECIDE_NOT_ALLOWED,
   OWN_APPEAL,
 } from "./appeal-messages";
+import { NOT_REMOVED } from "./violation-conditions";
 
 /** A decision as the card sends it: nothing in it is trusted. */
 export interface SentAppealDecision {
@@ -46,7 +47,7 @@ async function studentOfAppeal(
       eq(dormViolations.id, dormViolationAppeals.violationId),
     )
     .innerJoin(students, eq(students.id, dormViolations.studentId))
-    .where(and(eq(dormViolationAppeals.id, id), visible));
+    .where(and(eq(dormViolationAppeals.id, id), NOT_REMOVED, visible));
   return found?.studentId ?? null;
 }
 

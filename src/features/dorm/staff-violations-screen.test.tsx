@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { OwnRecordData } from "./own-violations";
 import { OwnRecord, OwnViolationsView } from "./own-violations-view";
 import type { ShownReduction } from "./reduction-list";
+import type { ShownRemoval } from "./removal-list";
 import type { StaffViolations } from "./staff-violations";
 import { StaffViolationsScreen } from "./staff-violations-screen";
 import {
@@ -19,6 +20,9 @@ vi.mock("./appeal-actions", () => ({
 vi.mock("./reduction-actions", () => ({
   reduceOneViolationAction: vi.fn(),
   undoReductionAction: vi.fn(),
+}));
+vi.mock("./removal-actions", () => ({
+  removeViolationAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -38,6 +42,7 @@ const BOARD: StaffViolations = {
   marks: {},
   letters: [],
   reductions: null,
+  removals: null,
 };
 
 /** The own record of a BAM member who lives in the dorm, with one violation still open to appeal. */
@@ -85,7 +90,12 @@ const WARNINGS: WarningCalls = {
 /** The student the account of the screen belongs to. */
 const OWN_STUDENT = "00000000-0000-4000-8000-0000000000e2";
 
-function screen(board = BOARD, reduces = false, search = ""): string {
+function screen(
+  board = BOARD,
+  reduces = false,
+  search = "",
+  removableIds: string[] | null = null,
+): string {
   const params = { ...readStaffViolationParams({}), query: search };
   return renderToStaticMarkup(
     <StaffViolationsScreen
@@ -103,6 +113,7 @@ function screen(board = BOARD, reduces = false, search = ""): string {
       ownStudentId={OWN_STUDENT}
       reduces={reduces}
       callProcess={null}
+      removableIds={removableIds}
       ownRecord={
         <OwnRecord
           own={OWN}
@@ -369,5 +380,83 @@ describe("Riwayat pengurangan pelanggaran", () => {
     expect(screen(BOARD, false)).not.toContain(
       "Riwayat pengurangan pelanggaran",
     );
+  });
+});
+
+/** The announcement of one day with two violations. */
+function withAnnouncement(): StaffViolations {
+  const rows = [boxRow("2026-10-11"), boxRow("2026-10-10")];
+  return {
+    ...BOARD,
+    announcement: {
+      days: [{ day: "2026-10-11", count: 2 }],
+      day: "2026-10-11",
+      rows,
+      matching: rows.length,
+      page: 1,
+    },
+  };
+}
+
+describe("Hapus (salah input) on Pengumuman pelanggaran", () => {
+  it("shows on the rows the account may remove only", () => {
+    const [first] = withAnnouncement().announcement.rows;
+    const shown = screen(withAnnouncement(), false, "", [first?.id ?? ""]);
+
+    expect(shown).toContain(">Penghapusan</th>");
+    expect(shown.match(/>Hapus \(salah input\)<\/button>/g)).toHaveLength(1);
+  });
+
+  it("is not drawn for an account that removes none", () => {
+    const shown = screen(withAnnouncement(), false, "", null);
+
+    expect(shown).toContain("Penghuni Uji Kurangi");
+    expect(shown).not.toContain("Hapus (salah input)");
+    expect(shown).not.toContain(">Penghapusan</th>");
+  });
+});
+
+function withRemovals(rows: ShownRemoval[]): StaffViolations {
+  return { ...BOARD, removals: { rows, matching: rows.length, page: 1 } };
+}
+
+describe("Riwayat penghapusan", () => {
+  it("lists the student, the violation, the reason, who and when", () => {
+    const removal: ShownRemoval = {
+      id: "00000000-0000-4000-8000-0000000000c1",
+      name: "Penghuni Uji Hapus",
+      nim: "9900990503",
+      day: "2026-10-09",
+      reason: "Terlambat apel pagi",
+      punishment: "warning",
+      otherPunishment: "",
+      removalReason: "Salah memilih mahasiswa.",
+      removedBy: "BAM KI Uji",
+      removedAt: new Date("2026-10-11T03:00:00Z"),
+    };
+    const shown = screen(withRemovals([removal]));
+
+    expect(shown).toContain(">Riwayat penghapusan</h2>");
+    for (const said of [
+      "Penghuni Uji Hapus",
+      "9900990503",
+      "9 Okt 2026 · Terlambat apel pagi",
+      "Teguran",
+      "Salah memilih mahasiswa.",
+      "BAM KI Uji",
+      "11 Okt 2026 10:00",
+    ]) {
+      expect(shown).toContain(said);
+    }
+  });
+
+  it("says when there is none", () => {
+    expect(screen(withRemovals([]))).toContain(
+      "Belum ada penghapusan pada semester ini.",
+    );
+  });
+
+  it("is not drawn for an account that does not read it", () => {
+    expect(screen(BOARD)).not.toContain("Riwayat penghapusan");
   });
 });

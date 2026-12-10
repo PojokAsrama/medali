@@ -27,8 +27,9 @@ export type Punishment = (typeof PUNISHMENTS)[number];
 
 /**
  * What a line of the log of a violation records: its entry, its cancel,
- * the appeal of its resident and the decision on that appeal, and its
- * reduction by Pengelola Asrama and the undoing of that.
+ * the appeal of its resident and the decision on that appeal, its
+ * reduction by Pengelola Asrama and the undoing of that, and its removal
+ * as a wrong entry.
  */
 export const VIOLATION_CHANGE_ACTIONS = [
   "entered",
@@ -38,7 +39,18 @@ export const VIOLATION_CHANGE_ACTIONS = [
   "appeal_rejected",
   "reduced",
   "reduction_undone",
+  "removed",
 ] as const;
+
+/** How long the Alasan of "Hapus (salah input)" is, without spaces around it. */
+export const REMOVAL_REASON_MIN_LENGTH = 5;
+export const REMOVAL_REASON_MAX_LENGTH = 500;
+
+/**
+ * How many days after its announcement BAM - KI and BAM - Kabid Sisfo
+ * may remove a wrong entry, as the BAM system allows for advocacy.
+ */
+export const REMOVAL_DAYS = 7;
 
 /**
  * How long "Dasar pengurangan (hasil klarifikasi yang diterima)" is,

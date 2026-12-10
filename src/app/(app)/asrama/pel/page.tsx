@@ -17,6 +17,7 @@ import {
   OwnViolationsView,
 } from "@/features/dorm/own-violations-view";
 import { ProposalsPanel } from "@/features/dorm/proposals-panel";
+import { readRemovableIds } from "@/features/dorm/remove-violation";
 import { residentHeader } from "@/features/dorm/resident-header";
 import { readStaffViolations } from "@/features/dorm/staff-violations";
 import { StaffViolationsScreen } from "@/features/dorm/staff-violations-screen";
@@ -26,6 +27,7 @@ import {
   type StaffViolationParams,
   staffViolationsAddress,
 } from "@/features/dorm/violation-address";
+import type { Announcement } from "@/features/dorm/violation-announcement";
 import { ViolationForm } from "@/features/dorm/violation-form";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
@@ -108,6 +110,20 @@ async function callProcessOf(
 }
 
 /**
+ * The rows of the announcement shown that the account may remove with
+ * "Hapus (salah input)", or null for an account that removes none.
+ */
+async function removableIdsOf(
+  account: Account,
+  announcement: Announcement,
+  now: Date,
+): Promise<string[] | null> {
+  if (!may(account.roles, "remove_dorm_violations")) return null;
+  const ids = announcement.rows.map((row) => row.id);
+  return readRemovableIds(database(), account, ids, now);
+}
+
+/**
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for Pengelola Asrama
  * and Kepala Unit, with "Proses" for Kepala Unit and "Catat hukuman
  * disiplin" for an account that records discipline penalties, which
@@ -168,6 +184,7 @@ async function StaffScreen({
       now,
       may(account.roles, "view_dorm_warning_results"),
       may(account.roles, "view_dorm_violation_reductions"),
+      may(account.roles, "view_dorm_violation_removals"),
     ),
     readWarningCalls(db, visible, now, params.callPage),
   ]);
@@ -220,6 +237,7 @@ async function StaffScreen({
       reduces={may(account.roles, "reduce_dorm_violations")}
       callProcess={await callProcessOf(account, params, now)}
       ownRecord={await ownRecordOf(account, params, now)}
+      removableIds={await removableIdsOf(account, board.announcement, now)}
     />
   );
 }

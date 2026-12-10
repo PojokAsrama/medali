@@ -21,7 +21,14 @@ import { lastEscalatedAnnouncement } from "./violation-status";
  * `violationStatus` gives at the same moment, which a check confirms.
  */
 
-const NOT_CANCELLED = isNull(dormViolations.cancelledAt);
+/** Not removed as a wrong entry after its announcement. */
+export const NOT_REMOVED = isNull(dormViolations.removedAt);
+
+/**
+ * Neither cancelled before its announcement nor removed after it: a
+ * violation that is anything else is never shown or counted.
+ */
+const KEPT = and(isNull(dormViolations.cancelledAt), NOT_REMOVED);
 
 /** Not Klarifikasi ke BAM, which has no advocacy time and never goes up. */
 const NOT_CLARIFICATION = ne(dormViolations.punishment, BAM_CLARIFICATION);
@@ -38,15 +45,15 @@ function appealIs(status: AppealStatus): SQL {
 }
 
 /**
- * Not cancelled and announced at `now`: Masa advokasi, Advokasi
+ * Kept and announced at `now`: Masa advokasi, Advokasi
  * diproses, Advokasi diterima or Naik ke Pengelola.
  */
 export function announcedBy(now: Date): SQL | undefined {
-  return and(NOT_CANCELLED, lte(dormViolations.announcedAt, now));
+  return and(KEPT, lte(dormViolations.announcedAt, now));
 }
 
 /**
- * Not cancelled and in Masa advokasi at `now`: announced, within 3
+ * Kept and in Masa advokasi at `now`: announced, within 3
  * hours, no appeal, and not Klarifikasi ke BAM.
  */
 export function inAppealAt(now: Date): SQL | undefined {
@@ -60,14 +67,14 @@ export function inAppealAt(now: Date): SQL | undefined {
 
 /** "Dalam masa advokasi" at `now`: Masa advokasi or Advokasi diproses. */
 export function inAppealOrWaitingAt(now: Date): SQL | undefined {
-  return or(inAppealAt(now), and(NOT_CANCELLED, appealIs("waiting")));
+  return or(inAppealAt(now), and(KEPT, appealIs("waiting")));
 }
 
 /** Advokasi diterima: it never counts. */
-export const APPEAL_ACCEPTED = and(NOT_CANCELLED, appealIs("accepted"));
+export const APPEAL_ACCEPTED = and(KEPT, appealIs("accepted"));
 
 /**
- * Not cancelled, not reduced, not Klarifikasi ke BAM, and gone up to
+ * Kept, not reduced, not Klarifikasi ke BAM, and gone up to
  * Pengelola Asrama at `now`: its appeal time over without an appeal, or
  * its appeal rejected. Only these count.
  */
@@ -77,7 +84,7 @@ export function escalatedBy(now: Date): SQL | undefined {
     NO_APPEAL,
   );
   return and(
-    NOT_CANCELLED,
+    KEPT,
     NOT_REDUCED,
     NOT_CLARIFICATION,
     or(timeOver, appealIs("rejected")),

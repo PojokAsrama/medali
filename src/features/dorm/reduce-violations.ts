@@ -27,6 +27,7 @@ import {
 } from "./reduction-rules";
 import type { CallAfter } from "./reduction-words";
 import { APPEAL_OF_VIOLATION } from "./violation-announcement";
+import { NOT_REMOVED } from "./violation-conditions";
 import { REDUCTIONS_PER_SEND_MAX } from "./violation-ids";
 import { readStandingOf, readWarningSemester } from "./warning-standing";
 
@@ -119,6 +120,7 @@ function lockPicked(tx: Database, picked: CheckedReduction, visible: SQL) {
       and(
         inArray(dormViolations.id, picked.violationIds),
         eq(dormViolations.studentId, picked.studentId),
+        NOT_REMOVED,
         visible,
       ),
     )
