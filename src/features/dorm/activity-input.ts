@@ -60,6 +60,9 @@ export interface SentActivity extends SentOtherHours {
   isRequired: boolean;
   /** "Presensi oleh komandan lantai". */
   byFloorCommanders: boolean;
+  /** "Boleh Haid" and "Boleh Mandi wajib". */
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   daysOff: string[];
   rundownTimes: string[];
   rundownActivities: string[];
@@ -93,6 +96,9 @@ export interface ActivityInput extends Days {
   studyProgramIds: number[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  /** Both are off on an activity without "Presensi oleh komandan lantai". */
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   rundown: RundownLine[];
 }
 
@@ -422,6 +428,8 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       ...people.value,
       isRequired: sent.isRequired,
       byFloorCommanders: sent.byFloorCommanders,
+      allowsMenstruation: sent.byFloorCommanders && sent.allowsMenstruation,
+      allowsGhusl: sent.byFloorCommanders && sent.allowsGhusl,
       rundown: rundown.value,
     },
   };

@@ -154,3 +154,30 @@ describe("the form of a clarification", () => {
     expect(sending.match(/disabled=""/g)).toHaveLength(2);
   });
 });
+
+describe("the Status of Riwayat", () => {
+  it.each([
+    ["late", "present", "Telat"],
+    ["menstruation", "leave", "Haid"],
+    ["ghusl", "leave", "Mandi wajib"],
+  ] as const)("names a resident's own %s as %s", (reason, status, words) => {
+    const closed: ClarificationCell = {
+      badge: null,
+      note: "",
+      file: null,
+      removed: null,
+      action: null,
+    };
+    const shown = renderToStaticMarkup(
+      <HistoryTableView
+        history={[{ ...entry(closed), status, reason }]}
+        state={NO_ROW_OPEN}
+        onOpen={() => {}}
+        onCancel={() => {}}
+        onAnswer={() => {}}
+      />,
+    );
+
+    expect(shown).toContain(`>${words}</span>`);
+  });
+});

@@ -10,12 +10,49 @@ import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { hasStarted, type Participant } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
-import { readKeptFloor } from "./floor-attendance-store";
+import { readGhuslUsed, readKeptFloor } from "./floor-attendance-store";
 import {
+  choicesIn,
   type FloorPanelView,
   floorResidents,
-  presentIn,
 } from "./floor-attendance-view";
+import {
+  type FloorChoices,
+  GHUSL_MONTHLY_LIMIT,
+  type KeptChoices,
+  type ReasonSight,
+  seesFloor,
+  shownChoice,
+} from "./floor-choices";
+import { readReasonSight } from "./reason-sight";
+
+/** The kept choices as an account is shown them: Izin for a reason it may not see. */
+function shownChoices(choices: KeptChoices, sees: boolean): FloorChoices {
+  const shown: FloorChoices = {};
+  for (const [id, choice] of Object.entries(choices)) {
+    shown[id] = shownChoice(choice, sees);
+  }
+  return shown;
+}
+
+/**
+ * Those of the residents who had Mandi wajib up to the limit this month
+ * in other counts. None for an account that may not see the reasons of
+ * the floor: who used it up tells why they were away.
+ */
+async function readGhuslUsedUp(
+  db: Database,
+  activity: ActivityRow,
+  residents: Participant[],
+  day: string,
+  countId: string | null,
+  seesReasons: boolean,
+): Promise<string[]> {
+  if (!seesReasons || !activity.allowsGhusl) return [];
+  const ids = residents.map((resident) => resident.id);
+  const used = await readGhuslUsed(db, ids, day, countId);
+  return ids.filter((id) => (used.get(id) ?? 0) >= GHUSL_MONTHLY_LIMIT);
+}
 
 async function panelOf(
   db: Database,
@@ -23,13 +60,36 @@ async function panelOf(
   floor: CommandedFloor,
   residents: Participant[],
   day: string,
+  sight: ReasonSight,
 ): Promise<FloorPanelView> {
   const stored = await readStoredCount(db, activity.id, day);
   const kept = await readKeptFloor(db, stored?.id ?? null, floor);
-  // A floor not filled yet starts with nobody ticked.
-  const presentIds =
-    kept === null ? [] : presentIn(stored?.marks ?? {}, residents);
-  return { kind: "open", activity, floor, day, residents, presentIds, kept };
+  const seesReasons = seesFloor(sight, floor);
+  // A floor not filled yet starts with everybody Tidak hadir.
+  const choices =
+    kept === null
+      ? {}
+      : shownChoices(choicesIn(stored?.marks ?? {}, residents), seesReasons);
+  const countId = stored?.id ?? null;
+  const ghuslUsedUp = await readGhuslUsedUp(
+    db,
+    activity,
+    residents,
+    day,
+    countId,
+    seesReasons,
+  );
+  return {
+    kind: "open",
+    activity,
+    floor,
+    day,
+    residents,
+    choices,
+    seesReasons,
+    ghuslUsedUp,
+    kept,
+  };
 }
 
 /**
@@ -43,6 +103,7 @@ export async function readFloorPanel(
   floor: CommandedFloor,
   day: string,
   now: CampusMoment,
+  sight: ReasonSight,
 ): Promise<FloorPanelView> {
   if (day !== now.day) return { kind: "not_its_day", activity, floor };
   if (!hasStarted({ ...activity, day }, now)) {
@@ -50,7 +111,7 @@ export async function readFloorPanel(
   }
   const participants = await readParticipants(db, activity, day);
   const residents = floorResidents(participants, floor);
-  return panelOf(db, activity, floor, residents, day);
+  return panelOf(db, activity, floor, residents, day, sight);
 }
 
 /**
@@ -70,6 +131,7 @@ export async function readFloorPanels(
   const today = await readDailyActivities(db, now.day);
   const activities = today.filter((activity) => activity.byFloorCommanders);
   if (activities.length === 0) return [];
+  const sight = await readReasonSight(db, account, now.day);
 
   const panels: FloorPanelView[] = [];
   for (const row of activities) {
@@ -81,7 +143,7 @@ export async function readFloorPanels(
     // Each activity has its own Agama peserta and Prodi peserta.
     const participants = await readParticipants(db, activity, now.day);
     const residents = floorResidents(participants, floor);
-    panels.push(await panelOf(db, activity, floor, residents, now.day));
+    panels.push(await panelOf(db, activity, floor, residents, now.day, sight));
   }
   return panels;
 }

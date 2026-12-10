@@ -15,7 +15,7 @@ import {
   type ClarifiedEntry,
   takesClarification,
 } from "./clarification-time";
-import { HISTORY_STATUS_WORDS, type HistoryStatus, heldKey } from "./history";
+import { type HistoryStatus, heldKey, historyStatusWords } from "./history";
 import type { HistoryState } from "./history-state";
 
 const TITLES = ["Tanggal", "Kegiatan", "Status", "Catatan", "Klarifikasi"];
@@ -97,7 +97,7 @@ function RowCells({
       <td data-title="Kegiatan">{entry.name}</td>
       <td data-title="Status">
         <span className={toneBadge(STATUS_TONES[entry.status])}>
-          {HISTORY_STATUS_WORDS[entry.status]}
+          {historyStatusWords(entry)}
         </span>
       </td>
       <td data-title="Catatan">{entry.note || "-"}</td>
