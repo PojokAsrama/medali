@@ -1,10 +1,11 @@
 import { type CampusMoment, campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
+import type { ReligionReach } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import type { ActivityRow } from "./activity-row";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
@@ -93,9 +94,10 @@ async function panelOf(
 }
 
 /**
- * "Presensi lantai" of one floor at one activity on `day`, as staff who
- * may fill any floor see it in "Penghitungan kehadiran": by the same
- * rules of the date and the start time as a commander's.
+ * "Presensi lantai" of one floor at one activity on `day`, as it is
+ * filled in "Penghitungan kehadiran": by the same rules of the date and
+ * the start time as a commander's, with only the residents of the
+ * religions the account fills.
  */
 export async function readFloorPanel(
   db: Database,
@@ -104,21 +106,23 @@ export async function readFloorPanel(
   day: string,
   now: CampusMoment,
   sight: ReasonSight,
+  religions: ReligionReach,
 ): Promise<FloorPanelView> {
   if (day !== now.day) return { kind: "not_its_day", activity, floor };
   if (!hasStarted({ ...activity, day }, now)) {
     return { kind: "not_started", activity, floor };
   }
-  const participants = await readParticipants(db, activity, day);
+  const participants = await readParticipants(db, activity, day, religions);
   const residents = floorResidents(participants, floor);
   return panelOf(db, activity, floor, residents, day, sight);
 }
 
 /**
  * "Presensi lantai" for a floor commander: one for each of today's
- * activities whose attendance the floor commanders count, with its
- * participants who live on their own floor once it has started. None for an
- * account that commands no floor today.
+ * activities whose attendance the floor commanders count, those BAM -
+ * Kerohanian fills left out, with its participants who live on their own
+ * floor once it has started. None for an account that commands no floor
+ * today.
  */
 export async function readFloorPanels(
   db: Database,
@@ -129,7 +133,9 @@ export async function readFloorPanels(
   const floor = await readCommandedFloor(db, account, now.day);
   if (floor === null) return [];
   const today = await readDailyActivities(db, now.day);
-  const activities = today.filter((activity) => activity.byFloorCommanders);
+  const activities = today.filter(
+    (activity) => activity.byFloorCommanders && !isFilledByKerohanian(activity),
+  );
   if (activities.length === 0) return [];
   const sight = await readReasonSight(db, account, now.day);
 

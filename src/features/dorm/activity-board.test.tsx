@@ -115,6 +115,18 @@ describe("Jadwal harian", () => {
     expect(board(DAILY)).not.toContain("Presensi komandan lantai");
   });
 
+  it("labels a worship activity filled by floor Presensi Kerohanian", () => {
+    const worship = {
+      ...TEST_ONE_OFF,
+      category: "worship" as const,
+      byFloorCommanders: true,
+    };
+    const shown = board({ ...DAILY, activities: [TEST_ROW, worship] });
+
+    expect(shown.match(/Presensi Kerohanian<\/span>/g)).toHaveLength(1);
+    expect(shown).not.toContain("Presensi komandan lantai");
+  });
+
   it("counts the Peserta of an activity the floor commanders fill as the residents of Dana Rakca and Cipta Bakti of its religions", () => {
     const commanders = {
       ...TEST_ONE_OFF,

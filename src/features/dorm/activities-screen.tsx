@@ -52,7 +52,7 @@ export async function ActivitiesScreen({
   mayCount: boolean;
   /** Whether the account may see the floor commander rooms. */
   mayViewCommanders: boolean;
-  /** Whether it may fill the attendance of any floor. */
+  /** Whether it may fill the attendance of floors, of worship or of other activities. */
   mayFillFloors: boolean;
   /** The students whose attendance it may see; null for none. */
   attendanceVisible: SQL | null;

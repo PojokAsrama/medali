@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
+import type { ReligionReach } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
 import { readDormDay } from "@/dorms/dorm-day";
@@ -28,12 +29,14 @@ function ofReligionsAndPrograms(reach: Reach): SQL | undefined {
  * students who live on that day in a dorm it is for, of its Agama
  * peserta and Prodi peserta, by the rule of `takesPart`. Each comes with
  * the number of their room in that dorm; a place left behind in another
- * dorm does not count.
+ * dorm does not count. With `religions`, only those of these religions,
+ * and never one whose religion is not recorded.
  */
 export async function readParticipants(
   db: Database,
   reach: Reach,
   day: string,
+  religions: ReligionReach = "every_religion",
 ): Promise<Participant[]> {
   const dormDay = await readDormDay(db, day);
   const dorm = dormInSql(dormDay);
@@ -55,6 +58,9 @@ export async function readParticipants(
       and(
         inArray(dorm, [...dormsReached(reach)]),
         ofReligionsAndPrograms(reach),
+        religions === "every_religion"
+          ? undefined
+          : inArray(students.religion, [...religions]),
       ),
     )
     .orderBy(asc(students.name), asc(students.nim));

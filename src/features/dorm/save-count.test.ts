@@ -16,6 +16,7 @@ import type { CountInput } from "./count-input";
 import {
   ANNOUNCED_ALREADY,
   BY_FLOOR_COMMANDERS,
+  BY_KEROHANIAN,
   COUNT_CHANGED,
   COUNT_NOT_ALLOWED,
   NOT_A_PARTICIPANT,
@@ -365,6 +366,33 @@ describe("saveCount", () => {
         expect(saved).toEqual(BY_FLOOR_COMMANDERS);
       }
       expect(await readStoredCount(db, byCommanders, DAY)).toBeNull();
+    });
+  });
+
+  it("refuses a hand-made count of a worship activity filled by floor, as one BAM - Kerohanian fills", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const worship = await addTestActivity(db, records.counter.id, {
+        versions: [
+          {
+            category: "worship",
+            pattern: "once",
+            startsOn: DAY,
+            endsOn: DAY,
+            byFloorCommanders: true,
+          },
+        ],
+      });
+
+      const saved = await saveCount(
+        db,
+        records.counter,
+        countOf(records, { activityId: worship }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(BY_KEROHANIAN);
+      expect(await readStoredCount(db, worship, DAY)).toBeNull();
     });
   });
 

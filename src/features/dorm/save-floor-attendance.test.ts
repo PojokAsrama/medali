@@ -24,8 +24,8 @@ import {
   addTestRoom,
   addTestStudent,
 } from "@/dorms/test-records";
+import type { Religion } from "@/religions";
 import { loadActivitiesView } from "./activities-view";
-import type { Religion } from "./activity-ids";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { loadCountPanel } from "./count-panel-view";
 import { readStoredCount } from "./count-store";
@@ -59,11 +59,11 @@ const ODD_7492 = {
   endsOn: "7493-01-31",
 } as const;
 const DAY = "7492-10-12";
-// 12:10 on campus on 12 October 7492: Sholat Dhuhur runs.
+// 12:10 on campus on 12 October 7492: the Apel runs.
 const MOMENT = new Date("7492-10-12T05:10:00Z");
 const ONE_OFF = {
-  name: "Sholat Dhuhur uji",
-  category: "worship",
+  name: "Apel siang uji",
+  category: "roll_call",
   pattern: "once",
   startsOn: DAY,
   endsOn: DAY,
@@ -535,7 +535,7 @@ describe("a repeating activity whose Berlaku mulai is an earlier day", () => {
       versions: [
         {
           ...ONE_OFF,
-          name: "Sholat Dhuhur rutin uji",
+          name: "Apel siang rutin uji",
           pattern: "daily",
           startsOn: "7492-10-01",
           endsOn: null,
@@ -585,6 +585,7 @@ describe("a repeating activity whose Berlaku mulai is an earlier day", () => {
         DAY,
         now,
         NO_SIGHT,
+        "every_religion",
       );
 
       expect(panel).toMatchObject({ kind: "open", day: DAY });
@@ -658,7 +659,7 @@ describe("readFloorPanels", () => {
 });
 
 describe("what staff and residents see of a floor's attendance", () => {
-  // 13:00 on campus on 12 October 7492: Sholat Dhuhur is over.
+  // 13:00 on campus on 12 October 7492: the Apel is over.
   const AFTER = new Date("7492-10-12T06:00:00Z");
 
   it("counts the floors filled in Hadir and Kehadiran, and a floor not filled yet for no one", async () => {

@@ -107,6 +107,9 @@ describe("the form of a new one-off activity", () => {
   it("has the box Presensi oleh komandan lantai, not ticked", () => {
     expect(shown).toContain("Presensi oleh komandan lantai");
     expect(shown).toMatch(/name="byFloorCommanders"\/>/);
+    expect(shown).toContain(
+      "Untuk Kategori Ibadah, presensi diisi oleh BAM - Kerohanian.",
+    );
   });
 });
 

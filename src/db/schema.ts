@@ -57,7 +57,6 @@ import {
   LAST_MONTH_DAY,
   ORGANISERS,
   type OtherHours,
-  RELIGIONS,
   type RundownLine,
 } from "@/features/dorm/activity-ids";
 import {
@@ -263,6 +262,7 @@ import {
   SUGGESTION_MAX,
   SURVEY_STATEMENTS,
 } from "@/mentoring/survey-statements";
+import { RELIGIONS } from "@/religions";
 import type { ValueKey } from "@/ui/medali-values";
 
 export const role = pgEnum("role", ROLE_IDS);
@@ -1214,11 +1214,12 @@ export const dormActivityVersions = pgTable(
     studyProgramIds: integer().array().notNull().default(sql`'{}'`),
     isRequired: boolean().notNull(),
     /**
-     * "Presensi oleh komandan lantai": the floor commanders count who is
-     * present, in place of BAM, on the days this version is shown for.
+     * "Presensi oleh komandan lantai": who is present is counted by floor,
+     * in place of BAM's count, on the days this version is shown for: by
+     * BAM - Kerohanian for Kategori Ibadah, else by the floor commanders.
      */
     byFloorCommanders: boolean().notNull().default(false),
-    /** "Boleh Haid": a commander may mark a Cipta Bakti resident Haid. */
+    /** "Boleh Haid": who fills the floor may mark a Cipta Bakti resident Haid. */
     allowsMenstruation: boolean().notNull().default(false),
     /** "Boleh Mandi wajib": a commander may mark a Dana Rakca resident Mandi wajib. */
     allowsGhusl: boolean().notNull().default(false),
@@ -1411,10 +1412,10 @@ export const dormAttendanceChanges = pgTable(
 );
 
 /**
- * One floor of a dorm filled in a count by its floor commanders, for an
- * activity with "Presensi oleh komandan lantai": who saved it last, and
- * when. The marks of the floor's residents are those of the count. A
- * floor is filled once at most in a count.
+ * One floor of a dorm filled in a count, for an activity with "Presensi
+ * oleh komandan lantai": who saved it last, and when. The marks of the
+ * floor's residents are those of the count. A floor is kept once at most
+ * in a count, also when several fill it, each for some religions.
  */
 export const dormFloorAttendances = pgTable(
   "dorm_floor_attendances",

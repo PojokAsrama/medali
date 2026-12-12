@@ -134,7 +134,7 @@ export async function addSampleDormCounts(
 
 /**
  * Adds the sample floor attendance of the three days before today for
- * the sample activities the floor commanders fill, with Telat, Haid and
+ * the sample activities filled by floor, with Telat, Haid and
  * Mandi wajib among them, as the work of the sample BAM - BPHK. They are
  * kept apart from the counts BAM makes, as no clarification is sent for
  * them.
