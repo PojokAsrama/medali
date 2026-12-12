@@ -349,6 +349,39 @@ function oneOffs(day: string): SampleDormActivity[] {
       allowsGhusl: true,
       rundown: [],
     }),
+    oneOff(day, 0, {
+      name: "Persembahyangan pagi bersama",
+      category: "worship",
+      location: "Ruang serbaguna asrama",
+      startTime: "05:30",
+      endTime: "06:00",
+      ...BAM,
+      religions: ["hindu", "buddhist", "confucian"],
+      byFloorCommanders: true,
+      rundown: [],
+    }),
+    oneOff(day, 0, {
+      name: "Doa bersama penghuni asrama",
+      category: "worship",
+      location: "Aula asrama",
+      startTime: "06:00",
+      endTime: "06:30",
+      ...BAM,
+      byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: true,
+      rundown: [],
+    }),
+    oneOff(day, 0, {
+      name: "Apel lantai",
+      category: "roll_call",
+      location: "Koridor tiap lantai",
+      startTime: "06:30",
+      endTime: "07:00",
+      ...BAM,
+      byFloorCommanders: true,
+      rundown: [],
+    }),
     oneOff(day, -10, {
       name: "Malam keakraban penghuni asrama",
       category: "arts_and_culture",
@@ -403,8 +436,9 @@ function oneOffs(day: string): SampleDormActivity[] {
  * The made-up dorm activities around a day: repeating ones of every
  * pattern and for every kind of Peserta, one of them changed two weeks
  * ago and with a day off, one with other hours on Sabtu and Minggu, and one-off ones that are over, today and to
- * come, Sholat Dhuhur of today among them, whose attendance the floor
- * commanders fill. `day` is today on campus.
+ * come. Those of today hold one each BAM - Kerohanian fills by floor for
+ * Islam, for Hindu, Buddha and Konghucu, and for Semua agama, and one the
+ * floor commanders fill. `day` is today on campus.
  */
 export function sampleDormActivities(day: string): SampleDormActivity[] {
   return [...routines(day), ...oneOffs(day)];

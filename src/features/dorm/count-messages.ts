@@ -43,16 +43,13 @@ export const BY_FLOOR_COMMANDERS_WORDS = "Presensi diisi oleh komandan lantai";
 /** The same of one of Kategori Ibadah. */
 export const BY_KEROHANIAN_WORDS = "Presensi diisi oleh BAM - Kerohanian";
 
-/**
- * What a count answers for an activity with "Presensi oleh komandan
- * lantai": the floor commanders fill it, not BAM.
- */
+/** What a count answers for an activity the floor commanders fill. */
 export const BY_FLOOR_COMMANDERS = {
   ok: false,
   error: `${BY_FLOOR_COMMANDERS_WORDS}, bukan oleh BAM.`,
 } as const;
 
-/** What a count answers for one of those of Kategori Ibadah. */
+/** What a count answers for one BAM - Kerohanian fills by floor. */
 export const BY_KEROHANIAN = {
   ok: false,
   error: `${BY_KEROHANIAN_WORDS} per lantai.`,

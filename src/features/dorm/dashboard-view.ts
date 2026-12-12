@@ -127,7 +127,7 @@ export async function loadDashboard(
     countResidentGroups(db, visible, now.day),
     readLeaveNumbers(db, visible, moment),
     readMonthLeave(db, visible, moment),
-    // Every dorm's: an activity the floor commanders fill is for Dana
+    // Every dorm's: an activity filled by floor is for Dana
     // Rakca and Cipta Bakti whatever its Peserta, so it is told below.
     readActivityRows(db, [...DORM_IDS], days.first, days.last),
     readAnnouncedCounts(db, days),

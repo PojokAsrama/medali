@@ -79,6 +79,12 @@ Decided while building, because the spec did not say:
    agama, is filled only by Pengelola Asrama or BAM - Kabid Sisfo.
 8. A floor of a worship activity without anyone a group fills has no
    Simpan, so nothing is announced for the other groups.
+9. On the activity form the box keeps its name, "Presensi oleh komandan
+   lantai", with the hint that for Kategori Ibadah the attendance is
+   filled by BAM - Kerohanian.
+10. Besides the two Sholat, the sample data of today has worship for
+    Hindu, Buddha and Konghucu, worship for Semua agama, and an Apel
+    that floor commanders and BAM - Kordum can still fill.
 
 ## Steps
 
@@ -90,5 +96,5 @@ Decided while building, because the spec did not say:
   its checks.
 - [x] 4. Haid and Mandi wajib for Kerohanian Islam, with the reason shown
   only to those allowed.
-- [ ] 5. The label in Jadwal harian, and sample data with a worship
+- [x] 5. The label in Jadwal harian, and sample data with a worship
   activity to try.

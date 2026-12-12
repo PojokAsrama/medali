@@ -39,7 +39,7 @@ export function audiencesCovering(dorm: DormId): Audience[] {
 
 /**
  * The dorms whose residents an activity is for: Dana Rakca and Cipta
- * Bakti when the floor commanders fill its attendance, whatever its
+ * Bakti when its attendance is filled by floor, whatever its
  * Peserta says, else those its Peserta covers.
  */
 export function dormsReached(

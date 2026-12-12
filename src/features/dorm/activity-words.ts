@@ -95,8 +95,8 @@ export function studyProgramsWords(names: readonly string[]): string {
 
 /**
  * The residents of which dorms take part in an activity, as the screens
- * say it: those of Dana Rakca and Cipta Bakti when the floor commanders
- * fill its attendance, whatever its Peserta says.
+ * say it: those of Dana Rakca and Cipta Bakti when its attendance is
+ * filled by floor, whatever its Peserta says.
  */
 export function dormsWords(activity: {
   audience: Audience;
