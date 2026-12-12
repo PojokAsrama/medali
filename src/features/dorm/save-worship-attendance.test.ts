@@ -428,9 +428,8 @@ describe("a worship activity filled by floor, for the BAM - Kerohanian groups", 
 
       expect(first).toEqual({ ok: true, value: 1 });
       // Saved by the other group, but nobody of its own is filled yet.
-      expect(opened).toMatchObject({
-        floor: { kept: { version: 1 }, choices: {} },
-      });
+      expect(opened).toMatchObject({ floor: { kept: { version: 1 } } });
+      expect(opened).toHaveProperty("floor.choices", {});
       expect(stale).toEqual(FLOOR_CHANGED);
       expect(second).toEqual({ ok: true, value: 2 });
       expect(changed).toEqual({ ok: true, value: 3 });
