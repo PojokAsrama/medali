@@ -256,8 +256,8 @@ function FloorForm({
  * What a floor shows: the form once the activity has started on its own
  * day, and before that, or on another day, the line that says when it
  * opens. A floor of a worship activity without anyone the account fills
- * has nothing to save. `byStaff` is for an account that fills it in "Penghitungan
- * kehadiran", not as the floor's commander.
+ * has nothing to save. `byStaff` is for an account that fills it in
+ * "Penghitungan kehadiran", not as the floor's commander.
  */
 export function FloorPart({
   view,

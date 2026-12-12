@@ -120,8 +120,9 @@ export async function readFloorPanel(
 /**
  * "Presensi lantai" for a floor commander: one for each of today's
  * activities whose attendance the floor commanders count, those BAM -
- * Kerohanian fills left out, with its participants who live on their own floor once it has started. None for an
- * account that commands no floor today.
+ * Kerohanian fills left out, with its participants who live on their own
+ * floor once it has started. None for an account that commands no floor
+ * today.
  */
 export async function readFloorPanels(
   db: Database,
