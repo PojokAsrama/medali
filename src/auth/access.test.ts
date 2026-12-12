@@ -782,6 +782,7 @@ describe("may", () => {
     "bam_health",
     "bam_kabid_sisfo",
     "bam_kordum",
+    "bam_spiritual",
     "dorm_manager",
   ];
 
@@ -792,10 +793,17 @@ describe("may", () => {
     },
   );
 
-  it("refuses every other role Haid and Mandi wajib on any floor, BAM - BPHK and Mahasiswa among them", () => {
+  it("refuses every other role Haid and Mandi wajib on any floor, BAM - BPHK, the other three BAM - Kerohanian and Mahasiswa among them", () => {
     const others = ROLE_IDS.filter((role) => !reasonSeers.includes(role));
     expect(others).toEqual(
-      expect.arrayContaining(["bam_bphk", "bam_compliance", "student"]),
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_compliance",
+        "bam_spiritual_protestant",
+        "bam_spiritual_catholic",
+        "bam_spiritual_hindu_buddhist",
+        "student",
+      ]),
     );
     for (const role of others) {
       expect(may([role], "see_floor_reasons")).toBe(false);

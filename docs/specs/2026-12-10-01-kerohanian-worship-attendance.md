@@ -88,7 +88,7 @@ Decided while building, because the spec did not say:
   BPHK, with its checks.
 - [x] 3. Kerohanian fills by floor, limited to its own religions, with
   its checks.
-- [ ] 4. Haid and Mandi wajib for Kerohanian Islam, with the reason shown
+- [x] 4. Haid and Mandi wajib for Kerohanian Islam, with the reason shown
   only to those allowed.
 - [ ] 5. The label in Jadwal harian, and sample data with a worship
   activity to try.

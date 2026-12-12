@@ -22,13 +22,17 @@ import {
 import { loadActivitiesView } from "./activities-view";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { readStoredCount } from "./count-store";
+import { readDayAttendance } from "./day-attendance";
 import type { FloorAttendanceInput } from "./floor-attendance-input";
 import {
   FLOOR_CHANGED,
+  GHUSL_USED_UP,
   NOT_FLOOR_COMMANDER,
   NOT_WORSHIP_FILLER,
+  REASON_NOT_ALLOWED,
 } from "./floor-attendance-messages";
 import { readFloorPanels } from "./floor-attendance-panel";
+import { readReasonSight } from "./reason-sight";
 import { saveFloorAttendance } from "./save-floor-attendance";
 import { addTestActivity } from "./test-activities";
 import { addTestActor, EVERYONE, type TestActor } from "./test-records";
@@ -501,6 +505,135 @@ describe("a worship activity filled by floor, for the BAM - Kerohanian groups", 
       expect(kept?.marks[records.muslim]?.isAbsent).toBe(true);
       expect(kept?.marks[records.catholic]?.isAbsent).toBe(false);
       expect(kept?.marks[records.unknown]?.isAbsent).toBe(true);
+    });
+  });
+});
+
+/** A Mandi wajib of the student at another worship activity on `day`, filled by `by`. */
+async function addEarlierGhusl(
+  db: Database,
+  by: TestActor,
+  studentId: string,
+  day: string,
+): Promise<void> {
+  const activityId = await addTestActivity(db, by.id, {
+    versions: [
+      { ...BY_FLOOR, category: "worship", startsOn: day, endsOn: day },
+    ],
+  });
+  const saved = await saveFloorAttendance(
+    db,
+    by,
+    floorOf(activityId, { day, ghuslIds: [studentId] }),
+    new Date(`${day}T05:10:00Z`),
+  );
+  if (!saved.ok) throw new Error(saved.error);
+}
+
+const OTHER_GROUPS = [
+  "bam_spiritual_protestant",
+  "bam_spiritual_catholic",
+  "bam_spiritual_hindu_buddhist",
+] as const satisfies readonly RoleId[];
+
+describe("Haid and Mandi wajib for the BAM - Kerohanian groups", () => {
+  it("lets Kerohanian Islam keep Haid in Cipta Bakti and Mandi wajib in Dana Rakca, and shows them as they are", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { worshipId, muslim, putri } = records;
+      const islam = await addTestActor(db, "Islam Uji", ["bam_spiritual"]);
+      const save = (more: Partial<FloorAttendanceInput>) =>
+        saveFloorAttendance(db, islam, floorOf(worshipId, more), MOMENT);
+
+      const ghusl = await save({ ghuslIds: [muslim] });
+      const haid = await save({ floor: PUTRI, menstruationIds: [putri] });
+
+      expect(ghusl).toEqual({ ok: true, value: 1 });
+      expect(haid).toEqual({ ok: true, value: 1 });
+      const kept = await readStoredCount(db, worshipId, DAY);
+      expect(kept?.marks[muslim]?.reason).toBe("ghusl");
+      expect(kept?.marks[putri]?.reason).toBe("menstruation");
+      expect(await countOf(db, islam, worshipId)).toMatchObject({
+        floor: { seesReasons: true, choices: { [muslim]: "ghusl" } },
+      });
+    });
+  });
+
+  it("refuses Kerohanian Islam a third Mandi wajib of a resident in one month", async () => {
+    await inTestDatabase(async (db) => {
+      const { worshipId, muslim } = await addRecords(db);
+      const islam = await addTestActor(db, "Islam Uji", ["bam_spiritual"]);
+      await addEarlierGhusl(db, islam, muslim, "7522-10-01");
+      await addEarlierGhusl(db, islam, muslim, "7522-10-02");
+
+      const third = await saveFloorAttendance(
+        db,
+        islam,
+        floorOf(worshipId, { ghuslIds: [muslim] }),
+        MOMENT,
+      );
+
+      expect(third).toEqual(GHUSL_USED_UP);
+      expect(await readStoredCount(db, worshipId, DAY)).toBeNull();
+      expect(await countOf(db, islam, worshipId)).toMatchObject({
+        floor: { ghuslUsedUp: [muslim] },
+      });
+    });
+  });
+
+  it("refuses the other groups a hand-made Mandi wajib, and lets them keep one as Izin", async () => {
+    await inTestDatabase(async (db) => {
+      const { worshipId, hindu } = await addRecords(db);
+      const manager = await addTestActor(db, "Pengelola Uji", ["dorm_manager"]);
+      const group = await addTestActor(db, "Hindu-Buddha Uji", [
+        "bam_spiritual_hindu_buddhist",
+      ]);
+      const save = (actor: TestActor, more: Partial<FloorAttendanceInput>) =>
+        saveFloorAttendance(db, actor, floorOf(worshipId, more), MOMENT);
+
+      const handMade = await save(group, { ghuslIds: [hindu] });
+      await save(manager, { ghuslIds: [hindu] });
+      const shown = await countOf(db, group, worshipId);
+      const kept = await save(group, { version: 1, excusedIds: [hindu] });
+
+      expect(handMade).toEqual(REASON_NOT_ALLOWED);
+      expect(shown).toMatchObject({
+        floor: { seesReasons: false, choices: { [hindu]: "excused" } },
+      });
+      expect(JSON.stringify(shown)).not.toContain('"ghusl"');
+      expect(kept).toEqual({ ok: true, value: 2 });
+      const count = await readStoredCount(db, worshipId, DAY);
+      expect(count?.marks[hindu]?.reason).toBe("ghusl");
+    });
+  });
+
+  it("names Mandi wajib in Rincian to Kerohanian Islam, and only Izin to the other groups", async () => {
+    await inTestDatabase(async (db) => {
+      const { worshipId, muslim } = await addRecords(db);
+      const islam = await addTestActor(db, "Islam Uji", ["bam_spiritual"]);
+      await saveFloorAttendance(
+        db,
+        islam,
+        floorOf(worshipId, { ghuslIds: [muslim] }),
+        MOMENT,
+      );
+      const rincianOf = async (actor: TestActor) => {
+        const sight = await readReasonSight(db, actor, DAY);
+        const day = await readDayAttendance(db, DAY, EVERYONE, sight);
+        const marked = day[worshipId]?.marked ?? [];
+        return marked.find((row) => row.studentId === muslim);
+      };
+
+      expect(await rincianOf(islam)).toMatchObject({
+        status: "leave",
+        reason: "ghusl",
+      });
+      for (const role of OTHER_GROUPS) {
+        const other = await addTestActor(db, "Kelompok Uji", [role]);
+        const row = await rincianOf(other);
+        expect(row).toMatchObject({ status: "leave" });
+        expect(row?.reason).toBeUndefined();
+      }
     });
   });
 });

@@ -903,7 +903,7 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BH",
     pages: ["dorm"],
     tabs: { dorm: ["overview", "activities", "violations"] },
-    actions: KEROHANIAN_ACTIONS,
+    actions: [...KEROHANIAN_ACTIONS, "see_floor_reasons"],
     worshipReligions: ["islam"],
     rows: "all",
   },
