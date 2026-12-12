@@ -52,6 +52,9 @@ export interface ActivityRow {
   isRequired: boolean;
   /** "Presensi oleh komandan lantai": the floor commanders count, not BAM. */
   byFloorCommanders: boolean;
+  /** "Boleh Haid" and "Boleh Mandi wajib". */
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   rundown: RundownLine[];
   daysOff: string[];
 }

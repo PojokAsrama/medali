@@ -29,7 +29,9 @@ async function readMarks(db: Database, countId: string): Promise<CountMarks> {
     .where(eq(dormAttendanceMarks.countId, countId));
   const marks: CountMarks = {};
   for (const row of rows) {
-    marks[row.studentId] = { isAbsent: row.isAbsent, note: row.note };
+    const mark = { isAbsent: row.isAbsent, note: row.note };
+    marks[row.studentId] =
+      row.reason === null ? mark : { ...mark, reason: row.reason };
   }
   return marks;
 }

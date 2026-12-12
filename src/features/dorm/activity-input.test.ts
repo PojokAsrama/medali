@@ -34,6 +34,8 @@ describe("parseActivity for a repeating activity", () => {
         studyProgramIds: [],
         isRequired: true,
         byFloorCommanders: false,
+        allowsMenstruation: false,
+        allowsGhusl: false,
         rundown: [{ time: "05:30", activity: "Apel uji" }],
       },
     });
@@ -304,6 +306,34 @@ describe("parseActivity for Presensi oleh komandan lantai", () => {
 
     expect(every.ok && every.value.religions).toEqual([]);
     expect(some.ok && some.value.religions).toEqual(["hindu", "buddhist"]);
+  });
+});
+
+describe("parseActivity for Boleh Haid and Boleh Mandi wajib", () => {
+  it("keeps both boxes as sent on an activity with Presensi oleh komandan lantai", () => {
+    const box = { ...SENT_ONE_OFF, byFloorCommanders: true };
+    const both = parseActivity({
+      ...box,
+      allowsMenstruation: true,
+      allowsGhusl: true,
+    });
+    const none = parseActivity(box);
+
+    expect(both.ok && both.value.allowsMenstruation).toBe(true);
+    expect(both.ok && both.value.allowsGhusl).toBe(true);
+    expect(none.ok && none.value.allowsMenstruation).toBe(false);
+    expect(none.ok && none.value.allowsGhusl).toBe(false);
+  });
+
+  it("drops both boxes on an activity without Presensi oleh komandan lantai", () => {
+    const parsed = parseActivity({
+      ...SENT_ONE_OFF,
+      allowsMenstruation: true,
+      allowsGhusl: true,
+    });
+
+    expect(parsed.ok && parsed.value.allowsMenstruation).toBe(false);
+    expect(parsed.ok && parsed.value.allowsGhusl).toBe(false);
   });
 });
 

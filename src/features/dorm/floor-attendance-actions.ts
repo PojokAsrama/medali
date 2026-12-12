@@ -65,6 +65,10 @@ async function saveAs(
     floor: text(form, "floor"),
     version: text(form, "version"),
     presentIds: texts(form, "present"),
+    lateIds: texts(form, "late"),
+    menstruationIds: texts(form, "menstruation"),
+    ghuslIds: texts(form, "ghusl"),
+    excusedIds: texts(form, "excused"),
   });
   if (!parsed.ok) return { ...before, error: parsed.error, done: null };
 

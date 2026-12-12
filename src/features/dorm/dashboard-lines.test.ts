@@ -90,11 +90,41 @@ describe("linesOf", () => {
 });
 
 const GROUPS: MarkGroup[] = [
-  { countId: "c1", dorm: "cipta_bakti", isAbsent: false, students: 9 },
-  { countId: "c1", dorm: "cipta_bakti", isAbsent: true, students: 1 },
-  { countId: "c2", dorm: "dana_rakca", isAbsent: false, students: 3 },
-  { countId: "c2", dorm: "dana_rakca", isAbsent: true, students: 3 },
-  { countId: "c3", dorm: "cipta_bakti", isAbsent: true, students: 4 },
+  {
+    countId: "c1",
+    dorm: "cipta_bakti",
+    isAbsent: false,
+    isExcused: false,
+    students: 9,
+  },
+  {
+    countId: "c1",
+    dorm: "cipta_bakti",
+    isAbsent: true,
+    isExcused: false,
+    students: 1,
+  },
+  {
+    countId: "c2",
+    dorm: "dana_rakca",
+    isAbsent: false,
+    isExcused: false,
+    students: 3,
+  },
+  {
+    countId: "c2",
+    dorm: "dana_rakca",
+    isAbsent: true,
+    isExcused: false,
+    students: 3,
+  },
+  {
+    countId: "c3",
+    dorm: "cipta_bakti",
+    isAbsent: true,
+    isExcused: false,
+    students: 4,
+  },
 ];
 
 function line(more: Partial<ActivityLine>): ActivityLine {

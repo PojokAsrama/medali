@@ -62,6 +62,8 @@ function sentActivity(form: FormData): SentActivity {
     studyProgramIds: texts(form, "studyProgramIds"),
     isRequired: text(form, "required") === "on",
     byFloorCommanders: text(form, "byFloorCommanders") === "on",
+    allowsMenstruation: text(form, "allowsMenstruation") === "on",
+    allowsGhusl: text(form, "allowsGhusl") === "on",
     daysOff: texts(form, "daysOff"),
     rundownTimes: texts(form, "rundownTime"),
     rundownActivities: texts(form, "rundownActivity"),

@@ -41,3 +41,20 @@ export const FLOOR_NOT_STARTED = {
   ok: false,
   error: FLOOR_NOT_STARTED_WORDS,
 } as const;
+
+/**
+ * What a save answers for Haid or Mandi wajib where the activity does not
+ * allow it, or for a resident of the other dorm.
+ */
+export const REASON_NOT_ALLOWED = {
+  ok: false,
+  error:
+    "Haid atau Mandi wajib tidak dapat dipilih untuk penghuni ini pada kegiatan ini. Muat ulang halaman.",
+} as const;
+
+/** What a save answers for a Mandi wajib beyond the month's limit. */
+export const GHUSL_USED_UP = {
+  ok: false,
+  error:
+    "Mandi wajib sudah dipakai 2 kali bulan ini oleh penghuni yang dipilih. Pilih kehadiran lain.",
+} as const;

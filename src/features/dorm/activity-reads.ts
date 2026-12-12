@@ -61,6 +61,8 @@ const ROW = {
   studyProgramNames: STUDY_PROGRAM_NAMES,
   isRequired: dormActivityVersions.isRequired,
   byFloorCommanders: dormActivityVersions.byFloorCommanders,
+  allowsMenstruation: dormActivityVersions.allowsMenstruation,
+  allowsGhusl: dormActivityVersions.allowsGhusl,
   rundown: dormActivityVersions.rundown,
   daysOff: DAYS_OFF,
 };

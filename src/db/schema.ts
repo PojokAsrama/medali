@@ -81,7 +81,11 @@ import {
   PLACE_NAME_MAX_LENGTH,
   PLACE_NAME_MIN_LENGTH,
 } from "@/features/dorm/cleaning-ids";
-import { type CountMarks, NOTE_MAX_LENGTH } from "@/features/dorm/count-ids";
+import {
+  type CountMarks,
+  MARK_REASONS,
+  NOTE_MAX_LENGTH,
+} from "@/features/dorm/count-ids";
 import { DORM_HEALTH_STATUSES } from "@/features/dorm/dorm-health-status-ids";
 import {
   CONTACT_MAX_LENGTH,
@@ -314,6 +318,8 @@ export const dormActivityOrganiser = pgEnum(
 );
 
 export const dormActivityAudience = pgEnum("dorm_activity_audience", AUDIENCES);
+
+export const dormMarkReason = pgEnum("dorm_mark_reason", MARK_REASONS);
 
 export const dormLeaveKind = pgEnum("dorm_leave_kind", LEAVE_KINDS);
 
@@ -1212,6 +1218,10 @@ export const dormActivityVersions = pgTable(
      * present, in place of BAM, on the days this version is shown for.
      */
     byFloorCommanders: boolean().notNull().default(false),
+    /** "Boleh Haid": a commander may mark a Cipta Bakti resident Haid. */
+    allowsMenstruation: boolean().notNull().default(false),
+    /** "Boleh Mandi wajib": a commander may mark a Dana Rakca resident Mandi wajib. */
+    allowsGhusl: boolean().notNull().default(false),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
@@ -1357,10 +1367,19 @@ export const dormAttendanceMarks = pgTable(
     isAbsent: boolean().notNull(),
     /** Empty when no note was written. */
     note: text().notNull(),
+    /**
+     * Telat, Haid or Mandi wajib, as a floor commander marked it; empty
+     * for none. Telat counts as Hadir, Haid and Mandi wajib as Izin.
+     */
+    reason: dormMarkReason(),
   },
   (table) => [
     primaryKey({ columns: [table.countId, table.studentId] }),
     index("dorm_attendance_marks_student").on(table.studentId),
+    check(
+      "dorm_attendance_marks_reason_not_absent",
+      sql`${table.reason} is null or not ${table.isAbsent}`,
+    ),
     check(
       "dorm_attendance_marks_note_length",
       sql`char_length(${table.note}) <= ${sql.raw(String(NOTE_MAX_LENGTH))}`,

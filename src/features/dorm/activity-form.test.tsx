@@ -124,6 +124,29 @@ describe("the box Presensi oleh komandan lantai", () => {
   });
 });
 
+describe("the boxes Boleh Haid and Boleh Mandi wajib", () => {
+  it("are not on the form while Presensi oleh komandan lantai is not ticked", () => {
+    const shown = form({ isRoutine: false, activity: null });
+    expect(shown).not.toContain("Boleh Haid");
+    expect(shown).not.toContain("Boleh Mandi wajib");
+  });
+
+  it("are on the form of an activity with Presensi oleh komandan lantai, as it keeps them", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: false,
+    };
+    const shown = form({ isRoutine: false, activity });
+
+    expect(shown).toContain("Boleh Haid");
+    expect(shown).toContain("Boleh Mandi wajib");
+    expect(shown).toMatch(/name="allowsMenstruation" checked=""/);
+    expect(shown).toContain('name="allowsGhusl"/>');
+  });
+});
+
 describe("Agama peserta and Prodi peserta", () => {
   it("start at Semua agama and Semua prodi, with no religion or study program to tick", () => {
     const shown = form({ isRoutine: false, activity: null });

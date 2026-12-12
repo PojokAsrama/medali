@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Participant } from "./count-view";
 import {
+  choicesIn,
   floorMarks,
   floorResidents,
   floorRooms,
   floorStatusWords,
-  presentIn,
   presentWords,
   roomButtonWords,
   withRoomTicked,
@@ -49,58 +49,76 @@ describe("floorRooms", () => {
 });
 
 describe("presentWords", () => {
-  it("says how many of the residents are ticked Hadir", () => {
-    expect(presentWords([ON_3, ALSO_ON_3], new Set(["b", "c"]))).toBe(
-      "1 dari 2 hadir",
+  it("says how many of the residents count as Hadir, Telat among them", () => {
+    expect(
+      presentWords([ON_3, ALSO_ON_3], { b: "present", c: "present" }),
+    ).toBe("1 dari 2 hadir");
+    expect(presentWords([ON_3, ALSO_ON_3], { a: "late", b: "present" })).toBe(
+      "2 dari 2 hadir",
     );
-    expect(presentWords([], new Set())).toBe("0 dari 0 hadir");
+    expect(presentWords([], {})).toBe("0 dari 0 hadir");
   });
 });
 
 describe("withRoomTicked", () => {
   const room = [ON_3, ALSO_ON_3];
 
-  it("ticks every resident of the room when not all are ticked, keeping the others", () => {
-    expect(withRoomTicked(new Set(["a", "c"]), room)).toEqual(
-      new Set(["a", "b", "c"]),
-    );
+  it("makes every resident of the room who is Tidak hadir Hadir, keeping Telat and the others", () => {
+    expect(withRoomTicked({ a: "late", c: "present" }, room)).toEqual({
+      a: "late",
+      b: "present",
+      c: "present",
+    });
   });
 
-  it("unticks every resident of the room when all are ticked, keeping the others", () => {
-    expect(withRoomTicked(new Set(["a", "b", "c"]), room)).toEqual(
-      new Set(["c"]),
-    );
+  it("makes every resident of the room Tidak hadir when none is, keeping the others", () => {
+    expect(
+      withRoomTicked({ a: "present", b: "late", c: "present" }, room),
+    ).toEqual({ a: "absent", b: "absent", c: "present" });
   });
 });
 
 describe("roomButtonWords", () => {
-  it("says Hadir semua until the whole room is ticked, then Kosongkan", () => {
-    expect(roomButtonWords([ON_3, ALSO_ON_3], new Set(["a"]))).toBe(
+  it("says Hadir semua while someone in the room is Tidak hadir, then Kosongkan", () => {
+    expect(roomButtonWords([ON_3, ALSO_ON_3], { a: "present" })).toBe(
       "Hadir semua",
     );
-    expect(roomButtonWords([ON_3, ALSO_ON_3], new Set(["a", "b"]))).toBe(
-      "Kosongkan",
-    );
+    expect(
+      roomButtonWords([ON_3, ALSO_ON_3], { a: "present", b: "late" }),
+    ).toBe("Kosongkan");
   });
 });
 
 describe("floorMarks", () => {
-  it("marks those ticked Hadir and every other resident of the floor Tidak hadir, without notes", () => {
-    expect(floorMarks([ON_3, ALSO_ON_3], ["b"])).toEqual({
+  it("marks those chosen Hadir and every other resident of the floor Tidak hadir, without notes", () => {
+    expect(floorMarks([ON_3, ALSO_ON_3], { b: "present" })).toEqual({
       a: { isAbsent: true, note: "" },
       b: { isAbsent: false, note: "" },
     });
   });
+
+  it("marks one chosen Telat as Hadir with the reason Telat", () => {
+    expect(floorMarks([ON_3], { a: "late" })).toEqual({
+      a: { isAbsent: false, note: "", reason: "late" },
+    });
+  });
 });
 
-describe("presentIn", () => {
-  it("gives the residents of the floor a count keeps as Hadir", () => {
+describe("choicesIn", () => {
+  it("gives the choice a count keeps of each resident of the floor", () => {
     const marks = {
       a: { isAbsent: false, note: "" },
-      b: { isAbsent: true, note: "" },
+      b: { isAbsent: false, note: "", reason: "late" as const },
       c: { isAbsent: false, note: "" },
     };
-    expect(presentIn(marks, [ON_3, ALSO_ON_3])).toEqual(["a"]);
+    expect(choicesIn(marks, [ON_3, ALSO_ON_3, ON_4])).toEqual({
+      a: "present",
+      b: "late",
+      c: "present",
+    });
+    expect(choicesIn({ a: { isAbsent: true, note: "" } }, [ON_3])).toEqual({
+      a: "absent",
+    });
   });
 });
 

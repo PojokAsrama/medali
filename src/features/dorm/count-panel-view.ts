@@ -7,6 +7,7 @@ import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { type CountPanelView, chosenActivity, hasStarted } from "./count-view";
 import { readFloorPanel } from "./floor-attendance-panel";
+import { NO_SIGHT, type ReasonSight } from "./floor-choices";
 import { leaveMarksAt } from "./leave-marks";
 import { readApprovedLeaves, spanOfHeld } from "./leave-store";
 
@@ -29,6 +30,8 @@ export async function loadCountPanel(
   floors: {
     floor: CommandedFloor | null;
     dorms: readonly CommanderDorm[];
+    /** Where the account sees Haid and Mandi wajib; nowhere when left out. */
+    sight?: ReasonSight;
   } | null = null,
 ): Promise<CountPanelView | null> {
   const chosen = chosenActivity(activities, wantedId, day, now);
@@ -40,7 +43,8 @@ export async function loadCountPanel(
     if (floor === null || !dorms.includes(floor.dorm)) {
       return { kind: "floors", activity, dorms, floor: null };
     }
-    const panel = await readFloorPanel(db, activity, floor, day, now);
+    const sight = floors.sight ?? NO_SIGHT;
+    const panel = await readFloorPanel(db, activity, floor, day, now, sight);
     return { kind: "floors", activity, dorms, floor: panel };
   }
   if (activity.byFloorCommanders) return { kind: "by_commanders", activity };

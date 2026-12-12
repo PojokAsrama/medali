@@ -14,6 +14,7 @@ import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
+import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
 
 /** What the list that is open shows. Only that list is read. */
@@ -85,13 +86,11 @@ async function fillableFloors(
   reader: Reader,
   params: ActivitiesParams,
 ) {
-  const dorms = await readCommanderDormsReached(
-    db,
-    reader.actor,
-    "fill_any_floor",
-    params.day,
-  );
-  return { floor: params.floor, dorms };
+  const [dorms, sight] = await Promise.all([
+    readCommanderDormsReached(db, reader.actor, "fill_any_floor", params.day),
+    readReasonSight(db, reader.actor, params.day),
+  ]);
+  return { floor: params.floor, dorms, sight };
 }
 
 /**
@@ -130,7 +129,9 @@ export async function loadActivitiesView(
     countResidentGroups(db, reader.visible),
     attendanceVisible === null
       ? null
-      : readDayAttendance(db, params.day, attendanceVisible),
+      : readReasonSight(db, reader.actor, params.day).then((sight) =>
+          readDayAttendance(db, params.day, attendanceVisible, sight),
+        ),
   ]);
   const countable = countableOf(activities, reader);
   const floors = reader.mayFillFloors

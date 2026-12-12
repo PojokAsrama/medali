@@ -35,6 +35,7 @@ import {
   firstClarifiableDay,
   waitingCount,
 } from "./clarification-time";
+import { NOT_EXCUSED } from "./excused-marks";
 import {
   type HeldActivity,
   type HistoryEntry,
@@ -94,7 +95,8 @@ const ANNOUNCED = isNotNull(dormAttendanceCounts.announcedAt);
 
 /**
  * How often the student was Hadir and Tidak hadir in announced counts of
- * the days before `today`, whose activities are all over.
+ * the days before `today`, whose activities are all over. Haid and Mandi
+ * wajib count as neither.
  */
 async function readTotalsBefore(
   db: Database,
@@ -113,6 +115,7 @@ async function readTotalsBefore(
         eq(dormAttendanceMarks.studentId, studentId),
         ANNOUNCED,
         lt(dormAttendanceCounts.day, today),
+        NOT_EXCUSED,
       ),
     )
     .groupBy(dormAttendanceMarks.isAbsent);
@@ -143,6 +146,7 @@ async function readOwnMarks(
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
+      reason: dormAttendanceMarks.reason,
     })
     .from(dormAttendanceMarks)
     .innerJoin(
@@ -169,8 +173,9 @@ async function readOwnMarks(
       desc(dormActivityVersions.startTime),
     );
   const rows = await (limit === undefined ? query : query.limit(limit));
-  return rows.map(({ otherHours, ...row }) => ({
+  return rows.map(({ otherHours, reason, ...row }) => ({
     ...row,
+    ...(reason === null ? {} : { reason }),
     ...storedHoursOn({ ...row, otherHours }, row.day),
   }));
 }

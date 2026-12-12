@@ -3,6 +3,8 @@ import { daysAfter } from "@/academic-periods/days-after";
 import { heldOn, type Occurrence, takingPlaceOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { activityState } from "./activity-state";
+import type { MarkReason } from "./count-ids";
+import { FLOOR_CHOICE_WORDS, isExcused } from "./floor-choices";
 
 /*
  * Riwayat: the activities of a resident that are over, with what was
@@ -44,6 +46,8 @@ export interface HeldActivity {
 export interface OwnMark extends HeldActivity {
   isAbsent: boolean;
   note: string;
+  /** Telat, Haid or Mandi wajib, as a floor commander marked it. */
+  reason?: MarkReason;
 }
 
 /** An own mark with the hour its activity ended, such as 06:15. */
@@ -71,15 +75,34 @@ export function marksOver(marks: TimedMark[], now: CampusMoment): OwnMark[] {
   return over;
 }
 
-/** How many of the marks are Hadir and how many Tidak hadir. */
+/**
+ * How many of the marks are Hadir and how many Tidak hadir: Telat is
+ * Hadir, and Haid and Mandi wajib are neither.
+ */
 export function tallyOf(marks: OwnMark[]): Tally {
-  const absent = marks.filter((mark) => mark.isAbsent).length;
-  return { present: marks.length - absent, absent };
+  const counted = marks.filter((mark) => !isExcused(mark.reason));
+  const absent = counted.filter((mark) => mark.isAbsent).length;
+  return { present: counted.length - absent, absent };
+}
+
+function ownStatus(mark: OwnMark): HistoryStatus {
+  if (isExcused(mark.reason)) return "leave";
+  return mark.isAbsent ? "absent" : "present";
 }
 
 export interface HistoryEntry extends HeldActivity {
   status: HistoryStatus;
   note: string;
+  /** Telat, Haid or Mandi wajib, as the resident's own mark holds it. */
+  reason?: MarkReason;
+}
+
+/** What Riwayat names a status: Telat, Haid or Mandi wajib where kept. */
+export function historyStatusWords(
+  entry: Pick<HistoryEntry, "status" | "reason">,
+): string {
+  if (entry.reason !== undefined) return FLOOR_CHOICE_WORDS[entry.reason];
+  return HISTORY_STATUS_WORDS[entry.status];
 }
 
 /** The key of an activity on a day. */
@@ -153,9 +176,10 @@ export function historyOf(
 ): HistoryEntry[] {
   const entries: HistoryEntry[] = [];
   const marked = new Set<string>();
-  for (const { isAbsent, ...mark } of marks) {
+  for (const mark of marks) {
     marked.add(heldKey(mark));
-    entries.push({ ...mark, status: isAbsent ? "absent" : "present" });
+    const { isAbsent: _isAbsent, ...held } = mark;
+    entries.push({ ...held, status: ownStatus(mark) });
   }
   for (const activity of held) {
     const key = heldKey(activity);
