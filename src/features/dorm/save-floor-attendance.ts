@@ -9,6 +9,7 @@ import {
   commanderFloorOf,
 } from "@/dorms/floor-commanders";
 import type { Parsed } from "@/parsed";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readCommanderDormsReached } from "./commander-dorms";
 import { NOT_A_PARTICIPANT, NOT_HELD_THAT_DAY } from "./count-messages";
@@ -27,6 +28,7 @@ import {
   NOT_BY_COMMANDERS,
   NOT_FLOOR_COMMANDER,
   NOT_ITS_DAY,
+  NOT_WORSHIP_FILLER,
   REASON_NOT_ALLOWED,
 } from "./floor-attendance-messages";
 import {
@@ -60,25 +62,33 @@ function sameFloor(a: CommandedFloor | null, b: CommandedFloor): boolean {
 }
 
 /**
- * Whether the actor may fill this floor on the day: a floor with floor
- * commanders only, any of those of the dorms it may fill every floor of,
- * or the one it commands.
+ * Why the actor may not fill this floor of the activity on the day, or
+ * null when it may: a floor with floor commanders only. One that BAM -
+ * Kerohanian fills is for those who may fill the worship attendance.
+ * Any other is for those who may fill every floor of the dorm, and for
+ * the commander of the floor.
  */
-async function mayFill(
+async function wrongFiller(
   tx: Database,
   actor: Commander,
+  activity: ActivityRow,
   floor: CommandedFloor,
   day: string,
-): Promise<boolean> {
-  if (commanderFloorOf(floor) === null) return false;
+): Promise<Parsed<never> | null> {
+  if (commanderFloorOf(floor) === null) return NOT_FLOOR_COMMANDER;
+  if (isFilledByKerohanian(activity)) {
+    const mayFillWorship = may(actor.roles, "fill_worship_attendance");
+    return mayFillWorship ? null : NOT_WORSHIP_FILLER;
+  }
   const dorms = await readCommanderDormsReached(
     tx,
     actor,
     "fill_any_floor",
     day,
   );
-  if (dorms.includes(floor.dorm)) return true;
-  return sameFloor(await readCommandedFloor(tx, actor, day), floor);
+  if (dorms.includes(floor.dorm)) return null;
+  const commanded = await readCommandedFloor(tx, actor, day);
+  return sameFloor(commanded, floor) ? null : NOT_FLOOR_COMMANDER;
 }
 
 /** Where a floor save happens, and what the floor kept before it. */
@@ -150,13 +160,12 @@ async function saveIn(
   const now = { day: campusDay(moment), time: campusTime(moment) };
   // Before whose floor it is: the commander room of another day may differ.
   if (sent.day !== now.day) return NOT_ITS_DAY;
-  if (!(await mayFill(tx, actor, sent.floor, now.day))) {
-    return NOT_FLOOR_COMMANDER;
-  }
   if (!(await lockActivity(tx, sent.activityId))) return NOT_HELD_THAT_DAY;
   const held = await readActivityOn(tx, sent.activityId, sent.day);
   if (held === null) return NOT_HELD_THAT_DAY;
   if (!held.byFloorCommanders) return NOT_BY_COMMANDERS;
+  const wrong = await wrongFiller(tx, actor, held, sent.floor, now.day);
+  if (wrong !== null) return wrong;
   if (!hasStarted({ ...held, day: sent.day }, now)) return FLOOR_NOT_STARTED;
 
   const keptCount = await readStoredCount(tx, sent.activityId, sent.day);
@@ -191,30 +200,32 @@ async function saveIn(
 function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
   return (
     may(actor.roles, "fill_floor_attendance") ||
-    may(actor.roles, "fill_any_floor")
+    may(actor.roles, "fill_any_floor") ||
+    may(actor.roles, "fill_worship_attendance")
   );
 }
 
 /**
  * "Simpan" of "Presensi lantai": keeps the attendance of a floor at an
- * activity whose attendance the floor commanders count, as the work of
- * the actor, announced at once. Those chosen Hadir are Hadir, those chosen
- * Telat are Hadir with the reason Telat, those chosen Haid or Mandi wajib
- * Izin with that reason, those chosen Izin as they were kept, and every other
- * participant who lives on the floor Tidak hadir. Staff who may fill any floor
- * fill any one by the same rules; BAM - Kordum any one of the dorm they
- * live in on the day. Refused for any other account that
- * does not live in the commander room of that floor of that dorm on the
- * day, the other BAM roles among them; for an activity that does not
- * take place that day or whose attendance BAM counts; on any day but the activity's, or before it
- * starts; for a form opened on another save of the floor than the one
- * kept now; for a choice of someone who does not live on the floor; for
- * Haid or Mandi wajib the activity or the resident's dorm does not allow,
- * or from an actor who may not see them on that floor, BAM - BPHK among
- * them; for Izin of one not kept with Haid or Mandi wajib;
- * and for Mandi wajib of a resident who had it twice this month already.
- * Two saves of one activity at once are taken one after the other.
- * Gives the version of the floor kept now.
+ * activity whose attendance is counted by floor, as the work of the actor,
+ * announced at once. Those chosen Hadir are Hadir, those chosen Telat are
+ * Hadir with the reason Telat, those chosen Haid or Mandi wajib Izin with
+ * that reason, those chosen Izin as they were kept, and every other
+ * participant who lives on the floor Tidak hadir. An activity of Kategori
+ * Ibadah is filled only by those who may fill the worship attendance, on
+ * any floor with floor commanders. Any other one is filled by staff who
+ * may fill any floor, by the same rules; BAM - Kordum any one of the dorm
+ * they live in on the day; and the one who lives in the commander room of
+ * that floor of that dorm on the day. Refused for any other account; for
+ * an activity that does not take place that day or whose attendance BAM
+ * counts; on any day but the activity's, or before it starts; for a form
+ * opened on another save of the floor than the one kept now; for a choice
+ * of someone who does not live on the floor; for Haid or Mandi wajib the
+ * activity or the resident's dorm does not allow, or from an actor who may
+ * not see them on that floor, BAM - BPHK among them; for Izin of one not
+ * kept with Haid or Mandi wajib; and for Mandi wajib of a resident who had
+ * it twice this month already. Two saves of one activity at once are taken
+ * one after the other. Gives the version of the floor kept now.
  */
 export async function saveFloorAttendance(
   db: Database,

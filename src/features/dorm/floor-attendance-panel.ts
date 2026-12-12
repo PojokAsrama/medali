@@ -4,7 +4,7 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import type { ActivityRow } from "./activity-row";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
@@ -116,8 +116,8 @@ export async function readFloorPanel(
 
 /**
  * "Presensi lantai" for a floor commander: one for each of today's
- * activities whose attendance the floor commanders count, with its
- * participants who live on their own floor once it has started. None for an
+ * activities whose attendance the floor commanders count, those BAM -
+ * Kerohanian fills left out, with its participants who live on their own floor once it has started. None for an
  * account that commands no floor today.
  */
 export async function readFloorPanels(
@@ -129,7 +129,9 @@ export async function readFloorPanels(
   const floor = await readCommandedFloor(db, account, now.day);
   if (floor === null) return [];
   const today = await readDailyActivities(db, now.day);
-  const activities = today.filter((activity) => activity.byFloorCommanders);
+  const activities = today.filter(
+    (activity) => activity.byFloorCommanders && !isFilledByKerohanian(activity),
+  );
   if (activities.length === 0) return [];
   const sight = await readReasonSight(db, account, now.day);
 

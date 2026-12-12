@@ -40,6 +40,9 @@ export const NOT_A_PARTICIPANT = {
 
 export const BY_FLOOR_COMMANDERS_WORDS = "Presensi diisi oleh komandan lantai";
 
+/** The same of one of Kategori Ibadah. */
+export const BY_KEROHANIAN_WORDS = "Presensi diisi oleh BAM - Kerohanian";
+
 /**
  * What a count answers for an activity with "Presensi oleh komandan
  * lantai": the floor commanders fill it, not BAM.
@@ -47,6 +50,12 @@ export const BY_FLOOR_COMMANDERS_WORDS = "Presensi diisi oleh komandan lantai";
 export const BY_FLOOR_COMMANDERS = {
   ok: false,
   error: `${BY_FLOOR_COMMANDERS_WORDS}, bukan oleh BAM.`,
+} as const;
+
+/** What a count answers for one of those of Kategori Ibadah. */
+export const BY_KEROHANIAN = {
+  ok: false,
+  error: `${BY_KEROHANIAN_WORDS} per lantai.`,
 } as const;
 
 /** What a save answers when it marks absent someone on approved leave. */

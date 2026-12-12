@@ -6,11 +6,13 @@ import { FormMessage } from "@/ui/form-message";
 import { sendForm } from "@/ui/send-form";
 import { useSaveState } from "@/ui/use-save-state";
 import styles from "./activities.module.css";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { hoursWords } from "./activity-words";
 import { NOT_COUNTED_YET, type Participant } from "./count-view";
 import {
   saveAnyFloorAttendanceAction,
   saveFloorAttendanceAction,
+  saveWorshipAttendanceAction,
 } from "./floor-attendance-actions";
 import type { FloorFormState } from "./floor-attendance-form-state";
 import {
@@ -182,6 +184,13 @@ function FloorRooms({
   );
 }
 
+/** The "Simpan" for the activity, by the right each asks for. */
+function saveActionOf(activity: ActivityRow, byStaff: boolean) {
+  if (!byStaff) return saveFloorAttendanceAction;
+  if (isFilledByKerohanian(activity)) return saveWorshipAttendanceAction;
+  return saveAnyFloorAttendanceAction;
+}
+
 /**
  * The form of a floor once the activity has started: a box for each
  * room, each resident with the choice kept, and "Simpan". The form sends which
@@ -208,7 +217,7 @@ function FloorForm({
     setChoices(withRoomTicked(choices, inRoom));
   };
   const [state, save, pending] = useSaveState<FloorFormState, FormData>(
-    byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction,
+    saveActionOf(activity, byStaff),
     { error: null, done: null, version: kept?.version ?? NOT_COUNTED_YET },
   );
   return (
@@ -244,8 +253,8 @@ function FloorForm({
 /**
  * What a floor shows: the form once the activity has started on its own
  * day, and before that, or on another day, the line that says when it
- * opens. `byStaff` is for staff who may fill any floor, who save as
- * such.
+ * opens. `byStaff` is for an account that fills it in "Penghitungan
+ * kehadiran", not as the floor's commander.
  */
 export function FloorPart({
   view,

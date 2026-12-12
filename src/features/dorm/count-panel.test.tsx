@@ -10,6 +10,7 @@ vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
 vi.mock("./floor-attendance-actions", () => ({
   saveFloorAttendanceAction: vi.fn(),
   saveAnyFloorAttendanceAction: vi.fn(),
+  saveWorshipAttendanceAction: vi.fn(),
 }));
 
 const DAY = "2026-10-14";
@@ -114,6 +115,31 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).not.toContain('type="checkbox"');
     expect(shown).not.toContain("Simpan");
     expect(shown).not.toContain("Umumkan");
+  });
+
+  it("says BAM - Kerohanian fills a worship activity with Presensi oleh komandan lantai, to those who may not and to those who may", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      category: "worship",
+      byFloorCommanders: true,
+    } as const;
+    const closed = panel({ kind: "by_commanders", activity });
+    const open = panel({
+      kind: "floors",
+      activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
+      floor: null,
+    });
+
+    expect(closed).toContain("Presensi diisi oleh BAM - Kerohanian.");
+    expect(closed).not.toContain("lantai=");
+    expect(open).toContain(
+      "Presensi diisi oleh BAM - Kerohanian. Pilih asrama dan lantai.",
+    );
+    expect(open).toContain("lantai=cipta_bakti-2");
+    for (const shown of [closed, open]) {
+      expect(shown).not.toContain("komandan lantai");
+    }
   });
 
   it("lets staff who may fill any floor pick a dorm and a floor of an activity the floor commanders fill", () => {

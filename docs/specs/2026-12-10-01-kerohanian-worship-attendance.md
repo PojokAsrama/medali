@@ -72,7 +72,7 @@ Buddha and Konghucu.
 
 - [x] 1. The four Kerohanian roles, with sample accounts and their
   checks.
-- [ ] 2. Worship floor attendance is closed to commanders, Kordum and
+- [x] 2. Worship floor attendance is closed to commanders, Kordum and
   BPHK, with its checks.
 - [ ] 3. Kerohanian fills by floor, limited to its own religions, with
   its checks.

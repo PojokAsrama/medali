@@ -32,7 +32,7 @@ export type ActivitiesView =
       count: CountPanelView | null;
       /**
        * The activities "Penghitungan kehadiran" offers: all of the day to
-       * an account that may count, else those the floor commanders fill.
+       * an account that may count, else those filled by floor.
        */
       countable: ActivityRow[];
       /**
@@ -60,7 +60,7 @@ export interface Reader {
   visible: SQL;
   /** Whether the account may count the attendance. */
   mayCount: boolean;
-  /** Whether the account may fill the attendance of any floor. */
+  /** Whether the account may fill the attendance of floors, of worship or of other activities. */
   mayFillFloors: boolean;
   /**
    * The students whose attendance the account may see, or null for an
@@ -80,17 +80,23 @@ function countableOf(
   return activities.filter((activity) => activity.byFloorCommanders);
 }
 
-/** The floor picked, and the dorms whose floors the account may fill on the day. */
+/**
+ * The floor picked, and the dorms whose floors the account may fill on
+ * the day: of worship activities, and of the others.
+ */
 async function fillableFloors(
   db: Database,
   reader: Reader,
   params: ActivitiesParams,
 ) {
-  const [dorms, sight] = await Promise.all([
-    readCommanderDormsReached(db, reader.actor, "fill_any_floor", params.day),
-    readReasonSight(db, reader.actor, params.day),
+  const { actor } = reader;
+  const { day } = params;
+  const [dorms, worshipDorms, sight] = await Promise.all([
+    readCommanderDormsReached(db, actor, "fill_any_floor", day),
+    readCommanderDormsReached(db, actor, "fill_worship_attendance", day),
+    readReasonSight(db, actor, day),
   ]);
-  return { floor: params.floor, dorms, sight };
+  return { floor: params.floor, dorms, worshipDorms, sight };
 }
 
 /**

@@ -753,6 +753,25 @@ describe("may", () => {
     }
   });
 
+  const worshipFillers: RoleId[] = ["bam_kabid_sisfo", "dorm_manager"];
+
+  it.each(worshipFillers)(
+    "lets %s fill the worship attendance of any floor",
+    (role) => {
+      expect(may([role], "fill_worship_attendance")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to fill the worship attendance of a floor, BAM - BPHK, BAM - Kordum and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !worshipFillers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_bphk", "bam_kordum", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "fill_worship_attendance")).toBe(false);
+    }
+  });
+
   const reasonSeers: RoleId[] = [
     "bam_health",
     "bam_kabid_sisfo",

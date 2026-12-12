@@ -50,13 +50,24 @@ export interface ActivityRow {
   studyProgramIds: number[];
   studyProgramNames: string[];
   isRequired: boolean;
-  /** "Presensi oleh komandan lantai": the floor commanders count, not BAM. */
+  /** "Presensi oleh komandan lantai": counted by floor, see `isFilledByKerohanian`. */
   byFloorCommanders: boolean;
   /** "Boleh Haid" and "Boleh Mandi wajib". */
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
   rundown: RundownLine[];
   daysOff: string[];
+}
+
+/**
+ * Whether BAM - Kerohanian fills the attendance of an activity by floor,
+ * and not the floor commanders: one of Kategori Ibadah with "Presensi
+ * oleh komandan lantai".
+ */
+export function isFilledByKerohanian(
+  activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
+): boolean {
+  return activity.category === "worship" && activity.byFloorCommanders;
 }
 
 /** Whether an activity repeats (rutin), or takes place once (non rutin). */

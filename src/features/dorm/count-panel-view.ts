@@ -2,7 +2,7 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor, CommanderDorm } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import type { ActivityRow } from "./activity-row";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { type CountPanelView, chosenActivity, hasStarted } from "./count-view";
@@ -15,9 +15,10 @@ import { readApprovedLeaves, spanOfHeld } from "./leave-store";
  * "Penghitungan kehadiran" of a day, for an account that may count: the
  * activity it opens on and, once that has started, its participants with
  * the count kept for it and those approved leave covers. One whose
- * attendance the floor commanders fill opens on nothing to count, but for
- * staff who may fill any floor, given as `floors` with the floor picked
- * and the dorms whose floors they may fill: they fill a floor of those
+ * attendance is filled by floor opens on nothing to count, but for
+ * those who may fill floors, given as `floors` with the floor picked
+ * and the dorms whose floors they may fill, apart for the activities
+ * BAM - Kerohanian fills: they fill a floor of those
  * as its commander would; a floor of another dorm is not read. Only that
  * activity is read. Null for a day without activities.
  */
@@ -30,6 +31,8 @@ export async function loadCountPanel(
   floors: {
     floor: CommandedFloor | null;
     dorms: readonly CommanderDorm[];
+    /** The same for the activities BAM - Kerohanian fills; none when left out. */
+    worshipDorms?: readonly CommanderDorm[];
     /** Where the account sees Haid and Mandi wajib; nowhere when left out. */
     sight?: ReasonSight;
   } | null = null,
@@ -38,7 +41,8 @@ export async function loadCountPanel(
   if (chosen === null) return null;
   const activity = heldOn(chosen, day);
   if (activity.byFloorCommanders && floors !== null) {
-    const { floor, dorms } = floors;
+    const { floor, worshipDorms = [] } = floors;
+    const dorms = isFilledByKerohanian(activity) ? worshipDorms : floors.dorms;
     if (dorms.length === 0) return { kind: "by_commanders", activity };
     if (floor === null || !dorms.includes(floor.dorm)) {
       return { kind: "floors", activity, dorms, floor: null };
