@@ -5,6 +5,7 @@ import type { Database } from "@/db/connect";
 import { academicPeriods, type students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
+import type { Religion } from "@/religions";
 import type { Reach } from "./activity-ids";
 import { readParticipants } from "./count-participants";
 
@@ -95,6 +96,24 @@ describe("readParticipants", () => {
           studyProgramIds: [own],
         }),
       ).toEqual(["9990080001"]);
+    });
+  });
+
+  it("gives an account kept to some religions only their residents, also for Semua agama, and nobody for none", async () => {
+    await inTestDatabase(async (db) => {
+      await addResidents(db);
+      const nims = async (religions: Religion[], reach = EVERY) => {
+        const some = await readParticipants(db, reach, DAY, religions);
+        return some.map((participant) => participant.nim).sort();
+      };
+      const forMuslims: Reach = { ...EVERY, religions: ["islam"] };
+
+      expect(await nims(["hindu", "catholic"])).toEqual([
+        "9990080004",
+        "9990080005",
+      ]);
+      expect(await nims(["hindu", "catholic"], forMuslims)).toEqual([]);
+      expect(await nims([])).toEqual([]);
     });
   });
 

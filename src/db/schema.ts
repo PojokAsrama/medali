@@ -57,7 +57,6 @@ import {
   LAST_MONTH_DAY,
   ORGANISERS,
   type OtherHours,
-  RELIGIONS,
   type RundownLine,
 } from "@/features/dorm/activity-ids";
 import {
@@ -263,6 +262,7 @@ import {
   SUGGESTION_MAX,
   SURVEY_STATEMENTS,
 } from "@/mentoring/survey-statements";
+import { RELIGIONS } from "@/religions";
 import type { ValueKey } from "@/ui/medali-values";
 
 export const role = pgEnum("role", ROLE_IDS);

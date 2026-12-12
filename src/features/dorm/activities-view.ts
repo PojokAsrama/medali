@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
+import { worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
@@ -96,7 +97,11 @@ async function fillableFloors(
     readCommanderDormsReached(db, actor, "fill_worship_attendance", day),
     readReasonSight(db, actor, day),
   ]);
-  return { floor: params.floor, dorms, worshipDorms, sight };
+  const worship = {
+    dorms: worshipDorms,
+    religions: worshipReachOf(actor.roles),
+  };
+  return { floor: params.floor, dorms, worship, sight };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { RELIGIONS, type Religion } from "@/religions";
 import { PAGES, type Page, type PageId, type TabDefinition } from "./pages";
 import type { RoleId } from "./role-ids";
 import { type Action, ROLES } from "./roles";
@@ -44,6 +45,25 @@ export function dormReachForAction(
     return "own_dorm";
   }
   return "every_dorm";
+}
+
+/** The religions whose residents an account fills the attendance of. */
+export type ReligionReach = "every_religion" | readonly Religion[];
+
+/**
+ * Whose worship attendance an account may fill: the religions of all its
+ * roles that fill it, together. A role that fills it without that limit
+ * gives every resident, also one whose religion is not recorded.
+ */
+export function worshipReachOf(roles: readonly RoleId[]): ReligionReach {
+  const reached = new Set<Religion>();
+  for (const role of roles) {
+    if (!may([role], "fill_worship_attendance")) continue;
+    const { worshipReligions } = ROLES[role];
+    if (worshipReligions === undefined) return "every_religion";
+    for (const religion of worshipReligions) reached.add(religion);
+  }
+  return RELIGIONS.filter((religion) => reached.has(religion));
 }
 
 export function mayOpenPage(roles: readonly RoleId[], page: PageId): boolean {

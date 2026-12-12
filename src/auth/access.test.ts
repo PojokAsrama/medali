@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RELIGIONS, type Religion } from "@/religions";
 import {
   type AccountForAccess,
   dormReachForAction,
@@ -13,6 +14,7 @@ import {
   rowLimitForPage,
   rowLimitForTab,
   tabsFor,
+  worshipReachOf,
 } from "./access";
 import { BAM_ROLES, isBamRole } from "./bam-roles";
 import { PAGES } from "./pages";
@@ -753,7 +755,11 @@ describe("may", () => {
     }
   });
 
-  const worshipFillers: RoleId[] = ["bam_kabid_sisfo", "dorm_manager"];
+  const worshipFillers: RoleId[] = [
+    ...KEROHANIAN_ROLES,
+    "bam_kabid_sisfo",
+    "dorm_manager",
+  ];
 
   it.each(worshipFillers)(
     "lets %s fill the worship attendance of any floor",
@@ -5438,8 +5444,53 @@ describe("the four BAM - Kerohanian roles", () => {
       expect(may([role], "count_dorm_attendance")).toBe(true);
       expect(may([role], "record_dorm_violations")).toBe(true);
       expect(may([role], "edit_dorm_activities")).toBe(false);
+      expect(may([role], "fill_any_floor")).toBe(false);
     },
   );
+});
+
+describe("worshipReachOf", () => {
+  it.each([
+    ["bam_spiritual", ["islam"]],
+    ["bam_spiritual_protestant", ["protestant"]],
+    ["bam_spiritual_catholic", ["catholic"]],
+    ["bam_spiritual_hindu_buddhist", ["hindu", "buddhist", "confucian"]],
+  ] satisfies [RoleId, Religion[]][])(
+    "keeps %s to its own religions, also for one who is a resident",
+    (role, religions) => {
+      expect(worshipReachOf([role])).toEqual(religions);
+      expect(worshipReachOf(["student", role])).toEqual(religions);
+    },
+  );
+
+  it("puts every religion in one group and no more", () => {
+    const all = KEROHANIAN_ROLES.flatMap((role) => worshipReachOf([role]));
+
+    expect(all).toEqual([...RELIGIONS]);
+  });
+
+  it("gives someone in two groups the religions of both", () => {
+    const both: RoleId[] = ["bam_spiritual_catholic", "bam_spiritual"];
+
+    expect(worshipReachOf(both)).toEqual(["islam", "catholic"]);
+  });
+
+  it.each(["dorm_manager", "bam_kabid_sisfo"] satisfies RoleId[])(
+    "gives %s every religion, also beside a group",
+    (role) => {
+      expect(worshipReachOf([role])).toBe("every_religion");
+      expect(worshipReachOf(["bam_spiritual", role])).toBe("every_religion");
+    },
+  );
+
+  it.each([
+    "bam_bphk",
+    "bam_kordum",
+    "student",
+    "head_of_unit",
+  ] satisfies RoleId[])("gives %s none", (role) => {
+    expect(worshipReachOf([role])).toEqual([]);
+  });
 });
 
 describe("dormReachForAction", () => {

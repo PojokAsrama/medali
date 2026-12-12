@@ -24,8 +24,8 @@ import {
   addTestRoom,
   addTestStudent,
 } from "@/dorms/test-records";
+import type { Religion } from "@/religions";
 import { loadActivitiesView } from "./activities-view";
-import type { Religion } from "./activity-ids";
 import { NOT_A_PARTICIPANT } from "./count-messages";
 import { loadCountPanel } from "./count-panel-view";
 import { readStoredCount } from "./count-store";
@@ -585,6 +585,7 @@ describe("a repeating activity whose Berlaku mulai is an earlier day", () => {
         DAY,
         now,
         NO_SIGHT,
+        "every_religion",
       );
 
       expect(panel).toMatchObject({ kind: "open", day: DAY });

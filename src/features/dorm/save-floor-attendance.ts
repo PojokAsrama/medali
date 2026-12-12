@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may } from "@/auth/access";
+import { may, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
@@ -173,8 +173,16 @@ async function saveIn(
   if ((keptFloor?.version ?? NOT_COUNTED_YET) !== sent.version) {
     return FLOOR_CHANGED;
   }
-  const participants = await readParticipants(tx, held, sent.day);
+  const isWorship = isFilledByKerohanian(held);
+  const participants = await readParticipants(
+    tx,
+    held,
+    sent.day,
+    isWorship ? worshipReachOf(actor.roles) : "every_religion",
+  );
   const residents = floorResidents(participants, sent.floor);
+  // A group without residents there announces nothing for the others.
+  if (isWorship && residents.length === 0) return NOT_A_PARTICIPANT;
   const ids = new Set(residents.map((resident) => resident.id));
   const choices = choicesSent(sent);
   if (!Object.keys(choices).every((id) => ids.has(id))) {
@@ -213,19 +221,21 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * that reason, those chosen Izin as they were kept, and every other
  * participant who lives on the floor Tidak hadir. An activity of Kategori
  * Ibadah is filled only by those who may fill the worship attendance, on
- * any floor with floor commanders. Any other one is filled by staff who
- * may fill any floor, by the same rules; BAM - Kordum any one of the dorm
- * they live in on the day; and the one who lives in the commander room of
- * that floor of that dorm on the day. Refused for any other account; for
- * an activity that does not take place that day or whose attendance BAM
- * counts; on any day but the activity's, or before it starts; for a form
- * opened on another save of the floor than the one kept now; for a choice
- * of someone who does not live on the floor; for Haid or Mandi wajib the
- * activity or the resident's dorm does not allow, or from an actor who may
- * not see them on that floor, BAM - BPHK among them; for Izin of one not
- * kept with Haid or Mandi wajib; and for Mandi wajib of a resident who had
- * it twice this month already. Two saves of one activity at once are taken
- * one after the other. Gives the version of the floor kept now.
+ * any floor with floor commanders, and each for the residents of its own
+ * religions: the marks of the others stay as they are. Any other one is
+ * filled by staff who may fill any floor, by the same rules; BAM - Kordum
+ * any one of the dorm they live in on the day; and the one who lives in
+ * the commander room of that floor of that dorm on the day. Refused for
+ * any other account; for an activity that does not take place that day or
+ * whose attendance BAM counts; on any day but the activity's, or before it
+ * starts; for a form opened on another save of the floor than the one kept
+ * now; for a choice of someone the actor does not fill on the floor; for
+ * Haid or Mandi wajib the activity or the resident's dorm does not allow,
+ * or from an actor who may not see them on that floor, BAM - BPHK among
+ * them; for Izin of one not kept with Haid or Mandi wajib; and for Mandi
+ * wajib of a resident who had it twice this month already. Two saves of
+ * one activity at once are taken one after the other. Gives the version of
+ * the floor kept now.
  */
 export async function saveFloorAttendance(
   db: Database,

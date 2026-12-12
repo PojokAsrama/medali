@@ -1,4 +1,5 @@
 import { DORM_IDS, DORM_NAMES } from "@/dorms/dorms";
+import type { Religion } from "@/religions";
 import { shownDay } from "@/ui/day";
 import {
   type ActivityCategory,
@@ -6,7 +7,6 @@ import {
   type Audience,
   type Organiser,
   type OtherHours,
-  type Religion,
   type RoutinePattern,
   TWO_DORMS,
 } from "./activity-ids";

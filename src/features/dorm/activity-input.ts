@@ -1,5 +1,6 @@
 import { isDay } from "@/db/is-day";
 import type { Parsed } from "@/parsed";
+import { RELIGIONS, type Religion } from "@/religions";
 import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_PATTERNS,
@@ -12,8 +13,6 @@ import {
   ORGANISERS,
   type Organiser,
   type OtherHours,
-  RELIGIONS,
-  type Religion,
   type RundownLine,
 } from "./activity-ids";
 import {

@@ -188,7 +188,7 @@ describe("Penghitungan kehadiran", () => {
         floor,
         day: activity.startsOn,
         residents: [PARTICIPANTS[0]].flatMap((one) => (one ? [one] : [])),
-        choices: {},
+        choices: { [ANI?.id ?? ""]: "absent" },
         seesReasons: false,
         ghuslUsedUp: [],
         kept: {
@@ -203,6 +203,35 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).toContain("Kehadiran Ani Wiratama");
     expect(shown).toContain("Simpan");
     expect(shown).toContain("oleh Staf Uji");
+  });
+
+  it("offers no Simpan on a floor of a worship activity without anyone the account fills", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      category: "worship",
+      byFloorCommanders: true,
+    } as const;
+    const shown = panel({
+      kind: "floors",
+      activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
+      floor: {
+        kind: "open",
+        activity,
+        floor: { dorm: "dana_rakca", floor: 3 },
+        day: activity.startsOn,
+        residents: [],
+        choices: {},
+        seesReasons: false,
+        ghuslUsedUp: [],
+        kept: null,
+      },
+    });
+
+    expect(shown).toContain(
+      "Tidak ada peserta yang Anda isi presensinya di lantai ini.",
+    );
+    expect(shown).not.toContain("Simpan");
   });
 
   it("tells staff a picked floor opens once the activity starts, or only on its date", () => {

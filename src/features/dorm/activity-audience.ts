@@ -1,10 +1,10 @@
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
+import type { Religion } from "@/religions";
 import {
   AUDIENCES,
   type Audience,
   type Reach,
-  type Religion,
   TWO_DORMS,
 } from "./activity-ids";
 

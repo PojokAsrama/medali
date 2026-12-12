@@ -2,8 +2,8 @@ import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
 import { takesPart } from "@/features/dorm/activity-audience";
 import { hoursOn, takesPlaceOn } from "@/features/dorm/activity-days";
-import type { Religion } from "@/features/dorm/activity-ids";
 import type { CountMark, CountMarks } from "@/features/dorm/count-ids";
+import type { Religion } from "@/religions";
 import type {
   SampleActivityVersion,
   SampleDormActivity,

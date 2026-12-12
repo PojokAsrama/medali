@@ -5,9 +5,9 @@ import type {
   Audience,
   Organiser,
   OtherHours,
-  Religion,
   RundownLine,
 } from "@/features/dorm/activity-ids";
+import type { Religion } from "@/religions";
 
 /*
  * Made-up dorm activities only. Every name, hour and place is invented.

@@ -157,10 +157,34 @@ export function floorPlaceWords(floor: CommandedFloor): string {
   return `${DORM_SHORT_NAMES[floor.dorm]} · Lantai ${floor.floor}`;
 }
 
-/** Whether the floor is filled yet, and when and by whom it was saved last. */
-export function floorStatusWords(kept: KeptFloor | null): string {
-  if (kept === null) {
-    return "Belum diisi. Pilih kehadiran tiap penghuni, lalu simpan.";
+/**
+ * Whether the count keeps every resident shown. A floor of a worship
+ * activity is filled by several, each for its own religions, so a saved
+ * floor may still miss some.
+ */
+export function isWholeFloorKept(
+  residents: Participant[],
+  kept: FloorChoices,
+): boolean {
+  return residents.every(({ id }) => kept[id] !== undefined);
+}
+
+/**
+ * Whether the residents shown are filled yet, and when and by whom the
+ * floor was saved last. `choices` is what the count keeps of them.
+ */
+export function floorStatusWords(
+  kept: KeptFloor | null,
+  residents: Participant[],
+  choices: FloorChoices,
+): string {
+  const notFilled = "Belum diisi. Pilih kehadiran tiap penghuni, lalu simpan.";
+  if (kept === null) return notFilled;
+  const saved = `terakhir disimpan ${shownMoment(kept.savedAt)} oleh ${kept.savedBy}`;
+  if (isWholeFloorKept(residents, choices)) {
+    return `Sudah diisi, ${saved}. Dapat diubah lagi hari ini.`;
   }
-  return `Sudah diisi, terakhir disimpan ${shownMoment(kept.savedAt)} oleh ${kept.savedBy}. Dapat diubah lagi hari ini.`;
+  const isNoneKept = residents.every(({ id }) => choices[id] === undefined);
+  if (isNoneKept) return notFilled;
+  return `Sebagian sudah diisi, ${saved}. Yang belum diisi tersimpan sesuai pilihan di bawah saat Anda menyimpan.`;
 }

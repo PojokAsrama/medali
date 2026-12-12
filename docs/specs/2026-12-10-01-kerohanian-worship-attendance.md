@@ -68,13 +68,25 @@ Buddha and Konghucu.
 4. On an activity for several religions, each group sees and fills only
    the residents of its own religions.
 
+Decided while building, because the spec did not say:
+
+5. The groups share one saved floor. When another group saves the same
+   floor first, an open form answers "Presensi sudah diubah orang lain.
+   Muat ulang." After a reload, each group's marks are all still there.
+6. A floor says "Sudah diisi" only when everyone shown has a mark. When
+   only some have one, it says "Sebagian sudah diisi".
+7. A resident without a recorded religion, on an activity for Semua
+   agama, is filled only by Pengelola Asrama or BAM - Kabid Sisfo.
+8. A floor of a worship activity without anyone a group fills has no
+   Simpan, so nothing is announced for the other groups.
+
 ## Steps
 
 - [x] 1. The four Kerohanian roles, with sample accounts and their
   checks.
 - [x] 2. Worship floor attendance is closed to commanders, Kordum and
   BPHK, with its checks.
-- [ ] 3. Kerohanian fills by floor, limited to its own religions, with
+- [x] 3. Kerohanian fills by floor, limited to its own religions, with
   its checks.
 - [ ] 4. Haid and Mandi wajib for Kerohanian Islam, with the reason shown
   only to those allowed.
