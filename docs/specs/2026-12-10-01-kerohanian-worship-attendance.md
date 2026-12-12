@@ -70,7 +70,7 @@ Buddha and Konghucu.
 
 ## Steps
 
-- [ ] 1. The four Kerohanian roles, with sample accounts and their
+- [x] 1. The four Kerohanian roles, with sample accounts and their
   checks.
 - [ ] 2. Worship floor attendance is closed to commanders, Kordum and
   BPHK, with its checks.

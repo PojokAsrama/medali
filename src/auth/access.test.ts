@@ -23,6 +23,13 @@ function paths(items: readonly { path: string }[]): string[] {
   return items.map((item) => item.path);
 }
 
+const KEROHANIAN_ROLES = [
+  "bam_spiritual",
+  "bam_spiritual_protestant",
+  "bam_spiritual_catholic",
+  "bam_spiritual_hindu_buddhist",
+] as const satisfies readonly RoleId[];
+
 describe("may", () => {
   it("lets Kepala Unit manage users", () => {
     expect(may(["head_of_unit"], "manage_users")).toBe(true);
@@ -2710,7 +2717,7 @@ describe("may", () => {
     "bam_bphk",
     "bam_kabid_sisfo",
     "bam_compliance",
-    "bam_spiritual",
+    ...KEROHANIAN_ROLES,
     "bam_catering",
     "bam_arts_sports",
     "bam_health",
@@ -5386,6 +5393,34 @@ describe("BAM - Kordum", () => {
     expect(kordum.tabs).toEqual({ dorm: ["overview", "activities"] });
     expect(kordum.rows).toBe("all");
   });
+});
+
+describe("the four BAM - Kerohanian roles", () => {
+  it("are named by the group of religions each is for", () => {
+    const titles = KEROHANIAN_ROLES.map((role) => ROLES[role].title);
+
+    expect(titles).toEqual([
+      "BAM - Kerohanian Islam",
+      "BAM - Kerohanian Kristen Protestan",
+      "BAM - Kerohanian Kristen Katolik",
+      "BAM - Kerohanian Hindu-Buddha",
+    ]);
+  });
+
+  it.each(KEROHANIAN_ROLES)(
+    "gives %s the pages, tabs and rows BAM - Kerohanian had",
+    (role) => {
+      expect(isBamRole(role)).toBe(true);
+      expect(ROLES[role].pages).toEqual(["dorm"]);
+      expect(ROLES[role].tabs).toEqual({
+        dorm: ["overview", "activities", "violations"],
+      });
+      expect(ROLES[role].rows).toBe("all");
+      expect(may([role], "count_dorm_attendance")).toBe(true);
+      expect(may([role], "record_dorm_violations")).toBe(true);
+      expect(may([role], "edit_dorm_activities")).toBe(false);
+    },
+  );
 });
 
 describe("dormReachForAction", () => {
