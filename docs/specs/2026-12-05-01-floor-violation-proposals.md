@@ -57,7 +57,7 @@ announced at 19.45, as in the BAM system.
 
 ## Steps
 
-- [ ] 1. "Pelanggaran bila telat" and "Pelanggaran bila tidak hadir" on
+- [x] 1. "Pelanggaran bila telat" and "Pelanggaran bila tidak hadir" on
   the activity form, with its checks.
 - [ ] 2. Proposals made from filled floors, 60 minutes after the start,
   with its checks.

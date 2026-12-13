@@ -26,10 +26,12 @@ import {
   KIND_KEPT,
   ONE_OFF_BEFORE_TODAY,
   ONE_OFF_IS_PAST,
+  TYPE_NOT_ON_LIST,
   UNKNOWN_STUDY_PROGRAM,
 } from "./activity-messages";
 import { isRoutine } from "./activity-row";
 import {
+  activityTypesOffered,
   lockActivity,
   markChanged,
   putDaysOff,
@@ -186,6 +188,7 @@ async function save(
   if (!(await studyProgramsExist(tx, parsed.value.studyProgramIds))) {
     return UNKNOWN_STUDY_PROGRAM;
   }
+  if (!(await activityTypesOffered(tx, parsed.value))) return TYPE_NOT_ON_LIST;
   const stored = await readDaysOff(tx, change.id);
   const daysOff = daysOffToKeep(stored, parsed.value.daysOff, change.today);
   if (!daysOff.ok) return daysOff;

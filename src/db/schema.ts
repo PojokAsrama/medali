@@ -1223,6 +1223,12 @@ export const dormActivityVersions = pgTable(
     allowsMenstruation: boolean().notNull().default(false),
     /** "Boleh Mandi wajib": a commander may mark a Dana Rakca resident Mandi wajib. */
     allowsGhusl: boolean().notNull().default(false),
+    /**
+     * "Pelanggaran bila telat" and "Pelanggaran bila tidak hadir": the
+     * types proposed for a resident marked so; empty for "Tidak ada".
+     */
+    lateTypeId: uuid().references(() => dormViolationTypes.id),
+    absentTypeId: uuid().references(() => dormViolationTypes.id),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [

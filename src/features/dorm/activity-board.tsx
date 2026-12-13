@@ -33,6 +33,7 @@ import { DailyPanel } from "./daily-panel";
 import { OneOffPanel } from "./one-off-panel";
 import { RoutinePanel } from "./routine-panel";
 import { ViewSwitch } from "./view-switch";
+import type { OfferedType } from "./violation-draft";
 
 /** What the form needs, for an account that may change the activities. */
 export interface FormParts {
@@ -42,6 +43,8 @@ export interface FormParts {
   mayManage: boolean;
   /** The study programs "Prodi peserta" offers. */
   programs: ProgramChoice[];
+  /** The types "Pelanggaran bila telat" and "... bila tidak hadir" offer. */
+  types: OfferedType[];
   /**
    * How many dates each activity has a count of, for an account that may
    * remove an activity with its history; null for any other.
@@ -261,6 +264,7 @@ export function ActivityBoard({
             day={params.day}
             today={now.day}
             programs={form.programs}
+            types={form.types}
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={

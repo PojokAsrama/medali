@@ -34,6 +34,9 @@ export interface FormStart {
   byFloorCommanders: boolean;
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
+  /** Null for "Tidak ada". */
+  lateTypeId: string | null;
+  absentTypeId: string | null;
   daysOff: string[];
   rundown: RundownLine[];
 }
@@ -66,6 +69,8 @@ export function newStart(day: string): FormStart {
     byFloorCommanders: false,
     allowsMenstruation: false,
     allowsGhusl: false,
+    lateTypeId: null,
+    absentTypeId: null,
     daysOff: [],
     rundown: [{ time: "", activity: "" }],
   };
@@ -96,6 +101,8 @@ export function changeStart(activity: ActivityRow): FormStart {
     byFloorCommanders: activity.byFloorCommanders,
     allowsMenstruation: activity.allowsMenstruation,
     allowsGhusl: activity.allowsGhusl,
+    lateTypeId: activity.lateTypeId,
+    absentTypeId: activity.absentTypeId,
     daysOff: activity.daysOff,
     rundown: activity.rundown,
   };

@@ -1,19 +1,15 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import {
-  dormViolationChanges,
-  dormViolations,
-  dormViolationTypes,
-} from "@/db/schema";
+import { dormViolationChanges, dormViolations } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
+import { offeredTypes } from "./offered-types";
 import {
   parseViolations,
   type SentViolations,
-  type ViolationRowInput,
   type ViolationsInput,
 } from "./violation-input";
 import {
@@ -59,41 +55,6 @@ function rowKey(row: KeyedRow): string {
     row.punishment,
     row.otherPunishment,
   ]);
-}
-
-/** A type of the list as a violation keeps it: its name and its points now. */
-interface KeptType {
-  name: string;
-  points: number;
-}
-
-/**
- * The types the rows picked, by key, read in the transaction that keeps
- * them. Only types that are on; none when one picked is off or not there.
- * Their rows stay locked until the list is kept, so a type switched off
- * or changed at the same moment waits, or is read as it is after.
- */
-async function offeredTypes(
-  tx: Database,
-  rows: ViolationRowInput[],
-): Promise<Map<string, KeptType> | null> {
-  const ids = [...new Set(rows.map((row) => row.typeId))];
-  const found = await tx
-    .select({
-      id: dormViolationTypes.id,
-      name: dormViolationTypes.name,
-      points: dormViolationTypes.points,
-    })
-    .from(dormViolationTypes)
-    .where(
-      and(
-        inArray(dormViolationTypes.id, ids),
-        eq(dormViolationTypes.active, true),
-      ),
-    )
-    .for("share");
-  if (found.length !== ids.length) return null;
-  return new Map(found.map(({ id, ...type }) => [id, type]));
 }
 
 /**
@@ -164,8 +125,9 @@ async function save(
       ? answerOf(kept)
       : LIST_ALREADY_SENT;
   }
-  const types = await offeredTypes(tx, input.rows);
-  if (types === null) return TYPES_NOT_OFFERED;
+  const typeIds = new Set(input.rows.map((row) => row.typeId));
+  const types = await offeredTypes(tx, [...typeIds]);
+  if (types.size !== typeIds.size) return TYPES_NOT_OFFERED;
   const dorms = await readResidentDorms(
     tx,
     input.rows.map((row) => row.studentId),
