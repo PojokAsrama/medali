@@ -16,6 +16,9 @@ export const PROPOSAL_WAIT_MINUTES = 60;
 /** How many days after its activity a proposal is still offered. */
 export const PROPOSAL_DAYS = 7;
 
+/** The hour the scheduled proposals are announced, on campus. */
+export const PROPOSAL_ANNOUNCEMENT_TIME = "19:45";
+
 const MINUTE_MS = 60 * 1000;
 
 /** The marks that may be proposed as a violation: Telat and Tidak hadir. */
@@ -67,6 +70,18 @@ export function isTimeToPropose(
 /** The first day whose activities still give proposals at a moment. */
 export function firstProposedDay(now: Date): string {
   return daysAfter(campusDay(now), -PROPOSAL_DAYS);
+}
+
+/**
+ * When proposals scheduled at a moment are announced: at 19.45 of that
+ * day when it is 19.45 or earlier, and at 19.45 of the next day after it.
+ */
+export function proposalsAnnouncedAt(now: Date): Date {
+  const today = campusDay(now);
+  const hourOn = (day: string) =>
+    new Date(`${day}T${PROPOSAL_ANNOUNCEMENT_TIME}:00+07:00`);
+  const tonight = hourOn(today);
+  return now <= tonight ? tonight : hourOn(daysAfter(today, 1));
 }
 
 /** A resident's mark that may be scheduled as a violation. */

@@ -29,6 +29,7 @@ describe("readStaffViolationParams", () => {
       reductionPage: 1,
       untypedPage: 1,
       removalPage: 1,
+      attendancePage: 1,
     });
   });
 
@@ -52,6 +53,7 @@ describe("readStaffViolationParams", () => {
         kurang: "9",
         jenis: "11",
         hapus: "11",
+        usulan: "12",
       }),
     ).toEqual({
       appealPage: 6,
@@ -71,6 +73,7 @@ describe("readStaffViolationParams", () => {
       reductionPage: 9,
       untypedPage: 11,
       removalPage: 11,
+      attendancePage: 12,
     });
   });
 
@@ -121,6 +124,7 @@ describe("staffViolationsAddress", () => {
       kurang: "4",
       jenis: "5",
       hapus: "5",
+      usulan: "6",
     });
     const address = staffViolationsAddress(params);
     const search = Object.fromEntries(

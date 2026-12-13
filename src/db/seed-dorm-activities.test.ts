@@ -2,6 +2,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
+import { visibleTo } from "@/auth/visible-students";
+import { readViolationProposals } from "@/features/dorm/violation-proposals";
 import { SAMPLE_ACCOUNTS } from "./sample-data";
 import { sampleDormActivities } from "./sample-dorm-activities";
 import {
@@ -42,6 +44,28 @@ describe("the sample dorm activities", { timeout: 20_000 }, () => {
       expect(daysOff).toHaveLength(
         samples.reduce((sum, sample) => sum + sample.daysOff.length, 0),
       );
+    });
+  });
+
+  it("give proposals of both marks at once, with their types, from the floors filled on the days before", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const { rows, matching } = await readViolationProposals(
+        db,
+        visibleTo({ kind: "all" }),
+        new Date(),
+        1,
+      );
+
+      expect(matching).toBeGreaterThan(0);
+      const proposed = new Set(
+        rows.map((row) => `${row.mark} ${row.typeName}`),
+      );
+      expect([...proposed].sort()).toEqual([
+        "absent Tidak mengikuti kegiatan ibadah komando",
+        "late Terlambat ibadah komando",
+      ]);
     });
   });
 });

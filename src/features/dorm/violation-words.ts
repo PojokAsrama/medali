@@ -2,7 +2,7 @@ import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import { shownDay } from "@/ui/day";
 import type { Punishment } from "./violation-ids";
-import type { ViolationStatus } from "./violation-status";
+import { appealEndOf, type ViolationStatus } from "./violation-status";
 
 /*
  * How Pelanggaran asrama says things on screen. Read by the screen parts
@@ -42,4 +42,9 @@ export function punishmentText(
 /** A moment on campus as the tab shows it, such as 12 Okt 2026 21:00. */
 export function shownHour(at: Date): string {
   return `${shownDay(campusDay(at))} ${campusTime(at)}`;
+}
+
+/** What a kept list of violations answers: how many, when announced, and until when to appeal. */
+export function scheduledWords(count: number, announcedAt: Date): string {
+  return `${count} pelanggaran disimpan dan dijadwalkan diumumkan ${shownHour(announcedAt)}. Advokasi dapat diajukan sampai ${shownHour(appealEndOf(announcedAt))}.`;
 }

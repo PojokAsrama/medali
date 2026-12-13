@@ -31,6 +31,8 @@ import {
 } from "@/features/dorm/violation-address";
 import type { Announcement } from "@/features/dorm/violation-announcement";
 import { ViolationForm } from "@/features/dorm/violation-form";
+import { readViolationProposals } from "@/features/dorm/violation-proposals";
+import { ViolationProposalsPanel } from "@/features/dorm/violation-proposals-panel";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
 import { readViolationTypes } from "@/features/dorm/violation-types";
@@ -75,6 +77,32 @@ async function ownRecordOf(
       addressOfPage={(page) =>
         staffViolationsAddress({ ...params, ownPage: page })
       }
+    />
+  );
+}
+
+/**
+ * "Usulan otomatis" for BAM - KI and BAM - Kabid Sisfo; null for any
+ * other account.
+ */
+async function suggestionsOf(
+  account: Account,
+  params: StaffViolationParams,
+  now: Date,
+) {
+  if (!may(account.roles, "schedule_dorm_violation_proposals")) return null;
+  const proposals = await readViolationProposals(
+    database(),
+    visibleTo(rowLimitForAction(account, "schedule_dorm_violation_proposals")),
+    now,
+    params.attendancePage,
+  );
+  return (
+    <ViolationProposalsPanel
+      proposals={proposals}
+      params={params}
+      newListId={crypto.randomUUID()}
+      ownStudentId={account.studentId}
     />
   );
 }
@@ -258,6 +286,7 @@ async function StaffScreen({
       board={board}
       now={now}
       form={form}
+      suggestions={await suggestionsOf(account, params, now)}
       schedule={schedule}
       appeals={appeals}
       waitingAppeals={inbox?.waiting ?? null}

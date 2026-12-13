@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { OwnRecordData } from "./own-violations";
@@ -97,6 +98,7 @@ function screen(
   reduces = false,
   search = "",
   removableIds: string[] | null = null,
+  suggestions: ReactNode = null,
 ): string {
   const params = { ...readStaffViolationParams({}), query: search };
   return renderToStaticMarkup(
@@ -106,6 +108,7 @@ function screen(
       board={board}
       now={NOW}
       form={null}
+      suggestions={suggestions}
       schedule={null}
       appeals={null}
       waitingAppeals={null}
@@ -309,6 +312,18 @@ function withBox(studentId = BOX_STUDENT): StaffViolations {
     },
   };
 }
+
+describe("Usulan otomatis on the staff screen", () => {
+  it("stands above the lists of the semester, and is left out for an account that does not schedule it", () => {
+    const shown = screen(BOARD, false, "", null, <h2>Usulan otomatis</h2>);
+
+    expect(shown.indexOf("Usulan otomatis")).toBeGreaterThan(-1);
+    expect(shown.indexOf("Usulan otomatis")).toBeLessThan(
+      shown.indexOf("Rekap pelanggaran per mahasiswa"),
+    );
+    expect(screen()).not.toContain("Usulan otomatis");
+  });
+});
 
 describe("the box of one student", () => {
   it("gives Pengelola Asrama Kurangi on the violation at Naik ke Pengelola only", () => {

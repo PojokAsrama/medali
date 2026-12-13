@@ -127,7 +127,7 @@ function keptBesideDay(params: StaffViolationParams): [string, string][] {
 /**
  * Pelanggaran for staff: the three numbers, "Input dan publikasi
  * pelanggaran" and "Jadwal publikasi" for those who record and a note for
- * those who only read, "Advokasi masuk" for those who decide,
+ * those who only read, "Usulan otomatis" for those who schedule it, "Advokasi masuk" for those who decide,
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for those who read
  * it, "Panggilan klarifikasi dan surat peringatan", "Rekap pelanggaran per
  * mahasiswa" with the box of one student, "Riwayat pengurangan
@@ -141,6 +141,7 @@ export function StaffViolationsScreen({
   board,
   now,
   form,
+  suggestions,
   schedule,
   appeals,
   waitingAppeals,
@@ -160,6 +161,8 @@ export function StaffViolationsScreen({
   now: Date;
   /** "Input dan publikasi pelanggaran", or null for an account that only reads. */
   form: ReactNode;
+  /** "Usulan otomatis", or null for an account that does not schedule it. */
+  suggestions: ReactNode;
   /** "Jadwal publikasi", or null for an account that only reads. */
   schedule: ViolationSchedule | null;
   /** "Advokasi masuk", or null for an account that does not decide appeals. */
@@ -207,6 +210,7 @@ export function StaffViolationsScreen({
         warnings={warnings}
       />
       {form !== null && <section className={shared.panel}>{form}</section>}
+      {suggestions}
       {schedule !== null && (
         <SchedulePanel
           schedule={schedule}

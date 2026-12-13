@@ -1,12 +1,17 @@
-import { asc, eq, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import { dormViolationChanges, dormViolations } from "@/db/schema";
-import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import { offeredTypes } from "./offered-types";
+import {
+  addViolations,
+  answerOf,
+  keptUnder,
+  lockListKey,
+  type SavedViolations,
+  type StoredViolation,
+} from "./violation-batch";
 import {
   parseViolations,
   type SentViolations,
@@ -19,27 +24,6 @@ import {
   TYPES_NOT_OFFERED,
 } from "./violation-messages";
 import { readResidentDorms } from "./violation-residents";
-
-/** What "Simpan dan jadwalkan publikasi" tells the one who saved. */
-export interface SavedViolations {
-  /** How many violations it kept. */
-  count: number;
-  announcedAt: Date;
-}
-
-type StoredViolation = typeof dormViolations.$inferSelect;
-
-/**
- * Holds the key of a list until the transaction ends. Its rows share the
- * key, which no rule of the table keeps once: without this, a list sent
- * twice at the same moment would find no row of the other and be kept
- * twice.
- */
-async function lockListKey(tx: Database, key: string): Promise<void> {
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
-  );
-}
 
 interface KeyedRow {
   studentId: string;
@@ -97,19 +81,6 @@ function isSameList(
   return keptRows.join() === sentRows.join();
 }
 
-function answerOf(rows: { announcedAt: Date }[]): Parsed<SavedViolations> {
-  const announcedAt = rows[0]?.announcedAt ?? new Date(0);
-  return { ok: true, value: { count: rows.length, announcedAt } };
-}
-
-async function keptUnder(tx: Database, key: string) {
-  return tx
-    .select()
-    .from(dormViolations)
-    .where(eq(dormViolations.batchId, key))
-    .orderBy(asc(dormViolations.enteredAt));
-}
-
 async function save(
   tx: Database,
   actor: AccountForAccess,
@@ -151,18 +122,7 @@ async function save(
       enteredAt: moment,
     });
   }
-  const added = await tx
-    .insert(dormViolations)
-    .values(values)
-    .returning({ id: dormViolations.id });
-  await tx.insert(dormViolationChanges).values(
-    added.map(({ id }) => ({
-      violationId: id,
-      changedBy: actor.id,
-      changedAt: WRITTEN_NOW,
-      action: "entered" as const,
-    })),
-  );
+  await addViolations(tx, actor.id, values);
   return answerOf(values);
 }
 

@@ -55,11 +55,26 @@ announced at 19.45, as in the BAM system.
 3. The types are set on the activity form.
 4. Cleaning comes in its own spec.
 
+Decided while building, because the spec did not say:
+
+5. The announcement counts from the moment "Jadwalkan" is pressed: up to
+   and including 19.45 it is that day, after it the next day.
+6. KI or Kabid Sisfo chooses one "Jenis hukuman" for all the ticked ones.
+7. A proposal stays offered for 7 days after its activity.
+8. A type switched off gives no proposal.
+9. A proposal whose violation is cancelled before its announcement comes
+   back to the list. One removed as a wrong entry does not.
+10. The points are those of the type when "Jadwalkan" is pressed.
+11. A resident on approved leave during the activity gets no proposal.
+12. Nobody ticks their own mark.
+13. In the sample data, Sholat Maghrib berjamaah and Apel lantai have
+    the types.
+
 ## Steps
 
 - [x] 1. "Pelanggaran bila telat" and "Pelanggaran bila tidak hadir" on
   the activity form, with its checks.
 - [x] 2. Proposals made from filled floors, 60 minutes after the start,
   with its checks.
-- [ ] 3. "Usulan otomatis" with ticking and "Jadwalkan", announced at
+- [x] 3. "Usulan otomatis" with ticking and "Jadwalkan", announced at
   19.45, with its checks.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   firstProposedDay,
   isTimeToPropose,
+  proposalsAnnouncedAt,
   proposedFor,
   proposedMark,
 } from "./violation-proposal";
@@ -68,6 +69,29 @@ describe("firstProposedDay", () => {
     );
     expect(firstProposedDay(new Date("2026-10-14T17:00:00Z"))).toBe(
       "2026-10-08",
+    );
+  });
+});
+
+describe("proposalsAnnouncedAt", () => {
+  const TONIGHT = new Date("2026-10-12T19:45:00+07:00");
+  const TOMORROW = new Date("2026-10-13T19:45:00+07:00");
+
+  it.each([
+    ["2026-10-12T00:00:00+07:00", TONIGHT],
+    ["2026-10-12T06:30:00+07:00", TONIGHT],
+    ["2026-10-12T19:44:59+07:00", TONIGHT],
+    ["2026-10-12T19:45:00+07:00", TONIGHT],
+    ["2026-10-12T19:45:01+07:00", TOMORROW],
+    ["2026-10-12T23:59:59+07:00", TOMORROW],
+    ["2026-10-13T00:00:00+07:00", TOMORROW],
+  ])("announces what is scheduled at %s at the next 19.45", (press, at) => {
+    expect(proposalsAnnouncedAt(new Date(press))).toEqual(at);
+  });
+
+  it("goes into the next month and the next year", () => {
+    expect(proposalsAnnouncedAt(new Date("2026-12-31T20:00:00+07:00"))).toEqual(
+      new Date("2027-01-01T19:45:00+07:00"),
     );
   });
 });
