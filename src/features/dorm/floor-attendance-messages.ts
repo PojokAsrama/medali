@@ -4,19 +4,28 @@
  */
 
 /**
- * What a save answers to an account that is not a floor commander of
- * that floor, BAM among them.
+ * What a save answers for an activity not of Kategori Ibadah to an
+ * account that is not a floor commander of that floor and may not fill
+ * it as staff, BAM - Kerohanian among them.
  */
 export const NOT_FLOOR_COMMANDER = {
   ok: false,
   error: "Presensi lantai ini hanya diisi oleh komandan lantainya.",
 } as const;
 
+/**
+ * What a save answers for an activity of Kategori Ibadah to an account
+ * that may not fill those, the floor commander among them.
+ */
+export const NOT_WORSHIP_FILLER = {
+  ok: false,
+  error: "Presensi kegiatan ibadah ini hanya diisi oleh BAM - Kerohanian.",
+} as const;
+
 /** What a save answers for an activity whose attendance BAM counts. */
 export const NOT_BY_COMMANDERS = {
   ok: false,
-  error:
-    "Presensi kegiatan ini tidak diisi oleh komandan lantai. Muat ulang halaman.",
+  error: "Presensi kegiatan ini tidak diisi per lantai. Muat ulang halaman.",
 } as const;
 
 /**

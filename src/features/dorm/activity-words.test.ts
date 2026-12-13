@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_CATEGORIES, AUDIENCES, RELIGIONS } from "./activity-ids";
+import { RELIGIONS } from "@/religions";
+import { ACTIVITY_CATEGORIES, AUDIENCES } from "./activity-ids";
 import {
   audienceWords,
   CATEGORY_WORDS,

@@ -88,7 +88,7 @@ describe("AccessMatrix", () => {
       "Mengganti kamar komandan lantai (asrama tempat tinggalnya)",
     );
     expect(rights).toContain(
-      "Mengisi presensi lantai mana pun (asrama tempat tinggalnya)",
+      "Mengisi presensi lantai mana pun, kecuali kegiatan ibadah (asrama tempat tinggalnya)",
     );
     expect(words(rowOf("bam_kabid_sisfo").Tindakan ?? "")).not.toContain(
       OWN_DORM_WORDS,

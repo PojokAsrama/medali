@@ -123,13 +123,26 @@ describe("choicesIn", () => {
 });
 
 describe("floorStatusWords", () => {
+  const kept = {
+    version: 1,
+    savedAt: new Date("2026-11-26T05:10:00Z"),
+    savedBy: "Komandan Uji",
+  };
+  const both = [ON_3, ALSO_ON_3];
+
   it("says a floor is not filled yet, or by whom it was saved last", () => {
-    expect(floorStatusWords(null)).toContain("Belum diisi.");
-    const kept = {
-      version: 1,
-      savedAt: new Date("2026-11-26T05:10:00Z"),
-      savedBy: "Komandan Uji",
-    };
-    expect(floorStatusWords(kept)).toContain("oleh Komandan Uji");
+    expect(floorStatusWords(null, both, {})).toContain("Belum diisi.");
+    const words = floorStatusWords(kept, both, { a: "present", b: "absent" });
+    expect(words).toMatch(/^Sudah diisi, .* oleh Komandan Uji\./);
+  });
+
+  it("does not say filled of a floor saved for other residents than those shown", () => {
+    expect(floorStatusWords(kept, both, {})).toContain("Belum diisi.");
+  });
+
+  it("says so when only some of the residents shown are filled", () => {
+    const words = floorStatusWords(kept, both, { a: "present" });
+    expect(words).toMatch(/^Sebagian sudah diisi, .* oleh Komandan Uji\./);
+    expect(words).toContain("Yang belum diisi");
   });
 });

@@ -1,9 +1,9 @@
+import type { Religion } from "@/religions";
 import type {
   ActivityCategory,
   Audience,
   Organiser,
   OtherHours,
-  Religion,
   RoutinePattern,
   RundownLine,
 } from "./activity-ids";

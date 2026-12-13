@@ -1,4 +1,5 @@
 import { DORM_IDS } from "@/dorms/dorms";
+import type { Religion } from "@/religions";
 
 /** The Kategori of a dorm activity, in the order the form offers them. */
 export const ACTIVITY_CATEGORIES = [
@@ -47,21 +48,6 @@ export const AUDIENCES = [
 ] as const;
 
 export type Audience = (typeof AUDIENCES)[number];
-
-/**
- * The religions an activity may be for ("Agama peserta"), in the order
- * the form offers them: those a student's Agama is kept as.
- */
-export const RELIGIONS = [
-  "islam",
-  "protestant",
-  "catholic",
-  "hindu",
-  "buddhist",
-  "confucian",
-] as const;
-
-export type Religion = (typeof RELIGIONS)[number];
 
 /** Who an activity is for, as its version keeps it. */
 export interface Reach {

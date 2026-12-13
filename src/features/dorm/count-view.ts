@@ -43,11 +43,11 @@ export const NOT_COUNTED_YET = 0;
 /** "Penghitungan kehadiran" for the activity chosen among the day's. */
 export type CountPanelView =
   | { kind: "not_started"; activity: ActivityRow }
-  /** One whose attendance the floor commanders fill, not BAM. */
+  /** One whose attendance is filled by floor, and not by this account. */
   | { kind: "by_commanders"; activity: ActivityRow }
   /**
-   * One whose attendance the floor commanders fill, for staff who may
-   * fill any floor: the dorms whose floors they may fill, and the floor
+   * One whose attendance is filled by floor, for an account that may
+   * fill floors: the dorms whose floors they may fill, and the floor
    * picked, or null before one of those is.
    */
   | {

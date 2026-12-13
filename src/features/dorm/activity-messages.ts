@@ -64,11 +64,11 @@ export const COUNTED_BY_BAM = {
     "Kehadiran kegiatan ini sudah mulai dihitung BAM, jadi Presensi oleh komandan lantai tidak dapat dicentang.",
 } as const;
 
-/** The box may not be unticked once a floor commander filled a floor. */
+/** The box may not be unticked once a floor was filled. */
 export const FILLED_BY_COMMANDERS = {
   ok: false,
   error:
-    "Presensi lantai kegiatan ini sudah diisi komandan lantai, jadi Presensi oleh komandan lantai tidak dapat dilepas.",
+    "Presensi lantai kegiatan ini sudah diisi, jadi Presensi oleh komandan lantai tidak dapat dilepas.",
 } as const;
 
 export const KIND_KEPT = {

@@ -2,8 +2,8 @@ import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
 import { takesPart } from "@/features/dorm/activity-audience";
 import { hoursOn, takesPlaceOn } from "@/features/dorm/activity-days";
-import type { Religion } from "@/features/dorm/activity-ids";
 import type { CountMark, CountMarks } from "@/features/dorm/count-ids";
+import type { Religion } from "@/religions";
 import type {
   SampleActivityVersion,
   SampleDormActivity,
@@ -28,7 +28,7 @@ export interface SampleResident {
 
 /**
  * Whether the residents of a sample version are counted for it: not when
- * the floor commanders fill its attendance, as only a floor is saved for
+ * its attendance is filled by floor, as only a floor is saved for
  * it, and not when it is for some study programs, as no sample count is.
  */
 function isCountedByBam(version: SampleActivityVersion): boolean {
@@ -66,7 +66,7 @@ export interface SampleCount {
 }
 
 /**
- * The floor attendance of the activities the floor commanders fill, on
+ * The floor attendance of the activities filled by floor, on
  * the three days before `day`, announced: every participant Hadir but a
  * few Telat or Tidak hadir, some residents of Cipta Bakti Haid where the
  * activity allows it, and, the day before only, some of Dana Rakca Mandi

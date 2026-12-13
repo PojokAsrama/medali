@@ -8,6 +8,7 @@ import { TEST_ONE_OFF } from "./test-activities";
 vi.mock("./floor-attendance-actions", () => ({
   saveFloorAttendanceAction: vi.fn(),
   saveAnyFloorAttendanceAction: vi.fn(),
+  saveWorshipAttendanceAction: vi.fn(),
 }));
 
 const ACTIVITY = {

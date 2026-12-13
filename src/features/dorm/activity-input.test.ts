@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
 import { religion } from "@/db/schema";
-import { RELIGIONS } from "./activity-ids";
+import { RELIGIONS } from "@/religions";
 import { parseActivity, type SentActivity } from "./activity-input";
 import { SENT_ONE_OFF, SENT_ROUTINE } from "./test-activities";
 

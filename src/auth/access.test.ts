@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { RELIGIONS, type Religion } from "@/religions";
 import {
   type AccountForAccess,
   dormReachForAction,
@@ -13,6 +14,7 @@ import {
   rowLimitForPage,
   rowLimitForTab,
   tabsFor,
+  worshipReachOf,
 } from "./access";
 import { BAM_ROLES, isBamRole } from "./bam-roles";
 import { PAGES } from "./pages";
@@ -22,6 +24,13 @@ import { ACTION_TITLES, ACTIONS, type Action, ROLES } from "./roles";
 function paths(items: readonly { path: string }[]): string[] {
   return items.map((item) => item.path);
 }
+
+const KEROHANIAN_ROLES = [
+  "bam_spiritual",
+  "bam_spiritual_protestant",
+  "bam_spiritual_catholic",
+  "bam_spiritual_hindu_buddhist",
+] as const satisfies readonly RoleId[];
 
 describe("may", () => {
   it("lets Kepala Unit manage users", () => {
@@ -746,10 +755,34 @@ describe("may", () => {
     }
   });
 
+  const worshipFillers: RoleId[] = [
+    ...KEROHANIAN_ROLES,
+    "bam_kabid_sisfo",
+    "dorm_manager",
+  ];
+
+  it.each(worshipFillers)(
+    "lets %s fill the worship attendance of any floor",
+    (role) => {
+      expect(may([role], "fill_worship_attendance")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to fill the worship attendance of a floor, BAM - BPHK, BAM - Kordum and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !worshipFillers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_bphk", "bam_kordum", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "fill_worship_attendance")).toBe(false);
+    }
+  });
+
   const reasonSeers: RoleId[] = [
     "bam_health",
     "bam_kabid_sisfo",
     "bam_kordum",
+    "bam_spiritual",
     "dorm_manager",
   ];
 
@@ -760,10 +793,17 @@ describe("may", () => {
     },
   );
 
-  it("refuses every other role Haid and Mandi wajib on any floor, BAM - BPHK and Mahasiswa among them", () => {
+  it("refuses every other role Haid and Mandi wajib on any floor, BAM - BPHK, the other three BAM - Kerohanian and Mahasiswa among them", () => {
     const others = ROLE_IDS.filter((role) => !reasonSeers.includes(role));
     expect(others).toEqual(
-      expect.arrayContaining(["bam_bphk", "bam_compliance", "student"]),
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_compliance",
+        "bam_spiritual_protestant",
+        "bam_spiritual_catholic",
+        "bam_spiritual_hindu_buddhist",
+        "student",
+      ]),
     );
     for (const role of others) {
       expect(may([role], "see_floor_reasons")).toBe(false);
@@ -2710,7 +2750,7 @@ describe("may", () => {
     "bam_bphk",
     "bam_kabid_sisfo",
     "bam_compliance",
-    "bam_spiritual",
+    ...KEROHANIAN_ROLES,
     "bam_catering",
     "bam_arts_sports",
     "bam_health",
@@ -5385,6 +5425,79 @@ describe("BAM - Kordum", () => {
     expect(kordum.pages).toEqual(["dorm"]);
     expect(kordum.tabs).toEqual({ dorm: ["overview", "activities"] });
     expect(kordum.rows).toBe("all");
+  });
+});
+
+describe("the four BAM - Kerohanian roles", () => {
+  it("are named by the group of religions each is for", () => {
+    const titles = KEROHANIAN_ROLES.map((role) => ROLES[role].title);
+
+    expect(titles).toEqual([
+      "BAM - Kerohanian Islam",
+      "BAM - Kerohanian Kristen Protestan",
+      "BAM - Kerohanian Kristen Katolik",
+      "BAM - Kerohanian Hindu-Buddha",
+    ]);
+  });
+
+  it.each(KEROHANIAN_ROLES)(
+    "gives %s the pages, tabs and rows BAM - Kerohanian had",
+    (role) => {
+      expect(isBamRole(role)).toBe(true);
+      expect(ROLES[role].pages).toEqual(["dorm"]);
+      expect(ROLES[role].tabs).toEqual({
+        dorm: ["overview", "activities", "violations"],
+      });
+      expect(ROLES[role].rows).toBe("all");
+      expect(may([role], "count_dorm_attendance")).toBe(true);
+      expect(may([role], "record_dorm_violations")).toBe(true);
+      expect(may([role], "edit_dorm_activities")).toBe(false);
+      expect(may([role], "fill_any_floor")).toBe(false);
+    },
+  );
+});
+
+describe("worshipReachOf", () => {
+  it.each([
+    ["bam_spiritual", ["islam"]],
+    ["bam_spiritual_protestant", ["protestant"]],
+    ["bam_spiritual_catholic", ["catholic"]],
+    ["bam_spiritual_hindu_buddhist", ["hindu", "buddhist", "confucian"]],
+  ] satisfies [RoleId, Religion[]][])(
+    "keeps %s to its own religions, also for one who is a resident",
+    (role, religions) => {
+      expect(worshipReachOf([role])).toEqual(religions);
+      expect(worshipReachOf(["student", role])).toEqual(religions);
+    },
+  );
+
+  it("puts every religion in one group and no more", () => {
+    const all = KEROHANIAN_ROLES.flatMap((role) => worshipReachOf([role]));
+
+    expect(all).toEqual([...RELIGIONS]);
+  });
+
+  it("gives someone in two groups the religions of both", () => {
+    const both: RoleId[] = ["bam_spiritual_catholic", "bam_spiritual"];
+
+    expect(worshipReachOf(both)).toEqual(["islam", "catholic"]);
+  });
+
+  it.each(["dorm_manager", "bam_kabid_sisfo"] satisfies RoleId[])(
+    "gives %s every religion, also beside a group",
+    (role) => {
+      expect(worshipReachOf([role])).toBe("every_religion");
+      expect(worshipReachOf(["bam_spiritual", role])).toBe("every_religion");
+    },
+  );
+
+  it.each([
+    "bam_bphk",
+    "bam_kordum",
+    "student",
+    "head_of_unit",
+  ] satisfies RoleId[])("gives %s none", (role) => {
+    expect(worshipReachOf([role])).toEqual([]);
   });
 });
 

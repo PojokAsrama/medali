@@ -1,3 +1,4 @@
+import type { Religion } from "@/religions";
 import type { PageId, TabbedPageId, TabId } from "./pages";
 import type { RoleId } from "./role-ids";
 
@@ -33,6 +34,7 @@ export const ACTIONS = [
   "view_own_dorm_attendance",
   "fill_floor_attendance",
   "fill_any_floor",
+  "fill_worship_attendance",
   "see_floor_reasons",
   "see_own_floor_reasons",
   "view_floor_commanders",
@@ -189,8 +191,10 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_dorm_attendance: "Melihat kehadiran kegiatan asrama",
   view_own_dorm_attendance: "Melihat kehadiran kegiatan asrama sendiri",
   fill_floor_attendance:
-    "Mengisi presensi lantai sendiri sebagai komandan lantai",
-  fill_any_floor: "Mengisi presensi lantai mana pun",
+    "Mengisi presensi lantai sendiri sebagai komandan lantai, kecuali kegiatan ibadah",
+  fill_any_floor: "Mengisi presensi lantai mana pun, kecuali kegiatan ibadah",
+  fill_worship_attendance:
+    "Mengisi presensi lantai kegiatan ibadah; BAM - Kerohanian hanya untuk penghuni agamanya",
   see_floor_reasons:
     "Melihat dan memilih Haid dan Mandi wajib pada presensi lantai",
   see_own_floor_reasons:
@@ -399,6 +403,11 @@ export interface Role {
    * in the dorm of the room its own student lives in on the day.
    */
   ownDormActions?: readonly Action[];
+  /**
+   * The religions whose residents the role fills the worship attendance
+   * of, for a role that may; every resident when left out.
+   */
+  worshipReligions?: readonly Religion[];
   rows: RowRule;
 }
 
@@ -470,6 +479,13 @@ const BAM_VIOLATION_ACTIONS = [
   "view_dorm_violations",
   "record_dorm_violations",
   "remove_dorm_violations",
+] as const satisfies readonly Action[];
+
+/** What each of the four BAM - Kerohanian roles may do. */
+const KEROHANIAN_ACTIONS = [
+  ...BAM_DORM_ACTIVITY_ACTIONS,
+  ...BAM_VIOLATION_ACTIONS,
+  "fill_worship_attendance",
 ] as const satisfies readonly Action[];
 
 /** What BAM - BPHK and BAM - KI may do with the clarifications of dorm absences. */
@@ -779,6 +795,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_floor_commanders",
       "change_floor_commanders",
       "fill_any_floor",
+      "fill_worship_attendance",
       "see_floor_reasons",
       "view_dorm_leave",
       "decide_dorm_leave",
@@ -823,6 +840,7 @@ export const ROLES: Record<RoleId, Role> = {
       "erase_dorm_activities",
       "manage_dorm_violation_types",
       "remove_any_dorm_violations",
+      "fill_worship_attendance",
       "see_floor_reasons",
     ],
     rows: "all",
@@ -881,11 +899,39 @@ export const ROLES: Record<RoleId, Role> = {
     rows: "all",
   },
   bam_spiritual: {
-    title: "BAM - Kerohanian",
+    title: "BAM - Kerohanian Islam",
     initials: "BH",
     pages: ["dorm"],
     tabs: { dorm: ["overview", "activities", "violations"] },
-    actions: [...BAM_DORM_ACTIVITY_ACTIONS, ...BAM_VIOLATION_ACTIONS],
+    actions: [...KEROHANIAN_ACTIONS, "see_floor_reasons"],
+    worshipReligions: ["islam"],
+    rows: "all",
+  },
+  bam_spiritual_protestant: {
+    title: "BAM - Kerohanian Kristen Protestan",
+    initials: "BT",
+    pages: ["dorm"],
+    tabs: { dorm: ["overview", "activities", "violations"] },
+    actions: KEROHANIAN_ACTIONS,
+    worshipReligions: ["protestant"],
+    rows: "all",
+  },
+  bam_spiritual_catholic: {
+    title: "BAM - Kerohanian Kristen Katolik",
+    initials: "BL",
+    pages: ["dorm"],
+    tabs: { dorm: ["overview", "activities", "violations"] },
+    actions: KEROHANIAN_ACTIONS,
+    worshipReligions: ["catholic"],
+    rows: "all",
+  },
+  bam_spiritual_hindu_buddhist: {
+    title: "BAM - Kerohanian Hindu-Buddha",
+    initials: "BU",
+    pages: ["dorm"],
+    tabs: { dorm: ["overview", "activities", "violations"] },
+    actions: KEROHANIAN_ACTIONS,
+    worshipReligions: ["hindu", "buddhist", "confucian"],
     rows: "all",
   },
   bam_catering: {

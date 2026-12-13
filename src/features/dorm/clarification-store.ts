@@ -47,7 +47,7 @@ export interface OwnAbsence {
   isAbsent: boolean;
   startTime: string;
   endTime: string;
-  /** Whether the floor commanders fill the attendance of its activity. */
+  /** Whether the attendance of its activity is filled by floor. */
   byFloorCommanders: boolean;
 }
 

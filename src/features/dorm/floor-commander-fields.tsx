@@ -24,7 +24,12 @@ export function FloorCommanderFields({ start }: { start: Start }) {
           defaultChecked={start.byFloorCommanders}
           onChange={(event) => setByCommanders(event.target.checked)}
         />
-        Presensi oleh komandan lantai
+        <span>
+          Presensi oleh komandan lantai
+          <small className={shared.detail}>
+            Untuk Kategori Ibadah, presensi diisi oleh BAM - Kerohanian.
+          </small>
+        </span>
       </label>
       {byCommanders && (
         <>
