@@ -1,0 +1,3 @@
+ALTER TABLE "dorm_violations" ADD COLUMN "attendance_count_id" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk" FOREIGN KEY ("attendance_count_id") REFERENCES "public"."dorm_attendance_counts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "dorm_violations_one_per_attendance" ON "dorm_violations" USING btree ("attendance_count_id","student_id") WHERE "dorm_violations"."cancelled_at" is null;
