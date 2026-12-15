@@ -62,7 +62,7 @@ None.
 
 ## Steps
 
-- [ ] 1. Store one evaluation per session, with the 9 answers and
+- [x] 1. Store one evaluation per session, with the 9 answers and
   Saran/Masukan, and add a sample student with a session waiting for it.
 - [ ] 2. Show the panel "Evaluasi Penyelenggaraan Konseling" on Profil
   saya for a student with a session not yet evaluated.

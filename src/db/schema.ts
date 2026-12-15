@@ -51,6 +51,12 @@ import {
   CONSENT_WAYS,
 } from "@/features/counselling/consent-ids";
 import {
+  EVALUATION_HIGHEST,
+  EVALUATION_LOWEST,
+  EVALUATION_STATEMENTS,
+  EVALUATION_SUGGESTION_CHARS_MAX,
+} from "@/features/counselling/evaluation-statements";
+import {
   SRQ_COUNT,
   SRQ_NO,
   SRQ_NOTE_CHARS_MAX,
@@ -4484,6 +4490,12 @@ export const counsellingSessions = pgTable(
     notes: text().notNull(),
     followUp: counsellingFollowUp().notNull(),
     nextDay: date({ mode: "string" }),
+    /**
+     * Whether the student is asked for "Evaluasi Penyelenggaraan
+     * Konseling" of it: every session written from when it was asked
+     * on, and none written before.
+     */
+    asksEvaluation: boolean().notNull().default(false),
     writtenBy: uuid()
       .notNull()
       .references(() => accounts.id),
@@ -4538,6 +4550,42 @@ export const counsellingSessionChanges = pgTable(
     index("counselling_session_changes_session").on(
       table.sessionId,
       table.changedAt,
+    ),
+  ],
+);
+
+/**
+ * "Evaluasi Penyelenggaraan Konseling" the student of a session sent: a
+ * score for each statement and "Saran/Masukan". One per session at most,
+ * and never changed once sent. Read only as a recap per semester, never
+ * per student or per Konselor.
+ */
+export const counsellingEvaluations = pgTable(
+  "counselling_evaluations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    sessionId: uuid()
+      .notNull()
+      .references(() => counsellingSessions.id),
+    /** The score of each statement, in the order of the statements. */
+    scores: smallint().array().notNull(),
+    /** "Saran/Masukan". */
+    suggestion: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("counselling_evaluations_one_per_session").on(table.sessionId),
+    check(
+      "counselling_evaluations_a_score_for_each_statement",
+      sql`cardinality(${table.scores}) = ${sql.raw(String(EVALUATION_STATEMENTS.length))}
+        and array_position(${table.scores}, null) is null
+        and ${sql.raw(String(EVALUATION_LOWEST))} <= all(${table.scores})
+        and ${sql.raw(String(EVALUATION_HIGHEST))} >= all(${table.scores})`,
+    ),
+    check(
+      "counselling_evaluations_suggestion_length",
+      sql`btrim(${table.suggestion}) <> ''
+        and char_length(${table.suggestion}) <= ${sql.raw(String(EVALUATION_SUGGESTION_CHARS_MAX))}`,
     ),
   ],
 );

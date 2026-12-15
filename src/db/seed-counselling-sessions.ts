@@ -8,6 +8,7 @@ import {
   type SampleSession,
 } from "./sample-counselling-sessions";
 import {
+  counsellingEvaluations,
   counsellingSchedules,
   counsellingSessionChanges,
   counsellingSessions,
@@ -49,7 +50,8 @@ function heldOn(
 /**
  * Adds the sample counselling sessions, each with the log line of its
  * writing, and of its change for one changed the day after, as the work
- * of the sample Konselor. The sample students, consents and requests for
+ * of the sample Konselor, and the evaluations their students sent the
+ * day after. The sample students, consents and requests for
  * counselling must be there already. `today` is today on campus.
  */
 export async function addSampleCounsellingSessions(
@@ -80,6 +82,7 @@ export async function addSampleCounsellingSessions(
         studentId: student.id,
         scheduleId: held.scheduleId,
         ...content,
+        asksEvaluation: sample.asksEvaluation,
         writtenBy: counsellor,
         writtenAt,
         changedBy: counsellor,
@@ -109,5 +112,12 @@ export async function addSampleCounsellingSessions(
       });
     }
     await db.insert(counsellingSessionChanges).values(lines);
+    if (sample.evaluation) {
+      await db.insert(counsellingEvaluations).values({
+        sessionId: session.id,
+        ...sample.evaluation,
+        sentAt: momentOf(daysAfter(today, 1 - sample.daysAgo), now),
+      });
+    }
   }
 }
