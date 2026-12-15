@@ -1,8 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useTransition } from "react";
 import shared from "@/ui/data-screen.module.css";
+import { FormMessage, type FormState } from "@/ui/form-message";
+import { refusedResult, sentOr } from "@/ui/save-not-sent";
 import styles from "./evaluation.module.css";
+import { sendEvaluationAction } from "./evaluation-actions";
+import { checkEvaluation } from "./evaluation-check";
 import {
   EVALUATION_SCALE,
   EVALUATION_STATEMENTS,
@@ -61,16 +65,47 @@ function noScores(): number[] {
   return EVALUATION_STATEMENTS.map(() => 0);
 }
 
+const START: FormState = { error: null, done: null };
+
 /**
- * The nine statements, each with its buttons 1 to 5, and "Saran/Masukan".
+ * The nine statements of a session, each with its buttons 1 to 5, and
+ * "Saran/Masukan". What is missing is said before anything is sent; the
+ * server checks it all again.
  */
-export function EvaluationForm() {
+export function EvaluationForm({
+  sessionId,
+  onSent,
+}: {
+  sessionId: string;
+  onSent: () => void;
+}) {
   const [scores, setScores] = useState(noScores);
   const [suggestion, setSuggestion] = useState("");
-  const isSending = false;
+  const [said, setSaid] = useState(START);
+  const [isSending, startSending] = useTransition();
 
   function choose(index: number, score: number) {
     setScores(scores.map((before, at) => (at === index ? score : before)));
+  }
+
+  function send() {
+    const checked = checkEvaluation(scores, suggestion);
+    if (!checked.ok) {
+      setSaid({ error: checked.error, done: null });
+      return;
+    }
+    setSaid(START);
+    startSending(async () => {
+      const sent = await sentOr(
+        () => sendEvaluationAction({ sessionId, scores, suggestion }),
+        refusedResult,
+      );
+      if (!sent.ok) {
+        setSaid({ error: sent.error, done: null });
+        return;
+      }
+      onSent();
+    });
   }
 
   return (
@@ -104,10 +139,16 @@ export function EvaluationForm() {
           />
         </label>
         <div className={shared.actions}>
-          <button type="button" className={shared.button} disabled={isSending}>
+          <button
+            type="button"
+            className={shared.button}
+            disabled={isSending}
+            onClick={send}
+          >
             {SEND_EVALUATION}
           </button>
         </div>
+        <FormMessage state={said} />
       </div>
     </>
   );

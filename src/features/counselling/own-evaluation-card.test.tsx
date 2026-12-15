@@ -50,3 +50,26 @@ describe("OwnEvaluationCard with no session waiting", () => {
     expect(renderToStaticMarkup(<OwnEvaluationCard asked={null} />)).toBe("");
   });
 });
+
+describe("OwnEvaluationCard once an evaluation is sent", () => {
+  it("thanks the student, and shows no form when no other session waits", () => {
+    const card = renderToStaticMarkup(
+      <OwnEvaluationCard asked={null} thanked />,
+    );
+
+    expect(card).toContain(
+      "Terima kasih. Evaluasi penyelenggaraan konseling Anda terkirim.",
+    );
+    expect(card).not.toContain("Kirim evaluasi");
+  });
+
+  it("thanks the student above the form of the next session waiting", () => {
+    const card = renderToStaticMarkup(
+      <OwnEvaluationCard asked={{ ...ASKED, day: "2026-10-21" }} thanked />,
+    );
+
+    expect(card).toContain("Terima kasih.");
+    expect(card).toContain("Sesi konseling tanggal 21 Okt 2026");
+    expect(card).toContain("Kirim evaluasi");
+  });
+});

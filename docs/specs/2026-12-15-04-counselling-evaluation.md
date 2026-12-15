@@ -66,7 +66,7 @@ None.
   Saran/Masukan, and add a sample student with a session waiting for it.
 - [x] 2. Show the panel "Evaluasi Penyelenggaraan Konseling" on Profil
   saya for a student with a session not yet evaluated.
-- [ ] 3. Send the evaluation: check every answer, Saran/Masukan and the
+- [x] 3. Send the evaluation: check every answer, Saran/Masukan and the
   500-word limit, save it, thank the student and hide the panel.
 - [ ] 4. Show "Rekap Evaluasi Konseling" on Konseling, per semester, for
   Kepala Unit Pembangunan Karakter and Konselor, from 3 evaluations on.
