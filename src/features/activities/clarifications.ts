@@ -1,3 +1,5 @@
+import { campusDay } from "@/academic-periods/campus-day";
+import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
@@ -28,6 +30,8 @@ export interface Clarifications {
   list: ClarificationList;
   /** How many accepted attachments are still kept; none where no file storage is. */
   keptAcceptedAttachments: number;
+  /** The last day of the running semester, or null while none runs. */
+  semesterEndsOn: string | null;
 }
 
 export type ClarificationsAnswer =
@@ -37,20 +41,23 @@ export type ClarificationsAnswer =
 /**
  * The numbers and one page of the clarification cards, for an account
  * that may decide clarifications. Anyone else is refused before anything
- * is read. `keepsFiles` is whether this place has a file storage.
+ * is read. `keepsFiles` is whether this place has a file storage;
+ * `today` the day on campus the running semester is told on.
  */
 export async function readClarifications(
   db: Database,
   account: AccountForAccess,
   params: ClarificationListParams,
   keepsFiles: boolean,
+  today: string = campusDay(),
 ): Promise<ClarificationsAnswer> {
   if (!mayDecideClarifications(account)) return { kind: "refused" };
   const { filters, page } = params;
-  const [counts, list, keptAcceptedAttachments] = await Promise.all([
+  const [counts, list, keptAcceptedAttachments, running] = await Promise.all([
     countClarifications(db),
     readClarificationList(db, filters, page, keepsFiles),
     keepsFiles ? countKeptAcceptedAttachments(db) : 0,
+    readRunningPeriod(db, today),
   ]);
   return {
     kind: "found",
@@ -60,6 +67,7 @@ export async function readClarifications(
       askedPage: page,
       list,
       keptAcceptedAttachments,
+      semesterEndsOn: running?.endsOn ?? null,
     },
   };
 }

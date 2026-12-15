@@ -8,9 +8,6 @@ import { type UploadRange, uploadDeadline } from "./upload-range";
  * from the database code.
  */
 
-/** The old limit in days, still named on screen until its words change. */
-export const CLARIFICATION_DAYS = 7;
-
 /** A semester, as far as the clarification time of its schedules goes by it. */
 export interface ClarificationSemester {
   startsOn: string;

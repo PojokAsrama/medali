@@ -1,17 +1,17 @@
 import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import styles from "./activities.module.css";
-import {
-  CLARIFICATION_DAYS,
-  type ClarificationSemester,
-  type ShownClarification,
+import type {
+  ClarificationSemester,
+  ShownClarification,
 } from "./clarification-time";
 import { historyAddress } from "./history-address";
 import { historyRowOf } from "./history-row";
 import { HistoryTable } from "./history-table";
 import { HISTORY_PAGE_SIZE, type ScheduleHistory } from "./student-schedules";
 
-const HOW_TO_CLARIFY = `Tercatat tidak hadir padahal punya alasan? Ajukan klarifikasi dengan lampiran paling lambat ${CLARIFICATION_DAYS} hari setelah masa unggah foto berakhir. Klarifikasi diperiksa Penilai Mahasiswa.`;
+const HOW_TO_CLARIFY =
+  "Tercatat tidak hadir padahal punya alasan? Ajukan klarifikasi dengan lampiran paling lambat sampai semester kegiatan itu berakhir. Klarifikasi diperiksa Penilai Mahasiswa.";
 
 /**
  * "Riwayat kehadiran": the schedules whose last day is over, the newest
