@@ -1,6 +1,7 @@
 // Sample Tahun akademik of this file: 7820 to 7820.
 // Sample NIMs of this file: 9986750000 to 9986750099.
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
 import { ROLE_IDS } from "@/auth/role-ids";
@@ -124,6 +125,34 @@ describe("Rekap Evaluasi Konseling", () => {
       expect(recap?.semester?.id).toBe(periods.even);
       expect(recap?.count).toBe(1);
       expect(recap?.shown).toBeNull();
+    });
+  });
+
+  it("counts a session held between two semesters in the one that ended last", async () => {
+    await inTestDatabase(async (db) => {
+      const periods = await addPeriods(db);
+      await db
+        .update(academicPeriods)
+        .set({ startsOn: "7821-02-15" })
+        .where(eq(academicPeriods.id, periods.even));
+      await evaluated(db, [IN_ODD, "7821-02-05", "7821-02-15"]);
+      const counsellor = await reader(db, "counsellor");
+
+      const odd = await readEvaluationRecap(
+        db,
+        counsellor,
+        periods.odd,
+        IN_ODD,
+      );
+      const even = await readEvaluationRecap(
+        db,
+        counsellor,
+        periods.even,
+        IN_ODD,
+      );
+
+      expect(odd?.count).toBe(2);
+      expect(even?.count).toBe(1);
     });
   });
 

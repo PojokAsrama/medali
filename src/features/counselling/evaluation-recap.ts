@@ -1,4 +1,4 @@
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
 import { campusDay } from "@/academic-periods/campus-day";
 import { periodTitle } from "@/academic-periods/period-labels";
@@ -28,10 +28,31 @@ function choiceOf(period: AcademicPeriod): SemesterChoice {
 }
 
 /**
+ * The day the next semester starts, or null for the newest. A day between
+ * two semesters belongs to the one that ended last, as on the rest of the
+ * app, so a semester runs until the next one starts.
+ */
+function nextStart(
+  periods: readonly AcademicPeriod[],
+  period: AcademicPeriod,
+): string | null {
+  let next: string | null = null;
+  for (const other of periods) {
+    if (other.startsOn <= period.startsOn) continue;
+    if (next === null || other.startsOn < next) next = other.startsOn;
+  }
+  return next;
+}
+
+/**
  * The scores and Saran/Masukan of the sessions held in a semester. Only
  * these are read: never who sent them, of which session, or when.
  */
-function readRows(db: Database, period: AcademicPeriod): Promise<RecapRow[]> {
+function readRows(
+  db: Database,
+  period: AcademicPeriod,
+  until: string | null,
+): Promise<RecapRow[]> {
   return db
     .select({
       scores: counsellingEvaluations.scores,
@@ -45,7 +66,7 @@ function readRows(db: Database, period: AcademicPeriod): Promise<RecapRow[]> {
     .where(
       and(
         gte(counsellingSessions.day, period.startsOn),
-        lte(counsellingSessions.day, period.endsOn),
+        until === null ? undefined : lt(counsellingSessions.day, until),
       ),
     );
 }
@@ -53,7 +74,7 @@ function readRows(db: Database, period: AcademicPeriod): Promise<RecapRow[]> {
 /**
  * "Rekap Evaluasi Konseling" of the semester asked for when it is stored,
  * or else of the running one, or null for an account without the right.
- * A session belongs to the semester its day falls in.
+ * A session belongs to the semester running on its day.
  */
 export async function readEvaluationRecap(
   db: Database,
@@ -69,6 +90,6 @@ export async function readEvaluationRecap(
   if (period === null) {
     return { semesters, semester: null, ...recapOf([]) };
   }
-  const rows = await readRows(db, period);
+  const rows = await readRows(db, period, nextStart(periods, period));
   return { semesters, semester: choiceOf(period), ...recapOf(rows) };
 }
