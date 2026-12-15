@@ -16,6 +16,7 @@ import {
   students,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
+import { sampleWhatsappNumber } from "./seed-counselling-schedules";
 import { sampleAccountOf } from "./seed-siku-adjustments";
 import { withTestDatabase } from "./test-database";
 
@@ -39,6 +40,7 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
           day: counsellingSchedules.day,
           counsellorId: counsellingSchedules.counsellorId,
           basis: counsellingSchedules.basis,
+          whatsappNumber: counsellingSchedules.whatsappNumber,
           changedAt: counsellingSchedules.changedAt,
           penaltyId: counsellingSchedules.penaltyId,
           penaltyOf: disciplinePenalties.studentId,
@@ -79,6 +81,7 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
         expect(schedule).toBeDefined();
         expect(isWeekday(schedule?.day ?? "")).toBe(true);
         expect((schedule?.day ?? "") > today).toBe(sample.inDays > 0);
+        expect(schedule?.whatsappNumber).toBe(sampleWhatsappNumber(sample.nim));
         expect(schedule?.changedAt.getTime()).toBeLessThanOrEqual(
           now.getTime(),
         );
@@ -103,7 +106,11 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
         const schedule = schedules.find(
           (each) => each.nim === sample.nim && each.kind === sample.kind,
         );
-        expect(schedule).toMatchObject({ status, basis: sample.basis });
+        expect(schedule).toMatchObject({
+          status,
+          basis: sample.basis,
+          whatsappNumber: null,
+        });
         expect(schedule?.penaltyId !== null, sample.nim).toBe(
           sample.fromPenalty,
         );

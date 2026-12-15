@@ -25,8 +25,9 @@ const START: FormState = { error: null, done: null };
 
 /**
  * "Daftar konseling sukarela": Topik, Tanggal yang diinginkan, Jam, Cara
- * konseling, "Ceritakan singkat" and the consent tick. `tomorrow` is the
- * first day that may be picked, as the day the form opens with.
+ * konseling, Nomor WhatsApp, "Ceritakan singkat" and the consent tick.
+ * `tomorrow` is the first day that may be picked, as the day the form
+ * opens with.
  */
 export function RegisterForm({ tomorrow }: { tomorrow: string }) {
   const [state, save, pending] = useSaveState(registerCounsellingAction, START);
@@ -77,6 +78,16 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
               words={COUNSELLING_WAY_WORDS}
             />
           </select>
+        </label>
+        <label className={`${shared.field} ${styles.full}`}>
+          Nomor WhatsApp
+          <input
+            name="whatsapp"
+            type="tel"
+            autoComplete="tel"
+            required
+            className={shared.input}
+          />
         </label>
         <label className={`${shared.field} ${styles.full}`}>
           Ceritakan singkat (opsional, hanya dibaca konselor)

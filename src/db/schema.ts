@@ -212,6 +212,8 @@ import {
   SCHEDULE_KINDS,
   SCHEDULE_STATUSES,
   SCHEDULE_STEPS,
+  WHATSAPP_DIGITS_MAX,
+  WHATSAPP_DIGITS_MIN,
 } from "@/mental-health/schedule-ids";
 import {
   DASS_SUM_MAX,
@@ -4308,6 +4310,11 @@ export const counsellingSchedules = pgTable(
     way: counsellingWay(),
     /** "Ceritakan singkat": read by Konselor only. */
     story: text(),
+    /**
+     * "Nomor WhatsApp" of a voluntary request, digits only from 62. None
+     * for an assignment, and for a request sent before it was asked.
+     */
+    whatsappNumber: text(),
     /** "Pesan untuk mahasiswa" of the last time Konselor proposed. */
     counsellorMessage: text(),
     /** "Alasan" of the last time the student asked for another time. */
@@ -4347,6 +4354,10 @@ export const counsellingSchedules = pgTable(
     check(
       "counselling_schedules_story_length",
       sql`char_length(${table.story}) <= ${sql.raw(String(COUNSELLING_STORY_MAX))}`,
+    ),
+    check(
+      "counselling_schedules_whatsapp_number",
+      sql`${table.whatsappNumber} ~ ${sql.raw(`'^62[0-9]{${WHATSAPP_DIGITS_MIN - 2},${WHATSAPP_DIGITS_MAX - 2}}$'`)}`,
     ),
     check(
       "counselling_schedules_message_length",

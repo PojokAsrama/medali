@@ -11,6 +11,7 @@ import {
   topicOf,
 } from "./schedule-rules";
 import {
+  FILL_WHATSAPP,
   NOTE_TOO_LONG,
   PICK_FROM_LIST,
   PICK_FROM_TOMORROW,
@@ -19,6 +20,7 @@ import {
   TICK_CONSENT,
   TIME_PASSED,
   WEEKDAYS_ONLY,
+  WHATSAPP_NOT_VALID,
 } from "./schedule-words";
 
 // Selasa 20 October 2026 on campus.
@@ -30,6 +32,7 @@ const SENT = {
   hour: "10:00",
   way: "online",
   story: "  Cerita singkat.  ",
+  whatsapp: "0812-3456-7890",
   consented: true,
 };
 
@@ -43,6 +46,7 @@ describe("checkRegistration", () => {
         hour: "10:00",
         way: "online",
         story: "Cerita singkat.",
+        whatsappNumber: "6281234567890",
       },
     });
   });
@@ -78,6 +82,18 @@ describe("checkRegistration", () => {
       });
     },
   );
+
+  it.each([
+    ["", FILL_WHATSAPP],
+    [undefined, FILL_WHATSAPP],
+    ["0812abc", WHATSAPP_NOT_VALID],
+    ["08123", WHATSAPP_NOT_VALID],
+  ])("refuses the WhatsApp number %s", (whatsapp, error) => {
+    expect(checkRegistration({ ...SENT, whatsapp }, TODAY)).toEqual({
+      ok: false,
+      error,
+    });
+  });
 
   it("checks the day before the tick, as the prototype does", () => {
     const sent = { ...SENT, day: "2026-10-24", consented: false };

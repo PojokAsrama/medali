@@ -51,7 +51,7 @@ None.
 
 ## Steps
 
-- [ ] 1. Store a WhatsApp number with each counselling registration, and
+- [x] 1. Store a WhatsApp number with each counselling registration, and
   add the required "Nomor WhatsApp" field and its checks to the form.
 - [ ] 2. Send the latest number of each student to "Daftar mahasiswa",
   for counsellors only.
