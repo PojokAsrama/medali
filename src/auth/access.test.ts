@@ -2078,6 +2078,27 @@ describe("may", () => {
     }
   });
 
+  it("lets Mahasiswa fill in the evaluation of their own counselling sessions, on Profil saya", () => {
+    expect(may(["student"], "evaluate_own_counselling")).toBe(true);
+    expect(mayOpenPage(["student"], "profile")).toBe(true);
+  });
+
+  it("refuses every other role to fill in a counselling evaluation, Konselor and Kepala Unit among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "student");
+    expect(others).toEqual(
+      expect.arrayContaining(["counsellor", "head_of_unit"]),
+    );
+    for (const role of others) {
+      expect(may([role], "evaluate_own_counselling")).toBe(false);
+    }
+  });
+
+  it("names the right to fill in a counselling evaluation in words for the list of rights", () => {
+    expect(ACTION_TITLES.evaluate_own_counselling).toBe(
+      "Mengisi evaluasi penyelenggaraan konseling atas sesi konseling sendiri",
+    );
+  });
+
   it("opens Konseling to Konselor and Mahasiswa only, not to Kepala Unit, Direktur, Ketua Program Studi or Pengasuh", () => {
     const openers: RoleId[] = ["counsellor", "student"];
     for (const role of ROLE_IDS) {
@@ -4220,6 +4241,7 @@ describe("may", () => {
       "answer_own_counselling_consent",
       "register_own_counselling",
       "view_own_counselling_sessions",
+      "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
     ]);

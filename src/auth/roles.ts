@@ -143,6 +143,7 @@ export const ACTIONS = [
   "manage_counselling_schedules",
   "keep_counselling_sessions",
   "view_own_counselling_sessions",
+  "evaluate_own_counselling",
   "record_mental_health_screenings",
   "view_mental_health_screening_count",
   "view_dorm_referrals",
@@ -359,6 +360,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Sesi konseling: mencatat, mengubah, dan membaca catatan sesi yang rahasia",
   view_own_counselling_sessions:
     "Melihat jumlah sesi konseling sendiri, tanggal terakhirnya, dan sesi berikutnya, tanpa catatan sesi",
+  evaluate_own_counselling:
+    "Mengisi evaluasi penyelenggaraan konseling atas sesi konseling sendiri",
   record_mental_health_screenings:
     "Kesehatan mental: mencatat dan membaca hasil asesmen kesehatan mental mahasiswa",
   view_mental_health_screening_count:
@@ -767,6 +770,7 @@ export const ROLES: Record<RoleId, Role> = {
       "answer_own_counselling_consent",
       "register_own_counselling",
       "view_own_counselling_sessions",
+      "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
     ],
