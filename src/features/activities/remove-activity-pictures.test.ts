@@ -2,7 +2,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { activityAttendances, activityClarifications } from "@/db/schema";
+import {
+  activityAttendances,
+  activityClarifications,
+  semesterClosings,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   type MemoryStore,
@@ -24,7 +28,6 @@ import {
   addTestActor,
   addTestAttendance,
   addTestClarification,
-  addTestClosing,
   addTestPeriods,
   addTestProgram,
   addTestSchedule,
@@ -115,6 +118,36 @@ async function storedPhoto(db: Database, id: string) {
 
 const KEPT = { photoKey: PHOTO_KEY, removedFor: null };
 const CLOSED = { photoKey: null, removedFor: "clarification_closed" };
+
+/*
+ * Written here, in a check, because only the closing itself may add a
+ * closing in the app's code.
+ */
+/** Closes a period with "Tutup semester" at a moment, with made-up weights and counts. */
+async function addTestClosing(
+  db: Database,
+  periodId: string,
+  closedBy: string,
+  closedAt: Date,
+): Promise<void> {
+  await db.insert(semesterClosings).values({
+    periodId,
+    closedBy,
+    closedAt,
+    attendanceWeight: 25,
+    mentoringWeight: 25,
+    sikuWeight: 25,
+    skpmWeight: 25,
+    aFrom: 85,
+    bFrom: 70,
+    cFrom: 60,
+    dFrom: 50,
+    passLetter: "B",
+    students: 0,
+    complete: 0,
+    incomplete: 0,
+  });
+}
 
 describe("removing rejected photos", () => {
   it("keeps a rejected photo up to the last day a clarification may be sent, and removes it the day after", async () => {

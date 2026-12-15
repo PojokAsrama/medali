@@ -6,6 +6,7 @@ import type { Database } from "@/db/connect";
 import {
   activityClarifications,
   activitySchedules,
+  semesterClosings,
   students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
@@ -30,7 +31,6 @@ import {
   addTestActor,
   addTestAttendance,
   addTestClarification,
-  addTestClosing,
   addTestPeriods,
   addTestProgram,
   addTestSchedule,
@@ -119,6 +119,36 @@ function sentFor(
 async function expectNothingKept(db: Database, store: MemoryStore) {
   expect(await db.select().from(activityClarifications)).toEqual([]);
   expect(store.files.size).toBe(0);
+}
+
+/*
+ * Written here, in a check, because only the closing itself may add a
+ * closing in the app's code.
+ */
+/** Closes a period with "Tutup semester" at a moment, with made-up weights and counts. */
+async function addTestClosing(
+  db: Database,
+  periodId: string,
+  closedBy: string,
+  closedAt: Date,
+): Promise<void> {
+  await db.insert(semesterClosings).values({
+    periodId,
+    closedBy,
+    closedAt,
+    attendanceWeight: 25,
+    mentoringWeight: 25,
+    sikuWeight: 25,
+    skpmWeight: 25,
+    aFrom: 85,
+    bFrom: 70,
+    cFrom: 60,
+    dFrom: 50,
+    passLetter: "B",
+    students: 0,
+    complete: 0,
+    incomplete: 0,
+  });
 }
 
 describe("sendClarification", () => {
