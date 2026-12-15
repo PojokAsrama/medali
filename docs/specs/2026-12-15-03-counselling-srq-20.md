@@ -106,4 +106,4 @@ None.
   to the sample data.
 - [x] 3. Show the "Skor SRQ-20" column and the red "Skrining Awal" label
   right of "Jadwal", on a wide screen and on a phone.
-- [ ] 4. Show the answers and the Keterangan in the "Buka" panel.
+- [x] 4. Show the answers and the Keterangan in the "Buka" panel.

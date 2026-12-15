@@ -44,7 +44,7 @@ export function CounsellorFollowUp({
   /** The numbers and "Daftar mahasiswa", or null without the right. */
   students?: CounsellorStudents | null;
 }) {
-  const picking = useConsentPick(mayKeepSessions);
+  const picking = useConsentPick(mayKeepSessions, students !== null);
   const consentPanel = useRef<HTMLElement>(null);
 
   const followUp = followUpOf(picking.pick, () =>

@@ -11,6 +11,9 @@ export const NO_COUNSELLING_DATA = "Belum ada data konseling.";
 
 export const NOBODY_ON_FILTER = "Tidak ada mahasiswa pada filter ini.";
 
+export const SCREENING_NOT_ALLOWED =
+  "Anda tidak memiliki hak untuk melihat skrining mahasiswa.";
+
 /** What a column says when there is nothing in it. */
 export const NOTHING = "-";
 

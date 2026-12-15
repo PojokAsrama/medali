@@ -51,6 +51,14 @@ export const SRQ_NOTE_LABEL = "Keterangan lebih lanjut yang ingin disampaikan";
 /** The red label of "Skrining Awal". */
 export const ENDING_LIFE_LABEL = "Ada pikiran mengakhiri hidup";
 
+/** A student's screening as "Buka" shows it to Konselor. */
+export interface SrqScreeningView {
+  /** Each answer in order: true for Ya, false for Tidak. */
+  answers: boolean[];
+  /** "Keterangan lebih lanjut yang ingin disampaikan". */
+  note: string;
+}
+
 /** Each kept answer as Ya (true) or Tidak (false), in order. */
 export function srqAnswersOf(kept: string): boolean[] {
   return [...kept].map((letter) => letter === SRQ_YES);

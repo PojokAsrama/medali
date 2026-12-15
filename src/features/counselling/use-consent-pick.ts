@@ -9,8 +9,10 @@ import type { ConsentOutcome } from "./change-consent";
 import { type askConsentAction, lookUpConsentAction } from "./consent-actions";
 import type { ConsentPick } from "./consent-picks";
 import { type ConsentView, versionOfConsent } from "./consent-view";
+import { openStudentScreeningAction } from "./counselling-list-actions";
 import { refusedOutcome } from "./not-sent";
 import { readSessionHistoryAction } from "./session-actions";
+import type { SrqScreeningView } from "./srq-20";
 
 const NO_MESSAGE: FormState = { error: null, done: null };
 
@@ -23,12 +25,18 @@ function messageOf(outcome: ConsentOutcome): FormState {
  * The student picked on "Persetujuan konseling", their consent and
  * sessions as the server gave them, and the message of the last press.
  * Held above the panel, so "Tindak lanjuti" of a referral picks a
- * student in it too. An account that may keep sessions also reads them.
+ * student in it too. An account that may keep sessions also reads them,
+ * and one that may list the students reads their screening.
  */
-export function useConsentPick(mayKeepSessions: boolean) {
+export function useConsentPick(
+  mayKeepSessions: boolean,
+  mayReadScreening = false,
+) {
   const [picked, setPicked] = useState<ConsentPick | null>(null);
   const [looked, setLooked] = useState<Parsed<ConsentView | null> | null>(null);
   const [sessions, setSessions] = useState<Parsed<SessionHistory> | null>(null);
+  const [screening, setScreening] =
+    useState<Parsed<SrqScreeningView | null> | null>(null);
   const [message, setMessage] = useState<FormState>(NO_MESSAGE);
   const [pending, startSending] = useTransition();
   // How many sessions were kept or changed here, so the panels that
@@ -43,14 +51,17 @@ export function useConsentPick(mayKeepSessions: boolean) {
     setPicked(student);
     setLooked(null);
     setSessions(null);
+    setScreening(null);
     setMessage(NO_MESSAGE);
     startSending(async () => {
-      const [consent, history] = await Promise.all([
+      const [consent, history, screened] = await Promise.all([
         lookUpConsentAction(student.id),
         mayKeepSessions ? readSessionHistoryAction(student.id, 1) : null,
+        mayReadScreening ? openStudentScreeningAction(student.id) : null,
       ]);
       setLooked(consent);
       setSessions(history);
+      setScreening(screened);
     });
   }
 
@@ -58,6 +69,7 @@ export function useConsentPick(mayKeepSessions: boolean) {
     setPicked(null);
     setLooked(null);
     setSessions(null);
+    setScreening(null);
     setMessage(NO_MESSAGE);
   }
 
@@ -82,6 +94,7 @@ export function useConsentPick(mayKeepSessions: boolean) {
     picked,
     looked,
     sessions,
+    screening,
     message,
     pending,
     sessionsKept,
