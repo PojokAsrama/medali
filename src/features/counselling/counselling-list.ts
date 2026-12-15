@@ -88,6 +88,18 @@ export const LATEST_NEXT_DAY = sql<string | null>`(
   limit 1
 )`;
 
+/**
+ * The WhatsApp number of the student row's latest registration that has
+ * one; none for a student who never sent one.
+ */
+const LATEST_WHATSAPP = sql<string | null>`(
+  select ${counsellingSchedules.whatsappNumber} from ${counsellingSchedules}
+  where ${counsellingSchedules.studentId} = ${students.id}
+    and ${counsellingSchedules.whatsappNumber} is not null
+  order by ${counsellingSchedules.createdAt} desc, ${counsellingSchedules.id} desc
+  limit 1
+)`;
+
 function searched(query: string): SQL | undefined {
   if (query === "") return undefined;
   const pattern = containsPattern(query);
@@ -227,6 +239,7 @@ export async function readCounsellingList(
       scheduleDay: shownSchedule.day,
       scheduleHour: shownSchedule.hour,
       sharing: latestSharing.status,
+      whatsapp: LATEST_WHATSAPP,
     })
     .from(students)
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))

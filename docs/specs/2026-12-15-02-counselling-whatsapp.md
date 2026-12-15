@@ -53,7 +53,7 @@ None.
 
 - [x] 1. Store a WhatsApp number with each counselling registration, and
   add the required "Nomor WhatsApp" field and its checks to the form.
-- [ ] 2. Send the latest number of each student to "Daftar mahasiswa",
+- [x] 2. Send the latest number of each student to "Daftar mahasiswa",
   for counsellors only.
 - [ ] 3. Show the number after Prodi and add the "WhatsApp" button right
   of "Buka", on the wide screen and on a phone.

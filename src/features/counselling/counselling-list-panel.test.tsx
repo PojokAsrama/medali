@@ -30,6 +30,7 @@ const ROW: CounsellingStudentRow = {
   nextDay: null,
   schedule: null,
   sharing: null,
+  whatsapp: null,
 };
 
 const BUSY: CounsellingStudentRow = {
