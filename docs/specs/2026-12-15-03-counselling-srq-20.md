@@ -104,6 +104,6 @@ None.
 - [x] 2. Send the latest score and the answer about ending one's life of
   each student to "Daftar mahasiswa", for counsellors only, and add them
   to the sample data.
-- [ ] 3. Show the "Skor SRQ-20" column and the red "Skrining Awal" label
+- [x] 3. Show the "Skor SRQ-20" column and the red "Skrining Awal" label
   right of "Jadwal", on a wide screen and on a phone.
 - [ ] 4. Show the answers and the Keterangan in the "Buka" panel.

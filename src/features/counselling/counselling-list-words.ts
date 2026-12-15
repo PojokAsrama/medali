@@ -1,5 +1,5 @@
 import { shownDay } from "@/ui/day";
-import type { ListSchedule } from "./counselling-list-view";
+import type { ListSchedule, ListScreening } from "./counselling-list-view";
 import { SCHEDULE_STATUS_WORDS, timeWords } from "./schedule-words";
 
 /*
@@ -24,6 +24,14 @@ export function comingDay(
 ): string | null {
   if (nextDay === null) return null;
   return nextDay >= today ? nextDay : null;
+}
+
+/** What "Skor SRQ-20" says for a student with no screening. */
+export const NO_SCREENING = "—";
+
+/** "Skor SRQ-20": the number of Ya answers, as a plain number. */
+export function srqScoreWords(screening: ListScreening | null): string {
+  return screening === null ? NO_SCREENING : String(screening.score);
 }
 
 /** "Konseling": how many sessions, and the next one when it is set. */

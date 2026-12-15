@@ -48,6 +48,9 @@ export const SRQ_HEADING = "Skrining Kondisimu (SRQ-20)";
 
 export const SRQ_NOTE_LABEL = "Keterangan lebih lanjut yang ingin disampaikan";
 
+/** The red label of "Skrining Awal". */
+export const ENDING_LIFE_LABEL = "Ada pikiran mengakhiri hidup";
+
 /** Each kept answer as Ya (true) or Tidak (false), in order. */
 export function srqAnswersOf(kept: string): boolean[] {
   return [...kept].map((letter) => letter === SRQ_YES);
