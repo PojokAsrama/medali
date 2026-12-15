@@ -30,6 +30,7 @@ export function StudentActivitiesScreen({
       <AttendanceHistory
         history={history}
         clarifications={activities.clarifications}
+        semesters={activities.semesters}
         today={now.day}
       />
     </>

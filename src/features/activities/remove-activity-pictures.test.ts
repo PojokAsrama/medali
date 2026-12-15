@@ -2,7 +2,11 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { activityAttendances, activityClarifications } from "@/db/schema";
+import {
+  activityAttendances,
+  activityClarifications,
+  semesterClosings,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   type MemoryStore,
@@ -39,16 +43,17 @@ import {
 const inTestDatabase = withTestDatabase();
 
 /**
- * Held on 1 September with an upload range of 1 hari: a clarification
- * may be sent up to 9 September.
+ * Held on 1 September with an upload range of 1 hari, in Ganjil 7800: a
+ * clarification may be sent up to 31 January 7801, its last day.
  */
 const HELD_ON = "7800-09-01";
-const LAST_CLARIFICATION_DAY = "7800-09-09";
-const DAY_AFTER = "7800-09-10";
+const LAST_CLARIFICATION_DAY = "7801-01-31";
+const DAY_AFTER = "7801-02-01";
 const PHOTO_KEY = "attendance-photos/uji-hapus-foto-kegiatan";
 
 interface Records {
   staff: TestActor;
+  periodId: string;
   studentId: string;
   scheduleId: string;
   store: MemoryStore;
@@ -77,7 +82,13 @@ async function addRecords(db: Database): Promise<Records> {
     bytes: new Uint8Array([1]),
     contentType: "image/jpeg",
   });
-  return { staff, studentId: student.studentId, scheduleId, store };
+  return {
+    staff,
+    periodId: periods.oddId,
+    studentId: student.studentId,
+    scheduleId,
+    store,
+  };
 }
 
 function addPhoto(
@@ -108,6 +119,36 @@ async function storedPhoto(db: Database, id: string) {
 const KEPT = { photoKey: PHOTO_KEY, removedFor: null };
 const CLOSED = { photoKey: null, removedFor: "clarification_closed" };
 
+/*
+ * Written here, in a check, because only the closing itself may add a
+ * closing in the app's code.
+ */
+/** Closes a period with "Tutup semester" at a moment, with made-up weights and counts. */
+async function addTestClosing(
+  db: Database,
+  periodId: string,
+  closedBy: string,
+  closedAt: Date,
+): Promise<void> {
+  await db.insert(semesterClosings).values({
+    periodId,
+    closedBy,
+    closedAt,
+    attendanceWeight: 25,
+    mentoringWeight: 25,
+    sikuWeight: 25,
+    skpmWeight: 25,
+    aFrom: 85,
+    bFrom: 70,
+    cFrom: 60,
+    dFrom: 50,
+    passLetter: "B",
+    students: 0,
+    complete: 0,
+    incomplete: 0,
+  });
+}
+
 describe("removing rejected photos", () => {
   it("keeps a rejected photo up to the last day a clarification may be sent, and removes it the day after", async () => {
     await inTestDatabase(async (db) => {
@@ -119,6 +160,22 @@ describe("removing rejected photos", () => {
       expect(records.store.files.has(PHOTO_KEY)).toBe(true);
 
       await removeClosedPhotos(db, records.store, DAY_AFTER);
+      expect(await storedPhoto(db, id)).toEqual(CLOSED);
+      expect(records.store.files.has(PHOTO_KEY)).toBe(false);
+    });
+  });
+
+  it("removes a rejected photo from the day its semester was closed with Tutup semester, before its last day", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = await addPhoto(db, records, "rejected");
+      const closedAt = new Date("7800-12-20T03:00:00Z");
+      await addTestClosing(db, records.periodId, records.staff.id, closedAt);
+
+      await removeClosedPhotos(db, records.store, "7800-12-19");
+      expect(await storedPhoto(db, id)).toEqual(KEPT);
+
+      await removeClosedPhotos(db, records.store, "7800-12-20");
       expect(await storedPhoto(db, id)).toEqual(CLOSED);
       expect(records.store.files.has(PHOTO_KEY)).toBe(false);
     });

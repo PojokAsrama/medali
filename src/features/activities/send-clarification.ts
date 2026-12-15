@@ -19,7 +19,12 @@ import { keepFile } from "@/files/keep-file";
 import type { Parsed } from "@/parsed";
 import { waitForOtherAttendanceWrites } from "./attendance-lock";
 import { type ClarificationReason, reasonOf } from "./clarification-reasons";
-import { clarificationTimeOpen, mayBeClarified } from "./clarification-time";
+import { readClarificationSemesters } from "./clarification-semesters";
+import {
+  type ClarificationSemester,
+  clarificationTimeOpen,
+  mayBeClarified,
+} from "./clarification-time";
 import { readOwnClarifications } from "./own-clarifications";
 import { type OwnSchedule, readOwnSchedule } from "./own-schedule";
 import { readOwnStudent } from "./own-student";
@@ -95,13 +100,15 @@ function checked(sent: SentClarification): Parsed<CheckedClarification> {
  * student on a day on campus, or null when it does. One that waits is
  * not replaced: the send is told it was sent, as a second press of
  * "Kirim klarifikasi" is the same send. Otherwise the student's newest
- * attendance must be one that may be clarified, and the time open.
+ * attendance must be one that may be clarified, and the time open by
+ * `semesters`, as stored.
  */
 async function answerOfKept(
   db: Database,
   studentId: string,
   schedule: OwnSchedule,
   today: string,
+  semesters: readonly ClarificationSemester[],
 ): Promise<Parsed<string> | null> {
   // Only the status is read here: whether a file can be opened plays no part.
   const asked = await readOwnClarifications(
@@ -114,7 +121,9 @@ async function answerOfKept(
   const kept = await readOwnAttendances(db, studentId, [schedule.id]);
   const attendance = kept.get(schedule.id)?.status ?? null;
   if (!mayBeClarified(attendance, schedule, today)) return NOT_TO_CLARIFY;
-  if (!clarificationTimeOpen(schedule, today)) return CLARIFICATION_CLOSED;
+  if (!clarificationTimeOpen(schedule, today, semesters)) {
+    return CLARIFICATION_CLOSED;
+  }
   return null;
 }
 
@@ -181,12 +190,19 @@ function addSubmitted(
   db: Database,
   schedule: OwnSchedule,
   today: string,
+  semesters: readonly ClarificationSemester[],
   clarification: NewClarification,
 ): Promise<boolean> {
   const { studentId } = clarification;
   return db.transaction(async (tx) => {
     await waitForOtherAttendanceWrites(tx, studentId, schedule.id);
-    const before = await answerOfKept(tx, studentId, schedule, today);
+    const before = await answerOfKept(
+      tx,
+      studentId,
+      schedule,
+      today,
+      semesters,
+    );
     if (before !== null) return false;
     const added = await tx
       .insert(activityClarifications)
@@ -239,7 +255,8 @@ export async function sendClarification(
   );
   if (schedule === null) return NOT_OWN_ACTIVITY;
   const today = campusDay(at);
-  const before = await answerOfKept(db, student.id, schedule, today);
+  const semesters = await readClarificationSemesters(db);
+  const before = await answerOfKept(db, student.id, schedule, today, semesters);
   if (before !== null) return before;
   if (store === null) return NO_FILE_STORAGE;
 
@@ -248,7 +265,7 @@ export async function sendClarification(
   if (!kept.ok) return kept;
   let added = false;
   try {
-    added = await addSubmitted(db, schedule, today, {
+    added = await addSubmitted(db, schedule, today, semesters, {
       studentId: student.id,
       reason,
       explanation,
@@ -264,6 +281,6 @@ export async function sendClarification(
   if (added) return SENT;
   // Another send of this student, or a record of their attendance, was
   // saved in the meantime.
-  const since = await answerOfKept(db, student.id, schedule, today);
+  const since = await answerOfKept(db, student.id, schedule, today, semesters);
   return since ?? FILE_NOT_KEPT;
 }
