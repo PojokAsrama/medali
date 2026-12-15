@@ -7,6 +7,7 @@ import {
 import {
   SRQ_COUNT,
   SRQ_NO,
+  SRQ_NOTE_CHARS_MAX,
   SRQ_NOTE_WORDS_MAX,
   SRQ_YES,
   wordCount,
@@ -54,7 +55,10 @@ export function checkSrqScreening(
   if (!letters.ok) return letters;
   const note = typeof sentNote === "string" ? sentNote.trim() : "";
   if (note === "") return { ok: false, error: FILL_SRQ_NOTE };
-  if (wordCount(note) > SRQ_NOTE_WORDS_MAX) {
+  if (
+    wordCount(note) > SRQ_NOTE_WORDS_MAX ||
+    note.length > SRQ_NOTE_CHARS_MAX
+  ) {
     return { ok: false, error: SRQ_NOTE_TOO_LONG };
   }
   return { ok: true, value: { srqAnswers: letters.value, srqNote: note } };

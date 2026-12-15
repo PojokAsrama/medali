@@ -4,7 +4,7 @@ import {
   SRQ_NOTE_TOO_LONG,
   srqUnanswered,
 } from "./schedule-words";
-import { SRQ_COUNT } from "./srq-20";
+import { SRQ_COUNT, SRQ_NOTE_CHARS_MAX } from "./srq-20";
 import { checkSrqScreening } from "./srq-20-check";
 
 const ALL_NO = Array.from({ length: SRQ_COUNT }, () => "no");
@@ -62,6 +62,15 @@ describe("checkSrqScreening", () => {
     const words = (count: number) => Array(count).fill("kata").join(" \n ");
     expect(checkSrqScreening(ALL_NO, words(500)).ok).toBe(true);
     expect(checkSrqScreening(ALL_NO, words(501))).toEqual({
+      ok: false,
+      error: SRQ_NOTE_TOO_LONG,
+    });
+  });
+
+  it("refuses a Keterangan longer than its character limit", () => {
+    const long = "a".repeat(SRQ_NOTE_CHARS_MAX + 1);
+    expect(checkSrqScreening(ALL_NO, long.slice(1)).ok).toBe(true);
+    expect(checkSrqScreening(ALL_NO, long)).toEqual({
       ok: false,
       error: SRQ_NOTE_TOO_LONG,
     });

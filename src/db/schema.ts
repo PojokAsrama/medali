@@ -50,7 +50,12 @@ import {
   CONSENT_STATUSES,
   CONSENT_WAYS,
 } from "@/features/counselling/consent-ids";
-import { SRQ_COUNT, SRQ_NO, SRQ_YES } from "@/features/counselling/srq-20";
+import {
+  SRQ_COUNT,
+  SRQ_NO,
+  SRQ_NOTE_CHARS_MAX,
+  SRQ_YES,
+} from "@/features/counselling/srq-20";
 import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_PATTERNS,
@@ -4375,6 +4380,10 @@ export const counsellingSchedules = pgTable(
     check(
       "counselling_schedules_srq_with_note",
       sql`(${table.srqAnswers} is null) = (${table.srqNote} is null)`,
+    ),
+    check(
+      "counselling_schedules_srq_note_length",
+      sql`char_length(${table.srqNote}) <= ${sql.raw(String(SRQ_NOTE_CHARS_MAX))}`,
     ),
     check(
       "counselling_schedules_message_length",

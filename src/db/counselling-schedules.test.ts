@@ -1,6 +1,7 @@
 // Sample NIMs of this file: 9986306000 to 9986306099.
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { SRQ_NOTE_CHARS_MAX } from "@/features/counselling/srq-20";
 import type { Database } from "./connect";
 import {
   accounts,
@@ -205,6 +206,11 @@ describe("a counselling schedule", () => {
     ["answers of another letter", "YX".repeat(10), "Ada."],
     ["answers without a Keterangan", "YN".repeat(10), null],
     ["a Keterangan without answers", null, "Ada."],
+    [
+      "a Keterangan over its character limit",
+      "YN".repeat(10),
+      "a".repeat(SRQ_NOTE_CHARS_MAX + 1),
+    ],
   ])("is refused %s", async (_, srqAnswers, srqNote) => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

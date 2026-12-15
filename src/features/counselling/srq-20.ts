@@ -44,6 +44,9 @@ export const SRQ_NO = "N";
 /** The longest "Keterangan lebih lanjut yang ingin disampaikan", in words. */
 export const SRQ_NOTE_WORDS_MAX = 500;
 
+/** The longest Keterangan in characters, so one endless "word" is refused. */
+export const SRQ_NOTE_CHARS_MAX = 6000;
+
 export const SRQ_HEADING = "Skrining Kondisimu (SRQ-20)";
 
 export const SRQ_NOTE_LABEL = "Keterangan lebih lanjut yang ingin disampaikan";
