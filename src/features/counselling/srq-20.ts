@@ -34,6 +34,9 @@ export const SRQ_QUESTIONS = [
 
 export const SRQ_COUNT = SRQ_QUESTIONS.length;
 
+/** Where "mengakhiri hidup", question 17, sits in the list. */
+const ENDING_LIFE_INDEX = 16;
+
 /** How a kept answer is written: one letter for each question, in order. */
 export const SRQ_YES = "Y";
 export const SRQ_NO = "N";
@@ -44,6 +47,21 @@ export const SRQ_NOTE_WORDS_MAX = 500;
 export const SRQ_HEADING = "Skrining Kondisimu (SRQ-20)";
 
 export const SRQ_NOTE_LABEL = "Keterangan lebih lanjut yang ingin disampaikan";
+
+/** Each kept answer as Ya (true) or Tidak (false), in order. */
+export function srqAnswersOf(kept: string): boolean[] {
+  return [...kept].map((letter) => letter === SRQ_YES);
+}
+
+/** "Skor SRQ-20": how many questions were answered Ya. */
+export function srqScore(kept: string): number {
+  return srqAnswersOf(kept).filter((yes) => yes).length;
+}
+
+/** Whether question 17, about ending one's life, was answered Ya. */
+export function thinksOfEndingLife(kept: string): boolean {
+  return srqAnswersOf(kept)[ENDING_LIFE_INDEX] === true;
+}
 
 /** The name a form sends the answer of a question by, from its place. */
 export function srqAnswerName(index: number): string {

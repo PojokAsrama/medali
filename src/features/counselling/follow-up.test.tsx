@@ -82,6 +82,7 @@ const LISTED: CounsellingStudentRow = {
   schedule: null,
   sharing: null,
   whatsapp: null,
+  screening: null,
 };
 
 describe("Buka of a student of Daftar mahasiswa", () => {

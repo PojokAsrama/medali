@@ -101,7 +101,7 @@ None.
 - [x] 1. Store the 20 answers and the Keterangan with each registration,
   and add the required "Skrining Kondisimu (SRQ-20)" section and its
   checks to the form.
-- [ ] 2. Send the latest score and the answer about ending one's life of
+- [x] 2. Send the latest score and the answer about ending one's life of
   each student to "Daftar mahasiswa", for counsellors only, and add them
   to the sample data.
 - [ ] 3. Show the "Skor SRQ-20" column and the red "Skrining Awal" label
