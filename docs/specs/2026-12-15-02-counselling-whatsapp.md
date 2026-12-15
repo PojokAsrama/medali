@@ -55,5 +55,5 @@ None.
   add the required "Nomor WhatsApp" field and its checks to the form.
 - [x] 2. Send the latest number of each student to "Daftar mahasiswa",
   for counsellors only.
-- [ ] 3. Show the number after Prodi and add the "WhatsApp" button right
+- [x] 3. Show the number after Prodi and add the "WhatsApp" button right
   of "Buka", on the wide screen and on a phone.

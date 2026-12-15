@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FILL_WHATSAPP, WHATSAPP_NOT_VALID } from "./schedule-words";
-import { checkWhatsappNumber } from "./whatsapp-number";
+import { checkWhatsappNumber, whatsappChat } from "./whatsapp-number";
 
 describe("checkWhatsappNumber", () => {
   it.each([
@@ -47,5 +47,11 @@ describe("checkWhatsappNumber", () => {
     ["6281234567890123", false],
   ])("takes from 10 to 15 digits once it starts with 62: %s", (sent, kept) => {
     expect(checkWhatsappNumber(sent).ok).toBe(kept);
+  });
+});
+
+describe("whatsappChat", () => {
+  it("opens an empty chat with the number", () => {
+    expect(whatsappChat("6281234567890")).toBe("https://wa.me/6281234567890");
   });
 });

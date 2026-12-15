@@ -36,3 +36,8 @@ export function checkWhatsappNumber(sent: unknown): Parsed<string> {
   }
   return { ok: true, value: number };
 }
+
+/** The address that opens WhatsApp on an empty chat with a kept number. */
+export function whatsappChat(number: string): string {
+  return `https://wa.me/${number}`;
+}
