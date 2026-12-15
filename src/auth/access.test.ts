@@ -2078,8 +2078,53 @@ describe("may", () => {
     }
   });
 
-  it("opens Konseling to Konselor and Mahasiswa only, not to Kepala Unit, Direktur, Ketua Program Studi or Pengasuh", () => {
-    const openers: RoleId[] = ["counsellor", "student"];
+  it("lets Mahasiswa fill in the evaluation of their own counselling sessions, on Profil saya", () => {
+    expect(may(["student"], "evaluate_own_counselling")).toBe(true);
+    expect(mayOpenPage(["student"], "profile")).toBe(true);
+  });
+
+  it("refuses every other role to fill in a counselling evaluation, Konselor and Kepala Unit among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "student");
+    expect(others).toEqual(
+      expect.arrayContaining(["counsellor", "head_of_unit"]),
+    );
+    for (const role of others) {
+      expect(may([role], "evaluate_own_counselling")).toBe(false);
+    }
+  });
+
+  it("names the right to fill in a counselling evaluation in words for the list of rights", () => {
+    expect(ACTION_TITLES.evaluate_own_counselling).toBe(
+      "Mengisi evaluasi penyelenggaraan konseling atas sesi konseling sendiri",
+    );
+  });
+
+  it("lets Kepala Unit and Konselor read Rekap Evaluasi Konseling, on Konseling", () => {
+    for (const role of ["head_of_unit", "counsellor"] as const) {
+      expect(may([role], "view_counselling_evaluations")).toBe(true);
+      expect(mayOpenPage([role], "counselling")).toBe(true);
+    }
+  });
+
+  it("refuses Rekap Evaluasi Konseling to every other role, Mahasiswa, Direktur and Pengasuh among them", () => {
+    const readers: RoleId[] = ["head_of_unit", "counsellor"];
+    const others = ROLE_IDS.filter((role) => !readers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["student", "director", "mentor"]),
+    );
+    for (const role of others) {
+      expect(may([role], "view_counselling_evaluations")).toBe(false);
+    }
+  });
+
+  it("names the right to read Rekap Evaluasi Konseling in words for the list of rights", () => {
+    expect(ACTION_TITLES.view_counselling_evaluations).toBe(
+      "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
+    );
+  });
+
+  it("opens Konseling to Konselor, Mahasiswa and Kepala Unit only, not to Direktur, Ketua Program Studi or Pengasuh", () => {
+    const openers: RoleId[] = ["counsellor", "student", "head_of_unit"];
     for (const role of ROLE_IDS) {
       expect(mayOpenPage([role], "counselling")).toBe(openers.includes(role));
     }
@@ -4220,6 +4265,7 @@ describe("may", () => {
       "answer_own_counselling_consent",
       "register_own_counselling",
       "view_own_counselling_sessions",
+      "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
     ]);

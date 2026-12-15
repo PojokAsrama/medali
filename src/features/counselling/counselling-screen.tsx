@@ -5,6 +5,8 @@ import type { ConsentView } from "./consent-view";
 import styles from "./counselling.module.css";
 import type { CounsellorStudents } from "./counselling-list-panel";
 import { CounsellorFollowUp } from "./counsellor-follow-up";
+import type { EvaluationRecap } from "./evaluation-recap";
+import { EvaluationRecapPanel } from "./evaluation-recap-panel";
 import { OwnConsentBox } from "./own-consent-box";
 import { OwnHistoryList } from "./own-history-list";
 import { OwnScheduleList } from "./own-schedule-list";
@@ -133,6 +135,7 @@ export function CounsellingScreen({
   schedules = null,
   referrals = null,
   students = null,
+  recap = null,
 }: {
   /** Mahasiswa: their consent, the registration and their requests. */
   own: OwnCounselling | null;
@@ -148,6 +151,11 @@ export function CounsellingScreen({
   referrals?: ReferralList | null;
   /** Konselor: the numbers and "Daftar mahasiswa", or null without the right. */
   students?: CounsellorStudents | null;
+  /**
+   * Konselor and Kepala Unit: "Rekap Evaluasi Konseling", or null without
+   * the right.
+   */
+  recap?: EvaluationRecap | null;
 }) {
   const showsCounsellor =
     mayManage ||
@@ -158,9 +166,9 @@ export function CounsellingScreen({
   return (
     <>
       <PageHead title="Konseling">
-        Daftar konseling secara sukarela, dan pantau jadwal konseling yang
-        ditugaskan kepada Anda. Isi pembicaraan dalam sesi bersifat rahasia
-        antara Anda dan konselor.
+        {own !== null || showsCounsellor
+          ? "Daftar konseling secara sukarela, dan pantau jadwal konseling yang ditugaskan kepada Anda. Isi pembicaraan dalam sesi bersifat rahasia antara Anda dan konselor."
+          : "Rekap hasil evaluasi penyelenggaraan konseling oleh mahasiswa, tanpa nama."}
       </PageHead>
       <div className={styles.parts}>
         {own && <OwnPart own={own} />}
@@ -174,6 +182,7 @@ export function CounsellingScreen({
             students={students}
           />
         )}
+        {recap && <EvaluationRecapPanel recap={recap} />}
       </div>
     </>
   );

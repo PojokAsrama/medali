@@ -143,6 +143,7 @@ export const ACTIONS = [
   "manage_counselling_schedules",
   "keep_counselling_sessions",
   "view_own_counselling_sessions",
+  "evaluate_own_counselling",
   "record_mental_health_screenings",
   "view_mental_health_screening_count",
   "view_dorm_referrals",
@@ -150,6 +151,7 @@ export const ACTIONS = [
   "answer_own_counselling_sharing",
   "view_shared_counselling_data",
   "view_counselling_students",
+  "view_counselling_evaluations",
   "view_character_dashboard",
   "view_mentee_dashboard",
   "change_coaching_status",
@@ -359,6 +361,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Sesi konseling: mencatat, mengubah, dan membaca catatan sesi yang rahasia",
   view_own_counselling_sessions:
     "Melihat jumlah sesi konseling sendiri, tanggal terakhirnya, dan sesi berikutnya, tanpa catatan sesi",
+  evaluate_own_counselling:
+    "Mengisi evaluasi penyelenggaraan konseling atas sesi konseling sendiri",
   record_mental_health_screenings:
     "Kesehatan mental: mencatat dan membaca hasil asesmen kesehatan mental mahasiswa",
   view_mental_health_screening_count:
@@ -373,6 +377,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Data yang dipublikasikan untuk Anda: membaca data konseling mahasiswa yang dipublikasikan konselor untuk peran ini dengan persetujuan mahasiswa, dan jumlah Sesi konseling 30 hari di seluruh kampus, tanpa nama",
   view_counselling_students:
     "Daftar mahasiswa konseling: melihat persetujuan, sesi, jadwal aktif, dan publikasi setiap mahasiswa yang ditangani konselor, dan membuka catatan sesinya yang rahasia",
+  view_counselling_evaluations:
+    "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
   view_character_dashboard:
     "Melihat dashboard pembangunan karakter: rekap capaian karakter mahasiswa aktif, tanpa nama",
   view_mentee_dashboard:
@@ -528,7 +534,7 @@ export const ROLES: Record<RoleId, Role> = {
   head_of_unit: {
     title: "Kepala Unit Pembangunan Karakter",
     initials: "KU",
-    pages: [...STAFF_PAGES, "settings"],
+    pages: [...STAFF_PAGES, "counselling", "settings"],
     tabs: {
       ...VIEW_ALL_TABS,
       dorm: ALL_DORM,
@@ -606,6 +612,7 @@ export const ROLES: Record<RoleId, Role> = {
       "write_violation_notes",
       "view_character_dashboard",
       "change_coaching_status",
+      "view_counselling_evaluations",
     ],
     rows: "all",
   },
@@ -767,6 +774,7 @@ export const ROLES: Record<RoleId, Role> = {
       "answer_own_counselling_consent",
       "register_own_counselling",
       "view_own_counselling_sessions",
+      "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
     ],
@@ -1008,6 +1016,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_referrals",
       "share_counselling_data",
       "view_counselling_students",
+      "view_counselling_evaluations",
     ],
     rows: "all",
   },
