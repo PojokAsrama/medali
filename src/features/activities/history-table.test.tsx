@@ -8,7 +8,11 @@ import { historyRowOf } from "./history-row";
 import { HistoryTable } from "./history-table";
 import { HistoryTableView } from "./history-table-view";
 import { type Drawn, draw, isPressable, offered, press } from "./test-press";
-import { TEST_STUDENT_SCHEDULE } from "./test-student-schedules";
+import {
+  TEST_AFTER_SEMESTER as AFTER_SEMESTER,
+  TEST_SEMESTERS,
+  TEST_STUDENT_SCHEDULE,
+} from "./test-student-schedules";
 
 vi.mock("./clarification-actions", () => ({
   sendClarificationAction: vi.fn(),
@@ -23,7 +27,7 @@ vi.mock("./clarification-actions", () => ({
 
 /** Two days after the upload time closed: the student is absent. */
 const TODAY = "2026-10-16";
-const ABSENT = historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, null);
+const ABSENT = historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, null, TEST_SEMESTERS);
 const OTHER = { ...ABSENT, id: "00000000-0000-4000-8000-0000000000c2" };
 const SENT = { error: null, done: "Klarifikasi terkirim." };
 const REFUSED = { error: "Tulis penjelasan minimal satu kalimat.", done: null };
@@ -93,7 +97,12 @@ describe("the table of Riwayat kehadiran", () => {
   });
 
   it('says "Batas klarifikasi lewat" once the time is over, with nothing to press', () => {
-    const late = historyRowOf(TEST_STUDENT_SCHEDULE, "2026-10-22", null);
+    const late = historyRowOf(
+      TEST_STUDENT_SCHEDULE,
+      AFTER_SEMESTER,
+      null,
+      TEST_SEMESTERS,
+    );
     const table = board([late]);
 
     expect(table.words()).toContain("Batas klarifikasi lewat</span>");
@@ -108,6 +117,7 @@ describe("the table of Riwayat kehadiran", () => {
       },
       TODAY,
       null,
+      TEST_SEMESTERS,
     );
 
     expect(board([attended]).words()).toContain(
@@ -122,12 +132,17 @@ describe("the table of Riwayat kehadiran", () => {
   ] as const)(
     "shows a clarification that is %s as the badge %s",
     (status, badge) => {
-      const row = historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, {
-        status,
-        note: "Surat tidak terbaca.",
-        file: null,
-        removed: null,
-      });
+      const row = historyRowOf(
+        TEST_STUDENT_SCHEDULE,
+        TODAY,
+        {
+          status,
+          note: "Surat tidak terbaca.",
+          file: null,
+          removed: null,
+        },
+        TEST_SEMESTERS,
+      );
 
       expect(board([row]).words()).toContain(`${badge}</span>`);
     },
@@ -136,12 +151,17 @@ describe("the table of Riwayat kehadiran", () => {
   it.each(["submitted", "accepted", "rejected"] as const)(
     "names the file of a clarification that is %s under its badge, as a link that downloads it",
     (status) => {
-      const row = historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, {
-        status,
-        note: "",
-        file: { clarificationId: "abc", name: "surat-keterangan.pdf" },
-        removed: null,
-      });
+      const row = historyRowOf(
+        TEST_STUDENT_SCHEDULE,
+        TODAY,
+        {
+          status,
+          note: "",
+          file: { clarificationId: "abc", name: "surat-keterangan.pdf" },
+          removed: null,
+        },
+        TEST_SEMESTERS,
+      );
 
       const words = board([row]).words();
 
@@ -153,12 +173,17 @@ describe("the table of Riwayat kehadiran", () => {
   );
 
   it("names no file for a clarification whose file is not kept here", () => {
-    const row = historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, {
-      status: "submitted",
-      note: "",
-      file: null,
-      removed: null,
-    });
+    const row = historyRowOf(
+      TEST_STUDENT_SCHEDULE,
+      TODAY,
+      {
+        status: "submitted",
+        note: "",
+        file: null,
+        removed: null,
+      },
+      TEST_SEMESTERS,
+    );
 
     const words = board([row]).words();
 
@@ -174,9 +199,16 @@ describe("the table of Riwayat kehadiran", () => {
       file: null,
       removed: null,
     } as const;
-    const open = board([historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, rejected)]);
+    const open = board([
+      historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, rejected, TEST_SEMESTERS),
+    ]);
     const over = board([
-      historyRowOf(TEST_STUDENT_SCHEDULE, "2026-10-22", rejected),
+      historyRowOf(
+        TEST_STUDENT_SCHEDULE,
+        AFTER_SEMESTER,
+        rejected,
+        TEST_SEMESTERS,
+      ),
     ]);
 
     expect(open.words()).toContain("Surat tidak terbaca.</span>");
@@ -235,12 +267,17 @@ describe("the table of Riwayat kehadiran", () => {
 
     propsOf(table.forms()[0]).onAnswer(SENT);
     // The page is read again after a send: the row now has its clarification.
-    const waiting = historyRowOf(TEST_STUDENT_SCHEDULE, TODAY, {
-      status: "submitted",
-      note: "",
-      file: null,
-      removed: null,
-    });
+    const waiting = historyRowOf(
+      TEST_STUDENT_SCHEDULE,
+      TODAY,
+      {
+        status: "submitted",
+        note: "",
+        file: null,
+        removed: null,
+      },
+      TEST_SEMESTERS,
+    );
 
     expect(table.forms([waiting])).toEqual([]);
     expect(table.words([waiting])).toContain(
@@ -253,7 +290,12 @@ describe("the table of Riwayat kehadiran", () => {
   it("shows no form for a row that takes no clarification any more, though it was opened", () => {
     const table = board([ABSENT]);
     press(table.drawn(), "Ajukan klarifikasi");
-    const late = historyRowOf(TEST_STUDENT_SCHEDULE, "2026-10-22", null);
+    const late = historyRowOf(
+      TEST_STUDENT_SCHEDULE,
+      AFTER_SEMESTER,
+      null,
+      TEST_SEMESTERS,
+    );
 
     expect(table.forms([late])).toEqual([]);
   });

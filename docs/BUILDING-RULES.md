@@ -72,7 +72,8 @@ while building.
   grades, the rows and numbers of the grade list, how the
   grade and its letter are shown, the choice of those who reach the
   pass letter or not, and the closed semesters with the grades and the
-  scheme each closing fixed, for every screen that shows the grade.
+  scheme each closing fixed, for every screen that shows the grade, and
+  when each was closed, for every area whose time ends with it.
 - `src/health-notes/`: the categories of a fitness test and of a health
   note, the limits in force and each student's latest score and note,
   the final category, how a note is checked, written, kept and shown,

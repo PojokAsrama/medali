@@ -3,6 +3,7 @@ import { ListPager } from "@/ui/list-pager";
 import styles from "./activities.module.css";
 import {
   CLARIFICATION_DAYS,
+  type ClarificationSemester,
   type ShownClarification,
 } from "./clarification-time";
 import { historyAddress } from "./history-address";
@@ -20,16 +21,24 @@ const HOW_TO_CLARIFY = `Tercatat tidak hadir padahal punya alasan? Ajukan klarif
 export function AttendanceHistory({
   history,
   clarifications,
+  semesters,
   today,
 }: {
   history: ScheduleHistory;
   /** The student's newest clarification for a schedule, by its key. */
   clarifications: Record<string, ShownClarification>;
+  /** Every stored semester, which tells until when a clarification may be sent. */
+  semesters: readonly ClarificationSemester[];
   /** The day on campus the statuses are told on. */
   today: string;
 }) {
   const rows = history.schedules.map((schedule) =>
-    historyRowOf(schedule, today, clarifications[schedule.id] ?? null),
+    historyRowOf(
+      schedule,
+      today,
+      clarifications[schedule.id] ?? null,
+      semesters,
+    ),
   );
   return (
     <section className={styles.part}>

@@ -11,6 +11,7 @@ import {
   mentorGroupMentors,
   mentorGroups,
   ppksActivities,
+  semesterClosings,
   students,
   studyPrograms,
 } from "@/db/schema";
@@ -323,6 +324,32 @@ export async function addTestClarification(
     .returning({ id: activityClarifications.id });
   if (!added) throw new Error("The clarification was not added.");
   return added.id;
+}
+
+/** Closes a period with "Tutup semester" at a moment, with made-up weights and counts. */
+export async function addTestClosing(
+  db: Database,
+  periodId: string,
+  closedBy: string,
+  closedAt: Date,
+): Promise<void> {
+  await db.insert(semesterClosings).values({
+    periodId,
+    closedBy,
+    closedAt,
+    attendanceWeight: 25,
+    mentoringWeight: 25,
+    sikuWeight: 25,
+    skpmWeight: 25,
+    aFrom: 85,
+    bFrom: 70,
+    cFrom: 60,
+    dFrom: 50,
+    passLetter: "B",
+    students: 0,
+    complete: 0,
+    incomplete: 0,
+  });
 }
 
 export interface TestMentorGroup {

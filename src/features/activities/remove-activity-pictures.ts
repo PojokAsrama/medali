@@ -19,6 +19,7 @@ import {
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { FileStore } from "@/files/file-store";
 import { removedFromStorage } from "@/files/removed-from-storage";
+import { readClarificationSemesters } from "./clarification-semesters";
 import { clarificationTimeOpen } from "./clarification-time";
 import type { PictureRemoval } from "./picture-removal";
 
@@ -152,7 +153,11 @@ async function rejectedPastClarification(
         isNull(activityAttendances.fileRemovedAt),
       ),
     );
-  const over = rows.filter((row) => !clarificationTimeOpen(row, today));
+  if (rows.length === 0) return [];
+  const semesters = await readClarificationSemesters(db);
+  const over = rows.filter(
+    (row) => !clarificationTimeOpen(row, today, semesters),
+  );
   return over.map((row) => row.id);
 }
 

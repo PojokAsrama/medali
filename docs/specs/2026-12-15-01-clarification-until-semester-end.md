@@ -50,7 +50,7 @@ screen.
 
 ## Steps
 
-- [ ] 1. The new rule for the clarification time, with its checks, used
+- [x] 1. The new rule for the clarification time, with its checks, used
   on the screen and on the server.
 - [ ] 2. The new words in the note under "Riwayat kehadiran" and in the
   number "Batas pengajuan".

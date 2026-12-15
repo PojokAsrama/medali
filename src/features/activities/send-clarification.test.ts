@@ -30,6 +30,7 @@ import {
   addTestActor,
   addTestAttendance,
   addTestClarification,
+  addTestClosing,
   addTestPeriods,
   addTestProgram,
   addTestSchedule,
@@ -48,10 +49,12 @@ const inTestDatabase = withTestDatabase();
 const WHILE_UPLOAD_OPEN = new Date("2300-10-13T03:00:00Z");
 /** Ten in the morning on campus, two days after the last upload day. */
 const WHILE_OPEN = new Date("2300-10-16T03:00:00Z");
-/** The last second of the seventh day after the last upload day, on campus. */
-const LAST_MOMENT = new Date("2300-10-21T16:59:59Z");
-/** Midnight on campus, when the eighth day starts. */
-const TOO_LATE = new Date("2300-10-21T17:00:00Z");
+/** Ten in the morning on campus, a month after the last upload day. */
+const MONTH_LATER = new Date("2300-11-14T03:00:00Z");
+/** The last second of 31 January 2301, the last day of Ganjil 2300, on campus. */
+const LAST_MOMENT = new Date("2301-01-31T16:59:59Z");
+/** Midnight on campus, when the day after Ganjil 2300 starts. */
+const TOO_LATE = new Date("2301-01-31T17:00:00Z");
 const MEGABYTE = 1024 * 1024;
 const SENT = { ok: true, value: "Klarifikasi terkirim." };
 
@@ -69,7 +72,7 @@ interface Records {
   /**
    * A schedule of semester 3 on the morning of 13 October 2300, which
    * takes photos until the end of 14 October, and so clarifications
-   * until the end of 21 October.
+   * until the end of Ganjil 2300, on 31 January 2301.
    */
   scheduleId: string;
 }
@@ -365,7 +368,23 @@ describe("sendClarification", () => {
     });
   });
 
-  it("takes one up to the last moment of the seventh day after the last upload day, in campus time", async () => {
+  it("takes one more than seven days after the last upload day, while its semester runs", async () => {
+    await inTestDatabase(async (db) => {
+      const { student, scheduleId } = await addRecords(db);
+
+      const answer = await sendClarification(
+        db,
+        memoryStore(),
+        student,
+        sentFor(scheduleId),
+        MONTH_LATER,
+      );
+
+      expect(answer).toEqual(SENT);
+    });
+  });
+
+  it("takes one up to the last moment of the last day of its semester, in campus time", async () => {
     await inTestDatabase(async (db) => {
       const { student, scheduleId } = await addRecords(db);
 
@@ -378,6 +397,25 @@ describe("sendClarification", () => {
       );
 
       expect(answer).toEqual(SENT);
+    });
+  });
+
+  it('refuses one with "Batas klarifikasi sudah lewat." once its semester was closed with Tutup semester, before its last day', async () => {
+    await inTestDatabase(async (db) => {
+      const { staffId, periodId, student, scheduleId } = await addRecords(db);
+      await addTestClosing(db, periodId, staffId, WHILE_OPEN);
+      const store = memoryStore();
+
+      const answer = await sendClarification(
+        db,
+        store,
+        student,
+        sentFor(scheduleId),
+        MONTH_LATER,
+      );
+
+      expect(answer).toEqual(CLARIFICATION_CLOSED);
+      await expectNothingKept(db, store);
     });
   });
 
