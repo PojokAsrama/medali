@@ -222,6 +222,12 @@ describe("Daftar konseling sukarela of the student", () => {
     expect(hours).toEqual(["08:30", "10:00", "13:00", "14:30"]);
   });
 
+  it("asks a required Nomor WhatsApp as a phone number", () => {
+    expect(page).toMatch(
+      /Nomor WhatsApp<input type="tel"[^>]* required=""[^>]* name="whatsapp"/,
+    );
+  });
+
   it("has the consent tick with the full consent text", () => {
     expect(page).toContain('type="checkbox" name="consented"');
     expect(page).toContain(CONSENT_TEXT);

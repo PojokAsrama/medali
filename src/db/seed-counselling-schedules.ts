@@ -88,6 +88,14 @@ async function addSample(
   );
 }
 
+/**
+ * A made-up WhatsApp number of a sample student, from the last digits of
+ * the NIM, so the sample requests have a number to reach.
+ */
+export function sampleWhatsappNumber(nim: string): string {
+  return `6281200000${nim.slice(-3)}`;
+}
+
 function voluntaryValues(
   sample: SampleSchedule,
   studentId: string,
@@ -101,6 +109,7 @@ function voluntaryValues(
     hour: sample.hour,
     way: sample.way,
     story: sample.story,
+    whatsappNumber: sampleWhatsappNumber(sample.nim),
     counsellorMessage: sample.counsellorMessage,
     reason: sample.reason,
   };

@@ -16,6 +16,7 @@ export interface TestSchedule {
   counsellorId?: string | null;
   story?: string | null;
   reason?: string | null;
+  whatsappNumber?: string | null;
   at?: Date;
 }
 
@@ -38,6 +39,7 @@ export async function addTestSchedule(
       way: "in_person",
       story: sent.story ?? null,
       reason: sent.reason ?? null,
+      whatsappNumber: sent.whatsappNumber ?? null,
       counsellorId: sent.counsellorId ?? null,
       createdAt: at,
       changedBy: sent.studentAccountId,

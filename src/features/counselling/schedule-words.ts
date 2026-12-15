@@ -96,6 +96,11 @@ export const STILL_ACTIVE = "Anda masih punya pendaftaran sukarela yang aktif.";
 export const PICK_FROM_LIST =
   "Pilih Topik, Jam, dan Cara konseling dari daftar.";
 
+export const FILL_WHATSAPP = "Isi Nomor WhatsApp.";
+
+export const WHATSAPP_NOT_VALID =
+  "Nomor WhatsApp tidak valid. Tulis angka yang diawali 08, +62, atau 62, misalnya 081234567890.";
+
 export const STORY_TOO_LONG = "Cerita paling panjang 1.000 karakter.";
 
 export const NOTE_TOO_LONG = "Pesan atau alasan paling panjang 500 karakter.";

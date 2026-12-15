@@ -1,0 +1,2 @@
+ALTER TABLE "counselling_schedules" ADD COLUMN "whatsapp_number" text;--> statement-breakpoint
+ALTER TABLE "counselling_schedules" ADD CONSTRAINT "counselling_schedules_whatsapp_number" CHECK ("counselling_schedules"."whatsapp_number" ~ '^62[0-9]{8,13}$');

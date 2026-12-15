@@ -22,6 +22,8 @@ import { setTestConsent } from "./test-screenings";
 
 const inTestDatabase = withTestDatabase();
 
+const THREE_WHATSAPP = "6281200000303";
+
 const ALL: CounsellingListParams = { query: "", filter: "all", page: 1 };
 
 // 10:00 on campus on Rabu 21 October 2026.
@@ -76,8 +78,9 @@ async function addSharing(
 /**
  * Students 1 to 6: 1 only asked for consent; 2 with consent, two
  * sessions, the latest setting the next one, and a sharing declined then
- * published; 3 with only an active request; 4 with only a finished one;
- * 5 with an assignment waiting for its time; 6 with nothing.
+ * published; 3 with only an active request, sent with a WhatsApp number;
+ * 4 with only a finished one, sent before the number was asked; 5 with an
+ * assignment waiting for its time; 6 with nothing.
  */
 async function addList(db: Database) {
   const people = await addTestPeople(db, "Prodi Uji Daftar Konseling", [
@@ -107,6 +110,7 @@ async function addList(db: Database) {
     status: "scheduled",
     day: "2026-10-26",
     counsellorId: by,
+    whatsappNumber: THREE_WHATSAPP,
   });
   await addTestSchedule(db, {
     studentId: four,
@@ -142,6 +146,7 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
           nextDay: null,
           schedule: null,
           sharing: null,
+          whatsapp: null,
         },
         expect.objectContaining({
           studentId: ids.two,
@@ -157,11 +162,17 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
           sessions: 0,
           schedule: { status: "scheduled", day: "2026-10-26", hour: "10:00" },
           sharing: null,
+          whatsapp: THREE_WHATSAPP,
         }),
-        expect.objectContaining({ studentId: ids.four, schedule: null }),
+        expect.objectContaining({
+          studentId: ids.four,
+          schedule: null,
+          whatsapp: null,
+        }),
         expect.objectContaining({
           studentId: ids.five,
           schedule: { status: "awaiting", day: null, hour: null },
+          whatsapp: null,
         }),
       ]);
     });
@@ -200,6 +211,38 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
         day: "2026-10-23",
         hour: "10:00",
       });
+    });
+  });
+
+  it("shows the WhatsApp number of the latest registration that has one", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids, students: accounts } = await addList(db);
+      const fourAccount = accounts[3];
+      if (!fourAccount) throw new Error("No student account.");
+      const four = { studentId: ids.four, studentAccountId: fourAccount.id };
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        whatsappNumber: "6281200000401",
+        at: new Date("2026-10-13T03:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        whatsappNumber: "6281200000402",
+        at: new Date("2026-10-15T03:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        whatsappNumber: "6281200000400",
+        at: new Date("2026-10-14T03:00:00Z"),
+      });
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+      const shown = list?.rows.find((row) => row.studentId === ids.four);
+
+      expect(shown?.whatsapp).toBe("6281200000402");
     });
   });
 
@@ -390,7 +433,7 @@ const REFUSED: [string, RoleId][] = [
 
 describe("a hand-made request for Daftar mahasiswa or its numbers", () => {
   it.each(REFUSED)(
-    "is refused for %s, with nothing given back",
+    "is refused for %s, with nothing given back, not even a WhatsApp number",
     async (_, role) => {
       await inTestDatabase(async (db) => {
         await addList(db);

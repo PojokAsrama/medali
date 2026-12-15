@@ -15,6 +15,7 @@ import {
 } from "./counselling-list-words";
 import { SessionHistoryList } from "./session-history-list";
 import { SharingBadge } from "./sharing-badge";
+import { whatsappChat } from "./whatsapp-number";
 
 /** How many columns "Daftar mahasiswa" has, for the row of "Rincian". */
 const LIST_COLUMNS = 6;
@@ -107,6 +108,7 @@ function CounsellingListRow({
           <b className={shared.typed}>{row.name}</b>
           <small className={shared.detail}>
             {row.nim} · {row.program}
+            {row.whatsapp && ` · ${row.whatsapp}`}
           </small>
         </td>
         <td data-title="Persetujuan">
@@ -141,6 +143,16 @@ function CounsellingListRow({
             >
               Buka
             </button>
+          )}
+          {row.whatsapp && (
+            <a
+              href={whatsappChat(row.whatsapp)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={shared.quiet}
+            >
+              WhatsApp
+            </a>
           )}
         </td>
       </tr>

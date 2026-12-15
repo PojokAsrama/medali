@@ -18,11 +18,13 @@ import {
   registerCounselling,
 } from "./register-counselling";
 import {
+  FILL_WHATSAPP,
   PICK_FROM_TOMORROW,
   REGISTERED,
   STILL_ACTIVE,
   TICK_CONSENT,
   WEEKDAYS_ONLY,
+  WHATSAPP_NOT_VALID,
 } from "./schedule-words";
 import { addTestPeople, type TestPeople } from "./test-consents";
 
@@ -38,6 +40,7 @@ const SENT = {
   hour: "10:00",
   way: "in_person",
   story: "Cerita uji.",
+  whatsapp: "0812-0000-0001",
   consented: true,
 };
 
@@ -96,6 +99,7 @@ describe("Daftar konseling", () => {
         hour: "10:00",
         way: "in_person",
         story: "Cerita uji.",
+        whatsappNumber: "6281200000001",
         counsellorId: null,
       });
       expect(await scheduleLogOf(db)).toEqual([
@@ -200,6 +204,8 @@ describe("Daftar konseling", () => {
     [{ day: "2026-10-20" }, PICK_FROM_TOMORROW],
     [{ day: "2026-10-24" }, WEEKDAYS_ONLY],
     [{ consented: false }, TICK_CONSENT],
+    [{ whatsapp: "" }, FILL_WHATSAPP],
+    [{ whatsapp: "0812abc" }, WHATSAPP_NOT_VALID],
   ])("saves nothing for %o, and says %s", async (wrong, error) => {
     await inTestDatabase(async (db) => {
       const people = await addPeople(db);

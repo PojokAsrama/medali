@@ -42,6 +42,8 @@ export interface CounsellingStudentRow {
   schedule: ListSchedule | null;
   /** "Publikasi": the status of the latest sharing, or null for none. */
   sharing: SharingStatus | null;
+  /** The WhatsApp number of the latest registration, digits from 62. */
+  whatsapp: string | null;
 }
 
 export interface CounsellingStudentList {

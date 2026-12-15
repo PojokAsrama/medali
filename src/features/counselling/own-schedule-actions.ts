@@ -45,6 +45,7 @@ export async function registerCounsellingAction(
     hour: text(form, "hour"),
     way: text(form, "way"),
     story: text(form, "story"),
+    whatsapp: text(form, "whatsapp"),
     consented: text(form, "consented") === "yes",
   });
   if (outcome.kind === "refused") return { error: outcome.error, done: null };

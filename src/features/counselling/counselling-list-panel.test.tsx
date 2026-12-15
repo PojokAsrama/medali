@@ -30,6 +30,7 @@ const ROW: CounsellingStudentRow = {
   nextDay: null,
   schedule: null,
   sharing: null,
+  whatsapp: null,
 };
 
 const BUSY: CounsellingStudentRow = {
@@ -42,6 +43,14 @@ const BUSY: CounsellingStudentRow = {
   nextDay: "2026-10-28",
   schedule: { status: "scheduled", day: "2026-10-26", hour: "10:00" },
   sharing: "published",
+};
+
+const REACHABLE: CounsellingStudentRow = {
+  ...ROW,
+  studentId: "00000000-0000-4000-8000-000000000003",
+  name: "Citra Daftar",
+  nim: "9986330103",
+  whatsapp: "6281200000103",
 };
 
 const ALL: CounsellingListParams = { query: "", filter: "all", page: 1 };
@@ -215,6 +224,39 @@ describe("Rincian and Buka of a row", () => {
       />,
     );
     expect(page).toContain(">Buka</button>");
+  });
+});
+
+describe("the WhatsApp number of a row", () => {
+  const WHATSAPP_LINK =
+    '<a href="https://wa.me/6281200000103" target="_blank" rel="noopener noreferrer"';
+
+  it("shows the number right after Prodi", () => {
+    const html = render([REACHABLE]);
+    expect(html).toContain("9986330103 · D3 Akuntansi · 6281200000103");
+  });
+
+  it("offers WhatsApp right of Buka, opening an empty chat in a new tab, styled as Buka", () => {
+    const html = renderToStaticMarkup(
+      <CounsellingListPart
+        students={studentsOf([REACHABLE])}
+        onOpen={() => undefined}
+      />,
+    );
+    const buka = html.indexOf(">Buka</button>");
+    const whatsapp = html.indexOf(WHATSAPP_LINK);
+    expect(buka).toBeGreaterThan(-1);
+    expect(whatsapp).toBeGreaterThan(buka);
+    expect(html).toMatch(
+      /<a href="https:\/\/wa.me\/6281200000103"[^>]* class="[^"]*quiet[^"]*">WhatsApp<\/a>/,
+    );
+  });
+
+  it("shows no number and no WhatsApp for a student without one", () => {
+    const html = render([ROW]);
+    expect(html).toContain("9986330101 · D3 Akuntansi<");
+    expect(html).not.toContain("wa.me");
+    expect(html).not.toContain(">WhatsApp<");
   });
 });
 

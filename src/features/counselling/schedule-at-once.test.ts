@@ -47,6 +47,7 @@ const SENT = {
   hour: "10:00",
   way: "in_person",
   story: null,
+  whatsapp: "081200000002",
   consented: true,
 };
 

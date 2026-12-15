@@ -204,6 +204,7 @@ describe("Batalkan pendaftaran and Batalkan", () => {
           hour: "10:00",
           way: "online",
           story: null,
+          whatsapp: "081200000003",
           consented: true,
         },
         NOW,
