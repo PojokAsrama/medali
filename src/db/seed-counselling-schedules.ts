@@ -110,6 +110,8 @@ function voluntaryValues(
     way: sample.way,
     story: sample.story,
     whatsappNumber: sampleWhatsappNumber(sample.nim),
+    srqAnswers: sample.srq?.answers ?? null,
+    srqNote: sample.srq?.note ?? null,
     counsellorMessage: sample.counsellorMessage,
     reason: sample.reason,
   };

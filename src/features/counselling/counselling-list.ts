@@ -39,8 +39,10 @@ import type {
   CounsellingNumbers,
   CounsellingStudentList,
   CounsellingStudentRow,
+  ListScreening,
 } from "./counselling-list-view";
 import { comingDay } from "./counselling-list-words";
+import { srqScore, thinksOfEndingLife } from "./srq-20";
 
 /**
  * The students whose counselling the account may list, never the
@@ -96,6 +98,18 @@ const LATEST_WHATSAPP = sql<string | null>`(
   select ${counsellingSchedules.whatsappNumber} from ${counsellingSchedules}
   where ${counsellingSchedules.studentId} = ${students.id}
     and ${counsellingSchedules.whatsappNumber} is not null
+  order by ${counsellingSchedules.createdAt} desc, ${counsellingSchedules.id} desc
+  limit 1
+)`;
+
+/**
+ * The screening answers of the student row's latest registration that
+ * has them; none for a student who never sent them.
+ */
+const LATEST_SRQ = sql<string | null>`(
+  select ${counsellingSchedules.srqAnswers} from ${counsellingSchedules}
+  where ${counsellingSchedules.studentId} = ${students.id}
+    and ${counsellingSchedules.srqAnswers} is not null
   order by ${counsellingSchedules.createdAt} desc, ${counsellingSchedules.id} desc
   limit 1
 )`;
@@ -178,21 +192,39 @@ export async function readCounsellingNumbers(
   };
 }
 
-interface ReadRow extends Omit<CounsellingStudentRow, "nextDay" | "schedule"> {
+interface ReadRow
+  extends Omit<CounsellingStudentRow, "nextDay" | "schedule" | "screening"> {
   latestNextDay: string | null;
+  srqAnswers: string | null;
   scheduleStatus: ScheduleStatus | null;
   scheduleDay: string | null;
   scheduleHour: CounsellingHour | null;
 }
 
+/** Only the score and the answer about ending one's life leave the server. */
+function screeningOf(srqAnswers: string | null): ListScreening | null {
+  if (srqAnswers === null) return null;
+  return {
+    score: srqScore(srqAnswers),
+    endingLife: thinksOfEndingLife(srqAnswers),
+  };
+}
+
 function rowOf(read: ReadRow, today: string): CounsellingStudentRow {
-  const { latestNextDay, scheduleStatus, scheduleDay, scheduleHour, ...rest } =
-    read;
+  const {
+    latestNextDay,
+    scheduleStatus,
+    scheduleDay,
+    scheduleHour,
+    srqAnswers,
+    ...rest
+  } = read;
   const schedule =
     scheduleStatus === null
       ? null
       : { status: scheduleStatus, day: scheduleDay, hour: scheduleHour };
-  return { ...rest, nextDay: comingDay(latestNextDay, today), schedule };
+  const nextDay = comingDay(latestNextDay, today);
+  return { ...rest, nextDay, schedule, screening: screeningOf(srqAnswers) };
 }
 
 /**
@@ -240,6 +272,7 @@ export async function readCounsellingList(
       scheduleHour: shownSchedule.hour,
       sharing: latestSharing.status,
       whatsapp: LATEST_WHATSAPP,
+      srqAnswers: LATEST_SRQ,
     })
     .from(students)
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))

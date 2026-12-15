@@ -101,6 +101,17 @@ export const FILL_WHATSAPP = "Isi Nomor WhatsApp.";
 export const WHATSAPP_NOT_VALID =
   "Nomor WhatsApp tidak valid. Tulis angka yang diawali 08, +62, atau 62, misalnya 081234567890.";
 
+/** What is said when a question of the screening was left unanswered. */
+export function srqUnanswered(number: number): string {
+  return `Jawab pertanyaan nomor ${number} pada Skrining Kondisimu (SRQ-20) dengan Ya atau Tidak.`;
+}
+
+export const FILL_SRQ_NOTE =
+  "Isi Keterangan lebih lanjut yang ingin disampaikan.";
+
+export const SRQ_NOTE_TOO_LONG =
+  "Keterangan lebih lanjut paling panjang 500 kata.";
+
 export const STORY_TOO_LONG = "Cerita paling panjang 1.000 karakter.";
 
 export const NOTE_TOO_LONG = "Pesan atau alasan paling panjang 500 karakter.";

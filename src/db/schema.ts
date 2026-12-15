@@ -51,6 +51,12 @@ import {
   CONSENT_WAYS,
 } from "@/features/counselling/consent-ids";
 import {
+  SRQ_COUNT,
+  SRQ_NO,
+  SRQ_NOTE_CHARS_MAX,
+  SRQ_YES,
+} from "@/features/counselling/srq-20";
+import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_PATTERNS,
   AUDIENCES,
@@ -4315,6 +4321,14 @@ export const counsellingSchedules = pgTable(
      * for an assignment, and for a request sent before it was asked.
      */
     whatsappNumber: text(),
+    /**
+     * The answers of "Skrining Kondisimu (SRQ-20)", one letter for each
+     * question in order: Y for Ya, N for Tidak. Read by Konselor only.
+     * None for an assignment, and for a request sent before it was asked.
+     */
+    srqAnswers: text(),
+    /** "Keterangan lebih lanjut yang ingin disampaikan" of the screening. */
+    srqNote: text(),
     /** "Pesan untuk mahasiswa" of the last time Konselor proposed. */
     counsellorMessage: text(),
     /** "Alasan" of the last time the student asked for another time. */
@@ -4358,6 +4372,18 @@ export const counsellingSchedules = pgTable(
     check(
       "counselling_schedules_whatsapp_number",
       sql`${table.whatsappNumber} ~ ${sql.raw(`'^62[0-9]{${WHATSAPP_DIGITS_MIN - 2},${WHATSAPP_DIGITS_MAX - 2}}$'`)}`,
+    ),
+    check(
+      "counselling_schedules_srq_answers",
+      sql`${table.srqAnswers} ~ ${sql.raw(`'^[${SRQ_YES}${SRQ_NO}]{${SRQ_COUNT}}$'`)}`,
+    ),
+    check(
+      "counselling_schedules_srq_with_note",
+      sql`(${table.srqAnswers} is null) = (${table.srqNote} is null)`,
+    ),
+    check(
+      "counselling_schedules_srq_note_length",
+      sql`char_length(${table.srqNote}) <= ${sql.raw(String(SRQ_NOTE_CHARS_MAX))}`,
     ),
     check(
       "counselling_schedules_message_length",

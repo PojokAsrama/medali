@@ -26,6 +26,14 @@ export interface ListSchedule {
   hour: CounsellingHour | null;
 }
 
+/** The screening of a row: never its answers or its Keterangan. */
+export interface ListScreening {
+  /** "Skor SRQ-20": how many Ya answers, 0 to 20. */
+  score: number;
+  /** Ya to the question about ending one's life. */
+  endingLife: boolean;
+}
+
 /** One student of "Daftar mahasiswa". */
 export interface CounsellingStudentRow {
   studentId: string;
@@ -44,6 +52,8 @@ export interface CounsellingStudentRow {
   sharing: SharingStatus | null;
   /** The WhatsApp number of the latest registration, digits from 62. */
   whatsapp: string | null;
+  /** The screening of the latest registration that has one, or null. */
+  screening: ListScreening | null;
 }
 
 export interface CounsellingStudentList {

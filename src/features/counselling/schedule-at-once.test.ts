@@ -29,7 +29,7 @@ import {
 } from "./schedule-words";
 import { setScheduleTime } from "./set-schedule-time";
 import { addTestActor, addTestPeople } from "./test-consents";
-import { addTestAssignment, addTestSchedule } from "./test-schedules";
+import { addTestAssignment, addTestSchedule, TEST_SRQ } from "./test-schedules";
 
 /*
  * Two presses at the same moment need two connections that both see the
@@ -48,6 +48,7 @@ const SENT = {
   way: "in_person",
   story: null,
   whatsapp: "081200000002",
+  ...TEST_SRQ,
   consented: true,
 };
 

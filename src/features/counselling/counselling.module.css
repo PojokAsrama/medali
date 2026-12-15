@@ -221,3 +221,36 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* "Skrining Kondisimu (SRQ-20)" of the registration form. */
+.srq {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.srq > legend {
+  padding: 0;
+  margin-bottom: var(--space-sm);
+}
+
+/* The questions, each with its Ya and Tidak beside it, under it on a phone. */
+.srqList {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.srqQuestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}

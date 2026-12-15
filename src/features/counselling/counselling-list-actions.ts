@@ -8,6 +8,8 @@ import { database } from "@/db/database";
 import type { SessionHistory } from "@/mental-health/session-view";
 import type { Parsed } from "@/parsed";
 import { openStudentSessions } from "./counselling-list-detail";
+import type { SrqScreeningView } from "./srq-20";
+import { openStudentScreening } from "./srq-20-read";
 
 /**
  * The signed-in account when it has the right to read "Daftar
@@ -30,4 +32,12 @@ export async function openStudentSessionsAction(
 ): Promise<Parsed<SessionHistory>> {
   const actor = await lister();
   return openStudentSessions(database(), actor, studentId, steps);
+}
+
+/** The screening "Buka" shows of a student of "Daftar mahasiswa". */
+export async function openStudentScreeningAction(
+  studentId: string,
+): Promise<Parsed<SrqScreeningView | null>> {
+  const actor = await lister();
+  return openStudentScreening(database(), actor, studentId);
 }

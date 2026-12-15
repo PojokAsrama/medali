@@ -10,6 +10,7 @@ import {
   HELP_TEXT,
 } from "./counselling-screen";
 import type { OwnHistory, OwnScheduleView } from "./schedule-view";
+import { SRQ_HEADING, SRQ_INTRO, SRQ_QUESTIONS } from "./srq-20";
 
 // 10:00 on campus on 16 October 2026.
 const MOMENT = new Date("2026-10-16T03:00:00Z");
@@ -225,6 +226,34 @@ describe("Daftar konseling sukarela of the student", () => {
   it("asks a required Nomor WhatsApp as a phone number", () => {
     expect(page).toMatch(
       /Nomor WhatsApp<input type="tel"[^>]* required=""[^>]* name="whatsapp"/,
+    );
+  });
+
+  it("asks Skrining Kondisimu (SRQ-20) after Ceritakan singkat: the intro, the 20 questions in order, each Ya or Tidak with none picked, and a required Keterangan", () => {
+    const story = page.indexOf("Ceritakan singkat");
+    const heading = page.indexOf(`>${SRQ_HEADING}<`);
+    const tick = page.indexOf('name="consented"');
+    expect(heading).toBeGreaterThan(story);
+    expect(tick).toBeGreaterThan(heading);
+    expect(page).toContain(SRQ_INTRO);
+    let before = heading;
+    SRQ_QUESTIONS.forEach((question, index) => {
+      const at = page.indexOf(`${index + 1}. ${question}`);
+      expect(at, question).toBeGreaterThan(before);
+      before = at;
+      for (const value of ["yes", "no"]) {
+        expect(page).toMatch(
+          new RegExp(
+            `<input type="radio" required="" name="srq${index + 1}" value="${value}"/>`,
+          ),
+        );
+      }
+    });
+    expect(page.match(/>Ya</g)).toHaveLength(SRQ_QUESTIONS.length);
+    expect(page.match(/>Tidak</g)).toHaveLength(SRQ_QUESTIONS.length);
+    expect(page).not.toMatch(/type="radio"[^>]*checked/);
+    expect(page).toMatch(
+      /Keterangan lebih lanjut yang ingin disampaikan<textarea name="srqNote"[^>]* required=""/,
     );
   });
 

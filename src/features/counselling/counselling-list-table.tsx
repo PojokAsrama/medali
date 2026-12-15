@@ -5,6 +5,7 @@ import type { SessionHistory } from "@/mental-health/session-view";
 import type { Parsed } from "@/parsed";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
+import { ToneBadge } from "@/ui/tone-badge";
 import { ConsentBadge } from "./consent-badge";
 import { openStudentSessionsAction } from "./counselling-list-actions";
 import type { CounsellingStudentRow } from "./counselling-list-view";
@@ -12,13 +13,15 @@ import {
   NOTHING,
   scheduleWords,
   sessionsWords,
+  srqScoreWords,
 } from "./counselling-list-words";
 import { SessionHistoryList } from "./session-history-list";
 import { SharingBadge } from "./sharing-badge";
+import { ENDING_LIFE_LABEL } from "./srq-20";
 import { whatsappChat } from "./whatsapp-number";
 
 /** How many columns "Daftar mahasiswa" has, for the row of "Rincian". */
-const LIST_COLUMNS = 6;
+const LIST_COLUMNS = 8;
 
 /** What "Buka" does, or null for an account without the panels. */
 export type OpenStudent = ((row: CounsellingStudentRow) => void) | null;
@@ -118,6 +121,12 @@ function CounsellingListRow({
           {sessionsWords(row.sessions, row.nextDay)}
         </td>
         <td data-title="Jadwal">{scheduleWords(row.schedule)}</td>
+        <td data-title="Skor SRQ-20">{srqScoreWords(row.screening)}</td>
+        <td data-title="Skrining Awal">
+          {row.screening?.endingLife && (
+            <ToneBadge tone="severe">{ENDING_LIFE_LABEL}</ToneBadge>
+          )}
+        </td>
         <td data-title="Publikasi">
           {row.sharing === null ? (
             NOTHING
@@ -178,6 +187,8 @@ export function CounsellingListTable({
             <th>Persetujuan</th>
             <th>Konseling</th>
             <th>Jadwal</th>
+            <th>Skor SRQ-20</th>
+            <th>Skrining Awal</th>
             <th>Publikasi</th>
             <th>
               <span className={shared.hidden}>Rincian</span>
