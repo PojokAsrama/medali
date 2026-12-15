@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OwnSessionSummary } from "@/mental-health/session-view";
 import { ConsentStatusLine } from "./consent-badge";
 import type { ConsentView } from "./consent-view";
@@ -11,6 +11,10 @@ import {
 } from "./counselling-screen";
 import type { OwnHistory, OwnScheduleView } from "./schedule-view";
 import { SRQ_HEADING, SRQ_INTRO, SRQ_QUESTIONS } from "./srq-20";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 
 // 10:00 on campus on 16 October 2026.
 const MOMENT = new Date("2026-10-16T03:00:00Z");
@@ -577,5 +581,37 @@ describe("the counselling sessions of the student", () => {
 
   it("are not shown while there is none", () => {
     expect(pageWith(null)).not.toContain("Sesi konseling:");
+  });
+});
+
+describe("Rekap Evaluasi Konseling on Konseling", () => {
+  const recap = {
+    semesters: [
+      { id: "00000000-0000-4000-8000-000000000501", title: "Ganjil 2026/2027" },
+    ],
+    semester: {
+      id: "00000000-0000-4000-8000-000000000501",
+      title: "Ganjil 2026/2027",
+    },
+    count: 1,
+    shown: null,
+  };
+
+  it("shows the recap alone to Kepala Unit, who has no other part here", () => {
+    const page = renderToStaticMarkup(
+      <CounsellingScreen own={null} mayManage={false} recap={recap} />,
+    );
+
+    expect(page).toContain("Rekap Evaluasi Konseling");
+    expect(page).toContain("Rekap tampil setelah ada 3 evaluasi.");
+    expect(page).not.toContain("Keadaan darurat.");
+  });
+
+  it("shows no recap to an account without the right", () => {
+    const page = renderToStaticMarkup(
+      <CounsellingScreen own={null} mayManage={true} />,
+    );
+
+    expect(page).not.toContain("Rekap Evaluasi Konseling");
   });
 });

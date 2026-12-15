@@ -151,6 +151,7 @@ export const ACTIONS = [
   "answer_own_counselling_sharing",
   "view_shared_counselling_data",
   "view_counselling_students",
+  "view_counselling_evaluations",
   "view_character_dashboard",
   "view_mentee_dashboard",
   "change_coaching_status",
@@ -376,6 +377,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Data yang dipublikasikan untuk Anda: membaca data konseling mahasiswa yang dipublikasikan konselor untuk peran ini dengan persetujuan mahasiswa, dan jumlah Sesi konseling 30 hari di seluruh kampus, tanpa nama",
   view_counselling_students:
     "Daftar mahasiswa konseling: melihat persetujuan, sesi, jadwal aktif, dan publikasi setiap mahasiswa yang ditangani konselor, dan membuka catatan sesinya yang rahasia",
+  view_counselling_evaluations:
+    "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
   view_character_dashboard:
     "Melihat dashboard pembangunan karakter: rekap capaian karakter mahasiswa aktif, tanpa nama",
   view_mentee_dashboard:
@@ -531,7 +534,7 @@ export const ROLES: Record<RoleId, Role> = {
   head_of_unit: {
     title: "Kepala Unit Pembangunan Karakter",
     initials: "KU",
-    pages: [...STAFF_PAGES, "settings"],
+    pages: [...STAFF_PAGES, "counselling", "settings"],
     tabs: {
       ...VIEW_ALL_TABS,
       dorm: ALL_DORM,
@@ -609,6 +612,7 @@ export const ROLES: Record<RoleId, Role> = {
       "write_violation_notes",
       "view_character_dashboard",
       "change_coaching_status",
+      "view_counselling_evaluations",
     ],
     rows: "all",
   },
@@ -1012,6 +1016,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_referrals",
       "share_counselling_data",
       "view_counselling_students",
+      "view_counselling_evaluations",
     ],
     rows: "all",
   },
