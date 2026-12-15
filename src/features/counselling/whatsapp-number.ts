@@ -5,11 +5,16 @@ import {
 import type { Parsed } from "@/parsed";
 import { FILL_WHATSAPP, WHATSAPP_NOT_VALID } from "./schedule-words";
 
-/** The number with 08 or +62 in front written as 62, or null for another start. */
+/**
+ * The number with 08 or +62 in front written as 62, or null for another
+ * start. A 0 written after 62, as in "+62 0812…", is dropped: WhatsApp
+ * knows the number only without it.
+ */
 function withCountryCode(joined: string): string | null {
-  if (joined.startsWith("+62")) return joined.slice(1);
-  if (joined.startsWith("08")) return `62${joined.slice(1)}`;
-  if (joined.startsWith("62")) return joined;
+  const plain = joined.startsWith("+62") ? joined.slice(1) : joined;
+  if (plain.startsWith("08")) return `62${plain.slice(1)}`;
+  if (plain.startsWith("620")) return `62${plain.slice(3)}`;
+  if (plain.startsWith("62")) return plain;
   return null;
 }
 
