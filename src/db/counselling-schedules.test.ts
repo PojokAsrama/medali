@@ -189,6 +189,32 @@ describe("a counselling schedule", () => {
     });
   });
 
+  it("keeps the 20 answers of the screening with its Keterangan", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const srq = { srqAnswers: "YN".repeat(10), srqNote: "Keterangan uji." };
+
+      const [kept] = await addSchedule(db, records, srq);
+
+      expect(kept).toMatchObject(srq);
+    });
+  });
+
+  it.each([
+    ["answers that are not 20 of Y and N", "YN".repeat(10).slice(1), "Ada."],
+    ["answers of another letter", "YX".repeat(10), "Ada."],
+    ["answers without a Keterangan", "YN".repeat(10), null],
+    ["a Keterangan without answers", null, "Ada."],
+  ])("is refused %s", async (_, srqAnswers, srqNote) => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      await expect(
+        addSchedule(db, records, { srqAnswers, srqNote }),
+      ).rejects.toThrow();
+    });
+  });
+
   it("cannot be deleted once it has a log line", async () => {
     await inTestDatabase(async (db) => {
       const line = await addLogLine(db);

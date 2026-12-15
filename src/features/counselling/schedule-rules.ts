@@ -27,6 +27,7 @@ import {
   TIME_PASSED,
   WEEKDAYS_ONLY,
 } from "./schedule-words";
+import { type CheckedSrq, checkSrqScreening } from "./srq-20-check";
 import { checkWhatsappNumber } from "./whatsapp-number";
 
 /** What a student sends to register; none of it is trusted. */
@@ -38,11 +39,15 @@ export interface SentRegistration {
   story: unknown;
   /** "Nomor WhatsApp". */
   whatsapp: unknown;
+  /** The 20 answers of the screening, "yes" or "no" each, in order. */
+  srqAnswers: unknown;
+  /** "Keterangan lebih lanjut yang ingin disampaikan". */
+  srqNote: unknown;
   /** Whether the consent was ticked: only `true` counts. */
   consented: unknown;
 }
 
-export interface CheckedRegistration {
+export interface CheckedRegistration extends CheckedSrq {
   topic: CounsellingTopic;
   day: string;
   hour: CounsellingHour;
@@ -94,7 +99,7 @@ export function checkStudentDay(sent: unknown, today: string): Parsed<string> {
 
 /**
  * "Daftar konseling": the day first, then the WhatsApp number, then the
- * tick. `today` is today on campus.
+ * screening, then the tick. `today` is today on campus.
  */
 export function checkRegistration(
   sent: SentRegistration,
@@ -108,13 +113,23 @@ export function checkRegistration(
   if (!day.ok) return day;
   const whatsapp = checkWhatsappNumber(sent.whatsapp);
   if (!whatsapp.ok) return whatsapp;
+  const srq = checkSrqScreening(sent.srqAnswers, sent.srqNote);
+  if (!srq.ok) return srq;
   if (sent.consented !== true) return { ok: false, error: TICK_CONSENT };
   const story = optionalText(sent.story, STORY_MAX);
   if (story === false) return { ok: false, error: STORY_TOO_LONG };
   const whatsappNumber = whatsapp.value;
   return {
     ok: true,
-    value: { topic, day: day.value, hour, way, story, whatsappNumber },
+    value: {
+      topic,
+      day: day.value,
+      hour,
+      way,
+      story,
+      whatsappNumber,
+      ...srq.value,
+    },
   };
 }
 

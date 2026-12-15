@@ -11,17 +11,21 @@ import {
   topicOf,
 } from "./schedule-rules";
 import {
+  FILL_SRQ_NOTE,
   FILL_WHATSAPP,
   NOTE_TOO_LONG,
   PICK_FROM_LIST,
   PICK_FROM_TOMORROW,
   PICK_WEEKDAY,
+  SRQ_NOTE_TOO_LONG,
   STORY_TOO_LONG,
+  srqUnanswered,
   TICK_CONSENT,
   TIME_PASSED,
   WEEKDAYS_ONLY,
   WHATSAPP_NOT_VALID,
 } from "./schedule-words";
+import { TEST_SRQ, TEST_SRQ_KEPT } from "./test-schedules";
 
 // Selasa 20 October 2026 on campus.
 const TODAY = "2026-10-20";
@@ -33,6 +37,7 @@ const SENT = {
   way: "online",
   story: "  Cerita singkat.  ",
   whatsapp: "0812-3456-7890",
+  ...TEST_SRQ,
   consented: true,
 };
 
@@ -47,6 +52,8 @@ describe("checkRegistration", () => {
         way: "online",
         story: "Cerita singkat.",
         whatsappNumber: "6281234567890",
+        srqAnswers: TEST_SRQ_KEPT,
+        srqNote: "Keterangan uji.",
       },
     });
   });
@@ -92,6 +99,24 @@ describe("checkRegistration", () => {
     expect(checkRegistration({ ...SENT, whatsapp }, TODAY)).toEqual({
       ok: false,
       error,
+    });
+  });
+
+  it.each([
+    [{ srqAnswers: TEST_SRQ.srqAnswers.slice(1) }, srqUnanswered(20)],
+    [{ srqNote: " " }, FILL_SRQ_NOTE],
+    [{ srqNote: Array(501).fill("kata").join(" ") }, SRQ_NOTE_TOO_LONG],
+  ])("refuses the screening %o", (wrong, error) => {
+    expect(checkRegistration({ ...SENT, ...wrong }, TODAY)).toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  it("checks the screening before the tick", () => {
+    const sent = { ...SENT, srqNote: "", consented: false };
+    expect(checkRegistration(sent, TODAY)).toMatchObject({
+      error: FILL_SRQ_NOTE,
     });
   });
 

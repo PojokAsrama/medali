@@ -98,7 +98,7 @@ None.
 
 ## Steps
 
-- [ ] 1. Store the 20 answers and the Keterangan with each registration,
+- [x] 1. Store the 20 answers and the Keterangan with each registration,
   and add the required "Skrining Kondisimu (SRQ-20)" section and its
   checks to the form.
 - [ ] 2. Send the latest score and the answer about ending one's life of
