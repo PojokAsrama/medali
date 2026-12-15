@@ -599,10 +599,19 @@ describe("Rekap Evaluasi Konseling on Konseling", () => {
 
   it("shows the recap alone to Kepala Unit, who has no other part here", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={false} recap={recap} />,
+      <CounsellingScreen
+        own={null}
+        mayManage={false}
+        schedules={null}
+        referrals={null}
+        students={null}
+        recap={recap}
+      />,
     );
 
     expect(page).toContain("Rekap Evaluasi Konseling");
+    expect(page).toContain("tanpa nama");
+    expect(page).not.toContain("Daftar konseling secara sukarela");
     expect(page).toContain("Rekap tampil setelah ada 3 evaluasi.");
     expect(page).not.toContain("Keadaan darurat.");
   });

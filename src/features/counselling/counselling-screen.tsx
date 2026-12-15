@@ -166,9 +166,9 @@ export function CounsellingScreen({
   return (
     <>
       <PageHead title="Konseling">
-        Daftar konseling secara sukarela, dan pantau jadwal konseling yang
-        ditugaskan kepada Anda. Isi pembicaraan dalam sesi bersifat rahasia
-        antara Anda dan konselor.
+        {own !== null || showsCounsellor
+          ? "Daftar konseling secara sukarela, dan pantau jadwal konseling yang ditugaskan kepada Anda. Isi pembicaraan dalam sesi bersifat rahasia antara Anda dan konselor."
+          : "Rekap hasil evaluasi penyelenggaraan konseling oleh mahasiswa, tanpa nama."}
       </PageHead>
       <div className={styles.parts}>
         {own && <OwnPart own={own} />}
