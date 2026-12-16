@@ -5,17 +5,13 @@ import type { Action } from "@/auth/roles";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
-import {
-  type DormDay,
-  dormInSql,
-  livesInAny,
-} from "@/dorms/resident-condition";
-import { readResidentPlaces } from "@/dorms/resident-rooms";
+import type { FoundResidents } from "@/dorms/found-residents";
+import { readPlacesBy } from "@/dorms/resident-rooms";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import { readFitnessLimits } from "@/health-notes/fitness-limits";
 import { readFitnessByGroup } from "@/health-notes/fitness-recap-read";
 import { roomWords } from "@/health-notes/health-words";
-import { readNeedingCare, sickParts } from "@/health-notes/sick-list";
+import { readNeedingCare, sickPartsBy } from "@/health-notes/sick-list";
 import {
   readMentalRecap,
   readPublishedRows,
@@ -52,15 +48,9 @@ export interface DormHealthPanels {
 
 const NO_PANELS: DormHealthPanels = { physical: null, mental: null };
 
-/** The dorms the panels count, with the angkatan years that live in a dorm. */
-interface ChosenDorms {
-  dorms: readonly DormId[];
-  dormDay: DormDay;
-}
-
 /** The Aktif residents of the chosen dorms among the students `reach` lets through. */
-function residentsAmong(reach: SQL, chosen: ChosenDorms): SQL {
-  return sql`(${reach} and ${livesInAny(chosen.dorms, chosen.dormDay)})`;
+function residentsAmong(reach: SQL, found: FoundResidents): SQL {
+  return sql`(${reach} and ${found.among})`;
 }
 
 /**
@@ -81,15 +71,14 @@ async function readCare(
   db: Database,
   account: AccountForAccess,
   limits: FitnessLimits,
-  chosen: ChosenDorms,
+  found: FoundResidents,
 ): Promise<CareRow[] | null> {
   const action = "view_dorm_dashboard_physical_names";
   if (!may(account.roles, action)) return null;
-  const { dorms, dormDay } = chosen;
-  const parts = sickParts(db, limits, dormDay);
+  const parts = sickPartsBy(db, limits, found.dorm);
   const seen = and(
     residentsIn(parts, rowLimitForAction(account, action)),
-    livesInAny(dorms, dormDay),
+    found.among,
   );
   const rows = await readNeedingCare(db, parts, seen, limits, CARE_SHOWN);
   return rows.map(careRowOf);
@@ -99,13 +88,13 @@ async function readPhysicalPanel(
   db: Database,
   account: AccountForAccess,
   reach: SQL,
-  chosen: ChosenDorms,
+  found: FoundResidents,
 ): Promise<PhysicalPanel> {
   const { limits } = await readFitnessLimits(db);
-  const residents = residentsAmong(reach, chosen);
+  const residents = residentsAmong(reach, found);
   const [tallies, care] = await Promise.all([
-    readFitnessByGroup(db, limits, residents, dormInSql(chosen.dormDay)),
-    readCare(db, account, limits, chosen),
+    readFitnessByGroup(db, limits, residents, found.dorm),
+    readCare(db, account, limits, found),
   ]);
   return { ...dormPhysicalOf(tallies), limits, care };
 }
@@ -132,15 +121,15 @@ function sharedReaderOf(account: AccountForAccess): SharedReader | null {
 async function readDormPublished(
   db: Database,
   account: AccountForAccess,
+  found: FoundResidents,
   residents: SQL,
-  dormDay: DormDay,
   now: Date,
 ): Promise<DormPublishedRow[]> {
   const reader = sharedReaderOf(account);
   if (reader === null) return [];
   const rows = await readPublishedRows(db, residents, reader, now);
   const ids = rows.map((row) => row.studentId);
-  const places = await readResidentPlaces(db, ids, dormDay);
+  const places = await readPlacesBy(db, ids, found.dorm);
   return rows.map((row) => {
     const place = places.get(row.studentId);
     const room = roomWords(place?.dorm ?? null, place?.room ?? null);
@@ -158,15 +147,14 @@ async function readMentalPanel(
   db: Database,
   account: AccountForAccess,
   reach: SQL,
-  chosen: ChosenDorms,
+  found: FoundResidents,
   now: Date,
 ): Promise<DormMental> {
-  const residents = residentsAmong(reach, chosen);
-  const { dormDay } = chosen;
+  const residents = residentsAmong(reach, found);
   const [recap, sessions, published] = await Promise.all([
     readMentalRecap(db, residents),
     countRecentSessions(db, residents, campusDay(now)),
-    readDormPublished(db, account, residents, dormDay, now),
+    readDormPublished(db, account, found, residents, now),
   ]);
   return { ...dormMentalOf(recap, sessions), published };
 }
@@ -184,20 +172,19 @@ export async function loadDormHealth(
   account: AccountForAccess,
   now: Date,
   dorms: readonly DormId[] = DORM_IDS,
-  shared: DashboardShared = shareDashboardReads(db, now),
+  shared: DashboardShared = shareDashboardReads(db, now, dorms),
 ): Promise<DormHealthPanels> {
   const physicalReach = reachOf(account, "view_dorm_dashboard_physical");
   const mentalReach = reachOf(account, "view_dorm_dashboard_mental");
   if (physicalReach === null && mentalReach === null) return NO_PANELS;
-  const dormDay = await shared.dormDay();
-  const chosen = { dorms, dormDay };
+  const found = await shared.residents();
   const [physical, mental] = await Promise.all([
     physicalReach === null
       ? null
-      : readPhysicalPanel(db, account, physicalReach, chosen),
+      : readPhysicalPanel(db, account, physicalReach, found),
     mentalReach === null
       ? null
-      : readMentalPanel(db, account, mentalReach, chosen, now),
+      : readMentalPanel(db, account, mentalReach, found, now),
   ]);
   return { physical, mental };
 }

@@ -12,6 +12,7 @@ import { shareDashboardReads } from "./dashboard-shared";
 import { loadDashboard } from "./dashboard-view";
 import { addTestActivity } from "./test-activities";
 import { addTestCount } from "./test-clarifications";
+import { countDormRuleQuestions } from "./test-dorm-rule";
 import { addHealthActor, addHealthGroup, addHealthScores } from "./test-health";
 import { EVERYONE } from "./test-records";
 
@@ -88,7 +89,7 @@ async function openTab(
   db: Database,
   head: Awaited<ReturnType<typeof addRecords>>["head"],
 ) {
-  const shared = shareDashboardReads(db, MOMENT);
+  const shared = shareDashboardReads(db, MOMENT, DORM_IDS);
   const reader = { visible: EVERYONE, namesVisible: EVERYONE };
   const [view, health] = await Promise.all([
     loadDashboard(db, reader, MOMENT, 1, DORM_IDS, shared),
@@ -109,6 +110,16 @@ describe("one opening of Dashboard asrama", () => {
       expect(view.residents).toMatchObject({ cipta_bakti: 1, dana_rakca: 1 });
       expect(view.out?.total).toBe(1);
       expect(health.physical?.care).toHaveLength(1);
+    });
+  });
+
+  it("works out the dorm each student lives in once, in one question to the database", async () => {
+    await inTestDatabase(async (db) => {
+      const { head } = await addRecords(db);
+
+      const asked = await countDormRuleQuestions(db, () => openTab(db, head));
+
+      expect(asked).toBe(1);
     });
   });
 });

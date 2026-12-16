@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
 import type { DormId } from "./dorms";
@@ -21,8 +21,19 @@ export async function readResidentPlaces(
   studentIds: readonly string[],
   dormDay: DormDay,
 ): Promise<Map<string, ResidentPlace>> {
+  return readPlacesBy(db, studentIds, dormInSql(dormDay));
+}
+
+/**
+ * Where each of a few students lives, by student, in one read: the dorm
+ * `dorm` gives them and their resident place in it.
+ */
+export async function readPlacesBy(
+  db: Database,
+  studentIds: readonly string[],
+  dorm: SQL<DormId | null>,
+): Promise<Map<string, ResidentPlace>> {
   if (studentIds.length === 0) return new Map();
-  const dorm = dormInSql(dormDay);
   const rows = await db
     .select({
       id: students.id,

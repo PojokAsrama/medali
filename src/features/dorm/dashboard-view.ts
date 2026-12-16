@@ -3,7 +3,6 @@ import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
-import { dormInSql, livesInAny } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import {
   type ResidentGroup,
@@ -95,9 +94,9 @@ function pageOfLines(
   };
 }
 
-/** The students of `students` who live in one of the dorms `inDorms` holds. */
-function narrowed(students: SQL, inDorms: SQL): SQL {
-  return sql`(${students} and ${inDorms})`;
+/** The students of `students` who are among the residents found. */
+function narrowed(students: SQL, residents: SQL): SQL {
+  return sql`(${students} and ${residents})`;
 }
 
 /**
@@ -114,19 +113,18 @@ export async function loadDashboard(
   moment: Date,
   page = 1,
   dorms: readonly DormId[] = DORM_IDS,
-  shared: DashboardShared = shareDashboardReads(db, moment),
+  shared: DashboardShared = shareDashboardReads(db, moment, dorms),
 ): Promise<DashboardView> {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const days = daysShown(now.day);
-  const dormDay = await shared.dormDay();
-  const inDorms = livesInAny(dorms, dormDay);
-  const visible = narrowed(reader.visible, inDorms);
+  const found = await shared.residents();
+  const visible = narrowed(reader.visible, found.among);
   const namesVisible =
     reader.namesVisible === null
       ? null
-      : narrowed(reader.namesVisible, inDorms);
+      : narrowed(reader.namesVisible, found.among);
   const [residentGroups, leave, monthLeave, rows, counts] = await Promise.all([
-    countGroupsBy(db, visible, dormInSql(dormDay)),
+    countGroupsBy(db, visible, found.dorm),
     readLeaveNumbers(db, visible, moment),
     readMonthLeave(db, visible, moment),
     // Every dorm's: an activity filled by floor is for Dana
@@ -137,10 +135,10 @@ export async function loadDashboard(
   const forDorms = rows.filter((row) => reachesAny(row, dorms));
   const lines = linesOf(forDorms, counts, now);
   const [counted, out] = await Promise.all([
-    readCountMarks(db, lines, days, visible, dormDay),
+    readCountMarks(db, lines, days, visible, found.dorm),
     namesVisible === null
       ? null
-      : readOutList(db, namesVisible, moment, dormDay),
+      : readOutList(db, namesVisible, moment, found.dorm),
   ]);
   const { groups, changed } = counted;
   return {

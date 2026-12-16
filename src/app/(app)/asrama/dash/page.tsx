@@ -38,7 +38,7 @@ export default async function DormDashboardPage(
   const dorms = dormsOfChoice(dorm);
   const db = database();
   const now = new Date();
-  const shared = shareDashboardReads(db, now);
+  const shared = shareDashboardReads(db, now, dorms);
   const [view, health] = await Promise.all([
     loadDashboard(db, reader, now, pageOf(params), dorms, shared),
     loadDormHealth(db, account, now, dorms, shared),
