@@ -49,7 +49,7 @@ None.
 
 ## Steps
 
-1. [ ] Read the date the dorm rule uses once for the whole tab.
+1. [x] Read the date the dorm rule uses once for the whole tab.
 2. [ ] Find the residents of the chosen dorms once per opening, and let
    every panel count from that.
 3. [ ] Show each panel when it is ready, with its placeholder and its

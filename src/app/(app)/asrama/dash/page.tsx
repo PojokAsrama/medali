@@ -7,6 +7,7 @@ import { dormChoiceOf } from "@/features/dorm/dashboard-address";
 import { dormsOfChoice } from "@/features/dorm/dashboard-dorms";
 import { loadDormHealth } from "@/features/dorm/dashboard-health";
 import { DashboardScreen } from "@/features/dorm/dashboard-screen";
+import { shareDashboardReads } from "@/features/dorm/dashboard-shared";
 import { loadDashboard } from "@/features/dorm/dashboard-view";
 import { pageOf } from "@/features/dorm/leave-address";
 
@@ -37,9 +38,10 @@ export default async function DormDashboardPage(
   const dorms = dormsOfChoice(dorm);
   const db = database();
   const now = new Date();
+  const shared = shareDashboardReads(db, now);
   const [view, health] = await Promise.all([
-    loadDashboard(db, reader, now, pageOf(params), dorms),
-    loadDormHealth(db, account, now, dorms),
+    loadDashboard(db, reader, now, pageOf(params), dorms, shared),
+    loadDormHealth(db, account, now, dorms, shared),
   ]);
   return (
     <DashboardScreen

@@ -4,7 +4,6 @@ import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import type { Action } from "@/auth/roles";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import {
   type DormDay,
@@ -32,6 +31,7 @@ import {
   dormMentalOf,
   dormPhysicalOf,
 } from "./dashboard-health-recap";
+import { type DashboardShared, shareDashboardReads } from "./dashboard-shared";
 import { residentsIn } from "./dorm-health";
 
 /** How many residents "Perlu perhatian dan tindak lanjut medis" shows at most. */
@@ -176,17 +176,20 @@ async function readMentalPanel(
  * counted over the Aktif residents of `dorms` that its own right lets
  * the account see: Ketua Program Studi their own program only. A panel
  * or a list of names the account has no right to is not read at all.
+ * The reads `shared` holds are those the opening shares with the other
+ * panels.
  */
 export async function loadDormHealth(
   db: Database,
   account: AccountForAccess,
   now: Date,
   dorms: readonly DormId[] = DORM_IDS,
+  shared: DashboardShared = shareDashboardReads(db, now),
 ): Promise<DormHealthPanels> {
   const physicalReach = reachOf(account, "view_dorm_dashboard_physical");
   const mentalReach = reachOf(account, "view_dorm_dashboard_mental");
   if (physicalReach === null && mentalReach === null) return NO_PANELS;
-  const dormDay = await readDormDay(db, campusDay(now));
+  const dormDay = await shared.dormDay();
   const chosen = { dorms, dormDay };
   const [physical, mental] = await Promise.all([
     physicalReach === null

@@ -2,9 +2,8 @@ import { type SQL, sql } from "drizzle-orm";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
-import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
-import { livesInAny } from "@/dorms/resident-condition";
+import { dormInSql, livesInAny } from "@/dorms/resident-condition";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import {
   type ResidentGroup,
@@ -33,9 +32,10 @@ import {
   type ShownLine,
   shownLineOf,
 } from "./dashboard-lines";
+import { type DashboardShared, shareDashboardReads } from "./dashboard-shared";
 import type { Attendance, Changed, MarkGroup } from "./dashboard-tally";
 import { readActivityRows } from "./leave-store";
-import { countResidentGroups } from "./resident-counts";
+import { countGroupsBy } from "./resident-counts";
 
 /** One page of Kehadiran kegiatan, and how many lines it has in all. */
 export interface LinePage {
@@ -105,7 +105,8 @@ function narrowed(students: SQL, inDorms: SQL): SQL {
  * who live in one of `dorms` today, with one page of Kehadiran kegiatan,
  * of the activities for those dorms. Every number is counted from the
  * records each time: nothing is kept for it. A fixed number of reads,
- * however many activities there are.
+ * however many activities there are. The reads `shared` holds are
+ * those the opening shares with the other panels.
  */
 export async function loadDashboard(
   db: Database,
@@ -113,10 +114,11 @@ export async function loadDashboard(
   moment: Date,
   page = 1,
   dorms: readonly DormId[] = DORM_IDS,
+  shared: DashboardShared = shareDashboardReads(db, moment),
 ): Promise<DashboardView> {
   const now = { day: campusDay(moment), time: campusTime(moment) };
   const days = daysShown(now.day);
-  const dormDay = await readDormDay(db, now.day);
+  const dormDay = await shared.dormDay();
   const inDorms = livesInAny(dorms, dormDay);
   const visible = narrowed(reader.visible, inDorms);
   const namesVisible =
@@ -124,7 +126,7 @@ export async function loadDashboard(
       ? null
       : narrowed(reader.namesVisible, inDorms);
   const [residentGroups, leave, monthLeave, rows, counts] = await Promise.all([
-    countResidentGroups(db, visible, now.day),
+    countGroupsBy(db, visible, dormInSql(dormDay)),
     readLeaveNumbers(db, visible, moment),
     readMonthLeave(db, visible, moment),
     // Every dorm's: an activity filled by floor is for Dana
