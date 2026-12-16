@@ -77,6 +77,12 @@ describe("StudentActivitiesScreen", () => {
     expect(screen).toContain("izin atau sakit, tidak dihitung");
   });
 
+  it("names the student's own tahap under the title, also for Semester 9 to 12", () => {
+    expect(shown({ stage: 4 })).toContain(
+      "Kegiatan tahap pematangan untuk Anda.",
+    );
+  });
+
   it("shows the score of activities and meetings as a percentage with how many of how many, and the other numbers", () => {
     const next = {
       ...TEST_STUDENT_SCHEDULE,
@@ -175,7 +181,7 @@ describe("StudentActivitiesScreen", () => {
       expect(screen).toContain(`${status}</span>`);
     }
     expect(screen).toContain("sampai 13 Okt 2026");
-    expect(screen.match(/sampai /g)).toHaveLength(1);
+    expect(screen.match(/sampai \d/g)).toHaveLength(1);
     expect(screen).toContain('<td data-title="Keterangan">Foto buram</td>');
     expect(screen).toContain('<td data-title="Keterangan">Sakit</td>');
   });
@@ -192,13 +198,15 @@ describe("StudentActivitiesScreen", () => {
         }),
         past(5, { attendance: null }),
         past(1, { attendance: null }),
+        // Held in Genap, which is over: its clarification time is too.
+        past(1, { id: "genap", startsOn: "2026-07-10", endsOn: "2026-07-10" }),
       ]),
     );
 
-    expect(screen.match(/>Ajukan klarifikasi<\/button>/g)).toHaveLength(2);
+    expect(screen.match(/>Ajukan klarifikasi<\/button>/g)).toHaveLength(3);
     expect(screen.match(/Batas klarifikasi lewat/g)).toHaveLength(1);
     expect(screen).toContain(
-      "Tercatat tidak hadir padahal punya alasan? Ajukan klarifikasi dengan lampiran paling lambat 7 hari setelah masa unggah foto berakhir. Klarifikasi diperiksa Penilai Mahasiswa.",
+      "Tercatat tidak hadir padahal punya alasan? Ajukan klarifikasi dengan lampiran paling lambat sampai semester kegiatan itu berakhir. Klarifikasi diperiksa Penilai Mahasiswa.",
     );
   });
 

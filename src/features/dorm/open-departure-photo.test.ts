@@ -9,6 +9,7 @@ import { dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { memoryStore } from "@/files/memory-store";
+import { leaveDeparturePhotoReach } from "./leave-reach";
 import { openDeparturePhoto } from "./open-departure-photo";
 import { openReturnPhoto } from "./open-return-photo";
 import { addTestResidents } from "./test-leave";
@@ -160,6 +161,64 @@ describe("openDeparturePhoto", () => {
       expect(
         await openReturnPhoto(db, store, records.ani, null, reportId),
       ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("gives BAM - KI the photo of a leave with no report of a return yet", async () => {
+    await inTestDatabase(async (db) => {
+      const { reportId, store } = await addRecords(db);
+      const ki = accountOf("ki", ["bam_compliance"]);
+
+      expect(
+        await openDeparturePhoto(
+          db,
+          store,
+          ki,
+          leaveDeparturePhotoReach(ki),
+          reportId,
+        ),
+      ).toMatchObject({ ok: true, file: { name: "foto-lapor-keluar.jpg" } });
+    });
+  });
+
+  it("answers BAM - KI as if there were no photo when its leave is of a removed student", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, reportId, store } = await addRecords(db);
+      await db
+        .update(students)
+        .set({ deletedAt: new Date() })
+        .where(eq(students.id, ani.id));
+      const ki = accountOf("ki", ["bam_compliance"]);
+
+      expect(
+        await openDeparturePhoto(
+          db,
+          store,
+          ki,
+          leaveDeparturePhotoReach(ki),
+          reportId,
+        ),
+      ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("still gives a resident who is also BAM - KI the photo of their own leave with no report of a return", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, reportId, store } = await addRecords(db);
+      const aniKi = {
+        ...ani,
+        roles: [...ani.roles, "bam_compliance" as const],
+      };
+
+      expect(
+        await openDeparturePhoto(
+          db,
+          store,
+          aniKi,
+          leaveDeparturePhotoReach(aniKi),
+          reportId,
+        ),
+      ).toMatchObject({ ok: true });
     });
   });
 

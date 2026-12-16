@@ -6,28 +6,28 @@ import {
   DAY_IN_FUTURE,
   NEEDS_OTHER_PUNISHMENT,
   NEEDS_PUNISHMENT,
-  NEEDS_REASON,
   NEEDS_ROWS,
   NEEDS_STUDENT,
+  NEEDS_TYPE,
   NO_DAY,
   NOT_FOR_YOURSELF,
   OTHER_PUNISHMENT_TOO_LONG,
   parseViolationRow,
   parseViolations,
-  REASON_TOO_LONG,
   type SentViolationRow,
   TOO_MANY_ROWS,
 } from "./violation-input";
 
 const STUDENT = "00000000-0000-4000-8000-000000000001";
 const OWN = "00000000-0000-4000-8000-000000000002";
+const TYPE = "00000000-0000-4000-8000-0000000000a7";
 // 10:00 on campus on 12 October 2026.
 const NOW = new Date("2026-10-12T03:00:00Z");
 
 function row(more: Partial<SentViolationRow> = {}): SentViolationRow {
   return {
     studentId: STUDENT,
-    reason: "Terlambat apel pagi",
+    typeId: TYPE,
     punishment: "warning",
     otherPunishment: "",
     ...more,
@@ -45,14 +45,12 @@ function sent(more = {}) {
 }
 
 describe("parseViolationRow", () => {
-  it("keeps a row with a student, a reason and a punishment, without spaces around the words", () => {
-    expect(
-      parseViolationRow(row({ reason: "  Keluar asrama tanpa izin " }), OWN),
-    ).toEqual({
+  it("keeps a row with a student, a type and a punishment", () => {
+    expect(parseViolationRow(row(), OWN)).toEqual({
       ok: true,
       value: {
         studentId: STUDENT,
-        reason: "Keluar asrama tanpa izin",
+        typeId: TYPE,
         punishment: "warning",
         otherPunishment: "",
       },
@@ -70,26 +68,24 @@ describe("parseViolationRow", () => {
     });
   });
 
-  it("refuses a reason under 3 letters, not counting spaces around it", () => {
-    expect(parseViolationRow(row({ reason: " ab  " }), OWN)).toEqual({
-      ok: false,
-      error: NEEDS_REASON,
-    });
-    expect(parseViolationRow(row({ reason: "abc" }), OWN).ok).toBe(true);
-  });
-
-  it("refuses a reason over 200 letters", () => {
-    expect(parseViolationRow(row({ reason: "a".repeat(201) }), OWN)).toEqual({
-      ok: false,
-      error: REASON_TOO_LONG,
-    });
-  });
+  it.each(["", "Terlambat apel pagi", "x"])(
+    "refuses typed words or no type, %j, in place of a type from the list",
+    (typeId) => {
+      expect(parseViolationRow(row({ typeId }), OWN)).toEqual({
+        ok: false,
+        error: NEEDS_TYPE,
+      });
+    },
+  );
 
   it("refuses a punishment that is not in the list", () => {
     expect(parseViolationRow(row({ punishment: "fine" }), OWN)).toEqual({
       ok: false,
       error: NEEDS_PUNISHMENT,
     });
+    expect(
+      parseViolationRow(row({ punishment: "bam_clarification" }), OWN),
+    ).toEqual({ ok: false, error: NEEDS_PUNISHMENT });
   });
 
   it("refuses an empty Hukuman lainnya, and one over 100 letters", () => {
@@ -137,7 +133,7 @@ describe("parseViolations", () => {
         rows: [
           {
             studentId: STUDENT,
-            reason: "Terlambat apel pagi",
+            typeId: TYPE,
             punishment: "warning",
             otherPunishment: "",
           },

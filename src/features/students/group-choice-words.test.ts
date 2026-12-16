@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  type ChosenCohort,
+  type ChosenPlace,
   fittingGroups,
   fullGroupWarning,
   groupChoiceWords,
@@ -13,7 +13,7 @@ function group(id: string, parts: Partial<GroupChoice> = {}): GroupChoice {
   return {
     id,
     studyProgramId: 3,
-    cohortYear: 2026,
+    stage: 1,
     entryPath: "regular",
     number: 1,
     programCode: "D3PJK",
@@ -24,17 +24,17 @@ function group(id: string, parts: Partial<GroupChoice> = {}): GroupChoice {
   };
 }
 
-const CHOSEN: ChosenCohort = {
-  cohortYear: "2026",
+const CHOSEN: ChosenPlace = {
+  stage: "1",
   studyProgramId: "3",
   entryPath: "regular",
 };
 
 describe("fittingGroups", () => {
-  it("keeps the groups of the angkatan, program studi and jalur chosen", () => {
+  it("keeps the groups of the Tahapan, program studi and jalur chosen", () => {
     const groups = [
       group("fits"),
-      group("other-year", { cohortYear: 2025 }),
+      group("other-stage", { stage: 2 }),
       group("other-program", { studyProgramId: 4 }),
       group("other-path", { entryPath: "transfer" }),
       group("fits-too", { number: 2 }),
@@ -45,8 +45,8 @@ describe("fittingGroups", () => {
     expect(fitting.map((one) => one.id)).toEqual(["fits", "fits-too"]);
   });
 
-  it("gives none while no angkatan is chosen", () => {
-    const none = fittingGroups([group("a")], { ...CHOSEN, cohortYear: "" });
+  it("gives none while no Tahapan is chosen", () => {
+    const none = fittingGroups([group("a")], { ...CHOSEN, stage: "" });
 
     expect(none).toEqual([]);
   });
@@ -70,31 +70,37 @@ describe("keptGroupId", () => {
 describe("groupChoiceWords", () => {
   it("names the code, the mentor and how many Aktif members", () => {
     expect(groupChoiceWords(group("a"))).toBe(
-      "KP 26-D3PJK-01 · Pengasuh Contoh · 28 anggota",
+      "KP T1-D3PJK-01 · Pengasuh Contoh · 28 anggota",
     );
   });
 
   it("writes a dash for a group without a mentor", () => {
     const words = groupChoiceWords(group("a", { mentorName: null }));
 
-    expect(words).toBe("KP 26-D3PJK-01 · - · 28 anggota");
+    expect(words).toBe("KP T1-D3PJK-01 · - · 28 anggota");
   });
 });
 
 describe("groupHint", () => {
   it("explains the choice while groups are offered", () => {
     expect(groupHint([group("a")], CHOSEN, "D3 Pajak")).toBe(
-      "Pilih kelompok yang sudah ada untuk angkatan, prodi, dan jalur ini, atau biarkan kosong untuk diatur lewat Pengasuh > Penetapan angkatan baru.",
+      "Pilih kelompok yang sudah ada untuk tahapan, prodi, dan jalur ini, atau biarkan kosong untuk diatur lewat Pengasuh > Penetapan angkatan baru.",
     );
   });
 
   it("says where groups are formed when there is none, naming what was chosen", () => {
     expect(groupHint([], CHOSEN, "D3 Pajak")).toBe(
-      "Belum ada kelompok untuk angkatan 2026 D3 Pajak reguler. Kelompok dibentuk lewat Pengasuh > Penetapan angkatan baru.",
+      "Belum ada kelompok untuk tahap Penanaman D3 Pajak reguler. Kelompok dibentuk lewat Pengasuh > Penetapan angkatan baru.",
     );
     const transfer = { ...CHOSEN, entryPath: "transfer" };
     expect(groupHint([], transfer, "D4 Akuntansi")).toBe(
-      "Belum ada kelompok untuk angkatan 2026 D4 Akuntansi alih program. Kelompok dibentuk lewat Pengasuh > Penetapan angkatan baru.",
+      "Belum ada kelompok untuk tahap Penanaman D4 Akuntansi alih program. Kelompok dibentuk lewat Pengasuh > Penetapan angkatan baru.",
+    );
+  });
+
+  it("asks for a Tahapan first while none is chosen", () => {
+    expect(groupHint([], { ...CHOSEN, stage: "" }, "D3 Pajak")).toBe(
+      "Pilih tahapan dulu untuk melihat kelompok yang bisa dipilih.",
     );
   });
 });

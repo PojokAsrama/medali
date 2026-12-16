@@ -32,6 +32,16 @@ async function anyFloorFiller(): Promise<Account> {
 }
 
 /**
+ * The signed-in account when its role may fill the worship attendance;
+ * any other is refused.
+ */
+async function worshipFiller(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_worship_attendance")) forbidden();
+  return account;
+}
+
+/**
  * "Simpan" of "Presensi lantai". Who saved is the signed-in account,
  * never a field. A save refused because someone else saved first reads
  * the tab anew, so a reload shows their save.
@@ -53,6 +63,15 @@ export async function saveAnyFloorAttendanceAction(
   return saveAs(actor, before, form);
 }
 
+/** "Simpan" of a floor at a worship activity in "Penghitungan kehadiran". */
+export async function saveWorshipAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await worshipFiller();
+  return saveAs(actor, before, form);
+}
+
 async function saveAs(
   actor: Account,
   before: FloorFormState,
@@ -65,6 +84,10 @@ async function saveAs(
     floor: text(form, "floor"),
     version: text(form, "version"),
     presentIds: texts(form, "present"),
+    lateIds: texts(form, "late"),
+    menstruationIds: texts(form, "menstruation"),
+    ghuslIds: texts(form, "ghusl"),
+    excusedIds: texts(form, "excused"),
   });
   if (!parsed.ok) return { ...before, error: parsed.error, done: null };
 

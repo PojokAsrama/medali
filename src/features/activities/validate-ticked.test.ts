@@ -6,6 +6,7 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { activityAttendanceChanges, activityAttendances } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { memoryStore } from "@/files/memory-store";
 import {
   addTestActivity,
   addTestActor,
@@ -59,6 +60,7 @@ async function addRecords(db: Database): Promise<Records> {
       scheduleId,
       studentId: student.studentId,
       status: "waiting",
+      photoKey: `attendance-photos/uji-banyak-${number}`,
     });
     waiting.push(attendanceId);
   }
@@ -83,6 +85,14 @@ async function statusOf(db: Database, id: string) {
   return attendance?.status;
 }
 
+/** The photo keys still named. */
+async function keptKeys(db: Database) {
+  const rows = await db
+    .select({ key: activityAttendances.photoKey })
+    .from(activityAttendances);
+  return rows.flatMap(({ key }) => (key === null ? [] : [key]));
+}
+
 function logLines(db: Database) {
   return db
     .select()
@@ -91,13 +101,19 @@ function logLines(db: Database) {
 }
 
 describe("validateTicked", () => {
-  it("validates only the photos sent, says how many, and writes a line into the log for each", async () => {
+  it("validates only the photos sent, says how many, writes a line into the log for each, and removes their photos", async () => {
     await inTestDatabase(async (db) => {
       const { staff, waiting } = await addRecords(db);
       const [first, second, third] = waiting;
       if (!first || !second || !third) throw new Error("No photos.");
 
-      const answer = await validateTicked(db, staff, [first, third], AT, true);
+      const answer = await validateTicked(
+        db,
+        staff,
+        [first, third],
+        AT,
+        memoryStore(),
+      );
 
       expect(answer.state).toEqual({
         error: null,
@@ -110,9 +126,12 @@ describe("validateTicked", () => {
         expect(card).toMatchObject({
           status: "valid",
           decidedBy: "Pegawai Uji Banyak",
+          hasPhoto: false,
+          removed: "Foto dihapus setelah divalidasi",
         });
       }
       expect(await statusOf(db, second)).toBe("waiting");
+      expect(await keptKeys(db)).toEqual(["attendance-photos/uji-banyak-2"]);
       const lines = await logLines(db);
       expect(lines.map((line) => line.attendanceId).sort()).toEqual(
         [first, third].sort(),
@@ -146,7 +165,13 @@ describe("validateTicked", () => {
         })
         .where(eq(activityAttendances.id, first));
 
-      const answer = await validateTicked(db, staff, [first, second], AT, true);
+      const answer = await validateTicked(
+        db,
+        staff,
+        [first, second],
+        AT,
+        memoryStore(),
+      );
 
       expect(answer.state).toEqual({
         error: null,
@@ -177,7 +202,13 @@ describe("validateTicked", () => {
         const { staff, waiting } = await addRecords(db);
         const other = accountOf(staff.id, [role]);
 
-        const answer = await validateTicked(db, other, waiting, AT, true);
+        const answer = await validateTicked(
+          db,
+          other,
+          waiting,
+          AT,
+          memoryStore(),
+        );
 
         expect(answer).toEqual({
           state: {
@@ -210,7 +241,7 @@ describe("validateTicked", () => {
         staff,
         [...waiting, ...many],
         AT,
-        true,
+        memoryStore(),
       );
 
       expect(answer.state).toEqual({
@@ -231,11 +262,13 @@ describe("validateTicked", () => {
       };
 
       for (const sent of [undefined, "semua", [], [7, null], ["bukan-kunci"]]) {
-        expect(await validateTicked(db, staff, sent, AT, true)).toEqual(
-          nothing,
-        );
+        expect(
+          await validateTicked(db, staff, sent, AT, memoryStore()),
+        ).toEqual(nothing);
       }
-      expect(await validateTicked(db, staff, [UNKNOWN], AT, true)).toEqual({
+      expect(
+        await validateTicked(db, staff, [UNKNOWN], AT, memoryStore()),
+      ).toEqual({
         state: {
           error: "Presensi ini tidak ditemukan. Muat ulang halaman.",
           done: null,
@@ -249,7 +282,7 @@ describe("validateTicked", () => {
         staff,
         [UNKNOWN, first, first],
         AT,
-        true,
+        memoryStore(),
       );
 
       expect(mixed.state.done).toBe("1 presensi divalidasi.");

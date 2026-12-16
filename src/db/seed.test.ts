@@ -21,6 +21,7 @@ import {
   sampleCommanderRooms,
   sampleFirstYears,
 } from "./sample-dorms";
+import { sampleWaitingSeniors } from "./sample-new-intake";
 import {
   academicPeriodChanges,
   academicPeriods,
@@ -38,10 +39,14 @@ import { withTestDatabase } from "./test-database";
 
 const inTestDatabase = withTestDatabase();
 
-function firstYearsOfToday() {
+/** The students added for the running period: first years and a few older. */
+function newStudentsOfToday() {
   const [running] = samplePeriods(campusDay());
   if (!running) throw new Error("There are no sample periods.");
-  return sampleFirstYears(running.startYear);
+  return [
+    ...sampleFirstYears(running.startYear),
+    ...sampleWaitingSeniors(running.startYear),
+  ];
 }
 
 /** The sample rooms of a dorm, the floor commander rooms among them. */
@@ -58,12 +63,12 @@ function placedIn(dorm: DormId): number {
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("fillWithSampleData", { timeout: 20_000 }, () => {
-  it("adds every sample student, those in their first year today, and rooms on a few floors of each dorm with some of its residents placed", async () => {
+  it("adds every sample student, those in their first year today and a few older who wait for a group, and rooms on a few floors of each dorm with some of its residents placed", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
       const added = await db.select({ nim: students.nim }).from(students);
-      const sample = [...SAMPLE_STUDENTS, ...firstYearsOfToday()];
+      const sample = [...SAMPLE_STUDENTS, ...newStudentsOfToday()];
       expect(added.map((student) => student.nim).sort()).toEqual(
         sample.map((student) => student.nim).sort(),
       );

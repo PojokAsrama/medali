@@ -265,6 +265,19 @@
   --badge-plain-bg: var(--surface);
   --badge-plain-line: var(--line);
 
+  /*
+   * The colour zone of a resident's violation points in a semester, from
+   * putih to hitam, as a small square beside its name. The same in light
+   * and dark mode, as each names its colour.
+   */
+  --zone-white: var(--sidestrong);
+  --zone-green: var(--ok);
+  --zone-yellow: #d4a514;
+  --zone-orange: #d9731a;
+  --zone-brown: var(--perunggu);
+  --zone-red: var(--bad);
+  --zone-black: #111111;
+
   --card-padding: var(--space-md) var(--space-lg);
   --card-radius: var(--radius-lg);
   --card-shadow: none;

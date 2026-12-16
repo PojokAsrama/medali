@@ -8,7 +8,7 @@ import {
   type GroupLine,
   groupFilePreviewOf,
   MIXED_GROUP,
-  notNewStudent,
+  notWaitingStudent,
   numberFileGroups,
   REPEATED_NIM,
   readGroupFile,
@@ -30,10 +30,12 @@ const WAITING = [
   student("1003"),
   student("2001", 2),
   student("3001", 1, "transfer"),
+  // Of an older angkatan in the same Tahapan.
+  student("4001"),
 ];
 
 const FACTS: FileFacts = {
-  cohortYear: 2046,
+  stage: 1,
   waiting: WAITING,
   knownNims: new Set([...WAITING.map((one) => one.nim), "9001"]),
   takenNames: ["UJI-2046-01", "Kelompok Lama"],
@@ -151,10 +153,10 @@ describe("checkGroupFile", () => {
     ]);
   });
 
-  it("counts the new students of the angkatan that the file leaves out", () => {
+  it("counts the waiting students of the Tahapan that the file leaves out", () => {
     const checked = checkGroupFile([line(2, "1001", "Kelompok A")], FACTS);
 
-    expect(checked.notInFile).toBe(4);
+    expect(checked.notInFile).toBe(5);
   });
 
   it("skips a NIM that is not in the data, and keeps the other rows", () => {
@@ -169,11 +171,11 @@ describe("checkGroupFile", () => {
     expect(checked.groups[0]?.studentIds).toEqual(["id-1001"]);
   });
 
-  it("skips a student who is not a new student of this angkatan", () => {
+  it("skips a student who does not wait for a group in this Tahapan", () => {
     const checked = checkGroupFile([line(2, "9001", "Kelompok A")], FACTS);
 
     expect(checked.skipped).toEqual([
-      { row: 2, nim: "9001", reason: notNewStudent(2046) },
+      { row: 2, nim: "9001", reason: notWaitingStudent(1) },
     ]);
     expect(checked.groups).toEqual([]);
   });
@@ -193,7 +195,7 @@ describe("checkGroupFile", () => {
       { row: 4, nim: "1001", reason: REPEATED_NIM },
     ]);
     expect(checked.groups.map((group) => group.name)).toEqual(["Kelompok A"]);
-    expect(checked.notInFile).toBe(4);
+    expect(checked.notInFile).toBe(5);
   });
 
   it("skips a row whose Nama Kelompok is empty or longer than 40 characters", () => {
@@ -221,7 +223,6 @@ describe("checkGroupFile", () => {
         line(3, "2001", "Campur Prodi"),
         line(4, "1002", "Campur Jalur"),
         line(5, "3001", "Campur Jalur"),
-        line(6, "1003", "Kelompok A"),
       ],
       FACTS,
     );
@@ -232,10 +233,28 @@ describe("checkGroupFile", () => {
       { row: 4, nim: "1002", reason: MIXED_GROUP },
       { row: 5, nim: "3001", reason: MIXED_GROUP },
     ]);
-    expect(checked.groups.map((group) => group.name)).toEqual(["Kelompok A"]);
+    expect(MIXED_GROUP).toBe("Kelompok berisi prodi/jalur berbeda.");
+    expect(checked.groups).toEqual([]);
   });
 
-  it("skips every row of a group named as a group in force of the angkatan", () => {
+  it("keeps a group of students of different angkatan of the Tahapan", () => {
+    const checked = checkGroupFile(
+      [line(2, "1003", "Campur Angkatan"), line(3, "4001", "Campur Angkatan")],
+      FACTS,
+    );
+
+    expect(checked.skipped).toEqual([]);
+    expect(checked.groups).toEqual([
+      {
+        name: "Campur Angkatan",
+        studyProgramId: 1,
+        entryPath: "regular",
+        studentIds: ["id-1003", "id-4001"],
+      },
+    ]);
+  });
+
+  it("skips every row of a group named as a group in force of the Tahapan", () => {
     const checked = checkGroupFile(
       [line(2, "1001", "kelompok lama"), line(3, "1002", "Kelompok Lama")],
       FACTS,
@@ -277,7 +296,7 @@ describe("groupFilePreviewOf", () => {
     expect(groupFilePreviewOf(checked)).toEqual({
       groups: 2,
       members: 3,
-      notInFile: 2,
+      notInFile: 3,
       skipped: 1,
       firstSkipped: [{ row: 5, nim: "7777", reason: UNKNOWN_NIM }],
     });
@@ -317,23 +336,24 @@ describe("askBeforeReplacing", () => {
 
 describe("numberFileGroups", () => {
   it("numbers the groups from 1 within each program studi and jalur, in the file's order", () => {
-    const group = (name: string, studyProgramId: number) => ({
-      name,
-      studyProgramId,
-      entryPath: "regular" as const,
-      studentIds: [],
-    });
+    const group = (
+      name: string,
+      studyProgramId: number,
+      entryPath: "regular" | "transfer" = "regular",
+    ) => ({ name, studyProgramId, entryPath, studentIds: [] });
 
     const numbered = numberFileGroups([
       group("A", 1),
       group("B", 2),
       group("C", 1),
+      group("D", 1, "transfer"),
     ]);
 
     expect(numbered.map(({ name, number }) => [name, number])).toEqual([
       ["A", 1],
       ["B", 1],
       ["C", 2],
+      ["D", 1],
     ]);
   });
 });

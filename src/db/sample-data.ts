@@ -73,7 +73,7 @@ export const SAMPLE_ACCOUNTS: SampleAccount[] = [
     name: "Aisyah Rahmawati",
     title: "",
     roles: ["bam_spiritual"],
-    unit: `${BAM} - Kerohanian`,
+    unit: `${BAM} - Kerohanian Islam`,
   },
   {
     name: "Dimas Saputra",
@@ -162,6 +162,24 @@ export const SAMPLE_ACCOUNTS: SampleAccount[] = [
     title: "",
     roles: ["bam_kabid_sisfo"],
     unit: `${BAM} - Kabid Sisfo`,
+  },
+  {
+    name: "Markus Simamora",
+    title: "",
+    roles: ["bam_spiritual_protestant"],
+    unit: `${BAM} - Kerohanian Kristen Protestan`,
+  },
+  {
+    name: "Agnes Wijayanti",
+    title: "",
+    roles: ["bam_spiritual_catholic"],
+    unit: `${BAM} - Kerohanian Kristen Katolik`,
+  },
+  {
+    name: "Komang Suartana",
+    title: "",
+    roles: ["bam_spiritual_hindu_buddhist"],
+    unit: `${BAM} - Kerohanian Hindu-Buddha`,
   },
 ];
 

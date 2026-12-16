@@ -23,8 +23,8 @@ describe("scheduleWords", () => {
 describe("causeWords", () => {
   it("joins the causes with dan", () => {
     expect(
-      causeWords(["7 pelanggaran tercatat", "klarifikasi kehadiran ditolak"]),
-    ).toBe("7 pelanggaran tercatat dan klarifikasi kehadiran ditolak");
+      causeWords(["56 poin pelanggaran", "klarifikasi kehadiran ditolak"]),
+    ).toBe("56 poin pelanggaran dan klarifikasi kehadiran ditolak");
   });
 });
 

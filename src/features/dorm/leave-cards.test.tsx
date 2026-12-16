@@ -12,6 +12,7 @@ vi.mock("./leave-actions", () => ({
   reviewLeaveAction: vi.fn(),
   reviewSickLeaveAction: vi.fn(),
   verifyReturnAction: vi.fn(),
+  checkReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
 }));
 
@@ -68,6 +69,7 @@ const CARD: LeaveCard = {
 const NONE: LeaveRights = {
   decide: false,
   verify: false,
+  check: false,
   validate: false,
   record: false,
   photos: true,
@@ -174,6 +176,36 @@ describe("Keluar and Masuk on a card", () => {
     expect(card).not.toContain("/asrama/izin/foto");
   });
 
+  it("are shown to BAM - KI on leave with a report of a return", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    expect(shown(CARD, ki)).toContain(
+      `src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`,
+    );
+    expect(shown(CARD, ki)).toContain(`src="/asrama/izin/foto/${REPORT.id}"`);
+  });
+
+  it("show BAM - KI the photo of leaving with its name and time before a report of a return, also past the return time", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    for (const card of [OUT, { ...OUT, isLate: true }]) {
+      const html = shown(card, ki);
+      expect(html).toContain(`src="/asrama/izin/foto-keluar/${DEPARTURE.id}"`);
+      expect(html).toContain(
+        "<span>Penghuni Contoh</span><span>14 Okt 2026, 09.04</span></figcaption>",
+      );
+      expect(html).toContain("Belum lapor kembali");
+    }
+  });
+
+  it("tell BAM - KI Belum lapor keluar while the resident has not reported leaving", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+
+    expect(shown({ ...OUT, departure: null }, ki)).toContain(
+      "Belum lapor keluar",
+    );
+  });
+
   it("says Belum lapor keluar and Belum lapor kembali while there is no report", () => {
     const card = shown({ ...OUT, departure: null }, NONE);
 
@@ -242,6 +274,31 @@ describe("the report of a return on a card", () => {
     expect(card).toContain(">Tolak</button>");
     expect(card).not.toContain("Validasi kembali");
     expect(card).not.toContain(">Kembali tepat waktu</option>");
+  });
+
+  it("offers Setujui and Tolak to BAM - KI on a report that waits for BAM, and nothing once it no longer waits", () => {
+    const ki: LeaveRights = { ...COMPLIANCE, check: true };
+    const card = shown(CARD, ki);
+    const verified = shown(
+      withReport({
+        status: "verified",
+        verification: { by: "Bima BAM", result: "Diverifikasi", note: "" },
+      }),
+      ki,
+    );
+
+    expect(card).toContain(">Setujui</button>");
+    expect(card).toContain(">Tolak</button>");
+    expect(card).toContain('maxLength="500"');
+    expect(card).not.toContain(">Verifikasi</button>");
+    expect(verified).not.toContain("<button");
+  });
+
+  it("shows BAM - KI the line in place of Setujui and Tolak on their own report", () => {
+    const card = shown(CARD, { ...COMPLIANCE, check: true }, ANI);
+
+    expect(card).toContain(OWN_RECORD_NOTE);
+    expect(card).not.toContain("<button");
   });
 
   it("asks Pengelola Asrama for the Catatan of the return beside Validasi kembali", () => {

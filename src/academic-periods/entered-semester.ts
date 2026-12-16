@@ -1,7 +1,7 @@
 import { STAGES } from "./stages";
 
-/** The semesters a student may be in, Semester 1 to Semester 8. */
-export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** The semesters a student may be in, Semester 1 to Semester 12. */
+export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 /** The semesters a tahap holds when a student moves on one at a time. */
 const SEMESTERS_A_STAGE = 2;
@@ -22,7 +22,7 @@ export function semesterInStageOf(semester: number, stage: number): 1 | 2 {
 }
 
 export interface SemesterAndStage {
-  /** Semester 1 to Semester 8. */
+  /** Semester 1 to Semester 12. */
   semester: number;
   /** The tahap: 1 for Penanaman to 4 for Pematangan. */
   stage: number;
@@ -64,7 +64,7 @@ export function enteredOn(
 /**
  * Where a student moves on to when `steps` academic periods began: one
  * semester for each. Two semesters in a tahap move them to the next one;
- * Semester 8 and Pematangan are the last.
+ * Semester 12 and Pematangan are the last.
  */
 export function movedOn(place: PlaceInStage, steps: number): PlaceInStage {
   const { semester, stage, semesterInStage } = place;

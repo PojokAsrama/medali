@@ -2,10 +2,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ConsentPick } from "./consent-picks";
+import { STUDENT_NOT_FOUND } from "./consent-words";
 import type { CounsellingStudentRow } from "./counselling-list-view";
 import { CounsellorConsentPanel } from "./counsellor-consent-panel";
 import { followUpOf } from "./follow-up";
 import type { ReferralRow } from "./referral-view";
+import { SRQ_QUESTIONS } from "./srq-20";
 import type { ConsentPicking } from "./use-consent-pick";
 
 const ROW: ReferralRow = {
@@ -28,6 +30,7 @@ function pickingOf(picked: ConsentPick): ConsentPicking {
     picked,
     looked: { ok: true, value: null },
     sessions: null,
+    screening: null,
     message: { error: null, done: null },
     pending: false,
     sessionsKept: 0,
@@ -81,6 +84,8 @@ const LISTED: CounsellingStudentRow = {
   nextDay: null,
   schedule: null,
   sharing: null,
+  whatsapp: null,
+  screening: null,
 };
 
 describe("Buka of a student of Daftar mahasiswa", () => {
@@ -112,5 +117,55 @@ describe("Buka of a student of Daftar mahasiswa", () => {
     );
     expect(html).toContain("Citra Daftar");
     expect(html).toContain("NIM 9988720202 · D3 Akuntansi");
+  });
+});
+
+describe("the screening in Buka", () => {
+  const PICKED: ConsentPick = {
+    id: LISTED.studentId,
+    name: "Citra Daftar",
+    nim: "9988720202",
+    program: "D3 Akuntansi",
+  };
+
+  function renderWith(screening: ConsentPicking["screening"]): string {
+    return renderToStaticMarkup(
+      <CounsellorConsentPanel picking={{ ...pickingOf(PICKED), screening }} />,
+    );
+  }
+
+  it("shows the 20 questions with the student's Ya or Tidak, and the Keterangan, read only", () => {
+    const answers = SRQ_QUESTIONS.map((_, index) => index === 16);
+    const html = renderWith({
+      ok: true,
+      value: { answers, note: "Keterangan uji\ndua baris." },
+    });
+
+    expect(html).toContain(">Skrining Kondisimu (SRQ-20)<");
+    let before = html.indexOf("Skrining Kondisimu (SRQ-20)");
+    SRQ_QUESTIONS.forEach((question, index) => {
+      const at = html.indexOf(`${index + 1}. ${question}`);
+      expect(at, question).toBeGreaterThan(before);
+      before = at;
+    });
+    expect(html.match(/<b>Ya<\/b>/g)).toHaveLength(1);
+    expect(html.match(/<b>Tidak<\/b>/g)).toHaveLength(19);
+    expect(html).toMatch(
+      /17\. Apakah Anda mempunyai pikiran untuk mengakhiri hidup\?<\/span><b>Ya<\/b>/,
+    );
+    expect(html).toContain("Keterangan lebih lanjut yang ingin disampaikan");
+    expect(html).toContain("Keterangan uji\ndua baris.");
+    expect(html).not.toContain('type="radio"');
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("shows no screening for a student without one", () => {
+    const html = renderWith({ ok: true, value: null });
+    expect(html).not.toContain("Skrining Kondisimu (SRQ-20)");
+  });
+
+  it("says why it was refused", () => {
+    const html = renderWith({ ok: false, error: STUDENT_NOT_FOUND });
+    expect(html).toContain(STUDENT_NOT_FOUND);
   });
 });

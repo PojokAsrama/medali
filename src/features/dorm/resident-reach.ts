@@ -29,7 +29,7 @@ export async function readResident(
 /**
  * The activity versions a resident takes part in, by the rule of
  * `takesPart`: one whose Peserta covers their dorm, or, for one whose
- * attendance the floor commanders fill, Dana Rakca and Cipta Bakti
+ * attendance is filled by floor, Dana Rakca and Cipta Bakti
  * whatever its Peserta says; and whose Agama peserta and Prodi peserta
  * are all or hold theirs.
  */

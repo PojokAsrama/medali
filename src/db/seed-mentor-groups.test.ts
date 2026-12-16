@@ -9,7 +9,7 @@ import {
   SAMPLE_MENTORS_WITHOUT_GROUP,
   SAMPLE_REPLACED_GROUP,
 } from "./sample-mentor-groups";
-import { sampleNewIntake } from "./sample-new-intake";
+import { sampleNewIntake, sampleWaitingSeniors } from "./sample-new-intake";
 import {
   accountRoles,
   accounts,
@@ -35,7 +35,7 @@ interface HeldGroup {
 async function heldGroups(db: Database): Promise<HeldGroup[]> {
   const rows = await db
     .select({
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       programCode: studyPrograms.code,
@@ -71,10 +71,14 @@ async function mentorAccountNames(db: Database): Promise<string[]> {
   return rows.map((row) => row.name);
 }
 
-function newIntakeOfToday() {
+/** The students who wait for a group: the new angkatan and a few older. */
+function waitingOfToday() {
   const [running] = samplePeriods(campusDay());
   if (!running) throw new Error("There are no sample periods.");
-  return sampleNewIntake(running.startYear);
+  return [
+    ...sampleNewIntake(running.startYear),
+    ...sampleWaitingSeniors(running.startYear),
+  ];
 }
 
 function isLarge(group: HeldGroup): boolean {
@@ -93,18 +97,18 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
       expect(groups).toHaveLength(all?.groups ?? 0);
       const codes = groups.map((group) => group.code);
       expect(new Set(codes).size).toBe(codes.length);
-      expect(codes).toContain("KP 24-D3PJK-01");
-      expect(codes).toContain("KP 24-ASP-AJ-01");
+      expect(codes).toContain("KP T4-D3PJK-01");
+      expect(codes).toContain("KP T4-D3PJK-02");
 
       const [added] = await db.select({ students: count() }).from(students);
       const placed = groups.reduce((sum, group) => sum + group.members, 0);
       expect(placed).toBeGreaterThan(0);
-      const waiting = newIntakeOfToday().length;
+      const waiting = waitingOfToday().length;
       expect(placed).toBe((added?.students ?? 0) - waiting);
     });
   });
 
-  it("leave the students of the new angkatan without a group", async () => {
+  it("leave the students of the new angkatan and a few of each older one without a group", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -116,7 +120,7 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
           eq(mentorGroupMembers.studentId, students.id),
         )
         .where(isNull(mentorGroupMembers.groupId));
-      const waiting = newIntakeOfToday().map((student) => student.nim);
+      const waiting = waitingOfToday().map((student) => student.nim);
       expect(waiting.length).toBeGreaterThan(0);
       expect(without.map((student) => student.nim).sort()).toEqual(
         waiting.sort(),
@@ -198,6 +202,27 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
       expect(current).toHaveLength(1);
       expect(current[0]?.mentorId).not.toBe(earlier?.mentorId);
       expect(current[0]?.startsOn).toBe(SAMPLE_REPLACED_GROUP.replacedOn);
+    });
+  });
+
+  it("put each student only in a group of their own Tahapan", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const members = await db
+        .select({ student: students.stage, group: mentorGroups.stage })
+        .from(mentorGroupMembers)
+        .innerJoin(students, eq(students.id, mentorGroupMembers.studentId))
+        .innerJoin(
+          mentorGroups,
+          eq(mentorGroups.id, mentorGroupMembers.groupId),
+        );
+      expect(members.length).toBeGreaterThan(0);
+      const stages = new Set(members.map((member) => member.group));
+      expect(stages.size).toBeGreaterThan(1);
+      for (const member of members) {
+        expect(member.student).toBe(member.group);
+      }
     });
   });
 

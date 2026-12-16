@@ -7,6 +7,20 @@ import type {
 
 /** Made-up requests for the checks of this area. */
 
+/**
+ * A made-up "Skrining Kondisimu (SRQ-20)" as the form sends it: Ya to
+ * questions 1 and 3, Tidak to the rest.
+ */
+export const TEST_SRQ = {
+  srqAnswers: Array.from({ length: 20 }, (_, index) =>
+    index === 0 || index === 2 ? "yes" : "no",
+  ),
+  srqNote: "Keterangan uji.",
+};
+
+/** TEST_SRQ as it is kept. */
+export const TEST_SRQ_KEPT = "YNYNNNNNNNNNNNNNNNNN";
+
 export interface TestSchedule {
   studentId: string;
   /** The student's own account, who registered. */
@@ -16,6 +30,10 @@ export interface TestSchedule {
   counsellorId?: string | null;
   story?: string | null;
   reason?: string | null;
+  whatsappNumber?: string | null;
+  /** The kept answers of the screening; its Keterangan comes with them. */
+  srqAnswers?: string | null;
+  srqNote?: string;
   at?: Date;
 }
 
@@ -38,6 +56,9 @@ export async function addTestSchedule(
       way: "in_person",
       story: sent.story ?? null,
       reason: sent.reason ?? null,
+      whatsappNumber: sent.whatsappNumber ?? null,
+      srqAnswers: sent.srqAnswers ?? null,
+      srqNote: sent.srqAnswers ? (sent.srqNote ?? "Keterangan uji.") : null,
       counsellorId: sent.counsellorId ?? null,
       createdAt: at,
       changedBy: sent.studentAccountId,

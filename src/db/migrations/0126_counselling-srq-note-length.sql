@@ -1,0 +1,1 @@
+ALTER TABLE "counselling_schedules" ADD CONSTRAINT "counselling_schedules_srq_note_length" CHECK (char_length("counselling_schedules"."srq_note") <= 6000);

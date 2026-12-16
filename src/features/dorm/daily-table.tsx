@@ -4,7 +4,7 @@ import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
 import { countParticipants, type ResidentGroup } from "./activity-audience";
 import {
-  FloorCommandersBadge,
+  FloorAttendanceBadge,
   KindBadge,
   OrganiserBadge,
   StateBadge,
@@ -101,7 +101,7 @@ function ActivityCells({
         {activity.byFloorCommanders && (
           <>
             {" "}
-            <FloorCommandersBadge />
+            <FloorAttendanceBadge activity={activity} />
           </>
         )}
         <span className={shared.detail}>{kindDetail(activity)}</span>

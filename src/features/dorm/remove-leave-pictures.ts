@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { FileStore } from "@/files/file-store";
+import { removedFromStorage } from "@/files/removed-from-storage";
 import type { LeaveStatus } from "./leave-ids";
 
 /** The statuses of leave that no longer needs its picture. */
@@ -27,23 +28,7 @@ const DECIDED_STATUSES: LeaveStatus[] = [
   "cancelled",
 ];
 
-/**
- * Removes files from the storage. A storage that fails is not an error
- * to pass on: the files stay marked for the next start of the app, and
- * the cause is logged, which names no person and no key.
- */
-async function removedFromStorage(
-  store: FileStore,
-  keys: string[],
-): Promise<boolean> {
-  try {
-    await Promise.all(keys.map((key) => store.remove(key)));
-    return true;
-  } catch (error) {
-    console.error("Leave pictures were not all removed.", error);
-    return false;
-  }
-}
+const FAILURE = "Leave pictures were not all removed.";
 
 /** Marks the pictures of decided leave among `which`, so none is served again. */
 async function markAttachments(db: Database, which: SQL | undefined) {
@@ -81,7 +66,7 @@ async function finishAttachments(
     );
   for (const { id, fileKey } of marked) {
     if (fileKey === null) continue;
-    if (!(await removedFromStorage(store, [fileKey]))) return;
+    if (!(await removedFromStorage(store, [fileKey], FAILURE))) return;
     await db
       .update(dormLeaves)
       .set({ fileKey: null })
@@ -194,7 +179,7 @@ async function finishPhotos(
     .where(and(which, isNotNull(dormLeaves.photosRemovedAt), keepsPhotos(db)));
   for (const { id } of marked) {
     const keys = await photoKeysOf(db, id);
-    if (!(await removedFromStorage(store, keys))) return;
+    if (!(await removedFromStorage(store, keys, FAILURE))) return;
     await clearPhotoKeys(db, id);
   }
 }

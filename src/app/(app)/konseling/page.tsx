@@ -11,6 +11,8 @@ import {
 import { readCounsellingListParams } from "@/features/counselling/counselling-list-address";
 import { CounsellingScreen } from "@/features/counselling/counselling-screen";
 import { readDormReferrals } from "@/features/counselling/dorm-referrals";
+import { readEvaluationRecap } from "@/features/counselling/evaluation-recap";
+import { readRecapPeriod } from "@/features/counselling/evaluation-recap-address";
 import { readOwnHistory } from "@/features/counselling/own-history";
 import { readOwnSchedules } from "@/features/counselling/own-schedules";
 import { readOwnSessionSummary } from "@/features/counselling/own-sessions";
@@ -84,6 +86,13 @@ export default async function CounsellingPage(props: PageProps<"/konseling">) {
       schedules={await schedulesPart(account, searchParams)}
       referrals={await referralsPart(account, searchParams)}
       students={await studentsPart(account, searchParams)}
+      recap={
+        await readEvaluationRecap(
+          database(),
+          account,
+          readRecapPeriod(searchParams),
+        )
+      }
     />
   );
 }

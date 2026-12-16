@@ -107,6 +107,9 @@ describe("the form of a new one-off activity", () => {
   it("has the box Presensi oleh komandan lantai, not ticked", () => {
     expect(shown).toContain("Presensi oleh komandan lantai");
     expect(shown).toMatch(/name="byFloorCommanders"\/>/);
+    expect(shown).toContain(
+      "Untuk Kategori Ibadah, presensi diisi oleh BAM - Kerohanian.",
+    );
   });
 });
 
@@ -121,6 +124,29 @@ describe("the box Presensi oleh komandan lantai", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const shown = form({ isRoutine: false, activity });
     expect(shown).toMatch(/name="byFloorCommanders" checked=""/);
+  });
+});
+
+describe("the boxes Boleh Haid and Boleh Mandi wajib", () => {
+  it("are not on the form while Presensi oleh komandan lantai is not ticked", () => {
+    const shown = form({ isRoutine: false, activity: null });
+    expect(shown).not.toContain("Boleh Haid");
+    expect(shown).not.toContain("Boleh Mandi wajib");
+  });
+
+  it("are on the form of an activity with Presensi oleh komandan lantai, as it keeps them", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: false,
+    };
+    const shown = form({ isRoutine: false, activity });
+
+    expect(shown).toContain("Boleh Haid");
+    expect(shown).toContain("Boleh Mandi wajib");
+    expect(shown).toMatch(/name="allowsMenstruation" checked=""/);
+    expect(shown).toContain('name="allowsGhusl"/>');
   });
 });
 

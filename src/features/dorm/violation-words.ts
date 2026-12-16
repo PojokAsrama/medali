@@ -14,9 +14,11 @@ export const PUNISHMENT_WORDS: Record<Punishment, string> = {
   warning: "Teguran",
   tks: "TKS",
   other: "Hukuman lainnya",
+  bam_clarification: "Klarifikasi ke BAM",
 };
 
 export const STATUS_WORDS: Record<ViolationStatus, string> = {
+  bam_clarification: "Klarifikasi ke BAM",
   scheduled: "Terjadwal",
   appeal: "Masa advokasi",
   appeal_waiting: "Advokasi diproses",
@@ -24,6 +26,9 @@ export const STATUS_WORDS: Record<ViolationStatus, string> = {
   escalated: "Naik ke Pengelola",
   reduced: "Dikurangi",
 };
+
+/** What a violation recorded before "Jenis pelanggaran" existed shows until its type is picked. */
+export const UNTYPED_WORDS = "Belum berjenis";
 
 /** The punishment as a list shows it: what Hukuman lainnya is, when it is that. */
 export function punishmentText(

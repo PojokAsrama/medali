@@ -1,6 +1,7 @@
 // Sample Tahun akademik of this file: those of the app's sample data.
 import { eq, isNotNull } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { campusDay } from "@/academic-periods/campus-day";
 import { sampleDormLeaves, sampleReturns } from "./sample-dorm-leaves";
 import {
   accountRoles,
@@ -8,6 +9,7 @@ import {
   dormLeaveRecommendations,
   dormLeaves,
   dormReturnReports,
+  dormViolations,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
 import { sampleAttachmentParts } from "./seed-leave-attachments";
@@ -53,9 +55,13 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
       const now = new Date();
 
       const roles = await db
-        .select({ id: accountRoles.accountId, role: accountRoles.role })
+        .select({ accountId: accountRoles.accountId, role: accountRoles.role })
         .from(accountRoles);
-      const bam = roles.find((each) => each.role === "bam_bphk");
+      const bam = roles
+        .filter(
+          (each) => each.role === "bam_bphk" || each.role === "bam_compliance",
+        )
+        .map((each) => each.accountId);
       const manager = roles.find((each) => each.role === "dorm_manager");
       const reports = await db.select().from(dormReturnReports);
 
@@ -63,15 +69,56 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
       for (const report of reports) {
         expect(report.photoKey).toBeNull();
         expect(report.sentAt.getTime()).toBeLessThanOrEqual(now.getTime());
-        if (report.verifiedBy !== null) expect(report.verifiedBy).toBe(bam?.id);
+        if (report.verifiedBy !== null)
+          expect(bam).toContain(report.verifiedBy);
         if (report.validatedBy !== null) {
-          expect(report.validatedBy).toBe(manager?.id);
+          expect(report.validatedBy).toBe(manager?.accountId);
         }
       }
     });
   });
 
-  it("have reports of leaving the dorm, after the start and before now, before each report of a return, with no photo until the sample photos command", async () => {
+  it("have one report rejected by the sample BAM - KI, its resident on Pengumuman pelanggaran with Klarifikasi ke BAM", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+      const now = new Date();
+
+      const [ki] = await db
+        .select({ id: accountRoles.accountId })
+        .from(accountRoles)
+        .where(eq(accountRoles.role, "bam_compliance"));
+      const rejected = await db
+        .select({
+          studentId: dormLeaves.studentId,
+          sentAt: dormReturnReports.sentAt,
+          verifyNote: dormReturnReports.verifyNote,
+        })
+        .from(dormReturnReports)
+        .innerJoin(dormLeaves, eq(dormLeaves.id, dormReturnReports.leaveId))
+        .where(eq(dormReturnReports.verifiedBy, ki?.id ?? ""));
+      const clarifications = await db
+        .select()
+        .from(dormViolations)
+        .where(eq(dormViolations.punishment, "bam_clarification"));
+
+      expect(rejected).toHaveLength(1);
+      expect(clarifications).toHaveLength(1);
+      const [report] = rejected;
+      const [violation] = clarifications;
+      expect(violation).toMatchObject({
+        studentId: report?.studentId,
+        day: campusDay(report?.sentAt ?? now),
+        reason: `Laporan kembali ditolak: ${report?.verifyNote}`,
+        enteredBy: ki?.id,
+        cancelledAt: null,
+      });
+      expect(violation?.announcedAt.getTime()).toBeLessThanOrEqual(
+        now.getTime(),
+      );
+    });
+  });
+
+  it("have reports of leaving the dorm, after the start and before now, before each report of a return, one with no report of a return yet, with no photo until the sample photos command", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
       const now = new Date();
@@ -81,6 +128,11 @@ describe("the sample dorm leave requests", { timeout: 20_000 }, () => {
       const reports = await db.select().from(dormReturnReports);
 
       expect(departures.length).toBeGreaterThan(0);
+      const hasNoReturnReport = (leaveId: string) =>
+        !reports.some((report) => report.leaveId === leaveId);
+      expect(
+        departures.some((departure) => hasNoReturnReport(departure.leaveId)),
+      ).toBe(true);
       for (const departure of departures) {
         const leave = leaves.find((each) => each.id === departure.leaveId);
         expect(departure.photoKey).toBeNull();

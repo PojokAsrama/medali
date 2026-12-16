@@ -19,6 +19,7 @@ import { LetterMark } from "./warning-calls-panel";
 import type { WarningLevel } from "./warning-ids";
 import { issuedWords } from "./warning-words";
 import warnings from "./warnings.module.css";
+import { ZoneBadge } from "./zone-badge";
 
 export const NO_REKAP = "Belum ada pelanggaran pada semester ini.";
 export const NO_REKAP_MATCHES = "Tidak ada pelanggaran pada filter ini.";
@@ -51,6 +52,7 @@ function RekapTable({
             <th>Mahasiswa</th>
             <th>Asrama</th>
             <th>Tercatat</th>
+            <th>Poin dan zona</th>
             <th>Proses advokasi</th>
             <th>Advokasi diterima</th>
             <th>Status</th>
@@ -79,6 +81,9 @@ function RekapTable({
                 <td data-title="Asrama">{DORM_SHORT_NAMES[row.dorm]}</td>
                 <td data-title="Tercatat">
                   <b>{shownCount(row.escalated)}</b>
+                </td>
+                <td data-title="Poin dan zona">
+                  <ZoneBadge points={row.points} />
                 </td>
                 <td data-title="Proses advokasi">{shownCount(row.inAppeal)}</td>
                 <td data-title="Advokasi diterima">

@@ -21,6 +21,8 @@ export interface MarkGroup {
   /** The dorm they live in today; null for one who no longer lives in one. */
   dorm: DormId | null;
   isAbsent: boolean;
+  /** Haid or Mandi wajib, which count as Izin. */
+  isExcused: boolean;
   students: number;
 }
 
@@ -76,7 +78,8 @@ export function tallyWhere(
   const tally: Attendance = { present: 0, absent: 0, leave: 0 };
   for (const group of groups) {
     if (!keeps(group)) continue;
-    if (group.isAbsent) tally.absent += group.students;
+    if (group.isExcused) tally.leave += group.students;
+    else if (group.isAbsent) tally.absent += group.students;
     else tally.present += group.students;
   }
   for (const each of changed) {

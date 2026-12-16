@@ -73,7 +73,7 @@ describe("listAddedStudents", () => {
         [
           "9900003201",
           {
-            cohortYear: 2026,
+            stage: 1,
             entryPath: "regular",
             number: 4,
             programCode: "DAFTARKP",

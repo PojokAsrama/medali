@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  cohortAddress,
-  readAskedCohort,
   readAskedGroup,
+  readAskedStage,
+  stageAddress,
 } from "./assignment-address";
 
 const GROUP = "11111111-1111-4111-8111-111111111111";
@@ -18,38 +18,33 @@ describe("readAskedGroup", () => {
   });
 });
 
-describe("cohortAddress with a group", () => {
-  it("names the group, and is read back as the same angkatan and group", () => {
-    const address = cohortAddress(2026, GROUP);
+describe("stageAddress with a group", () => {
+  it("names the group, and is read back as the same Tahapan and group", () => {
+    const address = stageAddress(2, GROUP);
     const params = new URL(address, "http://uji").searchParams;
 
-    expect(address).toBe(`/pengasuh/tetap?angkatan=2026&kelompok=${GROUP}`);
-    expect(readAskedCohort({ angkatan: params.getAll("angkatan") })).toBe(2026);
+    expect(address).toBe(`/pengasuh/tetap?tahap=2&kelompok=${GROUP}`);
+    expect(readAskedStage({ tahap: params.getAll("tahap") })).toBe(2);
     expect(readAskedGroup({ kelompok: params.getAll("kelompok") })).toBe(GROUP);
   });
 });
 
-describe("readAskedCohort", () => {
-  it("reads the angkatan the address asks for", () => {
-    expect(readAskedCohort({ angkatan: "2026" })).toBe(2026);
-    expect(readAskedCohort({ angkatan: ["2025", "2026"] })).toBe(2025);
+describe("readAskedStage", () => {
+  it("reads the Tahapan the address asks for", () => {
+    expect(readAskedStage({ tahap: "4" })).toBe(4);
+    expect(readAskedStage({ tahap: ["3", "1"] })).toBe(3);
   });
 
-  it("counts what is no year as not asked", () => {
-    expect(readAskedCohort({})).toBeNull();
-    expect(readAskedCohort({ angkatan: "26" })).toBeNull();
-    expect(readAskedCohort({ angkatan: "2026 or 1=1" })).toBeNull();
+  it("counts what is no Tahapan as not asked, an old angkatan address too", () => {
+    expect(readAskedStage({})).toBeNull();
+    expect(readAskedStage({ tahap: "5" })).toBeNull();
+    expect(readAskedStage({ tahap: "1 or 1=1" })).toBeNull();
+    expect(readAskedStage({ angkatan: "2026" })).toBeNull();
   });
 });
 
-describe("cohortAddress", () => {
-  it("names the angkatan in the address of the tab", () => {
-    expect(cohortAddress(2026)).toBe("/pengasuh/tetap?angkatan=2026");
-  });
-
-  it("is read back as the same angkatan", () => {
-    const params = new URL(cohortAddress(2026), "http://uji").searchParams;
-
-    expect(readAskedCohort({ angkatan: params.getAll("angkatan") })).toBe(2026);
+describe("stageAddress", () => {
+  it("names the Tahapan in the address of the tab", () => {
+    expect(stageAddress(1)).toBe("/pengasuh/tetap?tahap=1");
   });
 });

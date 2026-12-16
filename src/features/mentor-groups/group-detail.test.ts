@@ -74,7 +74,7 @@ describe("readGroup", () => {
         group: {
           id,
           studyProgramId: program,
-          cohortYear: 2024,
+          stage: 3,
           entryPath: "regular",
           number: 1,
           programCode: "UJIRINCI",

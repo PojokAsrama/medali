@@ -119,7 +119,7 @@ describe("readOwnProfile", () => {
           semester: 1,
           stage: 1,
           mentorGroup: {
-            cohortYear: 2026,
+            stage: 1,
             entryPath: "regular",
             number: 1,
             programCode: "Prodi Uji Profil",
@@ -200,7 +200,7 @@ describe("readOwnProfile", () => {
         mentor: { name: "Profil Uji Pengasuh" },
       });
       expect((await ownProfileOf(db, own))?.mentorGroup).toStrictEqual({
-        cohortYear: 2026,
+        stage: 1,
         entryPath: "regular",
         number: 2,
         programCode: "Prodi Uji Profil",

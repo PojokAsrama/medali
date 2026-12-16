@@ -13,13 +13,14 @@ import { APPEAL_BADGE_WORDS, shortReason } from "./appeal-words";
 import { historyAfter, NO_ROW_OPEN } from "./history-state";
 import type { OwnAppeal, OwnViolation } from "./own-violations";
 import { appealProofAddress } from "./violation-address";
-import { StatusBadge } from "./violation-lists";
+import { PointsCell, StatusBadge } from "./violation-lists";
 import { appealEndOf } from "./violation-status";
 import { punishmentText, shownHour } from "./violation-words";
 
 const TITLES = [
   "Tanggal",
   "Alasan pelanggaran",
+  "Poin",
   "Hukuman",
   "Diumumkan",
   "Status",
@@ -71,13 +72,19 @@ function RowCells({
   now: Date;
   onOpen: () => void;
 }) {
-  const standing = appealStanding(row.announcedAt, row.ownAppeal !== null, now);
+  const standing = appealStanding(
+    row.announcedAt,
+    row.ownAppeal !== null,
+    now,
+    row.punishment,
+  );
   return (
     <>
       <td data-title="Tanggal">{shownDay(row.day)}</td>
       <td data-title="Alasan pelanggaran">
         <span className={shared.typed}>{row.reason}</span>
       </td>
+      <PointsCell points={row.points} />
       <td data-title="Hukuman">
         <span className={shared.typed}>
           {punishmentText(row.punishment, row.otherPunishment)}

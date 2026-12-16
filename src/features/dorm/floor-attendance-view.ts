@@ -4,6 +4,13 @@ import { shownMoment } from "@/ui/day";
 import type { ActivityRow } from "./activity-row";
 import type { CountMarks } from "./count-ids";
 import type { Participant } from "./count-view";
+import {
+  choiceOfMark,
+  countsAsPresent,
+  type FloorChoices,
+  type KeptChoices,
+  markOfChoice,
+} from "./floor-choices";
 
 /*
  * What "Presensi lantai" shows, and the rules it saves by. Read by the
@@ -32,8 +39,12 @@ export type FloorPanelView =
       /** The day the activity is held, which Simpan sends. */
       day: string;
       residents: Participant[];
-      /** Those the count keeps as Hadir. */
-      presentIds: string[];
+      /** What the count keeps of each resident. */
+      choices: FloorChoices;
+      /** Whether the account sees and may choose Haid and Mandi wajib here. */
+      seesReasons: boolean;
+      /** The residents who had Mandi wajib twice this month in other counts. */
+      ghuslUsedUp: string[];
       kept: KeptFloor | null;
     };
 
@@ -69,68 +80,71 @@ export function floorRooms(residents: Participant[]): FloorRoom[] {
   );
 }
 
-/** "(n) dari (m) hadir": how many of the residents are ticked Hadir. */
+/** "(n) dari (m) hadir": how many of the residents count as Hadir. */
 export function presentWords(
   residents: Participant[],
-  present: ReadonlySet<string>,
+  choices: FloorChoices,
 ): string {
-  const ticked = residents.filter(({ id }) => present.has(id));
-  return `${ticked.length} dari ${residents.length} hadir`;
+  const present = residents.filter(({ id }) => countsAsPresent(choices[id]));
+  return `${present.length} dari ${residents.length} hadir`;
 }
 
-function isAllPresent(
+function isNoneAbsent(
   residents: Participant[],
-  present: ReadonlySet<string>,
+  choices: FloorChoices,
 ): boolean {
-  return residents.every(({ id }) => present.has(id));
+  return residents.every(({ id }) => (choices[id] ?? "absent") !== "absent");
 }
 
 /**
- * Those ticked after "Hadir semua" of a room: every resident of the room
- * ticked, or, when all of them already are, none of them. Residents of
- * other rooms stay as they are.
+ * The choices after "Hadir semua" of a room: every resident of the room
+ * who is Tidak hadir becomes Hadir, or, when none is, every resident of
+ * the room becomes Tidak hadir. Residents of other rooms stay as they are.
  */
 export function withRoomTicked(
-  present: ReadonlySet<string>,
+  choices: FloorChoices,
   residents: Participant[],
-): Set<string> {
-  const next = new Set(present);
-  const untick = isAllPresent(residents, present);
+): FloorChoices {
+  const next = { ...choices };
+  const untick = isNoneAbsent(residents, choices);
   for (const { id } of residents) {
-    if (untick) next.delete(id);
-    else next.add(id);
+    if (untick) next[id] = "absent";
+    else if ((next[id] ?? "absent") === "absent") next[id] = "present";
   }
   return next;
 }
 
-/** "Hadir semua" until the whole room is ticked, then "Kosongkan". */
+/** "Hadir semua" while someone in the room is Tidak hadir, then "Kosongkan". */
 export function roomButtonWords(
   residents: Participant[],
-  present: ReadonlySet<string>,
+  choices: FloorChoices,
 ): string {
-  return isAllPresent(residents, present) ? "Kosongkan" : "Hadir semua";
+  return isNoneAbsent(residents, choices) ? "Kosongkan" : "Hadir semua";
 }
 
-/** Those ticked Hadir as Hadir, every other resident Tidak hadir. */
+/** The mark of each resident by their choice; one without is Tidak hadir. */
 export function floorMarks(
   residents: Participant[],
-  presentIds: readonly string[],
+  choices: KeptChoices,
 ): CountMarks {
-  const present = new Set(presentIds);
   const marks: CountMarks = {};
   for (const { id } of residents) {
-    marks[id] = { isAbsent: !present.has(id), note: "" };
+    marks[id] = markOfChoice(choices[id] ?? "absent");
   }
   return marks;
 }
 
-/** The residents a count keeps as Hadir. */
-export function presentIn(
+/** The choice a count keeps of each of the residents it holds. */
+export function choicesIn(
   marks: CountMarks,
   residents: Participant[],
-): string[] {
-  const present = residents.filter(({ id }) => marks[id]?.isAbsent === false);
-  return present.map(({ id }) => id);
+): KeptChoices {
+  const choices: KeptChoices = {};
+  for (const { id } of residents) {
+    const mark = marks[id];
+    if (mark) choices[id] = choiceOfMark(mark);
+  }
+  return choices;
 }
 
 /** "Presensi lantai (n)", n being the floor. */
@@ -143,10 +157,34 @@ export function floorPlaceWords(floor: CommandedFloor): string {
   return `${DORM_SHORT_NAMES[floor.dorm]} · Lantai ${floor.floor}`;
 }
 
-/** Whether the floor is filled yet, and when and by whom it was saved last. */
-export function floorStatusWords(kept: KeptFloor | null): string {
-  if (kept === null) {
-    return "Belum diisi. Centang yang hadir, lalu simpan.";
+/**
+ * Whether the count keeps every resident shown. A floor of a worship
+ * activity is filled by several, each for its own religions, so a saved
+ * floor may still miss some.
+ */
+export function isWholeFloorKept(
+  residents: Participant[],
+  kept: FloorChoices,
+): boolean {
+  return residents.every(({ id }) => kept[id] !== undefined);
+}
+
+/**
+ * Whether the residents shown are filled yet, and when and by whom the
+ * floor was saved last. `choices` is what the count keeps of them.
+ */
+export function floorStatusWords(
+  kept: KeptFloor | null,
+  residents: Participant[],
+  choices: FloorChoices,
+): string {
+  const notFilled = "Belum diisi. Pilih kehadiran tiap penghuni, lalu simpan.";
+  if (kept === null) return notFilled;
+  const saved = `terakhir disimpan ${shownMoment(kept.savedAt)} oleh ${kept.savedBy}`;
+  if (isWholeFloorKept(residents, choices)) {
+    return `Sudah diisi, ${saved}. Dapat diubah lagi hari ini.`;
   }
-  return `Sudah diisi, terakhir disimpan ${shownMoment(kept.savedAt)} oleh ${kept.savedBy}. Dapat diubah lagi hari ini.`;
+  const isNoneKept = residents.every(({ id }) => choices[id] === undefined);
+  if (isNoneKept) return notFilled;
+  return `Sebagian sudah diisi, ${saved}. Yang belum diisi tersimpan sesuai pilihan di bawah saat Anda menyimpan.`;
 }

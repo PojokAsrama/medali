@@ -2,8 +2,8 @@ import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
 import { takesPart } from "@/features/dorm/activity-audience";
 import { hoursOn, takesPlaceOn } from "@/features/dorm/activity-days";
-import type { Religion } from "@/features/dorm/activity-ids";
-import type { CountMarks } from "@/features/dorm/count-ids";
+import type { CountMark, CountMarks } from "@/features/dorm/count-ids";
+import type { Religion } from "@/religions";
 import type {
   SampleActivityVersion,
   SampleDormActivity,
@@ -28,7 +28,7 @@ export interface SampleResident {
 
 /**
  * Whether the residents of a sample version are counted for it: not when
- * the floor commanders fill its attendance, as only a floor is saved for
+ * its attendance is filled by floor, as only a floor is saved for
  * it, and not when it is for some study programs, as no sample count is.
  */
 function isCountedByBam(version: SampleActivityVersion): boolean {
@@ -63,6 +63,74 @@ export interface SampleCount {
   marks: CountMarks;
   /** What the first announcement of a corrected count held. */
   firstMarks: CountMarks | null;
+}
+
+/**
+ * The floor attendance of the activities filled by floor, on
+ * the three days before `day`, announced: every participant Hadir but a
+ * few Telat or Tidak hadir, some residents of Cipta Bakti Haid where the
+ * activity allows it, and, the day before only, some of Dana Rakca Mandi
+ * wajib where it allows that, once each so the month's limit holds.
+ */
+export function sampleFloorCounts(
+  day: string,
+  activities: KeptSampleActivity[],
+  residents: SampleResident[],
+): SampleCount[] {
+  const counts: SampleCount[] = [];
+  for (let daysBack = FLOOR_DAYS; daysBack >= 1; daysBack--) {
+    const counted = daysAfter(day, -daysBack);
+    for (const { id, sample } of activities) {
+      const version = versionOn(sample, counted);
+      if (!version?.byFloorCommanders) continue;
+      const participants = participantsOf(version, residents);
+      counts.push({
+        activityId: id,
+        day: counted,
+        endTime: version.endTime,
+        stage: "announced",
+        marks: floorMarksOf(participants, version, daysBack),
+        firstMarks: null,
+      });
+    }
+  }
+  return counts;
+}
+
+/** How many days before today the floor samples are filled for. */
+const FLOOR_DAYS = 3;
+/** One participant in this many has a mark other than Hadir. */
+const FLOOR_MARK_EVERY = 10;
+
+function floorMarkOf(
+  resident: SampleResident,
+  version: SampleActivityVersion,
+  turn: number,
+  daysBack: number,
+): CountMark {
+  if (turn === 3) return { isAbsent: false, note: "", reason: "late" };
+  if (turn === 7) return { isAbsent: true, note: "" };
+  if (turn !== 5) return { isAbsent: false, note: "" };
+  if (resident.dorm === "cipta_bakti" && version.allowsMenstruation) {
+    return { isAbsent: false, note: "", reason: "menstruation" };
+  }
+  if (resident.dorm === "dana_rakca" && version.allowsGhusl && daysBack === 1) {
+    return { isAbsent: false, note: "", reason: "ghusl" };
+  }
+  return { isAbsent: false, note: "" };
+}
+
+function floorMarksOf(
+  participants: SampleResident[],
+  version: SampleActivityVersion,
+  daysBack: number,
+): CountMarks {
+  const marks: CountMarks = {};
+  for (const [place, resident] of participants.entries()) {
+    const turn = (place + daysBack) % FLOOR_MARK_EVERY;
+    marks[resident.id] = floorMarkOf(resident, version, turn, daysBack);
+  }
+  return marks;
 }
 
 /** A sample count with the key it was kept under. */

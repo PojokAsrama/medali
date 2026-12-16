@@ -1,22 +1,28 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
+import type { ReligionReach } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor, CommanderDorm } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import type { ActivityRow } from "./activity-row";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { type CountPanelView, chosenActivity, hasStarted } from "./count-view";
 import { readFloorPanel } from "./floor-attendance-panel";
+import { NO_SIGHT, type ReasonSight } from "./floor-choices";
 import { leaveMarksAt } from "./leave-marks";
 import { readApprovedLeaves, spanOfHeld } from "./leave-store";
+
+/** An account that fills no worship attendance. */
+const NO_WORSHIP = { dorms: [], religions: [] };
 
 /**
  * "Penghitungan kehadiran" of a day, for an account that may count: the
  * activity it opens on and, once that has started, its participants with
  * the count kept for it and those approved leave covers. One whose
- * attendance the floor commanders fill opens on nothing to count, but for
- * staff who may fill any floor, given as `floors` with the floor picked
- * and the dorms whose floors they may fill: they fill a floor of those
+ * attendance is filled by floor opens on nothing to count, but for
+ * those who may fill floors, given as `floors` with the floor picked
+ * and the dorms whose floors they may fill, apart for the activities
+ * BAM - Kerohanian fills: they fill a floor of those
  * as its commander would; a floor of another dorm is not read. Only that
  * activity is read. Null for a day without activities.
  */
@@ -29,18 +35,40 @@ export async function loadCountPanel(
   floors: {
     floor: CommandedFloor | null;
     dorms: readonly CommanderDorm[];
+    /**
+     * The same for the activities BAM - Kerohanian fills, and the
+     * religions of those it fills there; none when left out.
+     */
+    worship?: {
+      dorms: readonly CommanderDorm[];
+      religions: ReligionReach;
+    };
+    /** Where the account sees Haid and Mandi wajib; nowhere when left out. */
+    sight?: ReasonSight;
   } | null = null,
 ): Promise<CountPanelView | null> {
   const chosen = chosenActivity(activities, wantedId, day, now);
   if (chosen === null) return null;
   const activity = heldOn(chosen, day);
   if (activity.byFloorCommanders && floors !== null) {
-    const { floor, dorms } = floors;
+    const { floor } = floors;
+    const { dorms, religions } = isFilledByKerohanian(activity)
+      ? (floors.worship ?? NO_WORSHIP)
+      : { dorms: floors.dorms, religions: "every_religion" as const };
     if (dorms.length === 0) return { kind: "by_commanders", activity };
     if (floor === null || !dorms.includes(floor.dorm)) {
       return { kind: "floors", activity, dorms, floor: null };
     }
-    const panel = await readFloorPanel(db, activity, floor, day, now);
+    const sight = floors.sight ?? NO_SIGHT;
+    const panel = await readFloorPanel(
+      db,
+      activity,
+      floor,
+      day,
+      now,
+      sight,
+      religions,
+    );
     return { kind: "floors", activity, dorms, floor: panel };
   }
   if (activity.byFloorCommanders) return { kind: "by_commanders", activity };

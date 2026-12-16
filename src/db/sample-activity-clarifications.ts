@@ -46,10 +46,17 @@ type Outcome =
 /**
  * What the students get, in turn, for a schedule that still takes
  * clarifications, and for one whose clarification time is over. So the
- * first student of an angkatan has one left to ask for, one that waits
- * and one that was rejected and can be asked again.
+ * first student of an angkatan has one left to ask for, one that waits,
+ * one that was rejected and can be asked again, and accepted ones, as
+ * the time runs to the end of the semester.
  */
-const WHILE_OPEN: Outcome[] = ["not_asked", "submitted", "rejected"];
+const WHILE_OPEN: Outcome[] = [
+  "not_asked",
+  "submitted",
+  "rejected",
+  "valid",
+  "dispensation",
+];
 const AFTER_CLOSING: Outcome[] = [
   "not_asked",
   "valid",

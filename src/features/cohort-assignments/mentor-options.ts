@@ -23,7 +23,7 @@ type Chosen = Pick<PoolMentor, "id" | "name" | "title">;
 /** How many groups a mentor holds: in force, of any angkatan, and of the draft. */
 function groupsHeld(mentor: PoolMentor, draftMentorIds: string[]): number {
   const ofDraft = draftMentorIds.filter((id) => id === mentor.id).length;
-  return mentor.heldCohortYears.length + ofDraft;
+  return mentor.heldStages.length + ofDraft;
 }
 
 function optionLabel(

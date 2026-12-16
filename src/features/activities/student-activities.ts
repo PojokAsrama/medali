@@ -4,6 +4,7 @@ import { campusDay } from "@/academic-periods/campus-day";
 import { runningPeriodOn } from "@/academic-periods/running-period";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { AccountForAccess } from "@/auth/access";
+import { readClosedSemesters } from "@/character-grades/closed-semesters";
 import type { Database } from "@/db/connect";
 import {
   attendanceScore,
@@ -14,7 +15,11 @@ import {
   type ScoreParts,
 } from "./attendance-score";
 import type { AttendanceStatus } from "./attendance-status";
-import type { ShownClarification } from "./clarification-time";
+import { clarificationSemesters } from "./clarification-semesters";
+import type {
+  ClarificationSemester,
+  ShownClarification,
+} from "./clarification-time";
 import { readOwnMarks } from "./meeting-marks";
 import { readOwnClarifications } from "./own-clarifications";
 import { type OwnStudent, readOwnStudent } from "./own-student";
@@ -36,8 +41,8 @@ import {
 export interface StudentActivities {
   /** The moment on campus every status here is told at. */
   now: CampusMoment;
-  /** The semester they are in now, or null while none is known. */
-  semester: number | null;
+  /** The tahap they are in now, or null while none is known. */
+  stage: number | null;
   /** Nilai kehadiran kegiatan, over the running period. */
   score: ScoreParts;
   /** The photos of the running period that wait to be checked. */
@@ -54,6 +59,8 @@ export interface StudentActivities {
    * the key of the schedule. A schedule they never asked about has none.
    */
   clarifications: Record<string, ShownClarification>;
+  /** Every stored semester, which tells until when a clarification may be sent. */
+  semesters: ClarificationSemester[];
 }
 
 export type StudentActivitiesAnswer =
@@ -123,12 +130,13 @@ export async function readStudentActivities(
   );
   const meant = meantFor(semesters, student);
 
-  const [begun, coming, history, counted, marks] = await Promise.all([
+  const [begun, coming, history, counted, marks, closed] = await Promise.all([
     readBegunSchedules(db, meant, now.day),
     readComingSchedules(db, meant, now.day),
     readPastSchedules(db, meant, now.day, historyPage),
     readAllSchedules(db, meantFor(ofRunning, student)),
     readCountedMarks(db, student, running?.id),
+    readClosedSemesters(db),
   ]);
   const current = begun.filter((schedule) => isCurrent(schedule, now));
   const attended = [...current, ...history.schedules, ...counted];
@@ -158,7 +166,7 @@ export async function readStudentActivities(
     kind: "found",
     activities: {
       now,
-      semester: ofRunning.length > 0 ? student.semester : null,
+      stage: ofRunning.length > 0 ? student.stage : null,
       score: {
         activities: attendanceScore(countedOwn.map(scored), now.day),
         meetings: meetingScore(marks),
@@ -170,6 +178,7 @@ export async function readStudentActivities(
       coming,
       history: { ...history, schedules: history.schedules.map(withOwn) },
       clarifications: Object.fromEntries(clarifications),
+      semesters: clarificationSemesters(periods, closed),
     },
   };
 }

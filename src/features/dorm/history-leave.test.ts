@@ -68,6 +68,30 @@ describe("coveredOwnMarks", () => {
   });
 });
 
+describe("coveredOwnMarks of Haid and Mandi wajib", () => {
+  it("leaves out a mark already Izin by Haid or Mandi wajib", () => {
+    const haid = {
+      ...mark("2026-10-11", false),
+      reason: "menstruation" as const,
+    };
+
+    expect(coveredOwnMarks([haid], LEAVES, "ani", NOW).size).toBe(0);
+  });
+});
+
+describe("historyWithLeave of a Telat", () => {
+  it("drops Telat once approved leave makes it Izin", () => {
+    const late = { ...mark("2026-10-11", false), reason: "late" as const };
+    const covered = coveredOwnMarks([late], LEAVES, "ani", NOW);
+    const { endTime: _endTime, isAbsent: _isAbsent, ...held } = late;
+
+    const [entry] = historyWithLeave([{ ...held, status: "present" }], covered);
+
+    expect(entry?.status).toBe("leave");
+    expect(entry?.reason).toBeUndefined();
+  });
+});
+
 describe("tallyWithLeave", () => {
   it("leaves Izin out of both, and counts ITMK as Hadir", () => {
     const covered = coveredOwnMarks(MARKS, LEAVES, "ani", NOW);

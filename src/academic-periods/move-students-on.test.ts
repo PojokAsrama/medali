@@ -3,7 +3,13 @@
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { academicPeriods, students, studyPrograms } from "@/db/schema";
+import {
+  academicPeriods,
+  mentorGroupMembers,
+  mentorGroups,
+  students,
+  studyPrograms,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { moveStudentsOn } from "./move-students-on";
 
@@ -106,7 +112,7 @@ describe("moveStudentsOn", () => {
       await addPeriod(db, ODD);
       const ids = await addStudents(db, [
         { semester: 1, stage: 1 },
-        { semester: 8, stage: 4, semesterInStage: 2 },
+        { semester: 12, stage: 4, semesterInStage: 2 },
         { semester: 1, stage: 1, status: "on_leave" },
       ]);
 
@@ -129,7 +135,7 @@ describe("moveStudentsOn", () => {
       const ids = await addStudents(db, [
         { semester: 1, stage: 1 },
         { semester: 2, stage: 1, semesterInStage: 2 },
-        { semester: 8, stage: 4, semesterInStage: 2 },
+        { semester: 12, stage: 4, semesterInStage: 2 },
       ]);
 
       await moveStudentsOn(db, "7710-08-01");
@@ -148,7 +154,7 @@ describe("moveStudentsOn", () => {
           semesterSetOn: "7710-08-01",
         },
         {
-          semester: 8,
+          semester: 12,
           stage: 4,
           semesterInStage: 2,
           semesterSetOn: "7710-08-01",
@@ -281,6 +287,55 @@ describe("moveStudentsOn", () => {
           semesterSetOn: "7710-08-01",
         },
       ]);
+    });
+  });
+
+  it("takes a student who moves on to another Tahapan out of their group, ending a group they leave empty, and keeps one who stays in the Tahapan", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriod(db, ODD);
+      const [stays, leaves, alone] = await addStudents(db, [
+        { semester: 1, stage: 1 },
+        { semester: 2, stage: 1, semesterInStage: 2 },
+        { semester: 2, stage: 1, semesterInStage: 2 },
+      ]);
+      if (!stays || !leaves || !alone) throw new Error("Not added.");
+      const [student] = await db
+        .select({ programId: students.studyProgramId })
+        .from(students)
+        .where(eq(students.id, stays));
+      const group = (number: number) => ({
+        studyProgramId: student?.programId ?? 0,
+        entryPath: "regular" as const,
+        stage: 1,
+        number,
+        startsOn: "7709-09-01",
+      });
+      const [kept, emptied] = await db
+        .insert(mentorGroups)
+        .values([group(1), group(2)])
+        .returning({ id: mentorGroups.id });
+      if (!kept || !emptied) throw new Error("The groups were not added.");
+      await db.insert(mentorGroupMembers).values([
+        { groupId: kept.id, studentId: stays },
+        { groupId: kept.id, studentId: leaves },
+        { groupId: emptied.id, studentId: alone },
+      ]);
+
+      await moveStudentsOn(db, "7710-08-01");
+
+      const members = await db
+        .select({ studentId: mentorGroupMembers.studentId })
+        .from(mentorGroupMembers)
+        .where(inArray(mentorGroupMembers.groupId, [kept.id, emptied.id]));
+      expect(members).toEqual([{ studentId: stays }]);
+      const ended = await db
+        .select({ id: mentorGroups.id, endedAt: mentorGroups.endedAt })
+        .from(mentorGroups)
+        .where(inArray(mentorGroups.id, [kept.id, emptied.id]));
+      expect(ended.find((one) => one.id === kept.id)?.endedAt).toBeNull();
+      expect(
+        ended.find((one) => one.id === emptied.id)?.endedAt,
+      ).toBeInstanceOf(Date);
     });
   });
 });

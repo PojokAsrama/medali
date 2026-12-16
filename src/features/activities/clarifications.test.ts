@@ -121,11 +121,42 @@ async function read(
   return answer.clarifications;
 }
 
+const TEST_FILTERS = { status: "submitted", query: "" } as const;
+
 function namesOf(clarifications: Clarifications): string[] {
   return clarifications.list.cards.map((card) => card.name);
 }
 
 describe("readClarifications", () => {
+  it("gives the last day of the semester that runs on the day, or none before the first semester", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const params = { filters: TEST_FILTERS, page: 1 };
+
+      const during = await readClarifications(
+        db,
+        records.assessor,
+        params,
+        true,
+        "2330-09-12",
+      );
+      const before = await readClarifications(
+        db,
+        records.assessor,
+        params,
+        true,
+        "2330-07-31",
+      );
+
+      expect(during).toMatchObject({
+        clarifications: { semesterEndsOn: "2331-01-31" },
+      });
+      expect(before).toMatchObject({
+        clarifications: { semesterEndsOn: null },
+      });
+    });
+  });
+
   it("gives Penilai Mahasiswa the cards", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
@@ -246,6 +277,25 @@ describe("readClarifications", () => {
         },
         { result: "Diterima sebagai hadir", by },
       ]);
+    });
+  });
+
+  it("says the file of a decided one was removed once it was decided, in place of the file", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addSent(db, records, 0, {
+        status: "rejected",
+        fileKey: null,
+        fileRemovedAt: new Date("2150-09-12T03:00:00Z"),
+        fileRemovedFor: "clarification_decided",
+      });
+
+      const shown = await read(db, records.assessor, { status: "all" });
+
+      expect(shown.list.cards[0]).toMatchObject({
+        file: null,
+        removed: "Lampiran dihapus setelah klarifikasi diputuskan",
+      });
     });
   });
 

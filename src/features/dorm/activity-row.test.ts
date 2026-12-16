@@ -1,8 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { isCurrent, isRoutine, mayChange, mayMarkDayOff } from "./activity-row";
+import {
+  isCurrent,
+  isFilledByKerohanian,
+  isRoutine,
+  mayChange,
+  mayMarkDayOff,
+} from "./activity-row";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 const TODAY = "2026-10-14";
+
+describe("isFilledByKerohanian", () => {
+  it("is so only for Kategori Ibadah with Presensi oleh komandan lantai", () => {
+    const worship = { category: "worship", byFloorCommanders: true } as const;
+
+    expect(isFilledByKerohanian(worship)).toBe(true);
+    expect(isFilledByKerohanian({ ...worship, byFloorCommanders: false })).toBe(
+      false,
+    );
+    expect(isFilledByKerohanian({ ...worship, category: "roll_call" })).toBe(
+      false,
+    );
+  });
+});
 
 describe("isRoutine", () => {
   it("tells a repeating activity from a one-off one", () => {

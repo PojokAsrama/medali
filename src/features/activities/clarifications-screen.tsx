@@ -43,7 +43,10 @@ export function ClarificationsScreen({
         tabs={tabs}
         lede="Klarifikasi mahasiswa yang tercatat tidak hadir pada kegiatan karakter. Periksa alasan dan lampirannya, lalu terima sebagai hadir, terima sebagai dispensasi, atau tolak."
       />
-      <ClarificationNumbersView counts={counts} />
+      <ClarificationNumbersView
+        counts={counts}
+        semesterEndsOn={clarifications.semesterEndsOn}
+      />
       <p className={styles.flowLine}>
         Alur: mahasiswa mengajukan, lalu Penilai Mahasiswa memverifikasi dan
         memvalidasi. Klarifikasi yang diterima mengubah status menjadi hadir

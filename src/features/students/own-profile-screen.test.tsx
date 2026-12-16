@@ -31,7 +31,7 @@ const STUDENT: OwnProfile = {
 };
 
 const GROUP: ShownMentorGroup = {
-  cohortYear: 2025,
+  stage: 2,
   entryPath: "regular",
   number: 1,
   programCode: "UJI",
@@ -116,7 +116,7 @@ describe("OwnProfileScreen", () => {
     const screen = screenOf({ ...STUDENT, mentorGroup: GROUP });
 
     expect(screen).toMatch(
-      /<dt>Pengasuh<\/dt><dd>Pengasuh Uji Layar, M\.Si\.<small[^>]*>Kelompok pengasuhan KP 25-UJI-01, diasuh sejak 1 Agu 2025\.<\/small><\/dd>/,
+      /<dt>Pengasuh<\/dt><dd>Pengasuh Uji Layar, M\.Si\.<small[^>]*>Kelompok pengasuhan KP T2-UJI-01, diasuh sejak 1 Agu 2025\.<\/small><\/dd>/,
     );
   });
 
@@ -144,7 +144,7 @@ describe("OwnProfileScreen", () => {
     });
 
     expect(screen).toMatch(
-      /<dt>Pengasuh<\/dt><dd>Belum ditetapkan<small[^>]*>Kelompok pengasuhan KP 25-UJI-01\.<\/small><\/dd>/,
+      /<dt>Pengasuh<\/dt><dd>Belum ditetapkan<small[^>]*>Kelompok pengasuhan KP T2-UJI-01\.<\/small><\/dd>/,
     );
   });
 

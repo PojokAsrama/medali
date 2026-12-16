@@ -19,16 +19,27 @@ while building.
   and screens only read them; nothing counts periods for each student.
   The first page opened on or after the first day of a new period moves
   every Aktif student on once: one semester, the next tahap after two
-  semesters in one, Semester 8 and Pematangan the last. The period is
+  semesters in one, Semester 12 and Pematangan the last. The period is
   then marked, so it never moves anyone again, even if its days change
   or it is removed. A period not yet begun moves nobody. The angkatan
   still gives the semester of a past period, such as a closed semester
-  or a past schedule.
+  or a past schedule. A penetapan of kelompok pengasuhan goes by tahap
+  and academic period, not by angkatan: each tahap has one in the
+  running period, holding its Aktif students who are in no kelompok. A
+  new period starts every tahap again with none. A kelompok goes by
+  tahap, program studi and jalur, and may hold students of any angkatan;
+  its code shows its tahap, as "KP T1-D3PJK-01", numbered within the
+  tahap, program studi and jalur. A student who moves to another tahap,
+  when a new period moves them on or when Kepala Unit changes it by hand
+  or by file, leaves their kelompok and waits in the penetapan of the
+  new tahap; one who moves on a semester within the tahap stays. Their
+  past scores and notes stay with the kelompok, and a kelompok left
+  without members is ended.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.
 - `src/mentoring/`: who is a mentee of a mentor today, which groups are
-  in force, which members of a group are Aktif and how many it holds,
+  in force, how a student leaves a group of another tahap, which members of a group are Aktif and how many it holds,
   how a list marks
   the students whose detail may be opened, with the name that links to
   it, the kinds and follow-ups of a mentoring note with their names, how
@@ -61,7 +72,8 @@ while building.
   grades, the rows and numbers of the grade list, how the
   grade and its letter are shown, the choice of those who reach the
   pass letter or not, and the closed semesters with the grades and the
-  scheme each closing fixed, for every screen that shows the grade.
+  scheme each closing fixed, for every screen that shows the grade, and
+  when each was closed, for every area whose time ends with it.
 - `src/health-notes/`: the categories of a fitness test and of a health
   note, the limits in force and each student's latest score and note,
   the final category, how a note is checked, written, kept and shown,

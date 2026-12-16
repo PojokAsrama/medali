@@ -10,6 +10,7 @@ import {
   type SampleCount,
   type SampleResident,
   sampleDormCounts,
+  sampleFloorCounts,
 } from "./sample-dorm-counts";
 import { sampleCompanionDorm } from "./sample-dorms";
 import {
@@ -129,4 +130,23 @@ export async function addSampleDormCounts(
     kept.push({ id: await addCount(db, count, counter), count });
   }
   return kept;
+}
+
+/**
+ * Adds the sample floor attendance of the three days before today for
+ * the sample activities filled by floor, with Telat, Haid and
+ * Mandi wajib among them, as the work of the sample BAM - BPHK. They are
+ * kept apart from the counts BAM makes, as no clarification is sent for
+ * them.
+ */
+export async function addSampleFloorCounts(
+  db: Database,
+  activities: KeptSampleActivity[],
+  day: string,
+): Promise<void> {
+  const residents = await sampleResidents(db);
+  const counter = await sampleCounter(db);
+  for (const count of sampleFloorCounts(day, activities, residents)) {
+    await addCount(db, count, counter);
+  }
 }

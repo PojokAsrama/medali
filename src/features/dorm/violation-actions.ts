@@ -33,12 +33,12 @@ async function recorder(): Promise<Account> {
 /** The rows of the list, sent as one field of each kind per row. */
 function sentRows(form: FormData): SentViolationRow[] {
   const students = texts(form, "student");
-  const reasons = texts(form, "reason");
+  const types = texts(form, "type");
   const punishments = texts(form, "punishment");
   const others = texts(form, "otherPunishment");
   return students.map((studentId, place) => ({
     studentId,
-    reason: reasons[place] ?? "",
+    typeId: types[place] ?? "",
     punishment: punishments[place] ?? "",
     otherPunishment: others[place] ?? "",
   }));

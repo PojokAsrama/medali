@@ -10,6 +10,7 @@ import { ConsentStudentPicker } from "./consent-student-picker";
 import type { ConsentView } from "./consent-view";
 import styles from "./counselling.module.css";
 import { CounsellorSessionPart } from "./counsellor-session-part";
+import { SrqAnswers } from "./srq-20-answers";
 import type { ConsentPicking } from "./use-consent-pick";
 
 /** The question asked before a paper form is recorded. */
@@ -61,8 +62,9 @@ function Buttons({
  * consent shown, and a request sent or a signed paper form recorded. A
  * press refused because the consent changed shows the current status.
  * An account that may keep sessions also writes them down and reads
- * them here. `picking` holds the student picked, here or by "Tindak
- * lanjuti" of a referral.
+ * them here, and one that may list the students reads the screening
+ * the student sent when registering. `picking` holds the student
+ * picked, here or by "Tindak lanjuti" of a referral.
  */
 export function CounsellorConsentPanel({
   picking,
@@ -104,6 +106,9 @@ export function CounsellorConsentPanel({
             </p>
           )}
           <FormMessage state={message} />
+          {picking.screening !== null && (
+            <SrqAnswers screening={picking.screening} />
+          )}
           {sessions !== null && (
             <CounsellorSessionPart
               key={picked.id}

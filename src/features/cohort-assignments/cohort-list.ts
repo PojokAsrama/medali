@@ -1,4 +1,4 @@
-import { and, count, countDistinct, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
@@ -8,34 +8,35 @@ import {
 } from "@/db/schema";
 import {
   type AssignmentFacts,
-  cohortRows,
-  type ListedCohort,
-  type WaitingCohort,
+  type ListedStage,
+  stageRows,
+  type WaitingStage,
 } from "./cohort-rows";
 import { membersToday } from "./members-today";
-import { inProgramsOf, isLimited } from "./visible-assignments";
+import { inProgramsOf } from "./visible-assignments";
 import { WAITS_FOR_GROUP } from "./waiting-students";
 
-function readWaitingCohorts(
+function readWaitingStages(
   db: Database,
   limit: RowLimit,
-): Promise<WaitingCohort[]> {
+): Promise<WaitingStage[]> {
   return db
-    .select({ cohortYear: students.cohortYear, students: count() })
+    .select({ stage: students.stage, students: count() })
     .from(students)
     .where(and(WAITS_FOR_GROUP, inProgramsOf(limit, students.studyProgramId)))
-    .groupBy(students.cohortYear);
+    .groupBy(students.stage);
 }
 
 /**
- * Every penetapan with how many of its groups an account with this limit
- * may see, and how many students those groups hold today: see
- * `membersToday`. Only a member who counts in "Mahasiswa aktif" is
- * counted: Aktif and not removed.
+ * Every penetapan of the period with how many students the groups an
+ * account with this limit may see hold today: see `membersToday`. Only a
+ * member who counts in "Mahasiswa aktif" is counted: Aktif and not
+ * removed.
  */
-function readAssignmentFacts(
+async function readAssignmentFacts(
   db: Database,
   limit: RowLimit,
+  periodId: string,
 ): Promise<AssignmentFacts[]> {
   const seenGroup = and(
     eq(cohortAssignmentGroups.assignmentId, cohortAssignments.id),
@@ -47,32 +48,39 @@ function readAssignmentFacts(
     eq(students.status, "active"),
     isNull(students.deletedAt),
   );
-  return db
+  const rows = await db
     .select({
-      cohortYear: cohortAssignments.cohortYear,
+      stage: cohortAssignments.stage,
       status: cohortAssignments.status,
-      groups: countDistinct(cohortAssignmentGroups.id),
       members: count(students.id),
     })
     .from(cohortAssignments)
     .leftJoin(cohortAssignmentGroups, seenGroup)
     .leftJoin(today, eq(today.groupId, cohortAssignmentGroups.id))
     .leftJoin(students, countedMember)
+    .where(eq(cohortAssignments.periodId, periodId))
     .groupBy(cohortAssignments.id);
+  return rows.map(({ stage, ...row }) => {
+    if (stage === null)
+      throw new Error("A penetapan of a period has no Tahapan.");
+    return { ...row, stage };
+  });
 }
 
 /**
- * The "Angkatan" list for an account with this limit: see `cohortRows`.
- * The limit is applied where the rows are read, so an account held to its
- * study programs is given the numbers of those programs only.
+ * The "Tahapan" list of the running period for an account with this
+ * limit: see `stageRows`. The limit is applied where the rows are read,
+ * so an account held to its study programs is given the numbers of those
+ * programs only.
  */
-export async function listCohorts(
+export async function listStages(
   db: Database,
   limit: RowLimit,
-): Promise<ListedCohort[]> {
+  periodId: string,
+): Promise<ListedStage[]> {
   const [waiting, assignments] = await Promise.all([
-    readWaitingCohorts(db, limit),
-    readAssignmentFacts(db, limit),
+    readWaitingStages(db, limit),
+    readAssignmentFacts(db, limit, periodId),
   ]);
-  return cohortRows(waiting, assignments, isLimited(limit));
+  return stageRows(waiting, assignments);
 }

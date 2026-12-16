@@ -79,8 +79,13 @@ describe("movedOn", () => {
     expect(movedOn(place(2, 1, 2), 1)).toEqual(place(3, 2, 1));
   });
 
-  it("stays at Semester 8 and Pematangan once there", () => {
-    expect(movedOn(place(7, 4), 3)).toEqual(place(8, 4, 2));
-    expect(movedOn(place(8, 3, 2), 3)).toEqual(place(8, 4, 2));
+  it("moves on past Semester 8, staying in Pematangan", () => {
+    expect(movedOn(place(8, 4, 2), 1)).toEqual(place(9, 4, 2));
+    expect(movedOn(place(9, 4), 2)).toEqual(place(11, 4, 2));
+  });
+
+  it("stays at Semester 12 and Pematangan once there", () => {
+    expect(movedOn(place(11, 4), 3)).toEqual(place(12, 4, 2));
+    expect(movedOn(place(12, 3, 2), 3)).toEqual(place(12, 4, 2));
   });
 });

@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull, lt, lte, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { academicPeriods, students } from "@/db/schema";
+import { leaveGroupsOfOtherStage } from "@/mentoring/leave-other-stage-groups";
 import { campusDay } from "./campus-day";
 import { movedOn, type PlaceInStage } from "./entered-semester";
 
@@ -102,7 +103,9 @@ async function placesToMoveTo(
  * not Aktif does not move. A student whose place changes has it counted as
  * a change to their record, so a form opened before the move cannot put
  * the old place back. Each period is marked, so it never moves anyone
- * again, even when its days are changed afterwards.
+ * again, even when its days are changed afterwards. A student who moves
+ * on to another Tahapan leaves their group, as the work of nobody; one
+ * who stays in their Tahapan stays in it.
  *
  * Called before anything is shown to someone who is signed in, so the
  * students move on by themselves the first time the app is used in a new
@@ -125,6 +128,8 @@ export async function moveStudentsOn(
         .set({ ...place, semesterSetOn: day, ...version })
         .where(inArray(students.id, ids));
     }
+    const movedIds = [...moves.values()].flatMap((move) => move.ids);
+    await leaveGroupsOfOtherStage(tx, movedIds, null);
     await tx
       .update(academicPeriods)
       .set({ studentsMovedOnAt: new Date() })

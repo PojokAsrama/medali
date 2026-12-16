@@ -46,6 +46,8 @@ export function inputOf(
     studyProgramIds: version.studyProgramIds,
     isRequired: version.isRequired,
     byFloorCommanders: version.byFloorCommanders,
+    allowsMenstruation: version.allowsMenstruation,
+    allowsGhusl: version.allowsGhusl,
     rundown: version.rundown,
   };
 }

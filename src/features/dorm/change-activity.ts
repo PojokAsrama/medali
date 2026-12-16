@@ -112,8 +112,8 @@ async function isCounted(
   return count !== undefined;
 }
 
-/** Whether a floor commander filled a floor of the activity today or later. */
-async function isFilledByCommanders(
+/** Whether a floor of the activity was filled today or later. */
+async function isFilledByFloor(
   tx: Database,
   activityId: string,
   today: string,
@@ -148,7 +148,7 @@ async function wrongBoxChange(
   if (input.byFloorCommanders) {
     return (await isCounted(tx, id, today)) ? COUNTED_BY_BAM : null;
   }
-  const isFilled = await isFilledByCommanders(tx, id, today);
+  const isFilled = await isFilledByFloor(tx, id, today);
   return isFilled ? FILLED_BY_COMMANDERS : null;
 }
 
@@ -206,7 +206,7 @@ async function save(
  * activity can be changed only while its day is today or later, and not
  * moved to a day gone by. "Presensi oleh komandan lantai" is not ticked
  * on an activity BAM has a count of today or later, and not unticked
- * once a floor commander filled a floor of it today or later. `today` is the day on campus.
+ * once a floor of it was filled today or later. `today` is the day on campus.
  */
 export async function changeActivity(
   db: Database,
