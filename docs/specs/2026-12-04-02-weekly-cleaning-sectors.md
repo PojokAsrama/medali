@@ -77,5 +77,5 @@ days.
   checks.
 - [x] 4. Turning cleaning off per dorm for dates with a reason, with its
   checks.
-- [ ] 5. "Sektor minggu ini" and next week for residents, and "Pembersihan
+- [x] 5. "Sektor minggu ini" and next week for residents, and "Pembersihan
   libur".

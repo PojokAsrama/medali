@@ -5,6 +5,7 @@ import {
   ownRoomWords,
   placeRows,
   residentsOf,
+  sectorWords,
 } from "./cleaning-rows";
 import type { ScheduledDuty } from "./cleaning-schedule";
 
@@ -61,5 +62,13 @@ describe("isChangeable", () => {
     expect(isChangeable("2026-10-15", "2026-10-15")).toBe(true);
     expect(isChangeable("2026-10-16", "2026-10-15")).toBe(true);
     expect(isChangeable("2026-10-14", "2026-10-15")).toBe(false);
+  });
+});
+
+describe("sectorWords", () => {
+  it("names the places of a room, or Kamar sendiri when it has none", () => {
+    expect(sectorWords(["Musala"])).toBe("Musala");
+    expect(sectorWords(["Musala", "Dapur"])).toBe("Musala dan Dapur");
+    expect(sectorWords([])).toBe("Kamar sendiri");
   });
 });

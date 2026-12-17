@@ -23,6 +23,12 @@
   composes: quietLine from "./rooms.module.css";
 }
 
+/* The place of a resident's room: a long name folds. */
+.sector {
+  margin: 0 0 var(--space-xs);
+  overflow-wrap: anywhere;
+}
+
 /* One box per dorm, side by side, and one column on a phone. */
 .boxes {
   composes: cards from "./rooms.module.css";

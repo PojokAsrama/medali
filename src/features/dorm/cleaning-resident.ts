@@ -12,6 +12,7 @@ import { readCompanionDorm } from "@/dorms/companion-dorm";
 import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { type ShownResult, shownResult } from "./cleaning-assessment";
+import { readDayOff } from "./cleaning-breaks";
 import { type CleaningStatus, RESIDENT_DUTIES_SHOWN } from "./cleaning-ids";
 import { readOccupiedRooms } from "./cleaning-rooms";
 import {
@@ -20,6 +21,7 @@ import {
   ROOM_OF_DUTY,
 } from "./cleaning-schedule";
 import { readRoomScore } from "./cleaning-scores";
+import { type RoomSectors, readRoomSectors } from "./room-sectors";
 import { readStudentDorm } from "./student-dorm";
 
 /** The room of a resident as Pembersihan asrama shows it. */
@@ -49,6 +51,10 @@ export type OwnCleaning =
       kind: "shown";
       dorm: DormId;
       room: ResidentRoom;
+      /** The places of the room this week and next week. */
+      sectors: RoomSectors;
+      /** Why cleaning is off in the dorm today, or null when it is not. */
+      dayOff: string | null;
       /** The room's validated + and −, for all time. */
       score: { plus: number; minus: number };
       /** How many duties the room has today and later still to be judged. */
@@ -147,7 +153,8 @@ async function readLastDuties(
 
 /**
  * Pembersihan asrama for a student who lives in a dorm: the room they have
- * in it today, its score and its duties, with a result only once it is
+ * in it today, its place this week and next week, why cleaning is off when
+ * it is, its score and its duties, with a result only once it is
  * validated, and no name of who judged it. Only the signed-in student's
  * own room is read, so no other room can be asked for. Refused for an
  * account without the right, and for a student who lives in no dorm.
@@ -165,16 +172,21 @@ export async function readOwnCleaning(
   const room = await readResidentRoom(db, account.studentId, dorm);
   if (!room) return { kind: "no_room" };
 
-  const [residents, score, scheduled, duties] = await Promise.all([
-    countResidents(db, room, dorm, today),
-    readRoomScore(db, room.id),
-    countScheduled(db, room.id, today),
-    readLastDuties(db, room.id),
-  ]);
+  const [residents, sectors, dayOff, score, scheduled, duties] =
+    await Promise.all([
+      countResidents(db, room, dorm, today),
+      readRoomSectors(db, { id: room.id, dorm }, today),
+      readDayOff(db, dorm, today),
+      readRoomScore(db, room.id),
+      countScheduled(db, room.id, today),
+      readLastDuties(db, room.id),
+    ]);
   return {
     kind: "shown",
     dorm,
     room: { number: room.number, residents },
+    sectors,
+    dayOff,
     score,
     scheduled,
     duties,
