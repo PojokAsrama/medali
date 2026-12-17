@@ -84,6 +84,8 @@ import {
   DORM_CLARIFICATION_STATUSES,
 } from "@/features/dorm/clarification-ids";
 import {
+  BREAK_REASON_MAX_LETTERS,
+  BREAK_REASON_MIN_LETTERS,
   CLEANING_NOTE_MAX_LENGTH,
   CLEANING_PHOTO_SIDES,
   CLEANING_RESULTS,
@@ -2107,6 +2109,48 @@ export const dormCleaningPhotoTicks = pgTable(
       .references(() => students.id),
   },
   (table) => [primaryKey({ columns: [table.photoId, table.studentId] })],
+);
+
+const BREAK_REASON_MIN = sql.raw(String(BREAK_REASON_MIN_LETTERS));
+const BREAK_REASON_MAX = sql.raw(String(BREAK_REASON_MAX_LETTERS));
+
+/**
+ * "Libur pembersihan": days without cleaning in a dorm, from `startsOn` up
+ * to and with `endsOn`, with the reason its residents see. One that staff
+ * end keeps who did so and when, and no longer counts from `removedFrom`
+ * on, so the days of it gone by stay off.
+ */
+export const dormCleaningBreaks = pgTable(
+  "dorm_cleaning_breaks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    dorm: dorm().notNull(),
+    startsOn: date().notNull(),
+    endsOn: date().notNull(),
+    reason: text().notNull(),
+    setBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedFrom: date(),
+    deletedAt: timestamp({ withTimezone: true }),
+    deletedBy: uuid().references(() => accounts.id),
+  },
+  (table) => [
+    index("dorm_cleaning_breaks_dorm_days").on(table.dorm, table.endsOn),
+    check(
+      "dorm_cleaning_breaks_days_in_order",
+      sql`${table.startsOn} <= ${table.endsOn}`,
+    ),
+    check(
+      "dorm_cleaning_breaks_reason_length",
+      sql`char_length(${table.reason}) between ${BREAK_REASON_MIN} and ${BREAK_REASON_MAX}`,
+    ),
+    check(
+      "dorm_cleaning_breaks_removal_mark_is_whole",
+      sql`(${table.deletedAt} is null) = (${table.deletedBy} is null) and (${table.deletedAt} is null) = (${table.removedFrom} is null)`,
+    ),
+  ],
 );
 
 /**

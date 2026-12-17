@@ -93,6 +93,7 @@ describe("Tempat pembersihan on a phone", () => {
 describe("the screen parts of Pembersihan asrama that run in the browser", () => {
   const PARTS = [
     `${FOLDER}/cleaning-places-board.tsx`,
+    `${FOLDER}/cleaning-breaks-panel.tsx`,
     `${FOLDER}/cleaning-place-form.tsx`,
     `${FOLDER}/cleaning-place-edit-forms.tsx`,
     `${FOLDER}/cleaning-schedule-board.tsx`,

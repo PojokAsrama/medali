@@ -75,7 +75,7 @@ days.
   warning, with its checks.
 - [x] 3. Daily duties made by the app, keeping hand changes, with its
   checks.
-- [ ] 4. Turning cleaning off per dorm for dates with a reason, with its
+- [x] 4. Turning cleaning off per dorm for dates with a reason, with its
   checks.
 - [ ] 5. "Sektor minggu ini" and next week for residents, and "Pembersihan
   libur".

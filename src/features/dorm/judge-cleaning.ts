@@ -1,4 +1,4 @@
-import { and, eq, lte, type SQL, sql } from "drizzle-orm";
+import { and, eq, lte, not, type SQL, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
@@ -12,8 +12,11 @@ import {
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import { type Judgement, parseJudgement } from "./cleaning-assessment";
+import { DUTY_ON_DAY_OFF } from "./cleaning-break-condition";
+import { readDayOff } from "./cleaning-breaks";
 import {
   ASSESSED_DUTY_NOT_FOUND,
+  dayOffRefusal,
   JUDGE_NOT_ALLOWED,
   JUDGED_FIRST,
   JUDGED_TOO_EARLY,
@@ -42,7 +45,7 @@ function mayBeJudged(result: Judgement["result"]): SQL | undefined {
 
 /**
  * Why a duty was not judged: it is not there, not due yet, judged first,
- * or judged Memenuhi without a photo after.
+ * on a day cleaning is off, or judged Memenuhi without a photo after.
  */
 async function whyNotJudged(
   tx: Database,
@@ -50,13 +53,19 @@ async function whyNotJudged(
   today: string,
 ): Promise<{ ok: false; error: string }> {
   const [kept] = await tx
-    .select({ day: dormCleaningDuties.day, status: dormCleaningDuties.status })
+    .select({
+      day: dormCleaningDuties.day,
+      dorm: dormCleaningDuties.dorm,
+      status: dormCleaningDuties.status,
+    })
     .from(dormCleaningDuties)
     .where(eq(dormCleaningDuties.id, dutyId));
   if (!kept) return ASSESSED_DUTY_NOT_FOUND;
   if (kept.day > today) return JUDGED_TOO_EARLY;
-  if (kept.status === "scheduled") return NEEDS_AFTER_PHOTO;
-  return JUDGED_FIRST;
+  if (kept.status !== "scheduled") return JUDGED_FIRST;
+  const dayOff = await readDayOff(tx, kept.dorm, kept.day);
+  if (dayOff !== null) return dayOffRefusal(dayOff);
+  return NEEDS_AFTER_PHOTO;
 }
 
 async function judgeIn(
@@ -80,6 +89,7 @@ async function judgeIn(
         eq(dormCleaningDuties.id, dutyId),
         eq(dormCleaningDuties.status, "scheduled"),
         lte(dormCleaningDuties.day, today),
+        not(DUTY_ON_DAY_OFF),
         mayBeJudged(judgement.result),
       ),
     )
@@ -102,7 +112,8 @@ async function judgeIn(
  * line in the log, all or nothing. Tidak memenuhi needs a note; Memenuhi
  * needs the photo after the room sent as proof. Refused
  * to a role without the right, Pengelola Asrama and BAM - KI among them,
- * and for a duty of the room the account's own student lives in.
+ * for a duty of the room the account's own student lives in, and for one
+ * of a day cleaning is off in its dorm.
  * The database changes a duty only while it is Terjadwal, so of two
  * judgements at once the second waits for the first, then is refused.
  * `today` is the day on campus.

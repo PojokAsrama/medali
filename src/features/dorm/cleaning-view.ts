@@ -4,6 +4,7 @@ import type { Database } from "@/db/connect";
 import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { type CleaningParams, shownDorms } from "./cleaning-address";
+import { type KeptBreak, readBreaksFrom, readDaysOff } from "./cleaning-breaks";
 import type { DutyProof } from "./cleaning-photo";
 import {
   type CleaningPlace,
@@ -48,6 +49,8 @@ export interface DormSchedule {
   scheduledRooms: number;
   /** The hours of sending proof on the date, by which a proof came on time. */
   proofHours: ProofHours;
+  /** Why cleaning is off on the date, or null when it is not. */
+  dayOff: string | null;
 }
 
 /** What the Pembersihan asrama screen shows to staff. */
@@ -63,6 +66,8 @@ export interface CleaningView {
   /** The duties of the places on the date that show. */
   placeDuties: ScheduledDuty[];
   schedules: DormSchedule[];
+  /** The days off of the dorms shown that run or are to come. */
+  breaks: KeptBreak[];
   /** How many duties show on the date, of places and of own rooms. */
   dutiesOnDay: number;
   /** "Menunggu validasi" and "Pembersihan ulang", of every date. */
@@ -78,14 +83,14 @@ async function readDormSchedule(
   params: CleaningParams,
   rooms: OccupiedRoom[],
   placesOnDay: CleaningPlace[],
-  proofHours: ProofHours,
+  onDay: Pick<DormSchedule, "proofHours" | "dayOff">,
 ): Promise<DormSchedule> {
   const [ownRooms, scheduledRooms] = await Promise.all([
     readOwnRoomPage(db, dorm, params.day, params.page),
     countScheduledRooms(db, dorm, params.day, rooms),
   ]);
   const places = placesOnDay.filter((place) => place.dorm === dorm);
-  return { dorm, places, rooms, ownRooms, scheduledRooms, proofHours };
+  return { dorm, places, rooms, ownRooms, scheduledRooms, ...onDay };
 }
 
 /**
@@ -148,6 +153,8 @@ export async function loadCleaning(
     ranking,
     hoursByDorm,
     weekRooms,
+    breaks,
+    daysOff,
   ] = await Promise.all([
     readCleaningPlaces(db, dorms),
     readRoomsWithStudentsOf(db, dorms, dormDay),
@@ -159,6 +166,8 @@ export async function loadCleaning(
     readRanking(db, dorms, params.scorePage),
     readProofHoursOn(db, dorms, params.day),
     readWeekRooms(db, dorms, today),
+    readBreaksFrom(db, dorms, today),
+    readDaysOff(db, dorms, params.day),
   ]);
   const schedules = await Promise.all(
     dorms.map((dorm) =>
@@ -168,7 +177,10 @@ export async function loadCleaning(
         params,
         roomsByDorm.get(dorm) ?? [],
         placesOnDay,
-        hoursByDorm.get(dorm) ?? DEFAULT_PROOF_HOURS,
+        {
+          proofHours: hoursByDorm.get(dorm) ?? DEFAULT_PROOF_HOURS,
+          dayOff: daysOff.get(dorm) ?? null,
+        },
       ),
     ),
   );
@@ -194,6 +206,7 @@ export async function loadCleaning(
     turnsOnDay: turnsOn(params.day),
     placeDuties,
     schedules,
+    breaks,
     dutiesOnDay,
     waiting,
     ranking,

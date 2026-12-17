@@ -23,7 +23,7 @@ import {
 } from "./cleaning-duty-parts";
 import { OWN_ROOM_PAGE_SIZE } from "./cleaning-ids";
 import { CleaningJudgeForm } from "./cleaning-judge-form";
-import { NOT_PLOTTED } from "./cleaning-messages";
+import { dayOffWords, NOT_PLOTTED } from "./cleaning-messages";
 import { type DutyProof, NO_PROOF } from "./cleaning-photo";
 import type { ProofHours } from "./cleaning-proof-hours";
 import { ProofPhotos, ProofTimelinessBadge } from "./cleaning-proof-photos";
@@ -50,6 +50,8 @@ export interface ScheduleScope {
   rooms: OccupiedRoom[];
   /** Whether the account may give and cancel duties on the date shown. */
   mayChange: boolean;
+  /** Why cleaning is off on the date shown, or null when it is not. */
+  dayOff: string | null;
   /** What the account may do with duties. */
   rights: DutyRights;
   /** The room the account's own student lives in, whose duties it does not decide. */
@@ -327,12 +329,13 @@ function OwnRoomsLine({
  * at a time, each with where it stands and its judgement. For an account
  * that may change them, on today or a later date, the forms that give and
  * cancel duties, and for one that may judge or validate, the buttons to
- * do so. What a change says stays here, as the row it was made on changes
- * with it.
+ * do so. On a day cleaning is off it says why, with only the duties that
+ * were judged before. What a change says stays here, as the row it was
+ * made on changes with it.
  */
 export function CleaningScheduleBoard({
   scope,
-  rows,
+  rows: allRows,
   ownRooms,
   scheduledRooms,
 }: {
@@ -342,7 +345,9 @@ export function CleaningScheduleBoard({
   scheduledRooms: number;
 }) {
   const [said, setSaid] = useState<string | null>(null);
-  const { dorm, params, today } = scope;
+  const { dorm, params, today, dayOff } = scope;
+  const isOff = dayOff !== null;
+  const rows = isOff ? allRows.filter((row) => row.duty !== null) : allRows;
   // A page link of one dorm in Semua asrama switches to that dorm, whose
   // ranking starts on its first page.
   const scorePageIn = (shown: DormId) =>
@@ -352,14 +357,16 @@ export function CleaningScheduleBoard({
     <section className={styles.dormSchedule} aria-label={DORM_NAMES[dorm]}>
       <h3 className={styles.dormTitle}>{DORM_NAMES[dorm]}</h3>
       {!isPlotted && <p className={styles.note}>{NOT_PLOTTED}</p>}
+      {isOff && <p className={styles.warning}>{dayOffWords(dayOff)}</p>}
       {said && (
         <p className={shared.done} role="status">
           {said}
         </p>
       )}
-      {rows.length === 0 ? (
+      {rows.length === 0 && !isOff && (
         <p className={shared.emptySection}>Belum ada tempat.</p>
-      ) : (
+      )}
+      {rows.length > 0 && (
         <ScheduleTable scope={scope}>
           {rows.map((row) =>
             row.duty ? (
@@ -381,7 +388,7 @@ export function CleaningScheduleBoard({
           )}
         </ScheduleTable>
       )}
-      {isPlotted && (
+      {isPlotted && !isOff && (
         <OwnRoomsLine
           scope={scope}
           scheduledRooms={scheduledRooms}

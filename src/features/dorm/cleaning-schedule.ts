@@ -21,6 +21,7 @@ import {
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
+import { DUTY_ON_DAY_OFF } from "./cleaning-break-condition";
 import {
   type CleaningResult,
   type CleaningStatus,
@@ -65,13 +66,13 @@ export interface OwnRoomPage {
 export const NEVER_JUDGED: SQL = sql`(${dormCleaningDuties.status} = 'scheduled' and ${dormCleaningDuties.sentBackReason} = '')`;
 
 /**
- * Whether a duty shows: one of a removed place that was never judged
- * shows only on the days before the place was removed. A judged one
- * always shows, so it can still be decided and its result is seen where
- * it counts. A duty of a room's own room has no place, so it always
- * shows. The read joins the places to the duties.
+ * Whether a duty shows: one that was never judged does not on a day
+ * cleaning is off in its dorm, and one of a removed place only on the
+ * days before the place was removed. A judged one always shows, so it
+ * can still be decided and its result is seen where it counts. The read
+ * joins the places to the duties; a duty of a room's own room has none.
  */
-export const DUTY_SHOWN: SQL = sql`(${dormCleaningPlaces.removedFrom} is null or ${dormCleaningPlaces.removedFrom} > ${dormCleaningDuties.day} or not ${NEVER_JUDGED})`;
+export const DUTY_SHOWN: SQL = sql`(((${dormCleaningPlaces.removedFrom} is null or ${dormCleaningPlaces.removedFrom} > ${dormCleaningDuties.day}) and not ${DUTY_ON_DAY_OFF}) or not ${NEVER_JUDGED})`;
 
 /** The join that finds the room of a duty, while the room is still there. */
 export const ROOM_OF_DUTY = eq(dormRooms.id, dormCleaningDuties.roomId);
@@ -193,11 +194,13 @@ export async function countDutiesOn(
   return counted?.duties ?? 0;
 }
 
+/** The duties of rooms for their own room that show. The read joins the places. */
 function ownRoomsOf(dorm: DormId, day: string): SQL | undefined {
   return and(
     eq(dormCleaningDuties.day, day),
     eq(dormCleaningDuties.dorm, dorm),
     isNull(dormCleaningDuties.placeId),
+    DUTY_SHOWN,
   );
 }
 
@@ -211,12 +214,14 @@ export async function readOwnRoomPage(
   const [counted] = await db
     .select({ matching: count() })
     .from(dormCleaningDuties)
+    .leftJoin(dormCleaningPlaces, PLACE_OF_DUTY)
     .where(ownRoomsOf(dorm, day));
   const matching = counted?.matching ?? 0;
   const shown = pageWithin(page, matching, OWN_ROOM_PAGE_SIZE);
   const duties = await db
     .select(DUTY)
     .from(dormCleaningDuties)
+    .leftJoin(dormCleaningPlaces, PLACE_OF_DUTY)
     .leftJoin(dormRooms, ROOM_OF_DUTY)
     .leftJoin(judges, JUDGE_OF_DUTY)
     .leftJoin(validators, VALIDATOR_OF_DUTY)
@@ -241,6 +246,7 @@ export async function countScheduledRooms(
   const [counted] = await db
     .select({ rooms: count() })
     .from(dormCleaningDuties)
+    .leftJoin(dormCleaningPlaces, PLACE_OF_DUTY)
     .where(
       and(
         ownRoomsOf(dorm, day),

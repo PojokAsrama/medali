@@ -911,6 +911,13 @@
       "when": 1797469383463,
       "tag": "0129_daily-cleaning-duties",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797469984516,
+      "tag": "0130_cleaning-breaks",
+      "breakpoints": true
     }
   ]
 }

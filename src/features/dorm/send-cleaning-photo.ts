@@ -13,9 +13,11 @@ import { fileFault, type SentFile } from "@/files/file-check";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import { shownMoment } from "@/ui/day";
+import { readDayOff } from "./cleaning-breaks";
 import { CLEANING_PHOTO_SIDES, type CleaningPhotoSide } from "./cleaning-ids";
 import {
   BEFORE_PHOTO_FIRST,
+  dayOffRefusal,
   PROOF_DUTY_NOT_FOUND,
   PROOF_JUDGED,
   PROOF_KEY_USED,
@@ -171,7 +173,7 @@ async function answerAfterLoss(
  * photo of a resident as proof of a cleaning duty of the room they live
  * in, on the duty's day, while it waits to be judged. Whose room it is
  * comes from the account: a duty of another room answers as one that
- * does not exist. The time of the photo is `at`, the moment on the
+ * does not exist, and while cleaning is off it says so. The time of the photo is `at`, the moment on the
  * server's clock: what the phone says is not asked. A photo after needs
  * a photo before, and names the residents of the room who took part. A
  * photo sent again replaces the earlier one, whose file is removed.
@@ -207,7 +209,10 @@ export async function sendCleaningPhoto(
   const before = await answerOfKept(db, sent.photoId, sent.dutyId, side);
   if (before !== null) return before;
   const duty = await readRoomDuty(db, sent.dutyId, room.id);
-  if (!duty) return PROOF_DUTY_NOT_FOUND;
+  if (!duty) {
+    const dayOff = await readDayOff(db, dorm, campusDay(at));
+    return dayOff === null ? PROOF_DUTY_NOT_FOUND : dayOffRefusal(dayOff);
+  }
   const fault = proofFault(
     duty,
     at,

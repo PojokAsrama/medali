@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
+import { readDaysOff } from "./cleaning-breaks";
 import { DUTY_SHOWN, PLACE_OF_DUTY } from "./cleaning-schedule";
 import { type TurnPlace, turnsOfWeek } from "./cleaning-turns";
 import { readWeekRooms } from "./cleaning-week-rooms";
@@ -24,13 +25,22 @@ interface DutyToMake {
   room: RoomWithStudents;
 }
 
-/** The dorms whose duties of a day are still to be made. */
+/**
+ * The dorms whose duties of a day are still to be made. A dorm where
+ * cleaning is off is left out and not marked, so a "Libur" ended the same
+ * day still gives its duties.
+ */
 async function dormsToMake(db: Database, day: string): Promise<DormId[]> {
   const made = await db
     .select({ dorm: dormCleaningDays.dorm })
     .from(dormCleaningDays)
     .where(eq(dormCleaningDays.day, day));
-  return DORM_IDS.filter((dorm) => !made.some((each) => each.dorm === dorm));
+  const left = DORM_IDS.filter(
+    (dorm) => !made.some((each) => each.dorm === dorm),
+  );
+  if (left.length === 0) return left;
+  const daysOff = await readDaysOff(db, left, day);
+  return left.filter((dorm) => !daysOff.has(dorm));
 }
 
 /**
@@ -183,7 +193,7 @@ async function makeDutiesOf(
  * moment, and what staff change or cancel afterwards stays as they left
  * it. A duty given by hand before, and a "Pembersihan ulang", keep their
  * place that day. Only the day itself is made, so no day gone by is
- * written again.
+ * written again, and none in a dorm where cleaning is off that day.
  *
  * Called before anything is shown to someone who is signed in, as moving
  * the students on is, so the duties are there the first time the app is

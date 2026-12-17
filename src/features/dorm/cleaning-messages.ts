@@ -1,5 +1,9 @@
+import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import { dayWords } from "./activity-words";
 import {
+  BREAK_MAX_DAYS,
+  BREAK_REASON_MAX_LETTERS,
+  BREAK_REASON_MIN_LETTERS,
   CLEANING_NOTE_MAX_LENGTH,
   type CleaningResult,
   PLACE_NAME_MAX_LENGTH,
@@ -112,6 +116,82 @@ export function placeAdded(name: string): string {
 }
 
 export const PLACE_CHANGED = "Tempat diperbarui.";
+
+export const BREAK_DAYS_REFUSED = {
+  ok: false,
+  error: "Isi tanggal mulai dan selesai libur.",
+} as const;
+
+export const BREAK_IN_THE_PAST = {
+  ok: false,
+  error: "Libur paling awal mulai hari ini.",
+} as const;
+
+export const BREAK_ENDS_BEFORE_START = {
+  ok: false,
+  error: "Tanggal selesai tidak boleh sebelum tanggal mulai.",
+} as const;
+
+export const BREAK_TOO_LONG = {
+  ok: false,
+  error: `Libur paling lama ${BREAK_MAX_DAYS} hari.`,
+} as const;
+
+export const BREAK_REASON_REFUSED = {
+  ok: false,
+  error: `Tulis alasan libur, ${BREAK_REASON_MIN_LETTERS} sampai ${BREAK_REASON_MAX_LETTERS} huruf.`,
+} as const;
+
+export const BREAK_NOT_FOUND = {
+  ok: false,
+  error: "Libur ini sudah berakhir. Muat ulang halaman.",
+} as const;
+
+export const BREAK_ENDED = "Libur diakhiri.";
+
+/** What the days of a "Libur" hold already when it is set. */
+export interface KeptOnBreak {
+  /** Duties BAM judged, which keep their judgement. */
+  judged: number;
+  /** Duties not judged whose rooms sent photos. */
+  withProof: number;
+}
+
+/**
+ * What "Liburkan" answers: the dorm with its days, and what was there
+ * already and is kept.
+ */
+export function breakSaved(
+  set: { dorm: DormId; startsOn: string; endsOn: string },
+  { judged, withProof }: KeptOnBreak,
+): string {
+  const { dorm, startsOn, endsOn } = set;
+  const last = startsOn === endsOn ? "" : ` sampai ${dayWords(endsOn)}`;
+  const said = [
+    `Pembersihan ${DORM_NAMES[dorm]} diliburkan ${dayWords(startsOn)}${last}.`,
+  ];
+  if (judged > 0) {
+    said.push(
+      `${judged.toLocaleString("id-ID")} tugas yang sudah dinilai tetap tersimpan dengan nilainya.`,
+    );
+  }
+  if (withProof > 0) {
+    said.push(
+      `Bukti ${withProof.toLocaleString("id-ID")} tugas tetap tersimpan, tetapi tidak dinilai.`,
+    );
+  }
+  return said.join(" ");
+}
+
+/** "Pembersihan libur: (alasan)", as staff and residents see it. */
+export function dayOffWords(reason: string): string {
+  return `Pembersihan libur: ${reason}`;
+}
+
+/** What a duty, a proof or a judgement on a day off answers. */
+export function dayOffRefusal(reason: string) {
+  return { ok: false, error: dayOffWords(reason) } as const;
+}
 
 /** What "Gabungkan" answers: the duties of today stay as they were. */
 export function placesJoined(name: string): string {

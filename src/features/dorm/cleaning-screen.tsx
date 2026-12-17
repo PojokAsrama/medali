@@ -9,6 +9,7 @@ import { dayWords } from "./activity-words";
 import styles from "./cleaning.module.css";
 import { type CleaningParams, shownDorms } from "./cleaning-address";
 import type { DutyRights } from "./cleaning-assessment";
+import { CleaningBreaksPanel } from "./cleaning-breaks-panel";
 import { CleaningDaySwitch } from "./cleaning-day-switch";
 import { CleaningPlacesBoard, type DormPlaces } from "./cleaning-places-board";
 import { ProofHoursPanel } from "./cleaning-proof-hours-panel";
@@ -136,6 +137,13 @@ export async function CleaningScreen({
       <CleaningSwitch params={params} today={today} />
       <CleaningNumbers view={view} day={params.day} />
       {proofHours !== null && <ProofHoursPanel dorms={proofHours} />}
+      {mayManage && (
+        <CleaningBreaksPanel
+          breaks={view.breaks}
+          dorms={shownDorms(params)}
+          today={today}
+        />
+      )}
       <p className={styles.note}>
         Satu tugas pembersihan dikerjakan oleh satu kelompok, yaitu seluruh
         penghuni satu kamar. BAM menilai <b>Memenuhi</b> atau{" "}
@@ -186,8 +194,12 @@ export async function CleaningScreen({
               params,
               today,
               rooms: schedule.rooms,
-              mayChange,
-              rights,
+              mayChange: mayChange && schedule.dayOff === null,
+              dayOff: schedule.dayOff,
+              rights: {
+                ...rights,
+                judge: rights.judge && schedule.dayOff === null,
+              },
               ownRoom,
               proofs: view.proofs,
               proofHours: schedule.proofHours,
