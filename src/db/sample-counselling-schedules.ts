@@ -1,3 +1,4 @@
+import { SRQ_COUNT, SRQ_NO, SRQ_YES } from "@/features/counselling/srq-20";
 import type {
   AssignmentKind,
   CounsellingHour,
@@ -34,6 +35,23 @@ export interface SampleSchedule {
   counsellorMessage: string | null;
   reason: string | null;
   steps: SampleScheduleStep[];
+  /** The screening sent with it; none for one sent before it was asked. */
+  srq?: SampleSrq;
+}
+
+/** A made-up "Skrining Kondisimu (SRQ-20)" as it is kept. */
+export interface SampleSrq {
+  answers: string;
+  note: string;
+}
+
+/** The kept answers with Ya to the questions numbered, Tidak to the rest. */
+function yesTo(...numbers: number[]): string {
+  let answers = "";
+  for (let number = 1; number <= SRQ_COUNT; number++) {
+    answers += numbers.includes(number) ? SRQ_YES : SRQ_NO;
+  }
+  return answers;
 }
 
 const registered = (daysAgo: number): SampleScheduleStep => ({
@@ -52,7 +70,9 @@ const registered = (daysAgo: number): SampleScheduleStep => ({
  * Konselor to mark Selesai or Tidak hadir; he withdrew his consent after
  * it was scheduled, and it stays. Every other one has a consent that is
  * Disetujui. A finished one is about a day gone by, marked a few days
- * after it.
+ * after it. Of the latest screenings, Bayu's score is low, Citra's high,
+ * and Dimas answered Ya about ending his life; Hadi and Fikri registered
+ * before the screening was asked. Bayu's cancelled request had another.
  */
 export const SAMPLE_SCHEDULES: SampleSchedule[] = [
   {
@@ -65,6 +85,10 @@ export const SAMPLE_SCHEDULES: SampleSchedule[] = [
     counsellorMessage: null,
     reason: null,
     steps: [registered(1)],
+    srq: {
+      answers: yesTo(3, 5),
+      note: "Saya ingin belajar cara tetap tenang menjelang ujian.",
+    },
   },
   {
     nim: "9900250003",
@@ -79,6 +103,10 @@ export const SAMPLE_SCHEDULES: SampleSchedule[] = [
       registered(4),
       { step: "propose", statusAfter: "proposed", daysAgo: 2 },
     ],
+    srq: {
+      answers: yesTo(1, 3, 5, 8, 9, 11, 12, 13, 15, 18, 20),
+      note: "Tugas kuliah menumpuk dan saya sering merasa lelah.",
+    },
   },
   {
     nim: "9900240004",
@@ -93,6 +121,10 @@ export const SAMPLE_SCHEDULES: SampleSchedule[] = [
       registered(5),
       { step: "approve", statusAfter: "scheduled", daysAgo: 4 },
     ],
+    srq: {
+      answers: yesTo(3, 4, 5, 9, 10, 15, 16, 17),
+      note: "Saya ingin bercerita kepada konselor secepatnya.",
+    },
   },
   {
     nim: "9900240008",
@@ -137,6 +169,10 @@ export const SAMPLE_SCHEDULES: SampleSchedule[] = [
       registered(10),
       { step: "cancel", statusAfter: "cancelled", daysAgo: 8 },
     ],
+    srq: {
+      answers: yesTo(1, 3, 5, 9),
+      note: "Saya sedang ada masalah dengan teman sekamar.",
+    },
   },
   {
     nim: "9900250003",

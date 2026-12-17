@@ -2,7 +2,6 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { daysAfter } from "@/academic-periods/days-after";
 import { menteesOf } from "@/mentoring/mentees-of";
 import type { Database } from "./connect";
-import type { SamplePeriod } from "./sample-data";
 import {
   SAMPLE_DORM_HEALTH_NOTES,
   SAMPLE_HEALTH_NOTES,
@@ -96,11 +95,8 @@ const NOTED_MENTEES = 2;
  * spread over: two of the sample Pengasuh's mentees first, then the
  * residents outside that Pengasuh's groups, each by name.
  */
-export async function noteResidents(
-  db: Database,
-  period: SamplePeriod,
-): Promise<string[]> {
-  const residents = (await sampleResidents(db, period)).map((each) => each.id);
+export async function noteResidents(db: Database): Promise<string[]> {
+  const residents = (await sampleResidents(db)).map((each) => each.id);
   const mentees = await db
     .select({ id: students.id })
     .from(students)
@@ -120,11 +116,10 @@ export async function noteResidents(
  */
 export async function addSampleDormHealthNotes(
   db: Database,
-  period: SamplePeriod,
   today: string,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await noteResidents(db, period);
+  const residents = await noteResidents(db);
   const writers = {
     bam_health: await sampleAccountOf(db, "bam_health"),
     head_of_unit: await sampleAccountOf(db, "head_of_unit"),

@@ -1,4 +1,4 @@
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq, or, type SQL } from "drizzle-orm";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -14,12 +14,16 @@ function refused(refusal: Refusal): OpenedLeaveAttachment {
   return { ok: false, refusal };
 }
 
-/** Which students' pictures an account may open. */
-function whichOf(account: AccountForAccess, visible: SQL | null): SQL | null {
-  if (visible !== null) return visible;
-  if (!may(account.roles, "ask_dorm_leave")) return null;
-  if (account.studentId === null) return null;
+/** The requests of the account's own student, for a resident. */
+function ownOf(account: AccountForAccess): SQL | undefined {
+  if (!may(account.roles, "ask_dorm_leave")) return undefined;
+  if (account.studentId === null) return undefined;
   return eq(students.id, account.studentId);
+}
+
+/** Which requests' pictures an account may open: those staff reach, and its own. */
+function whichOf(account: AccountForAccess, visible: SQL | null): SQL | null {
+  return or(visible ?? undefined, ownOf(account)) ?? null;
 }
 
 interface KeptAttachment {
@@ -28,22 +32,25 @@ interface KeptAttachment {
   contentType: string;
 }
 
-/** The picture of a request, when its student is among `which`, or null. */
+/** The picture of a request, when its student is among `which`, or null; "removed" once it was removed. */
 async function attachmentWithin(
   db: Database,
   which: SQL,
   leaveId: string,
-): Promise<KeptAttachment | null> {
+): Promise<KeptAttachment | "removed" | null> {
   const [leave] = await db
     .select({
       key: dormLeaves.fileKey,
       name: dormLeaves.fileName,
       contentType: dormLeaves.fileContentType,
+      removedAt: dormLeaves.fileRemovedAt,
     })
     .from(dormLeaves)
     .innerJoin(students, eq(students.id, dormLeaves.studentId))
     .where(and(eq(dormLeaves.id, leaveId), which));
-  if (!leave || leave.key === null) return null;
+  if (!leave) return null;
+  if (leave.removedAt !== null) return "removed";
+  if (leave.key === null) return null;
   if (leave.name === null || leave.contentType === null) return null;
   return { key: leave.key, name: leave.name, contentType: leave.contentType };
 }
@@ -68,10 +75,10 @@ async function keptBytes(
 /**
  * The picture of "Lampiran data dukung" of a leave request, for the
  * accounts that may open it: the resident who sent it, and staff who may
- * see that leave, among the students `visible` holds, which the caller
- * reads from the right to see dorm leave: for Ketua Program Studi those
- * of their own program only. `visible` is null for an account without
- * that right. The picture of a request out of reach answers as
+ * see that leave, among the requests `visible` holds, which the caller
+ * reads from the rights to see and review dorm leave: for Ketua Program
+ * Studi those of their own program only, for BAM - KI those that wait.
+ * `visible` is null for an account without such a right. The picture of a request out of reach answers as
  * one that does not exist, so nobody learns which requests there are.
  * `account` is null for a visitor who is not signed in, and `id` comes
  * from the address and is not trusted.
@@ -91,6 +98,7 @@ export async function openLeaveAttachment(
 
   const kept = await attachmentWithin(db, which, id);
   if (kept === null) return refused("not-found");
+  if (kept === "removed") return refused("removed");
   const bytes = await keptBytes(store, kept.key);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");

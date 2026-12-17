@@ -1,25 +1,34 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { cohortAssignmentChanges, cohortAssignments } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
+import type { AssignmentKey } from "./assignment-key";
 import type { ChangeAction } from "./assignment-steps";
 
 export type AssignmentRow = typeof cohortAssignments.$inferSelect;
 
+/** The penetapan of a Tahapan in an academic period. */
+export function isAssignmentOf(key: AssignmentKey) {
+  return and(
+    eq(cohortAssignments.stage, key.stage),
+    eq(cohortAssignments.periodId, key.periodId),
+  );
+}
+
 /**
- * Reads the penetapan of an angkatan and holds it until the transaction
- * ends. Every change to a penetapan starts here, so two of them for one
- * angkatan never run at the same moment: the second waits, and then sees
- * the version the first one saved.
+ * Reads the penetapan of a Tahapan in an academic period and holds it
+ * until the transaction ends. Every change to a penetapan starts here,
+ * so two of them for one Tahapan never run at the same moment: the
+ * second waits, and then sees the version the first one saved.
  */
 export async function lockAssignment(
   tx: Database,
-  cohortYear: number,
+  key: AssignmentKey,
 ): Promise<AssignmentRow | null> {
   const [assignment] = await tx
     .select()
     .from(cohortAssignments)
-    .where(eq(cohortAssignments.cohortYear, cohortYear))
+    .where(isAssignmentOf(key))
     .for("update");
   return assignment ?? null;
 }

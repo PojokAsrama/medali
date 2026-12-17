@@ -6,6 +6,7 @@ import { readOwnSanction } from "@/discipline-penalties/read-sanctions";
 import { OwnAchievementPanel } from "@/features/character-assessment/own-achievement-panel";
 import { OwnScoreHistoryPanel } from "@/features/character-assessment/own-score-history-panel";
 import { OwnGradePanel } from "@/features/character-grades/own-grade-panel";
+import { OwnEvaluationPanel } from "@/features/counselling/own-evaluation-panel";
 import { OwnMentalPanel } from "@/features/counselling/own-mental-panel";
 import { readBaseScore } from "@/features/curriculum/stored-base-score";
 import { OwnFitnessPanel } from "@/features/fitness/own-fitness-panel";
@@ -32,11 +33,11 @@ export default async function OwnProfilePage() {
   return (
     <OwnProfileScreen
       student={answer.student}
-      period={period}
       survey={survey}
       sanction={sanction}
       morePanels={
         <>
+          <OwnEvaluationPanel account={account} />
           <OwnAchievementPanel account={account} />
           <OwnGradePanel account={account} />
           {isActive && (

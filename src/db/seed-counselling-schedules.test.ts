@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
 import { isWeekday } from "@/academic-periods/weekdays";
+import { srqScore, thinksOfEndingLife } from "@/features/counselling/srq-20";
 import {
   isStudentScheduleStep,
   SAMPLE_ASSIGNMENTS,
@@ -16,6 +17,7 @@ import {
   students,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
+import { sampleWhatsappNumber } from "./seed-counselling-schedules";
 import { sampleAccountOf } from "./seed-siku-adjustments";
 import { withTestDatabase } from "./test-database";
 
@@ -39,6 +41,9 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
           day: counsellingSchedules.day,
           counsellorId: counsellingSchedules.counsellorId,
           basis: counsellingSchedules.basis,
+          whatsappNumber: counsellingSchedules.whatsappNumber,
+          srqAnswers: counsellingSchedules.srqAnswers,
+          srqNote: counsellingSchedules.srqNote,
           changedAt: counsellingSchedules.changedAt,
           penaltyId: counsellingSchedules.penaltyId,
           penaltyOf: disciplinePenalties.studentId,
@@ -79,6 +84,9 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
         expect(schedule).toBeDefined();
         expect(isWeekday(schedule?.day ?? "")).toBe(true);
         expect((schedule?.day ?? "") > today).toBe(sample.inDays > 0);
+        expect(schedule?.whatsappNumber).toBe(sampleWhatsappNumber(sample.nim));
+        expect(schedule?.srqAnswers).toBe(sample.srq?.answers ?? null);
+        expect(schedule?.srqNote).toBe(sample.srq?.note ?? null);
         expect(schedule?.changedAt.getTime()).toBeLessThanOrEqual(
           now.getTime(),
         );
@@ -103,7 +111,12 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
         const schedule = schedules.find(
           (each) => each.nim === sample.nim && each.kind === sample.kind,
         );
-        expect(schedule).toMatchObject({ status, basis: sample.basis });
+        expect(schedule).toMatchObject({
+          status,
+          basis: sample.basis,
+          whatsappNumber: null,
+          srqAnswers: null,
+        });
         expect(schedule?.penaltyId !== null, sample.nim).toBe(
           sample.fromPenalty,
         );
@@ -123,5 +136,34 @@ describe("the sample requests for counselling", { timeout: 20_000 }, () => {
         expect(schedule?.counsellorId !== null).toBe(status !== "awaiting");
       }
     });
+  });
+});
+
+describe("the sample screenings of counselling", () => {
+  /** The screening of each sample student's latest request that has one. */
+  function latestScreenings(): Map<string, string> {
+    const latest = new Map<string, { answers: string; daysAgo: number }>();
+    for (const sample of SAMPLE_SCHEDULES) {
+      const daysAgo = sample.steps[0]?.daysAgo ?? 0;
+      const before = latest.get(sample.nim);
+      if (!sample.srq || (before && before.daysAgo <= daysAgo)) continue;
+      latest.set(sample.nim, { answers: sample.srq.answers, daysAgo });
+    }
+    return new Map([...latest].map(([nim, kept]) => [nim, kept.answers]));
+  }
+
+  it("have a student with a low score, one with a high score, one with the red label, and one with none", () => {
+    const shown = [...latestScreenings().values()];
+    expect(shown.some((answers) => srqScore(answers) <= 5)).toBe(true);
+    expect(
+      shown.some(
+        (answers) => srqScore(answers) >= 6 && !thinksOfEndingLife(answers),
+      ),
+    ).toBe(true);
+    expect(shown.some(thinksOfEndingLife)).toBe(true);
+    const screened = latestScreenings();
+    expect(SAMPLE_SCHEDULES.some((sample) => !screened.has(sample.nim))).toBe(
+      true,
+    );
   });
 });

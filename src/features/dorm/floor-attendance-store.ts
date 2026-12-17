@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   accounts,
@@ -167,4 +167,60 @@ export async function writeFloor(
     marksAfter: loggedMarks(save.marks),
   });
   return version;
+}
+
+/**
+ * Makes a save that may add Mandi wajib for the students wait until
+ * every other such save for them in the calendar month of `day` has
+ * ended, so two counts saved at the same moment cannot both pass the
+ * monthly limit. Locks in one order so two saves never wait on each
+ * other. Held to the end of the transaction `tx`.
+ */
+export async function waitForOtherGhuslWrites(
+  tx: Database,
+  studentIds: string[],
+  day: string,
+): Promise<void> {
+  const month = day.slice(0, 7);
+  for (const studentId of [...new Set(studentIds)].sort()) {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${studentId}), hashtext(${`ghusl:${month}`}))`,
+    );
+  }
+}
+
+/**
+ * How many times each of the students was marked Mandi wajib in the
+ * calendar month of `day`, in any count but the one of `exceptCountId`.
+ * A student without one is left out.
+ */
+export async function readGhuslUsed(
+  db: Database,
+  studentIds: string[],
+  day: string,
+  exceptCountId: string | null,
+): Promise<Map<string, number>> {
+  const used = new Map<string, number>();
+  if (studentIds.length === 0) return used;
+  const month = day.slice(0, 7);
+  const rows = await db
+    .select({ studentId: dormAttendanceMarks.studentId, times: count() })
+    .from(dormAttendanceMarks)
+    .innerJoin(
+      dormAttendanceCounts,
+      eq(dormAttendanceCounts.id, dormAttendanceMarks.countId),
+    )
+    .where(
+      and(
+        inArray(dormAttendanceMarks.studentId, studentIds),
+        eq(dormAttendanceMarks.reason, "ghusl"),
+        sql`to_char(${dormAttendanceCounts.day}, 'YYYY-MM') = ${month}`,
+        exceptCountId === null
+          ? undefined
+          : ne(dormAttendanceCounts.id, exceptCountId),
+      ),
+    )
+    .groupBy(dormAttendanceMarks.studentId);
+  for (const row of rows) used.set(row.studentId, row.times);
+  return used;
 }

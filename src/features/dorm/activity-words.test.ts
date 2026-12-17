@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVITY_CATEGORIES, AUDIENCES, RELIGIONS } from "./activity-ids";
+import { RELIGIONS } from "@/religions";
+import { ACTIVITY_CATEGORIES, AUDIENCES } from "./activity-ids";
 import {
   audienceWords,
   CATEGORY_WORDS,
@@ -12,6 +13,7 @@ import {
   placeWords,
   religionsWords,
   repeatWords,
+  routineHoursWords,
   savedWords,
   studyProgramsWords,
   validityWords,
@@ -183,5 +185,30 @@ describe("the lines of a list", () => {
   it("show the penanggung jawab in full, with a name only when one was given", () => {
     expect(organiserLine("bam", "")).toBe("Badan Asrama Mahasiswa");
     expect(organiserLine("coach", "Tim Uji")).toBe("Pelatih · Tim Uji");
+  });
+});
+
+describe("routineHoursWords", () => {
+  it("gives the hours alone for an activity without other hours", () => {
+    expect(
+      routineHoursWords({
+        startTime: "05:30",
+        endTime: "06:15",
+        otherHours: [],
+      }),
+    ).toBe("05:30–06:15");
+  });
+
+  it("adds each row of other hours, its days from Senin to Minggu", () => {
+    expect(
+      routineHoursWords({
+        startTime: "05:00",
+        endTime: "06:00",
+        otherHours: [
+          { weekdays: [0, 6], startTime: "07:30", endTime: "08:30" },
+          { weekdays: [5], startTime: "04:30", endTime: "05:30" },
+        ],
+      }),
+    ).toBe("05:00–06:00 · Sab, Min 07:30–08:30 · Jum 04:30–05:30");
   });
 });

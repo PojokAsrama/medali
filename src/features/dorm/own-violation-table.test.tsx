@@ -21,6 +21,7 @@ const ROW: OwnViolation = {
   nim: "9900990601",
   dorm: "dana_rakca",
   reason: "Terlambat apel pagi",
+  points: null,
   punishment: "warning",
   otherPunishment: "",
   announcedAt: new Date("2026-10-09T14:00:00Z"),
@@ -57,5 +58,20 @@ describe("Rekam jejak pelanggaran saya", () => {
 
     expect(shown).toContain(">Naik ke Pengelola</span>");
     expect(shown).not.toContain("Dikurangi");
+  });
+
+  it("shows an old violation as Belum berjenis, and a typed one with its points", () => {
+    const shown = renderToStaticMarkup(
+      <OwnViolationTable
+        rows={[
+          ROW,
+          { ...ROW, id: "00000000-0000-4000-8000-0000000000d9", points: 15 },
+        ]}
+        now={NOW}
+      />,
+    );
+
+    expect(shown).toContain(">Belum berjenis</span>");
+    expect(shown).toContain('data-title="Poin">15</td>');
   });
 });

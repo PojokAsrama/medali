@@ -25,6 +25,7 @@ import {
 import {
   roomAfter,
   SAMPLE_COMPANIONS,
+  SAMPLE_KORDUM_ROOM,
   SAMPLE_ROOMS,
   sampleCommanderPlaces,
   sampleCommanderRooms,
@@ -81,6 +82,27 @@ describe("the sample account of BAM - Kabid Sisfo", () => {
       a.roles.includes("bam_kabid_sisfo"),
     );
     expect(sisfo.map((a) => a.roles)).toEqual([["bam_kabid_sisfo"]]);
+  });
+});
+
+describe("the sample accounts of BAM - Kerohanian", () => {
+  it("are one for each of its four groups, holding that role alone", () => {
+    const groups = SAMPLE_ACCOUNTS.filter((a) =>
+      a.roles.some((role) => role.startsWith("bam_spiritual")),
+    );
+    expect(groups.map((a) => a.roles)).toEqual([
+      ["bam_spiritual"],
+      ["bam_spiritual_protestant"],
+      ["bam_spiritual_catholic"],
+      ["bam_spiritual_hindu_buddhist"],
+    ]);
+  });
+});
+
+describe("the sample room of BAM - Kordum", () => {
+  it("is a room of every dorm that holds a resident, so each dorm with floor commanders has a Kordum", () => {
+    const room = SAMPLE_ROOMS.find((one) => one.number === SAMPLE_KORDUM_ROOM);
+    expect(room?.placed).toBeGreaterThan(0);
   });
 });
 

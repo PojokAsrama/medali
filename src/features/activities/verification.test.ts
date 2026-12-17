@@ -312,6 +312,37 @@ describe("readVerification", () => {
     });
   });
 
+  it("says why a photo is gone once it was removed after its decision, and still says when for one removed as old proof", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const gone = { photoKey: null, fileRemovedAt: NOW };
+      await addSent(db, records, 0, {
+        ...gone,
+        status: "valid",
+        fileRemovedFor: "validated",
+      });
+      await addSent(db, records, 1, {
+        ...gone,
+        status: "rejected",
+        fileRemovedFor: "clarification_closed",
+      });
+      await addSent(db, records, 2, { ...gone, status: "valid" });
+
+      const { list } = await found(db, records, "all");
+
+      expect(
+        list.cards.map(({ hasPhoto, removed }) => ({ hasPhoto, removed })),
+      ).toEqual([
+        { hasPhoto: false, removed: "Foto dihapus setelah divalidasi" },
+        {
+          hasPhoto: false,
+          removed: "Foto dihapus setelah klarifikasi ditutup",
+        },
+        { hasPhoto: false, removed: "Berkas sudah dihapus pada 10 Sep 2210." },
+      ]);
+    });
+  });
+
   it("marks a photo sent on a day outside the dates of its schedule", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

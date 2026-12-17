@@ -34,7 +34,10 @@ const inTestDatabase = withTestDatabase();
 const NOW = new Date("3712-10-20T03:00:00Z");
 const REASON = "Terbukti sedang izin resmi pada jam itu.";
 
-/** Ani has 7 counted violations, so she is called for SP 1; Bea has 8. */
+/**
+ * Ani has 7 counted violations of 8 points, 56 in all, so she is called
+ * for SP 1; Bea has 8, 64 in all.
+ */
 async function setUp(db: Database) {
   const setting = await addViolationSetting(db, 3712, "Prodi Uji Kurangi", [
     "9986112001",
@@ -79,7 +82,10 @@ describe("reduceViolations", () => {
 
       expect(await reduce(db, manager, ani, [first])).toEqual({
         ok: true,
-        value: { days: ["3712-10-01"], standing: { counted: 6, level: null } },
+        value: {
+          days: ["3712-10-01"],
+          standing: { counted: 6, points: 48, level: null },
+        },
       });
 
       expect(await markOf(db, first)).toMatchObject({
@@ -177,7 +183,7 @@ describe("reduceViolations", () => {
     });
   });
 
-  it("says the call is still active while the count still reaches the SP", async () => {
+  it("says the call is still active while the points still reach the SP", async () => {
     await inTestDatabase(async (db) => {
       const { bea, manager, beaIds } = await setUp(db);
 
@@ -185,7 +191,7 @@ describe("reduceViolations", () => {
 
       expect(reduced).toMatchObject({
         ok: true,
-        value: { standing: { counted: 7, level: 1 } },
+        value: { standing: { counted: 7, points: 56, level: 1 } },
       });
     });
   });

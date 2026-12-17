@@ -12,7 +12,7 @@ import shared from "@/ui/data-screen.module.css";
 import { PressableRow } from "@/ui/pressable-row";
 import pressable from "@/ui/pressable-row.module.css";
 import { CATEGORIES, ENTRY_PATH_LABELS, STATUS_LABELS } from "./labels";
-import { type RunningPeriod, semesterNow } from "./semester-now";
+import { semesterNow } from "./semester-now";
 import { rowSemesterWords } from "./semester-words";
 import type { ListedStudent } from "./student-list";
 import type { ListScores } from "./student-list-scores";
@@ -58,17 +58,15 @@ function StudentRow({
   student,
   scores,
   sanction,
-  period,
   detailAddress,
 }: {
   student: ListedStudent;
   scores: ListScores;
   sanction: Sanction | null;
-  period: RunningPeriod;
   detailAddress: string;
 }) {
   const tags = CATEGORIES.filter(({ field }) => student[field]);
-  const semester = semesterNow(student, period);
+  const semester = semesterNow(student);
   return (
     <PressableRow address={detailAddress}>
       <td data-title="Mahasiswa">
@@ -112,7 +110,6 @@ export function StudentListTable({
   students,
   scores,
   sanctions,
-  period,
   detailAddressOf,
 }: {
   students: ListedStudent[];
@@ -123,8 +120,6 @@ export function StudentListTable({
    * none for an account that may not read discipline records.
    */
   sanctions: ReadonlyMap<string, Sanction>;
-  /** The academic period that runs now, which says each row's semester. */
-  period: RunningPeriod;
   /** The address that opens the detail of a student over this list. */
   detailAddressOf: (studentId: string) => string;
 }) {
@@ -149,7 +144,6 @@ export function StudentListTable({
               student={student}
               scores={scores.get(student.id) ?? NOT_SCORED}
               sanction={sanctions.get(student.id) ?? null}
-              period={period}
               detailAddress={detailAddressOf(student.id)}
             />
           ))}

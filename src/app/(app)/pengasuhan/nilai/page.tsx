@@ -26,7 +26,6 @@ import {
 } from "@/features/mentoring/visible-scores";
 import { StudentSikuPanel } from "@/features/siku/student-siku-panel";
 import { askedDetail } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 
 /**
@@ -58,7 +57,6 @@ export default async function MentoringScoresPage(
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={await runningPeriodNow()}
           openedFrom="scores_list"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

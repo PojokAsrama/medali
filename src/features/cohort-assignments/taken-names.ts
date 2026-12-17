@@ -4,14 +4,11 @@ import { mentorGroups, studyPrograms } from "@/db/schema";
 import { groupName } from "@/ui/group-code";
 import type { DraftGroup } from "./stored-assignment";
 
-/** The names the groups in force of an angkatan are shown by. */
-async function readLiveNames(
-  db: Database,
-  cohortYear: number,
-): Promise<string[]> {
+/** The names the groups in force of a Tahapan are shown by. */
+async function readLiveNames(db: Database, stage: number): Promise<string[]> {
   const rows = await db
     .select({
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,
@@ -19,26 +16,22 @@ async function readLiveNames(
     })
     .from(mentorGroups)
     .innerJoin(studyPrograms, eq(studyPrograms.id, mentorGroups.studyProgramId))
-    .where(
-      and(
-        eq(mentorGroups.cohortYear, cohortYear),
-        isNull(mentorGroups.endedAt),
-      ),
-    );
+    .where(and(eq(mentorGroups.stage, stage), isNull(mentorGroups.endedAt)));
   return rows.map(groupName);
 }
 
 /**
- * The names a group of a draft may not be given: those the other groups
- * of the draft and the groups in force of its angkatan are shown by.
+ * The names a group of the draft of a Tahapan may not be given: those the
+ * other groups of the draft are shown by, and those of the groups in
+ * force of the Tahapan.
  */
 export async function readTakenNames(
   db: Database,
-  cohortYear: number,
+  stage: number,
   groups: DraftGroup[],
   exceptGroupId: string | null = null,
 ): Promise<string[]> {
   const others = groups.filter((group) => group.id !== exceptGroupId);
-  const live = await readLiveNames(db, cohortYear);
+  const live = await readLiveNames(db, stage);
   return [...others.map(groupName), ...live];
 }

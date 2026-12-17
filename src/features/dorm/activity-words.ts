@@ -1,11 +1,12 @@
 import { DORM_IDS, DORM_NAMES } from "@/dorms/dorms";
+import type { Religion } from "@/religions";
 import { shownDay } from "@/ui/day";
 import {
   type ActivityCategory,
   type ActivityPattern,
   type Audience,
   type Organiser,
-  type Religion,
+  type OtherHours,
   type RoutinePattern,
   TWO_DORMS,
 } from "./activity-ids";
@@ -94,8 +95,8 @@ export function studyProgramsWords(names: readonly string[]): string {
 
 /**
  * The residents of which dorms take part in an activity, as the screens
- * say it: those of Dana Rakca and Cipta Bakti when the floor commanders
- * fill its attendance, whatever its Peserta says.
+ * say it: those of Dana Rakca and Cipta Bakti when its attendance is
+ * filled by floor, whatever its Peserta says.
  */
 export function dormsWords(activity: {
   audience: Audience;
@@ -177,6 +178,34 @@ export function savedWords(
 /** The hours of an activity, such as 05:30–06:15. */
 export function hoursWords(startTime: string, endTime: string): string {
   return `${startTime}–${endTime}`;
+}
+
+/** The short days of the week, by their number: 0 is Min. */
+const SHORT_WEEKDAY_WORDS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+/** Senin first and Minggu last, as a week is read. */
+function fromMonday(a: number, b: number): number {
+  return ((a + 6) % 7) - ((b + 6) % 7);
+}
+
+/** One row of Jam lain, such as "Sab, Min 07:30–08:30". */
+function otherHoursWords(row: OtherHours): string {
+  const days = [...row.weekdays].sort(fromMonday);
+  const names = days.map((weekday) => SHORT_WEEKDAY_WORDS[weekday]);
+  return `${names.join(", ")} ${hoursWords(row.startTime, row.endTime)}`;
+}
+
+/**
+ * Waktu of a repeating activity in Kegiatan rutin: its hours, then each
+ * row of Jam lain, such as "05:00–06:00 · Sab, Min 07:30–08:30".
+ */
+export function routineHoursWords(activity: {
+  startTime: string;
+  endTime: string;
+  otherHours: OtherHours[];
+}): string {
+  const hours = hoursWords(activity.startTime, activity.endTime);
+  return [hours, ...activity.otherHours.map(otherHoursWords)].join(" · ");
 }
 
 /** Berlaku: from its first day to its last, or "seterusnya" without one. */

@@ -1,10 +1,11 @@
+import { stageName } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
 import { PREVIEW_ROWS, PREVIEW_SKIPPED } from "@/files/csv-file";
 import { shownBirthDate } from "./birth-date";
 import { ENTRY_PATH_LABELS, RELIGION_LABELS, STATUS_LABELS } from "./labels";
 import type { FileRows, SkippedRow, UpdateRow } from "./student-file";
 import type { StudentInput } from "./student-input";
-import type { StudentUpdate } from "./student-update";
+import type { RegisteredStudent, StudentUpdate } from "./student-update";
 
 const NOT_FILLED = "-";
 const YES = "ya";
@@ -69,10 +70,16 @@ function cellsOf(student: StudentInput, programs: StudyProgram[]): string[] {
     RELIGION_LABELS[student.religion],
     shownBirthDate(student.birthDate),
     student.birthPlace,
+    `Semester ${student.semester}`,
+    stageName(student.stage),
   ];
 }
 
-type ChangedField = keyof StudentUpdate["fields"];
+/** The fields an update shows; the rest go with the Semester and Tahapan. */
+type ChangedField = Exclude<
+  keyof StudentUpdate["fields"],
+  "semesterInStage" | "semesterSetOn"
+>;
 
 /** The fields an update may change, with the names the screen gives them. */
 const CHANGED_FIELDS: readonly (readonly [ChangedField, string])[] = [
@@ -83,19 +90,30 @@ const CHANGED_FIELDS: readonly (readonly [ChangedField, string])[] = [
   ["province", "Provinsi"],
   ["originAgency", "Instansi asal"],
   ["status", "Status"],
+  ["semester", "Semester"],
+  ["stage", "Tahapan"],
 ];
 
 function shownValue(field: ChangedField, update: StudentUpdate): string {
-  const { religion, birthDate, status } = update.fields;
+  const { religion, birthDate, status, semester, stage } = update.fields;
+  if (field === "semester" && semester) return `Semester ${semester}`;
+  if (field === "stage" && stage) return stageName(stage);
   if (field === "religion" && religion) return RELIGION_LABELS[religion];
   if (field === "status" && status) return STATUS_LABELS[status];
   if (field === "birthDate" && birthDate) return shownBirthDate(birthDate);
-  return update.fields[field] ?? NOT_FILLED;
+  return String(update.fields[field] ?? NOT_FILLED);
 }
 
-/** Each field an update changes with its new value, the address last. */
-function changesOf(update: StudentUpdate): string {
-  const changed = CHANGED_FIELDS.filter(([field]) => field in update.fields);
+/**
+ * Each field an update changes with its new value, the address last. A
+ * Semester and Tahapan set again only because the status changes are not
+ * named: they stay as they are.
+ */
+function changesOf(update: StudentUpdate, student: RegisteredStudent): string {
+  const changed = CHANGED_FIELDS.filter(([field]) => {
+    const value = update.fields[field];
+    return value !== undefined && value !== student[field];
+  });
   const shown = changed.map(
     ([field, label]) => `${label}: ${shownValue(field, update)}`,
   );
@@ -108,7 +126,7 @@ function updatedShown({ row, student, update }: UpdateRow): UpdatedShown {
     row,
     nim: student.nim,
     name: student.name,
-    changes: changesOf(update),
+    changes: changesOf(update, student),
   };
 }
 

@@ -1,5 +1,6 @@
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
+import type { AssignmentKey } from "./assignment-key";
 import { statusAfter } from "./assignment-steps";
 import { CancelButton } from "./cancel-button";
 import styles from "./cohort-assignments.module.css";
@@ -22,23 +23,23 @@ import { readWaitingStudents, type WaitingStudent } from "./waiting-students";
 
 /** Steps 1 and 2, for an account that prepares the penetapan. */
 function PrepareSteps({
-  cohortYear,
+  stage,
   waiting,
   assignment,
 }: {
-  cohortYear: number;
+  stage: number;
   waiting: WaitingStudent[];
   assignment: StoredAssignment | null;
 }) {
   return (
     <>
       <IntakePanel
-        cohortYear={cohortYear}
+        stage={stage}
         summary={intakeSummary(waiting)}
         status={assignment?.status ?? null}
       />
       <FormingPanel
-        cohortYear={cohortYear}
+        stage={stage}
         version={assignment?.version ?? 0}
         status={assignment?.status ?? null}
       />
@@ -64,14 +65,19 @@ async function MentorStep({
   const db = database();
   const [pool, liveNumbers] = await Promise.all([
     readMentorPool(db),
-    readLiveNumbers(db, assignment.cohortYear),
+    readLiveNumbers(db, assignment.stage),
   ]);
   return (
     <MentorStepPanel
       assignment={assignment}
       check={check}
       pool={pool}
-      places={groupPlaces(assignment.groups, liveNumbers)}
+      places={groupPlaces(
+        assignment.stage,
+        assignment.groups,
+        liveNumbers,
+        outside,
+      )}
       outside={outside}
       openGroupId={openGroupId}
     />
@@ -95,14 +101,14 @@ export function SavedGroups({
   mayFix: boolean;
   openGroupId: string | null;
 }) {
-  const { cohortYear, version, status } = assignment;
+  const { stage, version, status } = assignment;
   const mayCancel = mayFix && statusAfter(status, "cancel") !== null;
   return (
     <DraftGroupsPanel
       assignment={assignment}
       openGroupId={mayPrepare ? openGroupId : undefined}
       action={
-        mayCancel ? <CancelButton shown={{ cohortYear, version }} /> : undefined
+        mayCancel ? <CancelButton shown={{ stage, version }} /> : undefined
       }
     >
       {mayPrepare && <ProcessLog log={assignment.log} />}
@@ -146,24 +152,25 @@ function DraftSteps({
 }
 
 /**
- * What the tab shows of the chosen angkatan. An account that prepares
- * gets the steps while the angkatan is not fixed, with the groups to
+ * What the tab shows of the chosen Tahapan in the running period. An
+ * account that prepares gets the steps while the Tahapan is not fixed, with the groups to
  * change in step 3 and the penetapan in step 4, and a note when students
  * left the draft. Any other is told who
  * prepares, and sees the groups that are saved to read only, as far as
  * the limit lets the account see them; so does everyone once the
- * angkatan is fixed, and then an account that prepares has "Anggota" to
+ * Tahapan is fixed, and then an account that prepares has "Anggota" to
  * read the members of a group. "Riwayat proses" is read only for an
  * account that prepares, the only one it is shown to.
  */
 export async function OpenCohort({
-  cohortYear,
+  assignmentKey,
   limit,
   mayPrepare,
   mayFix,
   openGroupId,
 }: {
-  cohortYear: number;
+  /** The chosen Tahapan, in the running period. */
+  assignmentKey: AssignmentKey;
   limit: RowLimit;
   mayPrepare: boolean;
   /** Whether the account may fix the penetapan, or only submits it. */
@@ -172,22 +179,17 @@ export async function OpenCohort({
   openGroupId: string | null;
 }) {
   const db = database();
-  const assignment = await readAssignment(db, limit, cohortYear, mayPrepare);
+  const { stage } = assignmentKey;
+  const assignment = await readAssignment(db, limit, assignmentKey, mayPrepare);
   const status = assignment?.status ?? null;
   const showsSteps = mayPrepare && statusAfter(status, "form") !== null;
-  const waiting = showsSteps
-    ? await readWaitingStudents(db, limit, cohortYear)
-    : [];
+  const waiting = showsSteps ? await readWaitingStudents(db, limit, stage) : [];
   const formed = assignment && assignment.groups.length > 0 ? assignment : null;
   return (
-    // Made anew for each angkatan, so nothing said of one shows on another.
-    <OneSaveAtATime key={cohortYear}>
+    // Made anew for each Tahapan, so nothing said of one shows on another.
+    <OneSaveAtATime key={stage}>
       {showsSteps && (
-        <PrepareSteps
-          cohortYear={cohortYear}
-          waiting={waiting}
-          assignment={assignment}
-        />
+        <PrepareSteps stage={stage} waiting={waiting} assignment={assignment} />
       )}
       {formed && showsSteps && (
         <DraftSteps

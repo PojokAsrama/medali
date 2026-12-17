@@ -12,13 +12,13 @@ export interface MentorCandidate extends Pick<Account, "id" | "name" | "unit"> {
   leftAsInactive: boolean;
   /** Whether a replacement that waits for its start date names them as the new mentor. */
   isPromised: boolean;
-  /** The angkatan of each group the mentor holds today. */
-  heldCohortYears: number[];
+  /** The Tahapan of each group the mentor holds today. */
+  heldStages: number[];
 }
 
 function isInactive(mentor: MentorCandidate): boolean {
   const standing = {
-    groupsHeld: mentor.heldCohortYears.length,
+    groupsHeld: mentor.heldStages.length,
     hasMentorRole: mentor.hasMentorRole,
     leftAsInactive: mentor.leftAsInactive,
   };
@@ -27,7 +27,7 @@ function isInactive(mentor: MentorCandidate): boolean {
 
 /**
  * Whether a mentor may be chosen for a group: one who is not Tidak aktif,
- * with or without groups of any angkatan. One who is kept for a group
+ * with or without groups of any Tahapan. One who is kept for a group
  * whose replacement waits for its start date may not: that replacement
  * could not be carried out.
  */

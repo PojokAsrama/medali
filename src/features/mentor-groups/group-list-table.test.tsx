@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 const GROUP: ListedGroup = {
   id: "00000000-0000-4000-8000-000000000001",
-  cohortYear: 2024,
+  stage: 3,
   entryPath: "regular",
   number: 1,
   programCode: "UJI",
@@ -38,6 +38,14 @@ function shown(
 }
 
 describe("GroupListTable", () => {
+  it("shows each group by its code and its program studi and Tahapan", () => {
+    const html = shown(null);
+
+    expect(html).toContain("KP T3-UJI-01");
+    expect(html).toContain("Prodi Uji · tahap pengembangan");
+    expect(html).not.toContain("angkatan");
+  });
+
   it("shows Evaluasi terakhir with the result and its average", () => {
     const table = shown(new Map([[GROUP.id, GOOD]]));
 
@@ -55,7 +63,7 @@ describe("GroupListTable", () => {
 
     expect(table).not.toContain("Evaluasi terakhir");
     expect(table).not.toContain("Belum dievaluasi");
-    expect(table).toContain("KP 24-UJI-01");
+    expect(table).toContain("KP T3-UJI-01");
   });
 
   it("shows Rerata MEDALI with two decimals", () => {

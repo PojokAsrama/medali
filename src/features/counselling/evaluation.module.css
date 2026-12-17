@@ -1,0 +1,95 @@
+/* "Evaluasi Penyelenggaraan Konseling" on Profil saya, and its recap on Konseling. */
+.sub {
+  margin: 0 0 var(--space-md);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.key {
+  margin: 0 0 var(--space-sm);
+  padding-left: var(--space-lg);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.statements {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+
+/* A statement beside its scale, or above it where it does not fit. */
+.statement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-sm) 0;
+  border-bottom: var(--line-width) solid var(--line);
+}
+
+.statement > span {
+  flex: 1 1 var(--statement-text-basis);
+  min-width: 0;
+}
+
+/* The five buttons between the words of their two ends. */
+.scale {
+  display: flex;
+  flex: 0 1 var(--scores-width);
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-sm);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.scores {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-2xs);
+}
+
+.score {
+  position: relative;
+  display: inline-flex;
+  flex: var(--score-button-grow) 1 0;
+  min-width: var(--score-button-size);
+  min-height: var(--score-button-size);
+  align-items: center;
+  justify-content: center;
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.score:has(input:checked) {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--surface);
+}
+
+.score:has(input:focus-visible) {
+  outline: var(--line-width-strong) solid var(--gold);
+}
+
+.bottom {
+  display: grid;
+  gap: var(--space-md);
+}
+
+/* What was typed may be one long word. */
+.bottom textarea,
+.suggestions li {
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { stageName } from "@/academic-periods/stages";
 import { shownRerata } from "@/character-scores/shown-rerata";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
@@ -14,11 +15,12 @@ import { historyWords, NO_MENTOR } from "./mentor-history";
 
 const BETWEEN = " · ";
 
-/** The program studi, the angkatan, and the jalur when it is alih program. */
-export function programAndCohort(
-  group: Pick<ListedGroup, "studyProgram" | "cohortYear" | "entryPath">,
+/** The program studi, the Tahapan, and the jalur when it is alih program. */
+export function programAndStage(
+  group: Pick<ListedGroup, "studyProgram" | "stage" | "entryPath">,
 ): string {
-  const words = [group.studyProgram, `angkatan ${group.cohortYear}`];
+  const stage = `tahap ${stageName(group.stage).toLowerCase()}`;
+  const words = [group.studyProgram, stage];
   if (group.entryPath === "transfer") words.push("alih program");
   return words.join(BETWEEN);
 }
@@ -39,7 +41,7 @@ function GroupRow({
         <Link href={address} className={pressable.open}>
           <b>{groupName(group)}</b>
         </Link>
-        <small className={shared.detail}>{programAndCohort(group)}</small>
+        <small className={shared.detail}>{programAndStage(group)}</small>
       </td>
       <td data-title="Pengasuh">
         <b>{group.mentorName ?? NO_MENTOR}</b>

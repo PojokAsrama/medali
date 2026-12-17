@@ -24,8 +24,7 @@ import {
   dormAttendanceMarks,
   students,
 } from "@/db/schema";
-import { hourAndMinute } from "@/db/stored-time";
-import { readVersions } from "./activity-reads";
+import { readVersions, storedHoursOn } from "./activity-reads";
 import {
   historyWithClarifications,
   tallyWithClarifications,
@@ -36,6 +35,7 @@ import {
   firstClarifiableDay,
   waitingCount,
 } from "./clarification-time";
+import { NOT_EXCUSED } from "./excused-marks";
 import {
   type HeldActivity,
   type HistoryEntry,
@@ -95,7 +95,8 @@ const ANNOUNCED = isNotNull(dormAttendanceCounts.announcedAt);
 
 /**
  * How often the student was Hadir and Tidak hadir in announced counts of
- * the days before `today`, whose activities are all over.
+ * the days before `today`, whose activities are all over. Haid and Mandi
+ * wajib count as neither.
  */
 async function readTotalsBefore(
   db: Database,
@@ -114,6 +115,7 @@ async function readTotalsBefore(
         eq(dormAttendanceMarks.studentId, studentId),
         ANNOUNCED,
         lt(dormAttendanceCounts.day, today),
+        NOT_EXCUSED,
       ),
     )
     .groupBy(dormAttendanceMarks.isAbsent);
@@ -140,9 +142,11 @@ async function readOwnMarks(
       name: dormActivityVersions.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      otherHours: dormActivityVersions.otherHours,
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
+      reason: dormAttendanceMarks.reason,
     })
     .from(dormAttendanceMarks)
     .innerJoin(
@@ -169,10 +173,10 @@ async function readOwnMarks(
       desc(dormActivityVersions.startTime),
     );
   const rows = await (limit === undefined ? query : query.limit(limit));
-  return rows.map((row) => ({
+  return rows.map(({ otherHours, reason, ...row }) => ({
     ...row,
-    startTime: hourAndMinute(row.startTime),
-    endTime: hourAndMinute(row.endTime),
+    ...(reason === null ? {} : { reason }),
+    ...storedHoursOn({ ...row, otherHours }, row.day),
   }));
 }
 

@@ -88,9 +88,7 @@ describe("the attendance of a resident", () => {
     expect(shown).toContain(">92%</dd>");
     expect(shown).toContain("11 hadir dari 12 kegiatan yang diumumkan");
     expect(shown).toContain("Tercatat tidak hadir</dt>");
-    expect(shown).toContain(
-      "dapat diklarifikasi, kecuali presensi komandan lantai",
-    );
+    expect(shown).toContain("dapat diklarifikasi, kecuali presensi per lantai");
     expect(shown).toContain("Kegiatan hari ini</dt>");
     expect(shown).toContain("Asrama Dana Rakca");
     expect(shown).toContain("Klarifikasi aktif</dt><dd");

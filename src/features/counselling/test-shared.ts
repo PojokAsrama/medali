@@ -121,6 +121,7 @@ export async function addTestMentorOf(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId: await programOf(db, studentId),
       cohortYear: 2026,
       entryPath: "regular",

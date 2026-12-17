@@ -3,7 +3,7 @@ import { groupName } from "@/ui/group-code";
 import { AddGroupButton } from "./add-group-button";
 import styles from "./cohort-assignments.module.css";
 import { DeleteGroupButton } from "./delete-group-button";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import type { DraftCheck } from "./draft-check";
 import { DraftCheckNote } from "./draft-check-note";
 import { FillMentorsButton } from "./fill-mentors-button";
@@ -29,9 +29,9 @@ const COLUMNS = 5;
 
 interface StepProps {
   /** The draft the step is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groups: DraftGroup[];
-  /** The new students of the angkatan who are in no group of the draft. */
+  /** The new students of the Tahapan who are in no group of the draft. */
   outside: Pick<DraftMember, "id" | "name" | "nim">[];
   /** The mentors that may be chosen for the angkatan. */
   pool: PoolMentor[];
@@ -63,7 +63,7 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
         <td>
           <div className={styles.groupActions}>
             <MembersLink
-              cohortYear={shown.cohortYear}
+              stage={shown.stage}
               groupId={group.id}
               isOpen={isOpen}
             />
@@ -127,18 +127,18 @@ export function MentorStepPanel({
   outside,
   openGroupId,
 }: {
-  assignment: Pick<StoredAssignment, "cohortYear" | "version" | "groups">;
+  assignment: Pick<StoredAssignment, "stage" | "version" | "groups">;
   /** What the note under the groups says of the draft. */
   check: DraftCheck;
   pool: PoolMentor[];
   /** Where "Tambah kelompok" may add a group. */
   places: GroupPlace[];
-  /** The new students of the angkatan who are in no group of the draft. */
+  /** The waiting students of the Tahapan who are in no group of the draft. */
   outside: Pick<DraftMember, "id" | "name" | "nim">[];
   openGroupId: string | null;
 }) {
-  const { cohortYear, version, groups } = assignment;
-  const shown = { cohortYear, version };
+  const { stage, version, groups } = assignment;
+  const shown = { stage, version };
   const step = { shown, groups, outside, pool, openGroupId };
   return (
     <section className={shared.panel}>

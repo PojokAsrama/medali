@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMMANDER_FLOORS,
   COMMANDER_ROOMS,
+  commanderDormsReached,
   commanderFloorOf,
   floorOfRoom,
   inRoomOrder,
@@ -130,5 +131,30 @@ describe("isOnFloor", () => {
     expect(isOnFloor({ dorm: "dana_rakca", room: "401" }, floor)).toBe(false);
     expect(isOnFloor({ dorm: "cipta_bakti", room: "301" }, floor)).toBe(false);
     expect(isOnFloor({ dorm: "dana_rakca", room: null }, floor)).toBe(false);
+  });
+});
+
+describe("commanderDormsReached", () => {
+  it("gives both dorms with floor commanders to an account that reaches every dorm", () => {
+    expect(commanderDormsReached("every_dorm", null)).toEqual([
+      "dana_rakca",
+      "cipta_bakti",
+    ]);
+  });
+
+  it.each(["dana_rakca", "cipta_bakti"] as const)(
+    "gives only %s to an account kept to the dorm it lives in there",
+    (dorm) => {
+      expect(commanderDormsReached("own_dorm", dorm)).toEqual([dorm]);
+    },
+  );
+
+  it("gives no dorm to an account kept to its own dorm that lives in no dorm with floor commanders", () => {
+    expect(commanderDormsReached("own_dorm", null)).toEqual([]);
+    expect(commanderDormsReached("own_dorm", "wismantara_putra")).toEqual([]);
+  });
+
+  it("gives no dorm to an account that may not do the action", () => {
+    expect(commanderDormsReached("none", "dana_rakca")).toEqual([]);
   });
 });

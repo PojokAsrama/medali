@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { cohortYearOf, versionOf } from "./forming-input";
+import { stageOf, versionOf } from "./forming-input";
 
-describe("cohortYearOf", () => {
-  it("reads an angkatan of four digits", () => {
-    expect(cohortYearOf("2026")).toBe(2026);
+describe("stageOf", () => {
+  it("reads a Tahapan from 1 for Penanaman to 4 for Pematangan", () => {
+    expect(stageOf("1")).toBe(1);
+    expect(stageOf("4")).toBe(4);
   });
 
-  it.each(["26", "2026; drop", ""])(
+  it.each(["0", "5", "2026", "1; drop", ""])(
     "refuses what the tab would not send: %s",
     (sent) => {
-      expect(cohortYearOf(sent)).toBeNull();
+      expect(stageOf(sent)).toBeNull();
     },
   );
 });

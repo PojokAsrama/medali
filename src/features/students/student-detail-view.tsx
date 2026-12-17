@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { residenceWords } from "./residence-words";
-import { type RunningPeriod, semesterNow } from "./semester-now";
+import { semesterNow } from "./semester-now";
 import type { StudentDetail } from "./student-detail";
 import {
   CategoryTags,
@@ -36,14 +36,11 @@ function addressOfMentor(
 /** What the detail of one student shows. */
 export function StudentDetailView({
   student,
-  period,
   groupAddressOf,
   mentorAddressOf,
   headTags,
 }: {
   student: StudentDetail;
-  /** The academic period that runs now, which says the semester. */
-  period: RunningPeriod;
   groupAddressOf: GroupAddressOf;
   mentorAddressOf: MentorAddressOf;
   /** What another area adds beside the status, before the category tags. */
@@ -61,7 +58,7 @@ export function StudentDetailView({
         }
       />
       <dl className={styles.facts}>
-        <MainFacts student={student} semester={semesterNow(student, period)} />
+        <MainFacts student={student} semester={semesterNow(student)} />
         <Fact title="Asrama">{residenceWords(student.residence)}</Fact>
         <OriginAgencyFact student={student} />
         <StudentMentorFact

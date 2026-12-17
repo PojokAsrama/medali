@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ROLE_IDS, type RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { mentorGroupMembers, mentorGroups, students } from "@/db/schema";
+import {
+  mentorGroupMembers,
+  mentorGroupPastMembers,
+  mentorGroups,
+  students,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { findAddedStudent } from "./added-students";
 import {
@@ -49,6 +54,8 @@ function studentOf(nim: string, studyProgramId: number): StudentInput {
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,
@@ -200,7 +207,7 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
     });
   });
 
-  it("refuses a group of another angkatan, program studi or jalur, and changes nothing", async () => {
+  it("refuses a group of another Tahapan, program studi or jalur, and changes nothing", async () => {
     await inTestDatabase(async (db) => {
       const made = await addPlacedStudent(db, "9900003406");
       const otherProgram = await addTestProgram(db, "Prodi Pindah Kedua");
@@ -212,7 +219,7 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
           ...other,
         });
       const otherGroups = [
-        await groupOf({ cohortYear: 2025 }),
+        await groupOf({ stage: 2 }),
         await groupOf({ entryPath: "transfer" }),
         await addTestMentorGroup(db, otherProgram, {
           number: 1,
@@ -237,12 +244,12 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
     });
   });
 
-  it("refuses the student's own group once their angkatan is changed away from it", async () => {
+  it("refuses the student's own group once their Tahapan is changed away from it", async () => {
     await inTestDatabase(async (db) => {
       const made = await addPlacedStudent(db, "9900003407");
-      const otherYear = { ...made.student, cohortYear: 2025 };
+      const otherStage = { ...made.student, stage: 2, semester: 3 };
 
-      const changed = await changeStudent(db, made.staff, otherYear, {
+      const changed = await changeStudent(db, made.staff, otherStage, {
         mentorGroupId: made.oldGroup,
         openedGroupId: made.oldGroup,
         version: 1,
@@ -251,9 +258,74 @@ describe("changeStudent with a kelompok pengasuhan chosen", () => {
       expect(changed).toEqual(GROUP_DOES_NOT_FIT);
       const inForm = await findAddedStudent(db, made.student.nim);
       expect(inForm).toMatchObject({
-        cohortYear: 2026,
+        stage: 1,
         mentorGroupId: made.oldGroup,
       });
+    });
+  });
+
+  it("takes the student out of their group when their Tahapan is changed, keeps them as a past member and ends the group left empty", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addPlacedStudent(db, "9900003408");
+      const otherStage = { ...made.student, stage: 2, semester: 3 };
+
+      const changed = await changeStudent(db, made.staff, otherStage, {
+        mentorGroupId: null,
+        openedGroupId: made.oldGroup,
+        version: 1,
+      });
+
+      expect(changed).toEqual({ ok: true, value: null });
+      expect(await membersOf(db, made.oldGroup)).toEqual([]);
+      const past = await db
+        .select({ studentId: mentorGroupPastMembers.studentId })
+        .from(mentorGroupPastMembers)
+        .where(eq(mentorGroupPastMembers.groupId, made.oldGroup));
+      expect(past).toEqual([{ studentId: made.studentId }]);
+      const [group] = await db
+        .select({ endedAt: mentorGroups.endedAt, by: mentorGroups.endedBy })
+        .from(mentorGroups)
+        .where(eq(mentorGroups.id, made.oldGroup));
+      expect(group).toEqual({ endedAt: expect.any(Date), by: made.staff.id });
+    });
+  });
+
+  it("puts a student whose Tahapan is changed into a group of the new Tahapan chosen at once", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addPlacedStudent(db, "9900003409");
+      const later = await addTestMentorGroup(db, made.program, {
+        number: 1,
+        stage: 2,
+        memberIds: [],
+        mentorId: made.newMentor.id,
+      });
+      const otherStage = { ...made.student, stage: 2, semester: 3 };
+
+      const changed = await changeStudent(db, made.staff, otherStage, {
+        mentorGroupId: later,
+        openedGroupId: made.oldGroup,
+        version: 1,
+      });
+
+      expect(changed).toEqual({ ok: true, value: null });
+      expect(await membersOf(db, later)).toEqual([made.studentId]);
+      expect(await membersOf(db, made.oldGroup)).toEqual([]);
+    });
+  });
+
+  it("keeps a student in their group when the Semester changes within the Tahapan", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addPlacedStudent(db, "9900003410");
+      const nextSemester = { ...made.student, semester: 2 };
+
+      const changed = await changeStudent(db, made.staff, nextSemester, {
+        mentorGroupId: made.oldGroup,
+        openedGroupId: made.oldGroup,
+        version: 1,
+      });
+
+      expect(changed).toEqual({ ok: true, value: null });
+      expect(await membersOf(db, made.oldGroup)).toEqual([made.studentId]);
     });
   });
 

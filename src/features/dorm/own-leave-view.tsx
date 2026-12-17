@@ -187,6 +187,9 @@ function OwnLeaveRow({
               />
             </p>
           )}
+          {row.attachmentRemoved && (
+            <p className={styles.quietLine}>{row.attachmentRemoved}</p>
+          )}
         </td>
         <td data-title="Status">
           <StatusBadge status={row.status} />

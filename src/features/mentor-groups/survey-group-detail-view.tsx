@@ -61,7 +61,7 @@ export function GroupSurveyDetailView({
 }: {
   detail: GroupSurveyDetail;
   groupId: string;
-  /** The code of the group, such as "KP 25-D3PJK-01". */
+  /** The code of the group, such as "KP T2-D3PJK-01". */
   code: string;
 }) {
   return (

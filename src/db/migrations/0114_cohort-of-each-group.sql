@@ -1,0 +1,1 @@
+ALTER TABLE "cohort_assignment_groups" ALTER COLUMN "cohort_year" SET NOT NULL;

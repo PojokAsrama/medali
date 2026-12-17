@@ -30,6 +30,8 @@ const ROW: CounsellingStudentRow = {
   nextDay: null,
   schedule: null,
   sharing: null,
+  whatsapp: null,
+  screening: null,
 };
 
 const BUSY: CounsellingStudentRow = {
@@ -42,6 +44,14 @@ const BUSY: CounsellingStudentRow = {
   nextDay: "2026-10-28",
   schedule: { status: "scheduled", day: "2026-10-26", hour: "10:00" },
   sharing: "published",
+};
+
+const REACHABLE: CounsellingStudentRow = {
+  ...ROW,
+  studentId: "00000000-0000-4000-8000-000000000003",
+  name: "Citra Daftar",
+  nim: "9986330103",
+  whatsapp: "6281200000103",
 };
 
 const ALL: CounsellingListParams = { query: "", filter: "all", page: 1 };
@@ -107,6 +117,8 @@ describe("Daftar mahasiswa on Konseling", () => {
       "Persetujuan",
       "Konseling",
       "Jadwal",
+      "Skor SRQ-20",
+      "Skrining Awal",
       "Publikasi",
     ]) {
       expect(html).toContain(`data-title="${title}"`);
@@ -215,6 +227,96 @@ describe("Rincian and Buka of a row", () => {
       />,
     );
     expect(page).toContain(">Buka</button>");
+  });
+});
+
+describe("the WhatsApp number of a row", () => {
+  const WHATSAPP_LINK =
+    '<a href="https://wa.me/6281200000103" target="_blank" rel="noopener noreferrer"';
+
+  it("shows the number right after Prodi", () => {
+    const html = render([REACHABLE]);
+    expect(html).toContain("9986330103 · D3 Akuntansi · 6281200000103");
+  });
+
+  it("offers WhatsApp right of Buka, opening an empty chat in a new tab, styled as Buka", () => {
+    const html = renderToStaticMarkup(
+      <CounsellingListPart
+        students={studentsOf([REACHABLE])}
+        onOpen={() => undefined}
+      />,
+    );
+    const buka = html.indexOf(">Buka</button>");
+    const whatsapp = html.indexOf(WHATSAPP_LINK);
+    expect(buka).toBeGreaterThan(-1);
+    expect(whatsapp).toBeGreaterThan(buka);
+    expect(html).toMatch(
+      /<a href="https:\/\/wa.me\/6281200000103"[^>]* class="[^"]*quiet[^"]*">WhatsApp<\/a>/,
+    );
+  });
+
+  it("shows no number and no WhatsApp for a student without one", () => {
+    const html = render([ROW]);
+    expect(html).toContain("9986330101 · D3 Akuntansi<");
+    expect(html).not.toContain("wa.me");
+    expect(html).not.toContain(">WhatsApp<");
+  });
+});
+
+describe("the SRQ-20 of a row", () => {
+  const SCREENED: CounsellingStudentRow = {
+    ...ROW,
+    screening: { score: 14, endingLife: false },
+  };
+  const AT_RISK: CounsellingStudentRow = {
+    ...ROW,
+    screening: { score: 3, endingLife: true },
+  };
+
+  it("has Skor SRQ-20 then Skrining Awal right of Jadwal, before Publikasi", () => {
+    const html = render([SCREENED]);
+    const heads = [...html.matchAll(/<th>([^<]*)<\/th>/g)].map(
+      (found) => found[1],
+    );
+    expect(heads).toEqual([
+      "Mahasiswa",
+      "Persetujuan",
+      "Konseling",
+      "Jadwal",
+      "Skor SRQ-20",
+      "Skrining Awal",
+      "Publikasi",
+    ]);
+    expect(html.indexOf('data-title="Jadwal"')).toBeLessThan(
+      html.indexOf('data-title="Skor SRQ-20"'),
+    );
+    expect(html.indexOf('data-title="Skor SRQ-20"')).toBeLessThan(
+      html.indexOf('data-title="Skrining Awal"'),
+    );
+    expect(html.indexOf('data-title="Skrining Awal"')).toBeLessThan(
+      html.indexOf('data-title="Publikasi"'),
+    );
+  });
+
+  it("shows the score as a plain number, and no label without Ya to ending one's life", () => {
+    const html = render([SCREENED]);
+    expect(html).toContain('<td data-title="Skor SRQ-20">14</td>');
+    expect(html).toContain('<td data-title="Skrining Awal"></td>');
+    expect(html).not.toContain("Ada pikiran mengakhiri hidup");
+  });
+
+  it("shows the red label with Ya to ending one's life", () => {
+    const html = render([AT_RISK]);
+    expect(html).toContain('<td data-title="Skor SRQ-20">3</td>');
+    expect(html).toMatch(
+      /<td data-title="Skrining Awal"><span class="[^"]*badge[^"]*severe[^"]*">Ada pikiran mengakhiri hidup<\/span><\/td>/,
+    );
+  });
+
+  it("shows — and no label without a screening", () => {
+    const html = render([ROW]);
+    expect(html).toContain('<td data-title="Skor SRQ-20">—</td>');
+    expect(html).toContain('<td data-title="Skrining Awal"></td>');
   });
 });
 

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityForm, type FormTarget } from "./activity-form";
+import { WEEKDAY_WORDS } from "./activity-words";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 vi.mock("./activity-actions", () => ({ saveActivityAction: vi.fn() }));
@@ -106,6 +107,9 @@ describe("the form of a new one-off activity", () => {
   it("has the box Presensi oleh komandan lantai, not ticked", () => {
     expect(shown).toContain("Presensi oleh komandan lantai");
     expect(shown).toMatch(/name="byFloorCommanders"\/>/);
+    expect(shown).toContain(
+      "Untuk Kategori Ibadah, presensi diisi oleh BAM - Kerohanian.",
+    );
   });
 });
 
@@ -120,6 +124,29 @@ describe("the box Presensi oleh komandan lantai", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const shown = form({ isRoutine: false, activity });
     expect(shown).toMatch(/name="byFloorCommanders" checked=""/);
+  });
+});
+
+describe("the boxes Boleh Haid and Boleh Mandi wajib", () => {
+  it("are not on the form while Presensi oleh komandan lantai is not ticked", () => {
+    const shown = form({ isRoutine: false, activity: null });
+    expect(shown).not.toContain("Boleh Haid");
+    expect(shown).not.toContain("Boleh Mandi wajib");
+  });
+
+  it("are on the form of an activity with Presensi oleh komandan lantai, as it keeps them", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: false,
+    };
+    const shown = form({ isRoutine: false, activity });
+
+    expect(shown).toContain("Boleh Haid");
+    expect(shown).toContain("Boleh Mandi wajib");
+    expect(shown).toMatch(/name="allowsMenstruation" checked=""/);
+    expect(shown).toContain('name="allowsGhusl"/>');
   });
 });
 
@@ -202,5 +229,58 @@ describe("the form of a change", () => {
     expect(shown).toContain("Ubah kegiatan non rutin</h2>");
     expect(shown).toContain('name="day" value="2026-10-14"');
     expect(shown).toContain(`value="${TEST_ONE_OFF.startsOn}"`);
+  });
+});
+
+describe("Jam lain pada hari tertentu", () => {
+  const weekend = { weekdays: [0, 6], startTime: "07:30", endTime: "08:30" };
+
+  it("is offered under Selesai on a daily and a weekly activity, with no row yet", () => {
+    const daily = form({ isRoutine: true, activity: null });
+    const weekly = form({
+      isRoutine: true,
+      activity: { ...TEST_ROW, pattern: "weekly", weekdays: [1] },
+    });
+
+    for (const shown of [daily, weekly]) {
+      expect(shown).toContain("Jam lain pada hari tertentu");
+      expect(shown).toContain("Tambah jam lain</button>");
+      expect(shown.indexOf("Jam lain pada hari tertentu")).toBeGreaterThan(
+        shown.indexOf('name="endTime"'),
+      );
+      expect(shown).not.toContain('name="otherStartTime"');
+    }
+  });
+
+  it("is not offered on a monthly or a one-off activity", () => {
+    const monthly = form({
+      isRoutine: true,
+      activity: { ...TEST_ROW, pattern: "monthly", monthDay: 1 },
+    });
+    const oneOff = form({ isRoutine: false, activity: TEST_ONE_OFF });
+
+    expect(monthly).not.toContain("Jam lain pada hari tertentu");
+    expect(oneOff).not.toContain("Jam lain pada hari tertentu");
+  });
+
+  it("holds the rows of the activity, each with a tick for each day, Mulai, Selesai and Hapus", () => {
+    const shown = form({
+      isRoutine: true,
+      activity: { ...TEST_ROW, otherHours: [weekend] },
+    });
+
+    expect(shown).toContain('name="otherStartTime" value="07:30"');
+    expect(shown).toContain('name="otherEndTime" value="08:30"');
+    for (const weekday of [1, 2, 3, 4, 5]) {
+      expect(shown).toContain(
+        `name="otherWeekday" value="0:${weekday}"/>${WEEKDAY_WORDS[weekday]}`,
+      );
+    }
+    for (const weekday of [0, 6]) {
+      expect(shown).toContain(
+        `name="otherWeekday" checked="" value="0:${weekday}"/>`,
+      );
+    }
+    expect(shown).toContain(">Hapus</button>");
   });
 });

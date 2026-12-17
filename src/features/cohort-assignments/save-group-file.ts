@@ -11,7 +11,7 @@ type Actor = Parameters<typeof replaceDraft>[1];
 /**
  * "Simpan" of a groups file: the file is read and checked again here,
  * and its groups, named as the file names them and with no mentor, take
- * the place of the whole draft of the angkatan; see `replaceDraft`. The
+ * the place of the whole draft of the Tahapan; see `replaceDraft`. The
  * new students the file leaves out stay without a group. Refused for a
  * file that keeps no group.
  */
@@ -22,7 +22,7 @@ export function saveGroupFile(
   file: SentFile,
 ): Promise<Parsed<number>> {
   return replaceDraft(db, actor, key, async (tx) => {
-    const rows = await checkSentGroupFile(tx, key.cohortYear, file);
+    const rows = await checkSentGroupFile(tx, key.stage, file);
     if (!rows.ok) return rows;
     if (rows.value.groups.length === 0)
       return { ok: false, error: NO_GROUP_IN_FILE };

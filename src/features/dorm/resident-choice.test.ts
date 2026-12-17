@@ -9,7 +9,7 @@ import {
   dormResidentChoices,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { holdStudent, saveChosenDorm } from "./resident-choice";
 import { addTestActor, addTestCompanion } from "./test-records";
@@ -33,7 +33,7 @@ async function addSenior(db: Database, nim: string) {
 }
 
 async function held(db: Database, studentId: string) {
-  const cohorts = (await readDormCohorts(db, DAY)) ?? [];
+  const cohorts = await readDormDay(db, DAY);
   return db.transaction((tx) => holdStudent(tx, cohorts, studentId));
 }
 

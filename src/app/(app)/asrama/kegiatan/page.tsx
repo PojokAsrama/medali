@@ -75,15 +75,17 @@ export default async function DormActivitiesPage(
         mayErase={may(account.roles, "erase_dorm_activities")}
         mayCount={may(account.roles, "count_dorm_attendance")}
         mayViewCommanders={may(account.roles, "view_floor_commanders")}
-        mayChangeCommanders={may(account.roles, "change_floor_commanders")}
-        mayFillFloors={may(account.roles, "fill_any_floor")}
+        mayFillFloors={
+          may(account.roles, "fill_any_floor") ||
+          may(account.roles, "fill_worship_attendance")
+        }
         attendanceVisible={
           may(account.roles, "view_dorm_attendance")
             ? visibleTo(rowLimitForAction(account, "view_dorm_attendance"))
             : null
         }
         ownPart={residentPart}
-        ownStudentId={account.studentId}
+        actor={account}
       />
     );
   }

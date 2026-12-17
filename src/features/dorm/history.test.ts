@@ -3,6 +3,7 @@ import {
   type HeldActivity,
   type HistoryReach,
   historyOf,
+  historyStatusWords,
   marksOver,
   type OwnMark,
   pastOccurrences,
@@ -145,7 +146,67 @@ describe("tallyOf", () => {
   });
 });
 
+describe("tallyOf with the choices of a floor commander", () => {
+  it("counts Telat as Hadir and leaves Haid and Mandi wajib out of both", () => {
+    const mark: OwnMark = { ...MORNING, isAbsent: false, note: "" };
+
+    expect(
+      tallyOf([
+        { ...mark, reason: "late" },
+        { ...mark, reason: "menstruation" },
+        { ...mark, reason: "ghusl" },
+        { ...mark, isAbsent: true },
+      ]),
+    ).toEqual({ present: 1, absent: 1 });
+  });
+});
+
+describe("historyOf with a reason", () => {
+  it("keeps the resident's own Telat, Haid and Mandi wajib, and names them so", () => {
+    const mark: OwnMark = { ...MORNING, isAbsent: false, note: "" };
+    const announced = new Set(["2026-10-14 a"]);
+
+    const [entry] = historyOf(
+      [MORNING],
+      [{ ...mark, reason: "ghusl" }],
+      announced,
+      lastOnly(25),
+    );
+
+    expect(entry).toMatchObject({ status: "leave", reason: "ghusl" });
+    expect(historyStatusWords({ status: "leave", reason: "ghusl" })).toBe(
+      "Mandi wajib",
+    );
+    expect(historyStatusWords({ status: "present", reason: "late" })).toBe(
+      "Telat",
+    );
+    expect(historyStatusWords({ status: "leave" })).toBe("Izin");
+  });
+});
+
 describe("historyOf", () => {
+  it("gives Izin for Haid and Mandi wajib, and Hadir for Telat", () => {
+    const mark: OwnMark = { ...MORNING, isAbsent: false, note: "" };
+    const announced = new Set(["2026-10-14 a"]);
+
+    for (const reason of ["menstruation", "ghusl"] as const) {
+      const [entry] = historyOf(
+        [MORNING],
+        [{ ...mark, reason }],
+        announced,
+        lastOnly(25),
+      );
+      expect(entry).toMatchObject({ status: "leave" });
+    }
+    const [late] = historyOf(
+      [MORNING],
+      [{ ...mark, reason: "late" }],
+      announced,
+      lastOnly(25),
+    );
+    expect(late).toMatchObject({ status: "present" });
+  });
+
   it("gives the resident's own mark of an announced activity, Belum diumumkan for one not announced, and leaves out one announced without them", () => {
     const marks: OwnMark[] = [{ ...MORNING, isAbsent: true, note: "Sakit" }];
     const announced = new Set(["2026-10-14 a", "2026-10-13 c"]);

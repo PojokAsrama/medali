@@ -82,6 +82,7 @@ async function addTestRows(db: Database): Promise<TestRows> {
     nim: "9936610001",
     name: "Sinta Uji",
     cohortYear: 2539,
+    stage: 2,
   });
   await addTestCompanion(db, companion);
   const residents: string[] = [];
@@ -102,6 +103,7 @@ async function addSecondCompanion(db: Database, program: number) {
     nim: "9936610002",
     name: "Tari Uji",
     cohortYear: 2539,
+    stage: 2,
   });
   await addTestCompanion(db, id);
   return id;
@@ -113,6 +115,7 @@ async function addWismantaraCompanion(db: Database, program: number) {
     nim: "9936610003",
     name: "Wisma Uji",
     cohortYear: 2539,
+    stage: 2,
     isInternational: true,
   });
   await addTestCompanion(db, id);
@@ -249,6 +252,7 @@ describe("placeCompanion", () => {
         nim: "9936610003",
         name: "Ajeng Uji",
         cohortYear: 2539,
+        stage: 2,
       });
       await addTestCompanion(db, stopped, { isActive: false });
 
@@ -354,7 +358,7 @@ describe("placeCompanion", () => {
         .where(eq(students.id, companion));
       const scope: ResidentScope = {
         dorm: "wismantara_putri",
-        dormCohorts: [2540],
+        dormDay: DAY,
         visible: EVERYONE,
       };
 

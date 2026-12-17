@@ -3,24 +3,42 @@ import { cohortAssignmentGroups } from "@/db/schema";
 import type { Parsed } from "@/parsed";
 import { changeDraft, type DraftActor } from "./change-draft";
 import type { NewGroupInput } from "./draft-change-input";
+import { studentsOutside } from "./draft-students";
 import { nameProblem } from "./group-name";
-import { nextNumber } from "./group-places";
+import { isAt, nextNumber, type Place } from "./group-places";
 import { readLiveNumbers } from "./live-groups";
-import { readAssignment } from "./stored-assignment";
+import { type DraftGroup, readAssignment } from "./stored-assignment";
 import { readTakenNames } from "./taken-names";
 import { EVERY_ROW } from "./visible-assignments";
+import { readWaitingStudents } from "./waiting-students";
 
 const PLACE_NOT_IN_DRAFT = {
   ok: false,
   error:
-    "Pilih program studi dan jalur yang ada pada draf ini. Muat ulang halaman, lalu coba lagi.",
+    "Pilih program studi dan jalur yang ada pada draf ini atau milik mahasiswa yang belum punya kelompok. Muat ulang halaman, lalu coba lagi.",
 } as const;
 
 /**
+ * Whether a new group may stand at a place: one the groups of the draft
+ * hold, or one of a waiting student of the Tahapan in no group of it.
+ */
+async function isOffered(
+  tx: Database,
+  stage: number,
+  place: Place,
+  groups: DraftGroup[],
+): Promise<boolean> {
+  if (groups.some((group) => isAt(place, group))) return true;
+  const waiting = await readWaitingStudents(tx, EVERY_ROW, stage);
+  return studentsOutside(groups, waiting).some((one) => isAt(place, one));
+}
+
+/**
  * "Tambah kelompok": adds an empty group to a draft, of a program studi
- * and jalur that its groups already hold, numbered after every group of
- * the draft and in force there. Refused for a place the draft does not
- * hold and for a name that may not be given; see `nameProblem`. Adds
+ * and jalur that its groups already hold or that a waiting
+ * student in no group of it holds, numbered after every group of the
+ * draft and in force there. Refused for any other place and for a name
+ * that may not be given; see `nameProblem`. Adds
  * "Menambah kelompok" to "Riwayat proses".
  */
 export function addDraftGroup(
@@ -28,25 +46,22 @@ export function addDraftGroup(
   actor: DraftActor,
   input: NewGroupInput,
 ): Promise<Parsed<null>> {
-  const { studyProgramId, entryPath } = input;
+  const { stage, studyProgramId, entryPath } = input;
   const place = { studyProgramId, entryPath };
   return changeDraft(
     db,
     actor,
     input,
     async (tx, stored) => {
-      const draft = await readAssignment(tx, EVERY_ROW, stored.cohortYear);
+      const draft = await readAssignment(tx, EVERY_ROW, input);
       const groups = draft?.groups ?? [];
-      const atPlace = groups.filter(
-        (group) =>
-          group.studyProgramId === studyProgramId &&
-          group.entryPath === entryPath,
-      );
-      if (atPlace.length === 0) return PLACE_NOT_IN_DRAFT;
-      const taken = await readTakenNames(tx, stored.cohortYear, groups);
+      if (!(await isOffered(tx, stage, place, groups))) {
+        return PLACE_NOT_IN_DRAFT;
+      }
+      const taken = await readTakenNames(tx, stage, groups);
       const problem = nameProblem(input.name, taken);
       if (problem !== null) return { ok: false, error: problem };
-      const live = await readLiveNumbers(tx, stored.cohortYear);
+      const live = await readLiveNumbers(tx, stage);
       await tx.insert(cohortAssignmentGroups).values({
         assignmentId: stored.id,
         ...place,

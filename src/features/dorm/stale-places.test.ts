@@ -1,6 +1,7 @@
 // Sample Tahun akademik of this file: 2560 to 2561.
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import type { Database } from "@/db/connect";
 import { academicPeriods, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
@@ -20,8 +21,7 @@ const inTestDatabase = withTestDatabase();
 
 /*
  * Periods far from those of any other file of checks, so these wait for
- * none of them. In the first one angkatan 2560 is in semester 1, in the
- * second one in semester 3.
+ * none of them.
  */
 const ODD_2560 = {
   startYear: 2560,
@@ -44,14 +44,26 @@ interface Placed {
   studentId: string;
 }
 
-/** A Reguler woman of semester 1 with a place in a room of Cipta Bakti. */
+/**
+ * Semester 2 Penanaman, set in the running period: she moves on to
+ * Penumbuhan when the next period begins.
+ */
+const SECOND_IN_PENANAMAN = {
+  cohortYear: 2560,
+  semester: 2,
+  stage: 1,
+  semesterInStage: 2,
+  semesterSetOn: "2560-09-01",
+};
+
+/** A Reguler woman in Penanaman with a place in a room of Cipta Bakti. */
 async function addPlacedResident(db: Database): Promise<Placed> {
   await db.insert(academicPeriods).values(ODD_2560);
   const program = await addTestProgram(db, "Prodi Uji Asrama S");
   const studentId = await addTestStudent(db, program, {
     nim: "9923800001",
     name: "Penghuni Uji",
-    cohortYear: 2560,
+    ...SECOND_IN_PENANAMAN,
   });
   const roomId = await addTestRoom(db, { number: "S101", capacity: 1 });
   await placeTestResident(db, roomId, studentId);
@@ -123,10 +135,11 @@ describe("a load of Ploting kamar", () => {
     },
   );
 
-  it("shows the place of a Reguler resident who reaches semester 3 as free", async () => {
+  it("shows the place of a Reguler resident who moves on to Penumbuhan as free", async () => {
     await inTestDatabase(async (db) => {
       const { roomId, studentId } = await addPlacedResident(db);
       await db.insert(academicPeriods).values(ODD_2561);
+      await moveStudentsOn(db, A_YEAR_LATER);
 
       const view = await load(db, A_YEAR_LATER);
 
@@ -141,14 +154,14 @@ describe("a load of Ploting kamar", () => {
     });
   });
 
-  it("keeps showing a Pembibitan resident who reaches semester 3", async () => {
+  it("keeps showing a Pembibitan resident who moves on to Penumbuhan", async () => {
     await inTestDatabase(async (db) => {
       await db.insert(academicPeriods).values([ODD_2560, ODD_2561]);
       const program = await addTestProgram(db, "Prodi Uji Asrama S");
       const studentId = await addTestStudent(db, program, {
         nim: "9923800001",
         name: "Penghuni Uji",
-        cohortYear: 2560,
+        ...SECOND_IN_PENANAMAN,
         isSeedling: true,
       });
       const roomId = await addTestRoom(db, {
@@ -156,6 +169,7 @@ describe("a load of Ploting kamar", () => {
         dorm: "wismantara_putri",
       });
       await placeTestResident(db, roomId, studentId);
+      await moveStudentsOn(db, A_YEAR_LATER);
 
       const view = await loadRooms(
         db,
@@ -271,7 +285,7 @@ describe("freeStalePlacesIn", () => {
       await placeTestResident(db, roomId, left);
       await placeTestResident(db, otherRoom, leftElsewhere);
 
-      await freeStalePlacesIn(db, [2560], roomId);
+      await freeStalePlacesIn(db, DAY, roomId);
 
       expect(await residentsOfRoom(db, roomId)).toEqual([studentId]);
       expect(await residentsOfRoom(db, otherRoom)).toEqual([leftElsewhere]);
@@ -314,7 +328,7 @@ describe("freeStalePlaces", () => {
       const { roomId, studentId, otherRoom, given, notGiven } =
         await addLeftBehind(db);
 
-      await freeStalePlaces(db, [2560], roomId, [given, studentId]);
+      await freeStalePlaces(db, DAY, roomId, [given, studentId]);
 
       expect(await residentsOfRoom(db, roomId)).toEqual([studentId]);
       expect(await residentsOfRoom(db, otherRoom)).toEqual([notGiven]);
@@ -325,7 +339,7 @@ describe("freeStalePlaces", () => {
     await inTestDatabase(async (db) => {
       const { roomId, studentId, otherRoom } = await addLeftBehind(db);
 
-      await freeStalePlaces(db, [2560], roomId, []);
+      await freeStalePlaces(db, DAY, roomId, []);
 
       expect(await residentsOfRoom(db, roomId)).toEqual([studentId]);
       expect(await residentsOfRoom(db, otherRoom)).toHaveLength(2);

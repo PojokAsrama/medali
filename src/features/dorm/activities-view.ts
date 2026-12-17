@@ -1,17 +1,21 @@
 import type { SQL } from "drizzle-orm";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
+import { worshipReachOf } from "@/auth/access";
+import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
-import type { FloorCommander } from "@/dorms/floor-commanders";
+import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
 import type { ActivitiesParams } from "./activities-address";
 import type { ResidentGroup } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
 import type { DayAttendance } from "./announced-attendance";
+import { readCommanderDormsReached } from "./commander-dorms";
 import { readFloorCommanders } from "./commander-rooms";
 import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
+import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
 
 /** What the list that is open shows. Only that list is read. */
@@ -29,7 +33,7 @@ export type ActivitiesView =
       count: CountPanelView | null;
       /**
        * The activities "Penghitungan kehadiran" offers: all of the day to
-       * an account that may count, else those the floor commanders fill.
+       * an account that may count, else those filled by floor.
        */
       countable: ActivityRow[];
       /**
@@ -45,15 +49,19 @@ export type ActivitiesView =
       day: string;
       /** The commander room of each floor on the day. */
       floors: FloorCommander[];
+      /** The dorms whose commander rooms the account may change that day. */
+      changeable: readonly CommanderDorm[];
     };
 
 /** Who reads the screen, and when. */
 export interface Reader {
+  /** The account that reads, whose roles and own room decide what it may change. */
+  actor: Pick<Account, "roles" | "studentId">;
   /** The students the account may see; the Peserta are counted among them. */
   visible: SQL;
   /** Whether the account may count the attendance. */
   mayCount: boolean;
-  /** Whether the account may fill the attendance of any floor. */
+  /** Whether the account may fill the attendance of floors, of worship or of other activities. */
   mayFillFloors: boolean;
   /**
    * The students whose attendance the account may see, or null for an
@@ -71,6 +79,29 @@ function countableOf(
   if (reader.mayCount) return activities;
   if (!reader.mayFillFloors) return [];
   return activities.filter((activity) => activity.byFloorCommanders);
+}
+
+/**
+ * The floor picked, and the dorms whose floors the account may fill on
+ * the day: of worship activities, and of the others.
+ */
+async function fillableFloors(
+  db: Database,
+  reader: Reader,
+  params: ActivitiesParams,
+) {
+  const { actor } = reader;
+  const { day } = params;
+  const [dorms, worshipDorms, sight] = await Promise.all([
+    readCommanderDormsReached(db, actor, "fill_any_floor", day),
+    readCommanderDormsReached(db, actor, "fill_worship_attendance", day),
+    readReasonSight(db, actor, day),
+  ]);
+  const worship = {
+    dorms: worshipDorms,
+    religions: worshipReachOf(actor.roles),
+  };
+  return { floor: params.floor, dorms, worship, sight };
 }
 
 /**
@@ -92,8 +123,16 @@ export async function loadActivitiesView(
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
   }
   if (params.view === "komandan") {
-    const floors = await readFloorCommanders(db, params.day);
-    return { view: "komandan", day: params.day, floors };
+    const [floors, changeable] = await Promise.all([
+      readFloorCommanders(db, params.day),
+      readCommanderDormsReached(
+        db,
+        reader.actor,
+        "change_floor_commanders",
+        params.day,
+      ),
+    ]);
+    return { view: "komandan", day: params.day, floors, changeable };
   }
   const { attendanceVisible } = reader;
   const [activities, groups, attendance] = await Promise.all([
@@ -101,9 +140,14 @@ export async function loadActivitiesView(
     countResidentGroups(db, reader.visible),
     attendanceVisible === null
       ? null
-      : readDayAttendance(db, params.day, attendanceVisible),
+      : readReasonSight(db, reader.actor, params.day).then((sight) =>
+          readDayAttendance(db, params.day, attendanceVisible, sight),
+        ),
   ]);
   const countable = countableOf(activities, reader);
+  const floors = reader.mayFillFloors
+    ? await fillableFloors(db, reader, params)
+    : null;
   const count =
     reader.mayCount || reader.mayFillFloors
       ? await loadCountPanel(
@@ -112,7 +156,7 @@ export async function loadActivitiesView(
           params.day,
           params.counted,
           reader.now,
-          reader.mayFillFloors ? { floor: params.floor } : null,
+          floors,
         )
       : null;
   const { day } = params;

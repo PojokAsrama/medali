@@ -1,6 +1,7 @@
 // Sample NIMs of this file: 9986306000 to 9986306099.
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { SRQ_NOTE_CHARS_MAX } from "@/features/counselling/srq-20";
 import type { Database } from "./connect";
 import {
   accounts,
@@ -185,6 +186,37 @@ describe("a counselling schedule", () => {
 
       await expect(
         addSchedule(db, records, { story: "a".repeat(1001) }),
+      ).rejects.toThrow();
+    });
+  });
+
+  it("keeps the 20 answers of the screening with its Keterangan", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const srq = { srqAnswers: "YN".repeat(10), srqNote: "Keterangan uji." };
+
+      const [kept] = await addSchedule(db, records, srq);
+
+      expect(kept).toMatchObject(srq);
+    });
+  });
+
+  it.each([
+    ["answers that are not 20 of Y and N", "YN".repeat(10).slice(1), "Ada."],
+    ["answers of another letter", "YX".repeat(10), "Ada."],
+    ["answers without a Keterangan", "YN".repeat(10), null],
+    ["a Keterangan without answers", null, "Ada."],
+    [
+      "a Keterangan over its character limit",
+      "YN".repeat(10),
+      "a".repeat(SRQ_NOTE_CHARS_MAX + 1),
+    ],
+  ])("is refused %s", async (_, srqAnswers, srqNote) => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      await expect(
+        addSchedule(db, records, { srqAnswers, srqNote }),
       ).rejects.toThrow();
     });
   });

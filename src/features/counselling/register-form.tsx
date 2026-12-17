@@ -20,13 +20,16 @@ import {
   HOURS_NOTE,
   TOPIC_WORDS,
 } from "./schedule-words";
+import { SrqFields } from "./srq-20-fields";
 
 const START: FormState = { error: null, done: null };
 
 /**
  * "Daftar konseling sukarela": Topik, Tanggal yang diinginkan, Jam, Cara
- * konseling, "Ceritakan singkat" and the consent tick. `tomorrow` is the
- * first day that may be picked, as the day the form opens with.
+ * konseling, Nomor WhatsApp, "Ceritakan singkat", "Skrining Kondisimu
+ * (SRQ-20)" and the consent tick.
+ * `tomorrow` is the first day that may be picked, as the day the form
+ * opens with.
  */
 export function RegisterForm({ tomorrow }: { tomorrow: string }) {
   const [state, save, pending] = useSaveState(registerCounsellingAction, START);
@@ -79,6 +82,16 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
           </select>
         </label>
         <label className={`${shared.field} ${styles.full}`}>
+          Nomor WhatsApp
+          <input
+            name="whatsapp"
+            type="tel"
+            autoComplete="tel"
+            required
+            className={shared.input}
+          />
+        </label>
+        <label className={`${shared.field} ${styles.full}`}>
           Ceritakan singkat (opsional, hanya dibaca konselor)
           <textarea
             name="story"
@@ -87,6 +100,7 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
             className={shared.input}
           />
         </label>
+        <SrqFields />
         <label className={`${styles.tick} ${styles.full}`}>
           <input type="checkbox" name="consented" value="yes" />
           <span>{CONSENT_TEXT}</span>

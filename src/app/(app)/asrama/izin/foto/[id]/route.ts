@@ -1,7 +1,6 @@
-import { may, rowLimitForAction } from "@/auth/access";
 import { currentAccount } from "@/auth/current-account";
-import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
+import { leavePhotoReach } from "@/features/dorm/leave-reach";
 import { openReturnPhoto } from "@/features/dorm/open-return-photo";
 import { refusalResponse, viewResponse } from "@/files/download-response";
 import { fileStorage } from "@/files/file-storage";
@@ -9,7 +8,8 @@ import { fileStorage } from "@/files/file-storage";
 /**
  * The photo of a report of a return from dorm leave, shown in the page:
  * to the resident who sent it, and to staff who may see that leave, for
- * Ketua Program Studi only of their own program.
+ * Ketua Program Studi only of their own program, and to BAM - KI once
+ * the leave has a report of a return.
  */
 export async function GET(
   _request: Request,
@@ -17,10 +17,7 @@ export async function GET(
 ): Promise<Response> {
   const { id } = await context.params;
   const account = await currentAccount();
-  const visible =
-    account && may(account.roles, "view_dorm_leave")
-      ? visibleTo(rowLimitForAction(account, "view_dorm_leave"))
-      : null;
+  const visible = account ? leavePhotoReach(account) : null;
   const opened = await openReturnPhoto(
     database(),
     fileStorage(),

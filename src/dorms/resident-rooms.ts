@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
 import type { DormId } from "./dorms";
-import { dormInSql, isPlaceRoomOf } from "./resident-condition";
+import { type DormDay, dormInSql, isPlaceRoomOf } from "./resident-condition";
 import type { RoomInDorm } from "./student-room";
 
 /** Where a student lives: their dorm and their room there, each null without one. */
@@ -19,10 +19,10 @@ export interface ResidentPlace {
 export async function readResidentPlaces(
   db: Database,
   studentIds: readonly string[],
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<Map<string, ResidentPlace>> {
   if (studentIds.length === 0) return new Map();
-  const dorm = dormInSql(dormCohorts);
+  const dorm = dormInSql(dormDay);
   const rows = await db
     .select({
       id: students.id,

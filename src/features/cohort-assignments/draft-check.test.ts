@@ -94,10 +94,16 @@ describe("checkOfGroups", () => {
   const stored = {
     studyProgramId: 1,
     entryPath: "regular" as const,
+    cohortYear: 2025,
     mentor: { id: "ani" },
     members: [{ id: "s1" }],
   };
-  const s1 = { id: "s1", studyProgramId: 1, entryPath: "regular" as const };
+  const s1 = {
+    id: "s1",
+    studyProgramId: 1,
+    entryPath: "regular" as const,
+    cohortYear: 2025,
+  };
 
   it("passes a stored group whose member waits in its program studi and jalur", () => {
     expect(checkOfGroups([stored], [s1]).isComplete).toBe(true);
@@ -140,7 +146,7 @@ describe("whatHoldsBack", () => {
     });
 
     expect(whatHoldsBack(found)).toBe(
-      'Draf belum bisa diajukan atau ditetapkan. 1 kelompok tidak punya anggota. Isi lewat "Tambah anggota", atau hapus kelompok itu. 1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi. 2 mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.',
+      'Draf belum bisa diajukan atau ditetapkan. 1 kelompok tidak punya anggota. Isi lewat "Tambah anggota", atau hapus kelompok itu. 1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi. 2 mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.',
     );
   });
 });
@@ -168,7 +174,7 @@ describe("checkWords", () => {
     });
 
     expect(checkWords(found)).toEqual([
-      '1 mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
+      '1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
     ]);
   });
 
@@ -176,7 +182,7 @@ describe("checkWords", () => {
     const found = check([group("ani"), group("budi")]);
 
     expect(checkWords(found, 1)).toEqual([
-      "1 pengasuh pada draf tidak bisa dipilih lagi untuk angkatan ini. Pilih pengasuh lain untuk kelompoknya, lalu tetapkan lagi.",
+      "1 pengasuh pada draf tidak bisa dipilih lagi untuk tahapan ini. Pilih pengasuh lain untuk kelompoknya, lalu tetapkan lagi.",
     ]);
   });
 

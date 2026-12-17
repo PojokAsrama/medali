@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { mentorGroupMentors, mentorGroups, studyPrograms } from "@/db/schema";
@@ -17,7 +17,7 @@ export interface HeldGroup extends ShownGroup {
 const HELD_GROUP = {
   id: mentorGroups.id,
   mentorId: mentorGroupMentors.mentorId,
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,
@@ -45,7 +45,7 @@ export async function readGroupsHeld(
       and(inArray(mentorGroupMentors.mentorId, mentorIds), heldTodayBy(limit)),
     )
     .orderBy(
-      desc(mentorGroups.cohortYear),
+      asc(mentorGroups.stage),
       asc(studyPrograms.name),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),

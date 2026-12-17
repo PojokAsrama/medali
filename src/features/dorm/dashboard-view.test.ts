@@ -480,6 +480,7 @@ function addWismantaraResident(db: Database, records: Records) {
     nim: "9938000005",
     name: "Penghuni Uji Dashboard 05",
     cohortYear: 3799,
+    stage: 2,
     isInternational: true,
   });
 }

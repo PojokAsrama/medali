@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6050 to 6050.
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
@@ -6,29 +7,44 @@ import { chooseMentor } from "./choose-mentor";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
 import { addTestDraft, testDraftOf } from "./test-drafts";
-import { addTestActor, addTestMentor } from "./test-records";
+import { addTestActor, addTestKey, addTestMentor } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
+const PERIOD_YEAR = 6050;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
+
 const YEAR = 2050;
 const FIRST_NIM = 9950000001;
-const KEY = { cohortYear: YEAR, version: 1 };
+async function sentKey(db: Database) {
+  return { ...(await keyOf(db)), version: 1 };
+}
 
 /** The mentor of each group, in the order of the tab: Akuntansi, Pajak 1 and 2. */
 async function mentorNames(db: Database): Promise<(string | null)[]> {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   return draft.groups.map((group) => group.mentor?.name ?? null);
 }
 
 describe("fillDraftMentors", () => {
   it("gives every group without a mentor one, the same jurusan first, in one save", async () => {
     await inTestDatabase(async (db) => {
-      const { actor } = await addTestDraft(db, YEAR, FIRST_NIM, "UJIISI");
+      const { actor } = await addTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJIISI",
+      );
       await addTestMentor(db, { name: "Isi Adi", unit: "Jurusan Pajak" });
       await addTestMentor(db, { name: "Isi Budi", unit: "Jurusan Akuntansi" });
       await addTestMentor(db, { name: "Isi Citra", unit: "Jurusan Pajak" });
 
-      const filled = await fillDraftMentors(db, actor, KEY);
+      const filled = await fillDraftMentors(db, actor, await sentKey(db));
 
       expect(filled).toEqual({ ok: true, value: 3 });
       expect(await mentorNames(db)).toEqual([
@@ -36,7 +52,7 @@ describe("fillDraftMentors", () => {
         "Isi Adi",
         "Isi Citra",
       ]);
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({ version: 2 });
       expect(draft.log.map((line) => line.action).sort()).toEqual([
         "draft_saved",
@@ -47,18 +63,24 @@ describe("fillDraftMentors", () => {
 
   it("keeps a mentor already chosen, and leaves a group empty once nobody is left", async () => {
     await inTestDatabase(async (db) => {
-      const { actor } = await addTestDraft(db, YEAR, FIRST_NIM, "UJIISI");
+      const { actor } = await addTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJIISI",
+      );
       const adi = await addTestMentor(db, { name: "Isi Adi" });
       await addTestMentor(db, { name: "Isi Budi" });
-      const [, , last] = (await testDraftOf(db, YEAR)).groups;
+      const [, , last] = (await testDraftOf(db, await keyOf(db))).groups;
       await chooseMentor(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId: last?.id ?? "",
         mentorId: adi,
       });
 
       const filled = await fillDraftMentors(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 2,
       });
 
@@ -69,17 +91,23 @@ describe("fillDraftMentors", () => {
 
   it("saves nothing when no mentor is left, or no group is empty", async () => {
     await inTestDatabase(async (db) => {
-      const { actor } = await addTestDraft(db, YEAR, FIRST_NIM, "UJIISI");
+      const { actor } = await addTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJIISI",
+      );
 
-      const nobody = await fillDraftMentors(db, actor, KEY);
+      const nobody = await fillDraftMentors(db, actor, await sentKey(db));
 
       expect(nobody.ok).toBe(false);
       await addTestMentor(db, { name: "Isi Adi" });
       await addTestMentor(db, { name: "Isi Budi" });
       await addTestMentor(db, { name: "Isi Citra" });
-      await fillDraftMentors(db, actor, KEY);
+      await fillDraftMentors(db, actor, await sentKey(db));
       const full = await fillDraftMentors(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 2,
       });
 
@@ -87,7 +115,7 @@ describe("fillDraftMentors", () => {
         ok: false,
         error: "Semua kelompok sudah punya pengasuh.",
       });
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({ version: 2 });
       expect(draft.log).toHaveLength(2);
     });
@@ -95,11 +123,17 @@ describe("fillDraftMentors", () => {
 
   it("refuses a fill made from an older draft", async () => {
     await inTestDatabase(async (db) => {
-      const { actor } = await addTestDraft(db, YEAR, FIRST_NIM, "UJIISI");
+      const { actor } = await addTestDraft(
+        db,
+        await keyOf(db),
+        YEAR,
+        FIRST_NIM,
+        "UJIISI",
+      );
       await addTestMentor(db, { name: "Isi Adi" });
 
       const stale = await fillDraftMentors(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 0,
       });
 
@@ -112,11 +146,13 @@ describe("fillDraftMentors", () => {
     "refuses %s, and fills nothing",
     async (role) => {
       await inTestDatabase(async (db) => {
-        await addTestDraft(db, YEAR, FIRST_NIM, "UJIISI");
+        await addTestDraft(db, await keyOf(db), YEAR, FIRST_NIM, "UJIISI");
         await addTestMentor(db, { name: "Isi Adi" });
         const other = await addTestActor(db, [role], "Akun Uji Ditolak");
 
-        expect(await fillDraftMentors(db, other, KEY)).toEqual(NOT_ALLOWED);
+        expect(await fillDraftMentors(db, other, await sentKey(db))).toEqual(
+          NOT_ALLOWED,
+        );
         expect(await mentorNames(db)).toEqual([null, null, null]);
       });
     },

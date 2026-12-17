@@ -11,7 +11,7 @@ import {
   dormRooms,
   students,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownMoment } from "@/ui/day";
@@ -267,8 +267,8 @@ export async function readDormTasks(
   account: AccountForAccess,
   now: Date,
 ): Promise<DormTasks> {
-  const dormCohorts = await readDormCohorts(db, campusDay(now));
-  const dorm = dormInSql(dormCohorts ?? []);
+  const dormDay = await readDormDay(db, campusDay(now));
+  const dorm = dormInSql(dormDay);
   const [
     leaves,
     returns,

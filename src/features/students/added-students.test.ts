@@ -20,7 +20,7 @@ const inTestDatabase = withTestDatabase();
 const EARLIER = new Date("2026-10-10T03:00:00Z");
 const LATER = new Date("2026-10-11T03:00:00Z");
 /** The angkatan in semester 1 or 2, as the checks have it. */
-const DORM_COHORTS = [2026];
+const DORM_DAY = "2026-10-12";
 
 describe("listAddedStudents", () => {
   it("names the kept file of a student saved from one, and none for the others", async () => {
@@ -67,7 +67,7 @@ describe("listAddedStudents", () => {
         inputAt: LATER,
       });
 
-      const listed = await listAddedStudents(db, "Daftar Uji Berkas", []);
+      const listed = await listAddedStudents(db, "Daftar Uji Berkas", null);
 
       expect(file?.id).toBeTruthy();
       expect(
@@ -108,7 +108,7 @@ describe("listAddedStudents", () => {
         name: "Daftar Uji Induk",
       });
 
-      const listed = await listAddedStudents(db, "Daftar Uji", []);
+      const listed = await listAddedStudents(db, "Daftar Uji", null);
 
       expect(listed.matching).toBe(2);
       expect(listed.students.map((student) => student.nim)).toEqual([
@@ -164,7 +164,7 @@ describe("listAddedStudents", () => {
         { name: "Alamat Uji Dua", studentId: without },
       ]);
 
-      const listed = await listAddedStudents(db, "Alamat Uji", []);
+      const listed = await listAddedStudents(db, "Alamat Uji", null);
 
       expect(
         listed.students.map((student) => [student.nim, student.email]),
@@ -189,7 +189,7 @@ describe("listAddedStudents", () => {
         deletedBy: staff.id,
       });
 
-      const listed = await listAddedStudents(db, "Dihapus Uji", []);
+      const listed = await listAddedStudents(db, "Dihapus Uji", null);
 
       expect(listed).toEqual({ students: [], matching: 0, page: 1 });
     });
@@ -215,9 +215,9 @@ describe("listAddedStudents", () => {
         ...input,
       });
 
-      const byName = await listAddedStudents(db, "uji dua", []);
-      const byNim = await listAddedStudents(db, "99000002", []);
-      const literal = await listAddedStudents(db, "Cari%Dua", []);
+      const byName = await listAddedStudents(db, "uji dua", null);
+      const byNim = await listAddedStudents(db, "99000002", null);
+      const literal = await listAddedStudents(db, "Cari%Dua", null);
 
       expect(byName.students.map((s) => s.nim)).toEqual(["9900000206"]);
       expect(byNim.students.map((s) => s.nim).sort()).toEqual([
@@ -248,13 +248,13 @@ describe("listAddedStudents", () => {
         ...input,
       });
       const asked = (q: string) =>
-        listAddedStudents(db, readNewStudentsParams({ q }).query, []);
+        listAddedStudents(db, readNewStudentsParams({ q }).query, null);
 
       const byName = await asked("\0uji\0 dua\0");
       const nothing = await asked("\0 \0");
 
       expect(byName.students.map((s) => s.nim)).toEqual(["9900000208"]);
-      expect(nothing).toEqual(await listAddedStudents(db, "", []));
+      expect(nothing).toEqual(await listAddedStudents(db, "", null));
       expect(nothing.matching).toBe(2);
     });
   });
@@ -275,7 +275,7 @@ describe("listAddedStudents", () => {
       }
 
       const pages = await Promise.all(
-        [1, 2, 3].map((page) => listAddedStudents(db, "Batas Uji", [], page)),
+        [1, 2, 3].map((page) => listAddedStudents(db, "Batas Uji", null, page)),
       );
       const nims = pages.flatMap((one) => one.students.map((s) => s.nim));
 
@@ -304,8 +304,8 @@ describe("listAddedStudents", () => {
         });
       }
 
-      const past = await listAddedStudents(db, "Lewat Uji", [], 9);
-      const none = await listAddedStudents(db, "Tidak Ada Uji", [], 9);
+      const past = await listAddedStudents(db, "Lewat Uji", null, 9);
+      const none = await listAddedStudents(db, "Tidak Ada Uji", null, 9);
 
       expect(past.page).toBe(2);
       expect(past.students.map((s) => s.nim)).toEqual([
@@ -334,6 +334,7 @@ describe("listAddedStudents", () => {
         name: "Asrama Uji B",
         sex: "male",
         cohortYear: 2023,
+        stage: 2,
         isInternational: true,
         ...input,
       });
@@ -341,6 +342,7 @@ describe("listAddedStudents", () => {
         nim: "9900000233",
         name: "Asrama Uji C",
         cohortYear: 2023,
+        stage: 2,
         ...input,
       });
       await addTestStudent(db, program, {
@@ -350,7 +352,7 @@ describe("listAddedStudents", () => {
         ...input,
       });
 
-      const listed = await listAddedStudents(db, "Asrama Uji", DORM_COHORTS);
+      const listed = await listAddedStudents(db, "Asrama Uji", DORM_DAY);
 
       expect(
         listed.students.map((student) => [student.nim, student.dorm]),
@@ -376,6 +378,7 @@ describe("listAddedStudents", () => {
         nim: "9900000241",
         name: "Pendamping Uji A",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
         ...input,
       });
@@ -383,6 +386,7 @@ describe("listAddedStudents", () => {
         nim: "9900000242",
         name: "Pendamping Uji B",
         cohortYear: 2023,
+        stage: 2,
         ...input,
       });
       await addTestStudent(db, program, {
@@ -403,7 +407,7 @@ describe("listAddedStudents", () => {
         const listed = await listAddedStudents(
           db,
           "Pendamping Uji",
-          DORM_COHORTS,
+          DORM_DAY,
           1,
           mayBeShownRoom,
         );
@@ -436,7 +440,7 @@ describe("listAddedStudents", () => {
 describe("countStudents", () => {
   it("counts all students and those put in through the tab, without the removed", async () => {
     await inTestDatabase(async (db) => {
-      const before = await countStudents(db, []);
+      const before = await countStudents(db, null);
       const program = await addTestProgram(db, "Prodi Uji Hitung");
       const staff = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
       const input = {
@@ -469,7 +473,7 @@ describe("countStudents", () => {
         deletedBy: staff.id,
       });
 
-      const after = await countStudents(db, []);
+      const after = await countStudents(db, null);
 
       expect(after).toEqual({
         total: before.total + 4,
@@ -484,7 +488,7 @@ describe("countStudents", () => {
 
   it("counts the residents among those put in through the tab and not removed", async () => {
     await inTestDatabase(async (db) => {
-      const before = await countStudents(db, DORM_COHORTS);
+      const before = await countStudents(db, DORM_DAY);
       const program = await addTestProgram(db, "Prodi Uji Hitung");
       const staff = await addTestActor(db, "Pegawai Uji", ["upk_staff"]);
       const input = {
@@ -505,6 +509,7 @@ describe("countStudents", () => {
         nim: "9900000223",
         name: "Masuk Pembibitan",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
         ...input,
       });
@@ -512,6 +517,7 @@ describe("countStudents", () => {
         nim: "9900000224",
         name: "Masuk Semester Lanjut",
         cohortYear: 2023,
+        stage: 2,
         ...input,
       });
       await addTestStudent(db, program, {
@@ -522,7 +528,7 @@ describe("countStudents", () => {
         deletedBy: staff.id,
       });
 
-      const after = await countStudents(db, DORM_COHORTS);
+      const after = await countStudents(db, DORM_DAY);
 
       expect(after.addedResidents).toBe(before.addedResidents + 2);
     });
@@ -539,13 +545,13 @@ describe("countStudents", () => {
         inputSource: "form",
         inputAt: LATER,
       });
-      const asResident = await countStudents(db, DORM_COHORTS);
+      const asResident = await countStudents(db, DORM_DAY);
 
       await db
         .update(students)
         .set({ status: "on_leave" })
         .where(eq(students.nim, "9900000226"));
-      const onLeave = await countStudents(db, DORM_COHORTS);
+      const onLeave = await countStudents(db, DORM_DAY);
 
       expect(onLeave.addedResidents).toBe(asResident.addedResidents - 1);
     });
@@ -559,21 +565,22 @@ describe("countStudents", () => {
         nim: "9900000227",
         name: "Kakak Pendamping Hitung",
         cohortYear: 2023,
+        stage: 2,
         inputBy: staff.id,
         inputSource: "form",
         inputAt: LATER,
       });
-      const before = await countStudents(db, DORM_COHORTS);
+      const before = await countStudents(db, DORM_DAY);
 
       await db
         .insert(dormCompanions)
         .values({ studentId: senior, dorm: "cipta_bakti" });
-      const named = await countStudents(db, DORM_COHORTS);
+      const named = await countStudents(db, DORM_DAY);
       await db
         .update(dormCompanions)
         .set({ isActive: false })
         .where(eq(dormCompanions.studentId, senior));
-      const stopped = await countStudents(db, DORM_COHORTS);
+      const stopped = await countStudents(db, DORM_DAY);
 
       expect(named.addedResidents).toBe(before.addedResidents + 1);
       expect(stopped.addedResidents).toBe(before.addedResidents);

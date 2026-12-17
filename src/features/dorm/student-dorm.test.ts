@@ -40,6 +40,7 @@ describe("readStudentDorm", () => {
         nim: "9921250001",
         name: "Mahasiswi Uji",
         cohortYear: 2569,
+        stage: 2,
       });
 
       expect(await readStudentDorm(db, id, DAY)).toBeNull();
@@ -81,6 +82,7 @@ describe("readStudentDorm", () => {
         nim: "9921250002",
         name: "Kakak Uji",
         cohortYear: 2569,
+        stage: 2,
       });
       await db
         .insert(dormCompanions)
@@ -98,6 +100,7 @@ describe("readStudentDorm", () => {
         nim: "9921250003",
         name: "Kakak Uji",
         cohortYear: 2569,
+        stage: 2,
       });
       await db
         .insert(dormCompanions)

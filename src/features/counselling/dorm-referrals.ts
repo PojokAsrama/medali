@@ -22,7 +22,7 @@ import {
   students,
   studyPrograms,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import {
@@ -90,7 +90,7 @@ export async function readDormReferrals(
 ): Promise<ReferralList | null> {
   const reach = referralReachOf(actor);
   if (reach === null) return null;
-  const dorm = dormInSql((await readDormCohorts(db, today)) ?? []);
+  const dorm = dormInSql(await readDormDay(db, today));
   const where = and(
     reach,
     eq(mentalHealthMarks.category, "refer"),

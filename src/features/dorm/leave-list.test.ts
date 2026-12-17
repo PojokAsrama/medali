@@ -4,11 +4,12 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { dormLeaves, students } from "@/db/schema";
+import { dormLeaveRecommendations, dormLeaves, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestRoom, placeTestResident } from "@/dorms/test-records";
 import type { LeaveFilters } from "./leave-address";
 import { readLeaveBoard } from "./leave-list";
+import { leaveAttachmentReach, leaveBoardReach } from "./leave-reach";
 import { addTestActivity } from "./test-activities";
 import { addTestResidents } from "./test-leave";
 import { addTestActor, EVERYONE } from "./test-records";
@@ -155,6 +156,89 @@ describe("readLeaveBoard", () => {
     });
   });
 
+  it("puts the recommended requests that wait first, the soonest first, then the others, with who recommended them", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, cici, manager } = await addRecords(db);
+      const ids = {
+        soonest: crypto.randomUUID(),
+        later: crypto.randomUUID(),
+        latest: crypto.randomUUID(),
+      };
+      await addLeave(
+        db,
+        ani.studentId,
+        "2880-10-13T09:00",
+        "2880-10-13T12:00",
+        {
+          id: ids.soonest,
+        },
+      );
+      await addLeave(
+        db,
+        bea.studentId,
+        "2880-10-14T09:00",
+        "2880-10-14T12:00",
+        {
+          id: ids.later,
+        },
+      );
+      await addLeave(
+        db,
+        cici.studentId,
+        "2880-10-15T09:00",
+        "2880-10-15T12:00",
+        {
+          id: ids.latest,
+        },
+      );
+      const at = (hour: string) => on(`2880-10-12T${hour}`);
+      await db.insert(dormLeaveRecommendations).values([
+        {
+          leaveId: ids.latest,
+          reviewer: "health",
+          recommendedBy: manager.id,
+          recommendedAt: at("08:00"),
+        },
+        {
+          leaveId: ids.latest,
+          reviewer: "compliance",
+          recommendedBy: manager.id,
+          recommendedAt: at("09:00"),
+          note: "Lengkap.",
+        },
+        {
+          leaveId: ids.later,
+          reviewer: "compliance",
+          recommendedBy: manager.id,
+          recommendedAt: at("09:00"),
+        },
+      ]);
+
+      const { list } = await readLeaveBoard(db, EVERYONE, WAITING, 1, NOW);
+
+      expect(list.cards.map((card) => card.id)).toEqual([
+        ids.later,
+        ids.latest,
+        ids.soonest,
+      ]);
+      expect(list.cards[1]?.recommendations).toEqual([
+        {
+          reviewer: "health",
+          by: "Pengelola Uji Daftar Izin",
+          at: "12 Okt 2880, 08.00",
+          note: "",
+        },
+        {
+          reviewer: "compliance",
+          by: "Pengelola Uji Daftar Izin",
+          at: "12 Okt 2880, 09.00",
+          note: "Lengkap.",
+        },
+      ]);
+      expect(list.cards[2]?.recommendations).toEqual([]);
+    });
+  });
+
   it("narrows by status, kind and a part of a name or NIM", async () => {
     await inTestDatabase(async (db) => {
       const { ani, bea, manager } = await addRecords(db);
@@ -244,6 +328,145 @@ describe("readLeaveBoard", () => {
       expect(outside.counts.waiting).toBe(0);
       expect(outside.list.cards).toEqual([]);
       expect(inside.list.cards).toHaveLength(1);
+    });
+  });
+
+  it("shows BAM - Kesehatan only Izin khusus for Sakit atau berobat, in every status, with Lampiran, and counts only those", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, cici, manager } = await addRecords(db);
+      const special = (reason: "sick" | "family", key: string) => ({
+        kind: "special" as const,
+        specialReason: reason,
+        fileKey: key,
+        fileName: "surat.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: 1000,
+      });
+      await addLeave(
+        db,
+        ani.studentId,
+        "2880-10-13T09:00",
+        "2880-10-13T12:00",
+        {
+          ...special("sick", "leave-attachments/uji-sakit-1"),
+        },
+      );
+      await addLeave(
+        db,
+        bea.studentId,
+        "2880-10-14T09:00",
+        "2880-10-14T12:00",
+        {
+          ...special("sick", "leave-attachments/uji-sakit-2"),
+          status: "rejected",
+          decidedBy: manager.id,
+          decidedAt: NOW,
+          decisionNote: "Tanpa surat dokter.",
+        },
+      );
+      await addLeave(
+        db,
+        cici.studentId,
+        "2880-10-15T09:00",
+        "2880-10-15T12:00",
+        {
+          ...special("family", "leave-attachments/uji-keluarga"),
+        },
+      );
+      await addLeave(
+        db,
+        cici.studentId,
+        "2880-10-16T09:00",
+        "2880-10-16T12:00",
+      );
+      const health = {
+        id: "kesehatan",
+        roles: ["bam_health" as const],
+        studyProgramId: null,
+        studentId: null,
+      };
+      const reach = leaveBoardReach(health);
+      if (reach === null)
+        throw new Error("BAM - Kesehatan reaches no request.");
+
+      const board = await readLeaveBoard(
+        db,
+        reach,
+        { ...WAITING, status: "all" },
+        1,
+        NOW,
+        leaveAttachmentReach(health),
+      );
+
+      expect(board.counts.waiting).toBe(1);
+      expect(
+        board.list.cards.map((card) => [
+          card.status,
+          card.decisionNote,
+          card.attachment !== null,
+        ]),
+      ).toEqual([
+        ["rejected", "Tanpa surat dokter.", true],
+        ["submitted", "", true],
+      ]);
+    });
+  });
+
+  it("shows BAM - KI every request as staff see them, with Lampiran only on those that wait", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, manager } = await addRecords(db);
+      const picture = (key: string) => ({
+        fileKey: key,
+        fileName: "bukti.jpg",
+        fileContentType: "image/jpeg",
+        fileSize: 1000,
+      });
+      await addLeave(
+        db,
+        ani.studentId,
+        "2880-10-13T09:00",
+        "2880-10-13T12:00",
+        {
+          ...picture("leave-attachments/uji-daftar-1"),
+        },
+      );
+      await addLeave(
+        db,
+        bea.studentId,
+        "2880-10-14T09:00",
+        "2880-10-14T12:00",
+        {
+          ...picture("leave-attachments/uji-daftar-2"),
+          status: "approved",
+          decidedBy: manager.id,
+          decidedAt: NOW,
+        },
+      );
+      const compliance = {
+        id: "ki",
+        roles: ["bam_compliance" as const],
+        studyProgramId: null,
+        studentId: null,
+      };
+      const reach = leaveBoardReach(compliance);
+      if (reach === null) throw new Error("BAM - KI reaches no request.");
+
+      const board = await readLeaveBoard(
+        db,
+        reach,
+        { ...WAITING, status: "all" },
+        1,
+        NOW,
+        leaveAttachmentReach(compliance),
+      );
+
+      expect(board.counts.waiting).toBe(1);
+      expect(
+        board.list.cards.map((card) => [card.status, card.attachment !== null]),
+      ).toEqual([
+        ["approved", false],
+        ["submitted", true],
+      ]);
     });
   });
 

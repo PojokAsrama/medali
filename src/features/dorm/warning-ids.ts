@@ -10,12 +10,11 @@ export const WARNING_LEVELS = [1, 2] as const;
 export type WarningLevel = (typeof WARNING_LEVELS)[number];
 
 /**
- * How many counted violations of a semester call a resident for SP 1,
- * and how many in all, before and after SP 1, for SP 2: 7, then 5 more.
- * The prototype's values, to be confirmed by the campus.
+ * How many points of counted violations of a semester call a resident
+ * for SP 1, and how many in all for SP 2 after SP 1: 50, then 100.
  */
-export const SP1_VIOLATIONS = 7;
-export const SP2_VIOLATIONS = 12;
+export const SP1_POINTS = 50;
+export const SP2_POINTS = 100;
 
 /**
  * How many rejected clarifications of a semester call a resident for SP

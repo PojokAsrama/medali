@@ -4,11 +4,12 @@ import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
 import { countParticipants, type ResidentGroup } from "./activity-audience";
 import {
-  FloorCommandersBadge,
+  FloorAttendanceBadge,
   KindBadge,
   OrganiserBadge,
   StateBadge,
 } from "./activity-badges";
+import { type Hours, hoursOn } from "./activity-days";
 import { ActivityDetail } from "./activity-detail";
 import { type ActivityRow, isRoutine } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
@@ -81,14 +82,17 @@ function AttendanceCells({
 
 function ActivityCells({
   activity,
+  hours,
   state,
   participants,
 }: {
   activity: ActivityRow;
+  /** The hours of the day shown. */
+  hours: Hours;
   state: ActivityState;
   participants: number;
 }) {
-  const { startTime, endTime } = activity;
+  const { startTime, endTime } = hours;
   return (
     <>
       <td data-title="Waktu">{hoursWords(startTime, endTime)}</td>
@@ -97,7 +101,7 @@ function ActivityCells({
         {activity.byFloorCommanders && (
           <>
             {" "}
-            <FloorCommandersBadge />
+            <FloorAttendanceBadge activity={activity} />
           </>
         )}
         <span className={shared.detail}>{kindDetail(activity)}</span>
@@ -171,14 +175,15 @@ export function DailyTable({
           {activities.map((activity) => {
             const isOpen = openId === activity.id;
             const participants = countParticipants(groups, activity);
-            const { startTime, endTime } = activity;
-            const state = activityState({ day, startTime, endTime }, now);
+            const hours = hoursOn(activity, day);
+            const state = activityState({ day, ...hours }, now);
             const announced = attendance?.[activity.id];
             return (
               <Fragment key={activity.id}>
                 <tr>
                   <ActivityCells
                     activity={activity}
+                    hours={hours}
                     state={state}
                     participants={participants}
                   />

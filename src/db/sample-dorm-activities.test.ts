@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AUDIENCES, ROUTINE_PATTERNS } from "@/features/dorm/activity-ids";
+import { isFilledByKerohanian } from "@/features/dorm/activity-row";
 import { PAGE_SIZE } from "@/ui/list-pages";
 import { sampleDormActivities } from "./sample-dorm-activities";
 
@@ -72,7 +73,7 @@ describe("sampleDormActivities", () => {
     const days = oneOffs.map((version) => version.startsOn);
 
     expect(days.filter((day) => day < DAY).length).toBeGreaterThan(1);
-    expect(days.filter((day) => day === DAY)).toHaveLength(2);
+    expect(days.filter((day) => day === DAY)).toHaveLength(5);
     expect(days.filter((day) => day > DAY).length).toBeGreaterThan(1);
     expect(oneOffs.length).toBeGreaterThan(PAGE_SIZE);
   });
@@ -88,11 +89,39 @@ describe("sampleDormActivities", () => {
     expect(allDay).toMatchObject({ startTime: "00:00", endTime: "23:59" });
   });
 
-  it("has Sholat Dhuhur today from 12:00 to 12:30 and Sholat Maghrib every day, for the Muslim residents, their attendance filled by the floor commanders, and no other activity so", () => {
-    const byCommanders = current.filter((version) => version.byFloorCommanders);
+  it("has one activity today that the floor commanders fill, not of Kategori Ibadah", () => {
+    const byCommanders = current.filter(
+      (version) => version.byFloorCommanders && !isFilledByKerohanian(version),
+    );
 
-    expect(byCommanders).toHaveLength(2);
-    expect(byCommanders).toContainEqual(
+    expect(byCommanders).toMatchObject([
+      { name: "Apel lantai", category: "roll_call", startsOn: DAY },
+    ]);
+  });
+
+  it("has worship today that BAM - Kerohanian fills by floor, for Hindu, Buddha and Konghucu, and for Semua agama", () => {
+    const byKerohanian = current.filter(isFilledByKerohanian);
+
+    expect(byKerohanian).toContainEqual(
+      expect.objectContaining({
+        name: "Persembahyangan pagi bersama",
+        startsOn: DAY,
+        religions: ["hindu", "buddhist", "confucian"],
+      }),
+    );
+    expect(byKerohanian).toContainEqual(
+      expect.objectContaining({
+        name: "Doa bersama penghuni asrama",
+        startsOn: DAY,
+        religions: [],
+      }),
+    );
+  });
+
+  it("has Sholat Dhuhur today from 12:00 to 12:30 and Sholat Maghrib every day, for the Muslim residents, filled by floor by BAM - Kerohanian", () => {
+    const byKerohanian = current.filter(isFilledByKerohanian);
+
+    expect(byKerohanian).toContainEqual(
       expect.objectContaining({
         name: "Sholat Dhuhur berjamaah",
         category: "worship",
@@ -103,7 +132,7 @@ describe("sampleDormActivities", () => {
         religions: ["islam"],
       }),
     );
-    expect(byCommanders).toContainEqual(
+    expect(byKerohanian).toContainEqual(
       expect.objectContaining({
         name: "Sholat Maghrib berjamaah",
         pattern: "daily",

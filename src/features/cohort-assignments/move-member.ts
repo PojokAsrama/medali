@@ -6,7 +6,7 @@ const NO_MENTOR_WORDS = "belum ada pengasuh";
 
 /**
  * The groups "Pindahkan ke…" offers for a member of a group: every other
- * group of the draft, of any program studi or jalur.
+ * group of the draft, of any program studi, angkatan or jalur.
  */
 export function moveTargets<G extends { id: string }>(
   groups: G[],

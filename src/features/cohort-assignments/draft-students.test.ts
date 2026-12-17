@@ -6,7 +6,12 @@ import {
 } from "./draft-students";
 
 function student(id: string, more: Partial<PlacedStudent> = {}): PlacedStudent {
-  return { id, studyProgramId: 1, entryPath: "regular", ...more };
+  return {
+    id,
+    studyProgramId: 1,
+    entryPath: "regular",
+    ...more,
+  };
 }
 
 const GROUPS = [

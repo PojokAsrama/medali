@@ -143,6 +143,7 @@ async function addGroupOf(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId: records.programId,
       cohortYear: 2349,
       entryPath: "regular",

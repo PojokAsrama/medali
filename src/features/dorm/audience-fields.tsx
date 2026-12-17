@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { RELIGIONS } from "@/religions";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
-import { RELIGIONS } from "./activity-ids";
 import { RELIGION_WORDS } from "./activity-words";
 import type { FormStart } from "./form-start";
 

@@ -1,112 +1,77 @@
 import { describe, expect, it } from "vitest";
 import {
   type AssignmentFacts,
-  chosenCohort,
-  cohortRows,
-  type ListedCohort,
+  chosenStage,
+  type ListedStage,
+  stageRows,
 } from "./cohort-rows";
 
 function facts(more: Partial<AssignmentFacts>): AssignmentFacts {
-  return { cohortYear: 2026, status: "draft", groups: 2, members: 60, ...more };
+  return { stage: 1, status: "draft", members: 60, ...more };
 }
 
-describe("cohortRows", () => {
-  it("lists an angkatan with waiting students and no penetapan as not formed", () => {
-    const rows = cohortRows([{ cohortYear: 2026, students: 68 }], [], false);
+describe("stageRows", () => {
+  it("lists the four Tahapan from Penanaman to Pematangan, each not formed while it has no penetapan", () => {
+    const rows = stageRows([{ stage: 1, students: 68 }], []);
 
     expect(rows).toEqual([
-      { cohortYear: 2026, students: 68, status: null, isNewest: true },
+      { stage: 1, students: 68, status: null },
+      { stage: 2, students: 0, status: null },
+      { stage: 3, students: 0, status: null },
+      { stage: 4, students: 0, status: null },
     ]);
   });
 
-  it("leaves out an angkatan where nobody waits and nothing is prepared", () => {
-    const rows = cohortRows([{ cohortYear: 2025, students: 0 }], [], false);
-
-    expect(rows).toEqual([]);
-  });
-
-  it("lists the newest angkatan first and marks only that one", () => {
-    const rows = cohortRows(
-      [
-        { cohortYear: 2025, students: 3 },
-        { cohortYear: 2026, students: 68 },
-      ],
-      [facts({ cohortYear: 2024, status: "fixed" })],
-      false,
-    );
-
-    expect(rows.map((row) => row.cohortYear)).toEqual([2026, 2025, 2024]);
-    expect(rows.map((row) => row.isNewest)).toEqual([true, false, false]);
-  });
-
   it("counts for a penetapan that is not fixed the students who wait", () => {
-    const rows = cohortRows(
-      [{ cohortYear: 2026, students: 70 }],
-      [facts({ status: "submitted" })],
-      false,
+    const rows = stageRows(
+      [{ stage: 2, students: 70 }],
+      [facts({ stage: 2, status: "submitted" })],
     );
 
-    expect(rows[0]).toMatchObject({ students: 70, status: "submitted" });
+    expect(rows[1]).toEqual({ stage: 2, students: 70, status: "submitted" });
   });
 
   it("counts for a fixed penetapan the members of its groups", () => {
-    const rows = cohortRows(
-      [{ cohortYear: 2026, students: 2 }],
-      [facts({ status: "fixed", members: 60 })],
-      false,
+    const rows = stageRows(
+      [{ stage: 3, students: 2 }],
+      [facts({ stage: 3, status: "fixed", members: 60 })],
     );
 
-    expect(rows[0]).toMatchObject({ students: 60, status: "fixed" });
+    expect(rows[2]).toEqual({ stage: 3, students: 60, status: "fixed" });
   });
 
-  it("lists a penetapan once, however many students still wait", () => {
-    const rows = cohortRows(
-      [{ cohortYear: 2026, students: 70 }],
-      [facts({ status: "cancelled" })],
-      false,
+  it("gives each Tahapan its own penetapan", () => {
+    const rows = stageRows(
+      [
+        { stage: 1, students: 5 },
+        { stage: 4, students: 9 },
+      ],
+      [facts({ stage: 4, status: "cancelled" })],
     );
 
-    expect(rows).toHaveLength(1);
-  });
-
-  it("hides from a limited account a penetapan with nothing of its program", () => {
-    const nothing = { groups: 0, members: 0 };
-    const assignments = [
-      facts({ cohortYear: 2026, status: "draft", ...nothing }),
-      facts({ cohortYear: 2025, status: "fixed", ...nothing }),
-    ];
-
-    expect(cohortRows([], assignments, true)).toEqual([]);
-    expect(cohortRows([], assignments, false)).toHaveLength(2);
-  });
-
-  it("shows a limited account a draft whose students of its program wait", () => {
-    const rows = cohortRows(
-      [{ cohortYear: 2026, students: 4 }],
-      [facts({ groups: 0, members: 0 })],
-      true,
-    );
-
-    expect(rows[0]).toMatchObject({ students: 4, status: "draft" });
+    expect(rows.map((row) => row.status)).toEqual([
+      null,
+      null,
+      null,
+      "cancelled",
+    ]);
+    expect(rows.map((row) => row.students)).toEqual([5, 0, 0, 9]);
   });
 });
 
-describe("chosenCohort", () => {
-  const LIST: ListedCohort[] = [
-    { cohortYear: 2026, students: 68, status: null, isNewest: true },
-    { cohortYear: 2025, students: 30, status: "fixed", isNewest: false },
-  ];
+describe("chosenStage", () => {
+  const rows: ListedStage[] = stageRows([], []);
 
-  it("gives the angkatan asked for", () => {
-    expect(chosenCohort(LIST, 2025)?.cohortYear).toBe(2025);
+  it("gives the Tahapan asked for", () => {
+    expect(chosenStage(rows, 3)?.stage).toBe(3);
   });
 
-  it("gives the first when none is asked or the one asked is not listed", () => {
-    expect(chosenCohort(LIST, null)?.cohortYear).toBe(2026);
-    expect(chosenCohort(LIST, 2019)?.cohortYear).toBe(2026);
+  it("gives Penanaman when none is asked or the one asked is not listed", () => {
+    expect(chosenStage(rows, null)?.stage).toBe(1);
+    expect(chosenStage(rows, 9)?.stage).toBe(1);
   });
 
   it("gives none for an empty list", () => {
-    expect(chosenCohort([], 2026)).toBeNull();
+    expect(chosenStage([], 2)).toBeNull();
   });
 });

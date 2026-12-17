@@ -43,6 +43,7 @@ async function addResidents(db: Database) {
   });
   const senior = await student("9937740004", "Senior Uji", {
     cohortYear: 2719,
+    stage: 2,
   });
   const room = await addTestRoom(db, { number: "UJI-HITUNG-1" });
   await placeTestResident(db, room, ani);
@@ -187,6 +188,53 @@ describe("loadCountPanel for an activity with Presensi oleh komandan lantai", ()
         kind: "by_commanders",
         activity: { id: activityId, byFloorCommanders: true },
       });
+    });
+  });
+
+  it("offers only the floors of the dorms given, and nothing to fill without one", async () => {
+    await inTestDatabase(async (db) => {
+      const counter = await addTestActor(db, "BAM Uji Panel Asrama", [
+        "bam_kordum",
+      ]);
+      const activityId = await addTestActivity(db, counter.id, {
+        versions: [
+          {
+            pattern: "once",
+            startsOn: DAY,
+            endsOn: DAY,
+            byFloorCommanders: true,
+          },
+        ],
+      });
+      const activities = await readDailyActivities(db, DAY);
+      const otherDorm = { dorm: "dana_rakca", floor: 3 } as const;
+
+      const own = await loadCountPanel(
+        db,
+        activities,
+        DAY,
+        activityId,
+        AT_TEN,
+        {
+          floor: otherDorm,
+          dorms: ["cipta_bakti"],
+        },
+      );
+      const none = await loadCountPanel(
+        db,
+        activities,
+        DAY,
+        activityId,
+        AT_TEN,
+        { floor: otherDorm, dorms: [] },
+      );
+
+      expect(own).toMatchObject({
+        kind: "floors",
+        dorms: ["cipta_bakti"],
+        floor: null,
+      });
+      expect(none).toMatchObject({ kind: "by_commanders" });
     });
   });
 });

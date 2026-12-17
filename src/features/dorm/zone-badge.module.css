@@ -1,0 +1,38 @@
+/* The small square in the colour of a zone, with a line so putih shows on white. */
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: var(--swatch-size);
+  height: var(--swatch-size);
+  margin-right: var(--space-2xs);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.white {
+  background: var(--zone-white);
+}
+
+.green {
+  background: var(--zone-green);
+}
+
+.yellow {
+  background: var(--zone-yellow);
+}
+
+.orange {
+  background: var(--zone-orange);
+}
+
+.brown {
+  background: var(--zone-brown);
+}
+
+.red {
+  background: var(--zone-red);
+}
+
+.black {
+  background: var(--zone-black);
+}

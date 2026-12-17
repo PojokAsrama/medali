@@ -240,3 +240,10 @@ export function sampleCommanderPlaces(
   }
   return places;
 }
+
+/**
+ * The room whose first resident, by NIM, holds BAM - Kordum in each dorm
+ * with floor commanders: a room of every dorm, so Kordum lives in the
+ * dorm whose floors they may change and fill.
+ */
+export const SAMPLE_KORDUM_ROOM = "101";

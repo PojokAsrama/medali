@@ -1,4 +1,14 @@
-import { and, asc, eq, gt, ilike, inArray, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
 import { isUuid } from "@/db/is-uuid";
@@ -105,7 +115,7 @@ export async function readGroupChoices(db: Database): Promise<GroupChoice[]> {
   const rows = await db
     .select({
       id: mentorGroups.id,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,
@@ -117,7 +127,7 @@ export async function readGroupChoices(db: Database): Promise<GroupChoice[]> {
     .where(and(NOT_ENDED, gt(MEMBERS, 0)))
     .orderBy(
       asc(studyPrograms.code),
-      asc(mentorGroups.cohortYear),
+      desc(mentorGroups.stage),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),
     );

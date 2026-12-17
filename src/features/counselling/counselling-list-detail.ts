@@ -11,7 +11,7 @@ import { counsellingListReachOf } from "./counselling-list";
 import { readSessions, SESSIONS_PAGE_SIZE, stepsOf } from "./session-history";
 
 /** Whether the student is one the account may list. */
-async function isListedStudent(
+export async function isListedStudent(
   db: Database,
   reach: SQL,
   studentId: string,

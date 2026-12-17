@@ -8,7 +8,7 @@ import { addApprovedLeave, addTestReport } from "@/features/dorm/test-returns";
 import { memoryStore } from "@/files/memory-store";
 import type { Database } from "./connect";
 import { samplePhotoBytes } from "./sample-attendance-photo";
-import { dormReturnReports } from "./schema";
+import { dormLeaves, dormReturnReports } from "./schema";
 import {
   addSampleReturnPhotos,
   sampleReturnPhotosAdded,
@@ -60,6 +60,23 @@ async function photoKeyOf(db: Database, id: string): Promise<string | null> {
 }
 
 describe("addSampleReturnPhotos", () => {
+  it("gives none to the reports of leave whose photos were removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const [report] = await db
+        .select({ leaveId: dormReturnReports.leaveId })
+        .from(dormReturnReports)
+        .where(eq(dormReturnReports.id, records.waitingId));
+      await db
+        .update(dormLeaves)
+        .set({ photosRemovedAt: new Date() })
+        .where(eq(dormLeaves.id, report?.leaveId ?? ""));
+
+      expect(await addSampleReturnPhotos(db, memoryStore())).toBe(0);
+      expect(await photoKeyOf(db, records.waitingId)).toBeNull();
+    });
+  });
+
   it("gives the drawn picture to each report without a photo, each a copy of its own, and leaves a sent photo as it is", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { type ResidentFields, residentNote } from "./resident-note";
 
-/** Angkatan 2026 is in semester 1, and angkatan 2025 in semester 3. */
 const ODD_2026 = { startYear: 2026, term: "odd" } as const;
 
 const FILLED: ResidentFields = {
   entryPath: "regular",
   sex: "female",
-  cohortYear: "2026",
+  stage: "1",
   status: "active",
   categories: [],
 };
 
 describe("residentNote", () => {
-  it("names the dorm of a Reguler student in semester 1 or 2", () => {
+  it("names the dorm of a Reguler student in Tahapan Penanaman", () => {
     expect(residentNote(FILLED, ODD_2026)).toBe(
       "Masuk penghuni Asrama Cipta Bakti.",
     );
@@ -22,8 +21,8 @@ describe("residentNote", () => {
     );
   });
 
-  it("names Wismantara for Internasional and Pembibitan in any semester", () => {
-    const later = { ...FILLED, cohortYear: "2024", entryPath: "transfer" };
+  it("names Wismantara for Internasional and Pembibitan in any other Tahapan", () => {
+    const later = { ...FILLED, stage: "3", entryPath: "transfer" };
 
     expect(
       residentNote({ ...later, categories: ["isInternational"] }, ODD_2026),
@@ -37,7 +36,8 @@ describe("residentNote", () => {
   });
 
   it.each([
-    ["in semester 3", { cohortYear: "2025" }],
+    ["in Tahapan Penumbuhan", { stage: "2" }],
+    ["in Tahapan Pematangan", { stage: "4" }],
     ["on the alih program jalur", { entryPath: "transfer" }],
     ["on leave", { status: "on_leave" }],
     ["not active", { status: "inactive" }],
@@ -47,7 +47,7 @@ describe("residentNote", () => {
     );
   });
 
-  it("follows the rule while no academic period runs: no semester is known", () => {
+  it("follows the rule while no academic period runs: no Reguler student is a resident", () => {
     expect(residentNote(FILLED, null)).toBe("Bukan penghuni asrama.");
     expect(residentNote({ ...FILLED, categories: ["isSeedling"] }, null)).toBe(
       "Masuk penghuni Asrama Wismantara Putri.",
@@ -57,7 +57,7 @@ describe("residentNote", () => {
   it.each([
     ["jalur", { entryPath: "" }],
     ["jenis kelamin", { sex: "" }],
-    ["angkatan", { cohortYear: "" }],
+    ["Tahapan", { stage: "" }],
     ["status", { status: "" }],
   ])("says nothing while the %s is not filled", (_, change) => {
     expect(residentNote({ ...FILLED, ...change }, ODD_2026)).toBeNull();

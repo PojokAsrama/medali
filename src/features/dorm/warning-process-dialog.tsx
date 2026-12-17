@@ -148,7 +148,8 @@ export function WarningProcessDialog({
       )}
       <RejectedTable rows={process.rejected} />
       <p className={`${shared.label} ${styles.spaced}`}>
-        {process.counted.length} pelanggaran tercatat semester ini
+        {process.counted.length} pelanggaran tercatat semester ini,{" "}
+        {pointsOf(process.counted)} poin
       </p>
       {reduces ? (
         <ReduceManyForm
@@ -163,4 +164,9 @@ export function WarningProcessDialog({
       )}
     </ModalDialog>
   );
+}
+
+/** The points the counted violations keep, an untyped one keeping none. */
+function pointsOf(rows: WarningProcess["counted"]): number {
+  return rows.reduce((sum, row) => sum + (row.points ?? 0), 0);
 }

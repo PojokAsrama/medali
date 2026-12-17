@@ -3,9 +3,14 @@ import type { Database } from "@/db/connect";
 import {
   dormCleaningChanges,
   dormCleaningDuties,
+  dormCleaningPhotos,
   dormCleaningPlaces,
 } from "@/db/schema";
-import { addTestRoom } from "@/dorms/test-records";
+import {
+  addTestProgram,
+  addTestRoom,
+  addTestStudent,
+} from "@/dorms/test-records";
 import { addTestActor, type TestActor } from "./test-records";
 
 /** Made-up cleaning duties for the checks of judging and validating them. */
@@ -90,4 +95,25 @@ export function repeatsOfDuty(db: Database, dutyId: string) {
     .select()
     .from(dormCleaningDuties)
     .where(eq(dormCleaningDuties.repeatOf, dutyId));
+}
+
+/**
+ * A photo before and a photo after of a duty, sent by a new student with
+ * the NIM `nim`, of the file's own block. No file is kept for them.
+ */
+export async function addTestAfterPhoto(
+  db: Database,
+  dutyId: string,
+  nim: string,
+): Promise<void> {
+  const program = await addTestProgram(db, `Prodi Uji Selfie ${nim}`);
+  const sentBy = await addTestStudent(db, program, {
+    nim,
+    name: `Penghuni Uji Selfie ${nim}`,
+  });
+  const sentAt = new Date();
+  await db.insert(dormCleaningPhotos).values([
+    { id: crypto.randomUUID(), dutyId, side: "before", sentBy, sentAt },
+    { id: crypto.randomUUID(), dutyId, side: "after", sentBy, sentAt },
+  ]);
 }

@@ -8,10 +8,10 @@ import type { ActivityRow } from "./activity-row";
 import {
   audienceWords,
   CATEGORY_WORDS,
-  hoursWords,
   PATTERN_WORDS,
   placeWords,
   repeatWords,
+  routineHoursWords,
   validityWords,
 } from "./activity-words";
 
@@ -53,9 +53,7 @@ function RoutineRow({
       <td data-title="Pola">
         <Pattern activity={activity} />
       </td>
-      <td data-title="Waktu">
-        {hoursWords(activity.startTime, activity.endTime)}
-      </td>
+      <td data-title="Waktu">{routineHoursWords(activity)}</td>
       <td data-title="Penanggung jawab">
         <OrganiserBadge organiser={activity.organiser} />
       </td>

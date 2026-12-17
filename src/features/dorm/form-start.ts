@@ -1,8 +1,9 @@
+import type { Religion } from "@/religions";
 import type {
   ActivityCategory,
   Audience,
   Organiser,
-  Religion,
+  OtherHours,
   RoutinePattern,
   RundownLine,
 } from "./activity-ids";
@@ -22,6 +23,7 @@ export interface FormStart {
   day: string;
   startTime: string;
   endTime: string;
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -30,6 +32,8 @@ export interface FormStart {
   studyProgramIds: number[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   daysOff: string[];
   rundown: RundownLine[];
 }
@@ -52,6 +56,7 @@ export function newStart(day: string): FormStart {
     day,
     startTime: "16:00",
     endTime: "17:30",
+    otherHours: [],
     organiser: "upk",
     organiserName: "",
     audience: "all",
@@ -59,6 +64,8 @@ export function newStart(day: string): FormStart {
     studyProgramIds: [],
     isRequired: true,
     byFloorCommanders: false,
+    allowsMenstruation: false,
+    allowsGhusl: false,
     daysOff: [],
     rundown: [{ time: "", activity: "" }],
   };
@@ -79,6 +86,7 @@ export function changeStart(activity: ActivityRow): FormStart {
     day: activity.startsOn,
     startTime: activity.startTime,
     endTime: activity.endTime,
+    otherHours: activity.otherHours,
     organiser: activity.organiser,
     organiserName: activity.organiserName,
     audience: activity.audience,
@@ -86,6 +94,8 @@ export function changeStart(activity: ActivityRow): FormStart {
     studyProgramIds: activity.studyProgramIds,
     isRequired: activity.isRequired,
     byFloorCommanders: activity.byFloorCommanders,
+    allowsMenstruation: activity.allowsMenstruation,
+    allowsGhusl: activity.allowsGhusl,
     daysOff: activity.daysOff,
     rundown: activity.rundown,
   };

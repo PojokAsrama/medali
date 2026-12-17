@@ -77,23 +77,37 @@ describe("violationStatus", () => {
 
 describe("recordStatus", () => {
   it("is Dikurangi for a reduced violation, whatever the clock says", () => {
-    expect(recordStatus(ANNOUNCED, null, true, minutesLater(300))).toBe(
-      "reduced",
-    );
-    expect(recordStatus(ANNOUNCED, "rejected", true, minutesLater(90))).toBe(
-      "reduced",
-    );
+    expect(
+      recordStatus(ANNOUNCED, null, true, minutesLater(300), "warning"),
+    ).toBe("reduced");
+    expect(
+      recordStatus(ANNOUNCED, "rejected", true, minutesLater(90), "warning"),
+    ).toBe("reduced");
   });
 
   it("is what violationStatus says for a violation not reduced", () => {
-    expect(recordStatus(ANNOUNCED, null, false, minutesLater(30))).toBe(
-      "appeal",
-    );
-    expect(recordStatus(ANNOUNCED, null, false, minutesLater(180))).toBe(
-      "escalated",
-    );
-    expect(recordStatus(ANNOUNCED, "accepted", false, minutesLater(30))).toBe(
-      "appeal_accepted",
-    );
+    expect(
+      recordStatus(ANNOUNCED, null, false, minutesLater(30), "warning"),
+    ).toBe("appeal");
+    expect(
+      recordStatus(ANNOUNCED, null, false, minutesLater(180), "warning"),
+    ).toBe("escalated");
+    expect(
+      recordStatus(ANNOUNCED, "accepted", false, minutesLater(30), "warning"),
+    ).toBe("appeal_accepted");
+  });
+
+  it("is Klarifikasi ke BAM for that punishment, whatever the clock and the appeal say", () => {
+    for (const minutes of [0, 30, 180, 60 * 24 * 30]) {
+      expect(
+        recordStatus(
+          ANNOUNCED,
+          null,
+          false,
+          minutesLater(minutes),
+          "bam_clarification",
+        ),
+      ).toBe("bam_clarification");
+    }
   });
 });

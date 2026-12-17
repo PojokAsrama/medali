@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OwnSessionSummary } from "@/mental-health/session-view";
 import { ConsentStatusLine } from "./consent-badge";
 import type { ConsentView } from "./consent-view";
@@ -10,6 +10,11 @@ import {
   HELP_TEXT,
 } from "./counselling-screen";
 import type { OwnHistory, OwnScheduleView } from "./schedule-view";
+import { SRQ_HEADING, SRQ_INTRO, SRQ_QUESTIONS } from "./srq-20";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 
 // 10:00 on campus on 16 October 2026.
 const MOMENT = new Date("2026-10-16T03:00:00Z");
@@ -220,6 +225,40 @@ describe("Daftar konseling sukarela of the student", () => {
       (match) => match[1],
     );
     expect(hours).toEqual(["08:30", "10:00", "13:00", "14:30"]);
+  });
+
+  it("asks a required Nomor WhatsApp as a phone number", () => {
+    expect(page).toMatch(
+      /Nomor WhatsApp<input type="tel"[^>]* required=""[^>]* name="whatsapp"/,
+    );
+  });
+
+  it("asks Skrining Kondisimu (SRQ-20) after Ceritakan singkat: the intro, the 20 questions in order, each Ya or Tidak with none picked, and a required Keterangan", () => {
+    const story = page.indexOf("Ceritakan singkat");
+    const heading = page.indexOf(`>${SRQ_HEADING}<`);
+    const tick = page.indexOf('name="consented"');
+    expect(heading).toBeGreaterThan(story);
+    expect(tick).toBeGreaterThan(heading);
+    expect(page).toContain(SRQ_INTRO);
+    let before = heading;
+    SRQ_QUESTIONS.forEach((question, index) => {
+      const at = page.indexOf(`${index + 1}. ${question}`);
+      expect(at, question).toBeGreaterThan(before);
+      before = at;
+      for (const value of ["yes", "no"]) {
+        expect(page).toMatch(
+          new RegExp(
+            `<input type="radio" required="" name="srq${index + 1}" value="${value}"/>`,
+          ),
+        );
+      }
+    });
+    expect(page.match(/>Ya</g)).toHaveLength(SRQ_QUESTIONS.length);
+    expect(page.match(/>Tidak</g)).toHaveLength(SRQ_QUESTIONS.length);
+    expect(page).not.toMatch(/type="radio"[^>]*checked/);
+    expect(page).toMatch(
+      /Keterangan lebih lanjut yang ingin disampaikan<textarea name="srqNote"[^>]* required=""/,
+    );
   });
 
   it("has the consent tick with the full consent text", () => {
@@ -542,5 +581,46 @@ describe("the counselling sessions of the student", () => {
 
   it("are not shown while there is none", () => {
     expect(pageWith(null)).not.toContain("Sesi konseling:");
+  });
+});
+
+describe("Rekap Evaluasi Konseling on Konseling", () => {
+  const recap = {
+    semesters: [
+      { id: "00000000-0000-4000-8000-000000000501", title: "Ganjil 2026/2027" },
+    ],
+    semester: {
+      id: "00000000-0000-4000-8000-000000000501",
+      title: "Ganjil 2026/2027",
+    },
+    count: 1,
+    shown: null,
+  };
+
+  it("shows the recap alone to Kepala Unit, who has no other part here", () => {
+    const page = renderToStaticMarkup(
+      <CounsellingScreen
+        own={null}
+        mayManage={false}
+        schedules={null}
+        referrals={null}
+        students={null}
+        recap={recap}
+      />,
+    );
+
+    expect(page).toContain("Rekap Evaluasi Konseling");
+    expect(page).toContain("tanpa nama");
+    expect(page).not.toContain("Daftar konseling secara sukarela");
+    expect(page).toContain("Rekap tampil setelah ada 3 evaluasi.");
+    expect(page).not.toContain("Keadaan darurat.");
+  });
+
+  it("shows no recap to an account without the right", () => {
+    const page = renderToStaticMarkup(
+      <CounsellingScreen own={null} mayManage={true} />,
+    );
+
+    expect(page).not.toContain("Rekap Evaluasi Konseling");
   });
 });

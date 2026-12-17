@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
+import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
+import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
@@ -121,6 +123,12 @@ export async function assignOwnRoomsAction(
 
 export async function cancelDutyAction(dutyId: string): Promise<FormState> {
   const manager = await cleaningManager();
-  const cancelled = await cancelDuty(database(), manager, asText(dutyId));
+  const cancelled = await cancelDuty(
+    database(),
+    manager,
+    asText(dutyId),
+    campusDay(),
+    fileStorage(),
+  );
   return answer(cancelled, (done) => done);
 }

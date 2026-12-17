@@ -16,7 +16,7 @@ import {
   dormClarifications,
   students,
 } from "@/db/schema";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import type { AcceptedAs } from "./clarification-ids";
 import type {
   ActivityLine,
@@ -30,6 +30,7 @@ import {
   markKey,
   type ParticipantMark,
 } from "./dashboard-tally";
+import { IS_EXCUSED, NOT_EXCUSED } from "./excused-marks";
 import type { HeldTimes } from "./leave-marks";
 import { readApprovedLeaves, spanOfDay } from "./leave-store";
 
@@ -73,6 +74,7 @@ function readGroups(
         countId: dormAttendanceMarks.countId,
         dorm,
         isAbsent: dormAttendanceMarks.isAbsent,
+        isExcused: sql<boolean>`coalesce(${IS_EXCUSED}, false)`,
         students: count(),
       })
       .from(dormAttendanceMarks)
@@ -80,7 +82,7 @@ function readGroups(
       .where(and(inArray(dormAttendanceMarks.countId, countIds), visible))
       // By their places in the list: the dorm rule holds values of its
       // own, so the database would not take it written a second time.
-      .groupBy(sql`1, 2, 3`)
+      .groupBy(sql`1, 2, 3, 4`)
   );
 }
 
@@ -101,7 +103,14 @@ function readParticipantMarks(
     })
     .from(dormAttendanceMarks)
     .innerJoin(students, eq(students.id, dormAttendanceMarks.studentId))
-    .where(and(inArray(dormAttendanceMarks.countId, countIds), visible, which));
+    .where(
+      and(
+        inArray(dormAttendanceMarks.countId, countIds),
+        visible,
+        which,
+        NOT_EXCUSED,
+      ),
+    );
 }
 
 interface Accepted {
@@ -201,11 +210,11 @@ export async function readCountMarks(
   lines: ActivityLine[],
   days: DaysShown,
   visible: SQL,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<CountMarks> {
   const announced = lines.filter((line) => line.countId !== null);
   if (announced.length === 0) return { groups: [], changed: [] };
-  const dorm = dormInSql(dormCohorts);
+  const dorm = dormInSql(dormDay);
   const countIds = [...heldOf(announced).keys()];
   const [groups, changed] = await Promise.all([
     readGroups(db, countIds, visible, dorm),

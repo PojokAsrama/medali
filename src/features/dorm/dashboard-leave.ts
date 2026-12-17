@@ -2,7 +2,11 @@ import { and, asc, count, eq, gte, lt, type SQL } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
 import { dormLeaves, dormRoomPlaces, dormRooms, students } from "@/db/schema";
-import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
+import {
+  type DormDay,
+  dormInSql,
+  isPlaceRoomOf,
+} from "@/dorms/resident-condition";
 import { monthOf } from "./dashboard-month";
 import { LEAVE_KINDS, type LeaveKind } from "./leave-ids";
 import { countWhere, roomWords } from "./leave-list";
@@ -96,16 +100,16 @@ export interface OutList {
 /**
  * Those out of the dorm at a moment, among the students `visible` holds,
  * with their kind of leave, return time, Tujuan and room: at most
- * `OUT_SHOWN`, the soonest return first. `dormCohorts` tells the dorm each
+ * `OUT_SHOWN`, the soonest return first. `dormDay` tells the dorm each
  * lives in today.
  */
 export async function readOutList(
   db: Database,
   visible: SQL,
   now: Date,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<OutList> {
-  const dorm = dormInSql(dormCohorts);
+  const dorm = dormInSql(dormDay);
   const out = and(visible, outAt(now));
   const readRows = db
     .select({

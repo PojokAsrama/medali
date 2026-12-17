@@ -24,6 +24,9 @@ import {
 import { OWN_ROOM_PAGE_SIZE } from "./cleaning-ids";
 import { CleaningJudgeForm } from "./cleaning-judge-form";
 import { NOT_PLOTTED } from "./cleaning-messages";
+import { type DutyProof, NO_PROOF } from "./cleaning-photo";
+import type { ProofHours } from "./cleaning-proof-hours";
+import { ProofPhotos, ProofTimelinessBadge } from "./cleaning-proof-photos";
 import type { OccupiedRoom } from "./cleaning-rooms";
 import {
   offeredRoomWords,
@@ -51,6 +54,10 @@ export interface ScheduleScope {
   rights: DutyRights;
   /** The room the account's own student lives in, whose duties it does not decide. */
   ownRoom: RoomKey | null;
+  /** The photos sent for each duty, by its id. */
+  proofs: Record<string, DutyProof>;
+  /** The hours of sending proof of the dorm on the date shown. */
+  proofHours: ProofHours;
 }
 
 /** Whether the schedule has a column of buttons for the account. */
@@ -131,6 +138,16 @@ function RoomCell({
   );
 }
 
+/** Sebelum and Sesudah of a duty, whether it came on time, or Belum kirim. */
+function ProofCell({ proof, hours }: { proof: DutyProof; hours: ProofHours }) {
+  return (
+    <td data-title="Bukti">
+      <ProofTimelinessBadge proof={proof} hours={hours} />
+      <ProofPhotos proof={proof} />
+    </td>
+  );
+}
+
 function DutyRow({
   label,
   duty,
@@ -147,6 +164,7 @@ function DutyRow({
   const isOwn =
     duty.roomId !== null &&
     isOwnRoom(scope.ownRoom, { dorm: scope.dorm, number: duty.roomNumber });
+  const proof = scope.proofs[duty.id] ?? NO_PROOF;
   const offers = offersOf(
     duty,
     scope.params.day,
@@ -163,12 +181,17 @@ function DutyRow({
       <td data-title="Status">
         <CleaningStatusBadge status={duty.status} />
       </td>
+      <ProofCell proof={proof} hours={scope.proofHours} />
       <AssessmentCell duty={duty} />
       {hasActions(scope) && (
         <td className={shared.rowActions}>
           {offers.ownLine && <OwnRecordNote />}
           {offers.judge && (
-            <CleaningJudgeForm dutyId={duty.id} onSaid={onSaid} />
+            <CleaningJudgeForm
+              dutyId={duty.id}
+              hasAfterPhoto={proof.after !== null}
+              onSaid={onSaid}
+            />
           )}
           {offers.validate && (
             <CleaningValidateButtons
@@ -219,6 +242,7 @@ function EmptyRow({
         )}
       </td>
       <td data-title="Status" />
+      <td data-title="Bukti" />
       <td data-title="Penilaian" />
       {hasActions(scope) && <td />}
     </tr>
@@ -240,6 +264,7 @@ function ScheduleTable({
             <th>Tempat</th>
             <th>Kamar bertugas</th>
             <th>Status</th>
+            <th>Bukti</th>
             <th>Penilaian</th>
             {hasActions(scope) && (
               <th>

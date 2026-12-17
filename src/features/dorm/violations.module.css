@@ -122,3 +122,13 @@
   flex: 1 1 var(--box-min-width);
   min-width: 0;
 }
+
+/*
+ * The type picker: a select is as wide as its longest option, so it takes
+ * only the room beside its button and never widens a card on a phone.
+ */
+.typePicker {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+}

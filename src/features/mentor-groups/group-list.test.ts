@@ -41,13 +41,10 @@ async function addFilterGroups(db: Database): Promise<number> {
   const program = await addTestProgram(db, "UJISARING");
   const ani = await addTestMentor(db, { name: "Pengasuh Uji Ani" });
   const budi = await addTestMentor(db, { name: "Pengasuh Uji Budi" });
-  const first = await addTestGroup(db, program, { cohortYear: 2024 });
-  const second = await addTestGroup(db, program, {
-    cohortYear: 2025,
-    number: 12,
-  });
+  const first = await addTestGroup(db, program, { stage: 3 });
+  const second = await addTestGroup(db, program, { stage: 2, number: 12 });
   const third = await addTestGroup(db, program, {
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "transfer",
   });
   await addTestMentorLine(db, first, ani);
@@ -69,7 +66,7 @@ describe("listGroups", () => {
 
       expect(whole.matching).toBe(before.matching + 1);
       expect(await codesFound(db, onlyProgram(program), {})).toEqual([
-        "KP 26-UJIAKHIR-02",
+        "KP T1-UJIAKHIR-02",
       ]);
     });
   });
@@ -79,7 +76,7 @@ describe("listGroups", () => {
       const program = await addTestProgram(db, "UJIBARIS");
       const earlier = await addTestMentor(db, { name: "Pengasuh Uji Lama" });
       const mentor = await addTestMentor(db, { name: "Pengasuh Uji Baru" });
-      const id = await addTestGroup(db, program, { cohortYear: 2024 });
+      const id = await addTestGroup(db, program, { stage: 3 });
       await addTestMentorLine(db, id, earlier, {
         endsOn: "2026-09-30",
         endReason: "Uji penggantian",
@@ -94,7 +91,7 @@ describe("listGroups", () => {
         groups: [
           {
             id,
-            cohortYear: 2024,
+            stage: 3,
             entryPath: "regular",
             number: 1,
             name: null,
@@ -154,14 +151,14 @@ describe("listGroups", () => {
     });
   });
 
-  it("lists the newest angkatan first, then by jalur and number", async () => {
+  it("lists the first Tahapan first, then by program studi, jalur and number", async () => {
     await inTestDatabase(async (db) => {
       const limit = onlyProgram(await addFilterGroups(db));
 
       expect(await codesFound(db, limit, {})).toEqual([
-        "KP 25-UJISARING-12",
-        "KP 25-UJISARING-AJ-01",
-        "KP 24-UJISARING-01",
+        "KP T2-UJISARING-12",
+        "KP T2-UJISARING-AJ-01",
+        "KP T3-UJISARING-01",
       ]);
     });
   });
@@ -181,9 +178,9 @@ describe("listGroups", () => {
     await inTestDatabase(async (db) => {
       const limit = onlyProgram(await addFilterGroups(db));
 
-      expect(await codesFound(db, limit, { query: "kp 25-uji" })).toEqual([
-        "KP 25-UJISARING-12",
-        "KP 25-UJISARING-AJ-01",
+      expect(await codesFound(db, limit, { query: "kp t2-uji" })).toEqual([
+        "KP T2-UJISARING-12",
+        "KP T2-UJISARING-AJ-01",
       ]);
     });
   });
@@ -198,7 +195,7 @@ describe("listGroups", () => {
       expect(await codesFound(db, limit, { query: "uji garuda" })).toEqual([
         "Kelompok Uji Garuda",
       ]);
-      expect(await codesFound(db, limit, { query: "KP 26-UJINAMA" })).toEqual(
+      expect(await codesFound(db, limit, { query: "KP T1-UJINAMA" })).toEqual(
         [],
       );
     });
@@ -209,7 +206,7 @@ describe("listGroups", () => {
       const limit = onlyProgram(await addFilterGroups(db));
 
       expect(await codesFound(db, limit, { query: "uji ani" })).toEqual([
-        "KP 24-UJISARING-01",
+        "KP T3-UJISARING-01",
       ]);
     });
   });
@@ -220,7 +217,7 @@ describe("listGroups", () => {
       const asked = (q: string) =>
         codesFound(db, limit, readGroupListParams({ q }).filters);
 
-      expect(await asked("\0uji\0 ani\0")).toEqual(["KP 24-UJISARING-01"]);
+      expect(await asked("\0uji\0 ani\0")).toEqual(["KP T3-UJISARING-01"]);
       expect(await asked("\0 \0")).toEqual(await codesFound(db, limit, {}));
     });
   });
@@ -237,26 +234,23 @@ describe("listGroups", () => {
 
       expect(await codesFound(db, limit, { query: "Uji Lama" })).toEqual([]);
       expect(await codesFound(db, limit, { query: "Uji Baru" })).toEqual([
-        "KP 26-UJILAMA-01",
+        "KP T1-UJILAMA-01",
       ]);
     });
   });
 
-  it("narrows to an angkatan and to a program studi", async () => {
+  it("narrows to a Tahapan and to a program studi", async () => {
     await inTestDatabase(async (db) => {
       const program = await addFilterGroups(db);
       const other = await addTestProgram(db, "UJILAIN");
-      await addTestGroup(db, other, { cohortYear: 2024 });
+      await addTestGroup(db, other, { stage: 3 });
       const everyone: RowLimit = { kind: "all" };
 
       expect(
-        await codesFound(db, everyone, {
-          studyProgramId: program,
-          cohortYear: 2024,
-        }),
-      ).toEqual(["KP 24-UJISARING-01"]);
+        await codesFound(db, everyone, { studyProgramId: program, stage: 3 }),
+      ).toEqual(["KP T3-UJISARING-01"]);
       expect(await codesFound(db, everyone, { studyProgramId: other })).toEqual(
-        ["KP 24-UJILAIN-01"],
+        ["KP T3-UJILAIN-01"],
       );
     });
   });
@@ -287,7 +281,7 @@ describe("listGroups", () => {
         studyProgramId: program,
       });
 
-      expect(codes).toEqual(["KP 26-UJILAIN-01"]);
+      expect(codes).toEqual(["KP T1-UJILAIN-01"]);
       expect(asked).toEqual([]);
     });
   });
@@ -321,8 +315,8 @@ describe("listGroups", () => {
       expect(first.matching).toBe(PAGE_SIZE + 2);
       expect(past.page).toBe(2);
       expect(past.groups.map(groupName)).toEqual([
-        "KP 26-UJIHALAMAN-26",
-        "KP 26-UJIHALAMAN-27",
+        "KP T1-UJIHALAMAN-26",
+        "KP T1-UJIHALAMAN-27",
       ]);
     });
   });

@@ -5,9 +5,11 @@ const LAST_SEMESTER = 8;
 const SEMESTERS_A_YEAR = 2;
 
 /**
- * The semester a student is in during a period, from their angkatan year
- * only: two semesters for each year since, then the first or the second
- * one of the year. Never below 1 and never above 8.
+ * The semester the students of an angkatan were in during a period, from
+ * the angkatan year only: two semesters for each year since, then the
+ * first or the second one of the year. Never below 1 and never above 8.
+ * Only for past periods and sample data: a student's semester now comes
+ * from what was entered for them.
  */
 export function studentSemester(
   cohortYear: number,

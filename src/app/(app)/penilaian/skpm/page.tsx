@@ -29,7 +29,6 @@ import { skpmVisibleTo } from "@/features/skpm/skpm-readers";
 import { SkpmScreen } from "@/features/skpm/skpm-screen";
 import { readUploadHistory } from "@/features/skpm/skpm-uploads";
 import { askedDetailOrBrief } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 import { activeAmong } from "@/mentoring/active-member";
 
@@ -86,7 +85,6 @@ export default async function SkpmPage(props: PageProps<"/penilaian/skpm">) {
       {profile && (
         <StudentDetailDialog
           detail={profile}
-          period={await runningPeriodNow()}
           openedFrom="skpm_list"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

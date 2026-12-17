@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
 import { violationStatus } from "@/features/dorm/violation-status";
-import { SP1_VIOLATIONS, SP2_VIOLATIONS } from "@/features/dorm/warning-ids";
+import { SP1_POINTS, SP2_POINTS } from "@/features/dorm/warning-ids";
 import { SAMPLE_VIOLATION_RESIDENTS } from "./sample-dorm-violations";
 import {
+  SAMPLE_WARNING_POINTS,
   SAMPLE_WARNING_RESIDENTS,
+  SAMPLE_WARNING_TYPE_NAMES,
   sampleDormWarnings,
 } from "./sample-dorm-warnings";
 
@@ -16,15 +18,17 @@ describe("sampleDormWarnings", () => {
   const { violations, letters } = sampleDormWarnings(NOW, PERIOD_START);
   const { called, firstLetter, secondLetter, handledLetter } =
     SAMPLE_WARNING_RESIDENTS;
-  const countOf = (resident: number) =>
-    violations.filter((violation) => violation.resident === resident).length;
+  const pointsOf = (resident: number) =>
+    violations.filter((violation) => violation.resident === resident).length *
+    SAMPLE_WARNING_POINTS;
 
-  it("gives one resident 7 counted violations, one 8 and two 12, none of the other sample violations' residents", () => {
-    expect(countOf(called)).toBe(SP1_VIOLATIONS);
-    expect(countOf(firstLetter)).toBe(SP1_VIOLATIONS + 1);
-    expect(countOf(secondLetter)).toBe(SP2_VIOLATIONS);
-    expect(countOf(handledLetter)).toBe(SP2_VIOLATIONS);
+  it("gives one resident 50 points, one 60 and two 100, none of the other sample violations' residents", () => {
+    expect(pointsOf(called)).toBe(SP1_POINTS);
+    expect(pointsOf(firstLetter)).toBe(SP1_POINTS + SAMPLE_WARNING_POINTS);
+    expect(pointsOf(secondLetter)).toBe(SP2_POINTS);
+    expect(pointsOf(handledLetter)).toBe(SP2_POINTS);
     for (const violation of violations) {
+      expect(SAMPLE_WARNING_TYPE_NAMES).toContain(violation.reason);
       expect(violation.resident).toBeGreaterThanOrEqual(
         SAMPLE_VIOLATION_RESIDENTS,
       );

@@ -1,6 +1,7 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import type {
   LeaveKind,
+  LeaveReviewer,
   LeaveStatus,
   ReportStatus,
   SpecialReason,
@@ -16,6 +17,8 @@ import type { ReturnNoteChoice } from "@/features/dorm/return-note";
 export interface SampleReport {
   sentAt: string;
   status: ReportStatus;
+  /** Which BAM checks it: BAM - BPHK, or BAM - KI. */
+  checkedBy: "bphk" | "compliance";
   /** What BAM - BPHK noted, empty when nothing was noted. */
   verifyNote: string;
   /** What Pengelola Asrama noted, empty when nothing was noted. */
@@ -47,10 +50,12 @@ export interface SampleLeave {
   report: SampleReport | null;
   /** When the resident reported out of the dorm; null while they did not. */
   departedAt: string | null;
+  /** Who recommended a request that waits, the first first; none when left out. */
+  recommendedBy?: readonly LeaveReviewer[];
 }
 
 /** How many sample residents the requests are spread over. */
-export const SAMPLE_LEAVE_RESIDENTS = 14;
+export const SAMPLE_LEAVE_RESIDENTS = 16;
 
 const CONTACT = "0812-0000-0000 (orang tua)";
 const HOUR_MS = 60 * 60 * 1000;
@@ -125,7 +130,9 @@ function skipping(
  * report after a report of leaving, and an Izin khusus over two days,
  * with no report of leaving, back late as recorded by
  * BAM - BPHK, which show as Izin, and an ITMK, which shows as Hadir with
- * ITMK), one rejected and one cancelled, three waiting after the day, one
+ * ITMK), one rejected and one cancelled, four waiting after the day (two
+ * recommended by BAM - KI, and an Izin khusus for "Sakit atau berobat"
+ * recommended by BAM - Kesehatan, then by BAM - KI), one
  * waiting whose start has passed, and one approved after the day. `day`
  * is today on campus.
  */
@@ -140,6 +147,7 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       report: {
         sentAt: pastOuting.endsAt,
         status: "validated",
+        checkedBy: "bphk",
         verifyNote: "",
         validateNote: "",
       },
@@ -172,7 +180,10 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       "Bertepatan dengan kerja bakti asrama.",
     ),
     outing(4, day, 1, ["09:00", "15:00"], "cancelled"),
-    outing(5, day, 1, ["09:00", "15:00"], "submitted"),
+    {
+      ...outing(5, day, 1, ["09:00", "15:00"], "submitted"),
+      recommendedBy: ["compliance"],
+    },
     skipping(6, day, 2, "submitted"),
     {
       resident: 7,
@@ -186,6 +197,21 @@ export function sampleDormLeaves(day: string): SampleLeave[] {
       status: "submitted",
       decisionNote: "",
       ...NOT_BACK,
+      recommendedBy: ["compliance"],
+    },
+    {
+      resident: 3,
+      kind: "special",
+      startsAt: at(day, 1, "13:00"),
+      endsAt: at(day, 2, "12:00"),
+      specialReason: "sick",
+      purpose: "Kontrol ke dokter spesialis di rumah sakit",
+      destination: "Rumah sakit di Jakarta Selatan",
+      contact: CONTACT,
+      status: "submitted",
+      decisionNote: "",
+      ...NOT_BACK,
+      recommendedBy: ["health", "compliance"],
     },
     outing(8, day, -1, ["08:00", "12:00"], "submitted"),
     outing(0, day, 2, ["10:00", "17:00"], "approved"),
@@ -221,10 +247,12 @@ function reportAt(
   hours: number,
   status: ReportStatus,
   verifyNote = "",
+  checkedBy: SampleReport["checkedBy"] = "bphk",
 ): SampleReport {
   return {
     sentAt: hoursFrom(now, hours),
     status,
+    checkedBy,
     verifyNote,
     validateNote: "",
   };
@@ -232,10 +260,10 @@ function reportAt(
 
 /**
  * The made-up leave of residents who are out at a moment or reported
- * back, each reported out of the dorm soon after its start: a report
- * that waits for BAM - BPHK, on time; one BAM verified, late, that waits
- * for Pengelola Asrama; one BAM rejected, whose resident may send a new
- * photo; and leave out past its return time with no report. Last, leave
+ * back, each reported out of the dorm soon after its start: three
+ * reports that wait for BAM, on time; one BAM verified, late, that waits
+ * for Pengelola Asrama; one BAM - KI rejected, whose resident may send
+ * a new photo and is on Pengumuman pelanggaran with Klarifikasi ke BAM; and leave out past its return time with no report. Last, leave
  * out whose return time has not come, not reported out yet, so its
  * resident may report out now. Izin khusus, so none goes overnight
  * against the rule of Izin pesiar, whatever the hour.
@@ -245,6 +273,14 @@ export function sampleReturns(now: Date): SampleLeave[] {
     {
       ...outFor(9, now, [-6, 1 / 3], "Mengurus berkas beasiswa di bank"),
       report: reportAt(now, -1 / 12, "waiting"),
+    },
+    {
+      ...outFor(14, now, [-5, 1 / 6], "Membeli perlengkapan kuliah"),
+      report: reportAt(now, -1 / 6, "waiting"),
+    },
+    {
+      ...outFor(15, now, [-4, 1 / 12], "Mengantar orang tua ke stasiun"),
+      report: reportAt(now, -1 / 3, "waiting"),
     },
     {
       ...outFor(10, now, [-8, -1], "Menjenguk saudara di rumah sakit"),
@@ -257,6 +293,7 @@ export function sampleReturns(now: Date): SampleLeave[] {
         -1 / 4,
         "rejected",
         "Foto tidak menunjukkan asrama. Kirim ulang dari depan gedung asrama.",
+        "compliance",
       ),
     },
     outFor(12, now, [-9, -1], "Menghadiri acara keluarga"),

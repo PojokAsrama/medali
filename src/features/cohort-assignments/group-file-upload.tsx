@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { stageName } from "@/academic-periods/stages";
 import { checkFileShape } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
@@ -35,24 +36,25 @@ function ColumnNotes() {
   return (
     <p className={styles.uploadNote}>
       Satu baris per mahasiswa. Kolom: <b>NIM</b>, <b>Nama Kelompok</b>. Satu
-      kelompok hanya berisi mahasiswa dari satu program studi dan jalur. Nama
-      kelompok paling banyak {GROUP_NAME_MAX} karakter. Satu berkas paling besar
-      1 MB.
+      kelompok hanya berisi mahasiswa dari satu program studi dan satu jalur,
+      dari angkatan mana pun. Nama kelompok paling banyak {GROUP_NAME_MAX}{" "}
+      karakter. Satu berkas paling besar 1 MB.
     </p>
   );
 }
 
 /**
- * The rows of a checked file, then the groups it would make and the new
- * students of the angkatan that none of them holds, with the rows skipped.
+ * The rows of a checked file, then the groups it would make and the
+ * waiting students of the Tahapan that none of them holds, with the rows
+ * skipped.
  */
 function Preview({
   name,
-  cohortYear,
+  stage,
   preview,
 }: {
   name: string;
-  cohortYear: number;
+  stage: number;
   preview: GroupFilePreview;
 }) {
   return (
@@ -64,8 +66,8 @@ function Preview({
       />
       <p className={shared.detail}>
         {shown(preview.groups)} kelompok dengan {shown(preview.members)}{" "}
-        anggota. {shown(preview.notInFile)} mahasiswa baru angkatan {cohortYear}{" "}
-        tidak masuk kelompok mana pun dari berkas ini.
+        anggota. {shown(preview.notInFile)} mahasiswa tahap {stageName(stage)}{" "}
+        yang belum punya kelompok tidak masuk kelompok mana pun dari berkas ini.
       </p>
       <SkippedRows skipped={preview.skipped} first={preview.firstSkipped} />
     </>
@@ -80,14 +82,15 @@ function Preview({
  * replaced.
  */
 export function GroupFileUpload({
-  cohortYear,
+  stage,
   version,
   status,
 }: {
-  cohortYear: number;
-  /** The version of the draft shown, or 0 for an angkatan without one. */
+  /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+  stage: number;
+  /** The version of the draft shown, or 0 for a Tahapan without one. */
   version: number;
-  /** Null for an angkatan without a penetapan. */
+  /** Null for a Tahapan without a penetapan. */
   status: AssignmentStatus | null;
 }) {
   const { isSaving, save } = useOneSave();
@@ -105,7 +108,7 @@ export function GroupFileUpload({
     const wrongShape = checkFileShape(file.name, file.size);
     if (wrongShape) return refuse(wrongShape);
     const form = new FormData();
-    form.set("cohortYear", String(cohortYear));
+    form.set("stage", String(stage));
     form.set("file", file);
     startReading(async () => {
       const preview = await previewGroupFileAction(form);
@@ -119,7 +122,7 @@ export function GroupFileUpload({
     const question = askBeforeReplacing(status);
     if (question !== null && !window.confirm(question)) return;
     const form = new FormData();
-    form.set("cohortYear", String(cohortYear));
+    form.set("stage", String(stage));
     form.set("version", String(version));
     form.set("file", file);
     save(async () => {
@@ -155,7 +158,7 @@ export function GroupFileUpload({
         <>
           <Preview
             name={checked.file.name}
-            cohortYear={cohortYear}
+            stage={stage}
             preview={checked.preview}
           />
           {checked.preview.groups === 0 && (

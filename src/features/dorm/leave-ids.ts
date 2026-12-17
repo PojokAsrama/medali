@@ -72,6 +72,15 @@ export const SPECIAL_REASONS = [
 
 export type SpecialReason = (typeof SPECIAL_REASONS)[number];
 
+/**
+ * Who checks a request that waits before Pengelola Asrama does, and may
+ * recommend it: BAM - KI any request, BAM - Kesehatan only Izin khusus
+ * for "Sakit atau berobat".
+ */
+export const LEAVE_REVIEWERS = ["compliance", "health"] as const;
+
+export type LeaveReviewer = (typeof LEAVE_REVIEWERS)[number];
+
 /** The fewest letters Keperluan holds, and the most. */
 export const PURPOSE_MIN_LENGTH = 5;
 export const PURPOSE_MAX_LENGTH = 500;

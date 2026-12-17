@@ -12,6 +12,9 @@ const inTestDatabase = withTestDatabase();
 
 type Version = typeof dormActivityVersions.$inferInsert;
 
+/** Other hours on Minggu and Sabtu. */
+const WEEKEND = { weekdays: [0, 6], startTime: "07:30", endTime: "08:30" };
+
 interface Added {
   accountId: string;
   /** A daily version with nothing wrong in it, of an activity just added. */
@@ -70,6 +73,24 @@ describe("a version of a dorm activity", () => {
     });
   });
 
+  it("has no other hours unless given, and keeps them as they were given", async () => {
+    await inTestDatabase(async (db) => {
+      const { version } = await addActivity(db);
+
+      const [plain] = await db
+        .insert(dormActivityVersions)
+        .values({ ...version, shownUntil: "2100-09-10" })
+        .returning();
+      const [other] = await db
+        .insert(dormActivityVersions)
+        .values({ ...version, shownFrom: "2100-09-11", otherHours: [WEEKEND] })
+        .returning();
+
+      expect(plain?.otherHours).toEqual([]);
+      expect(other?.otherHours).toEqual([WEEKEND]);
+    });
+  });
+
   it("is kept daily, weekly, monthly and once, with its rincian as it was given", async () => {
     await inTestDatabase(async (db) => {
       const { version } = await addActivity(db);
@@ -118,6 +139,15 @@ describe("a version of a dorm activity", () => {
     ["for a religion not in the list", { religions: ["kejawen" as never] }],
     ["for an empty religion", { religions: [null as never] }],
     ["for an empty study program", { studyProgramIds: [null as never] }],
+    [
+      "monthly with other hours",
+      { pattern: "monthly", monthDay: 1, otherHours: [WEEKEND] },
+    ],
+    [
+      "once with other hours",
+      { pattern: "once", endsOn: "2100-09-01", otherHours: [WEEKEND] },
+    ],
+    ["with other hours that are not a list", { otherHours: {} as never }],
   ])("is refused %s", async (_kind, wrong) => {
     await inTestDatabase(async (db) => {
       const { version } = await addActivity(db);

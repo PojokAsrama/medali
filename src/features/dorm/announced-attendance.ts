@@ -1,3 +1,5 @@
+import type { MarkReason } from "./count-ids";
+import { isExcused } from "./floor-choices";
 import { itmkNote, type LeaveMark } from "./leave-marks";
 
 /*
@@ -18,6 +20,24 @@ export interface MarkedParticipant {
   nim: string;
   status: PresenceStatus;
   note: string;
+  /**
+   * Telat, or Haid or Mandi wajib for an account that may see which; left
+   * out for none, and for Haid or Mandi wajib it may not see.
+   */
+  reason?: MarkReason;
+}
+
+/** What Rincian shows of a kept mark: its status, and its reason where seen. */
+export function shownMark(
+  mark: { isAbsent: boolean; reason: MarkReason | null },
+  seesReason: boolean,
+): Pick<MarkedParticipant, "status" | "reason"> {
+  const { reason } = mark;
+  if (reason !== null && isExcused(reason)) {
+    return seesReason ? { status: "leave", reason } : { status: "leave" };
+  }
+  const status = mark.isAbsent ? "absent" : "present";
+  return reason === null ? { status } : { status, reason };
 }
 
 /**

@@ -46,7 +46,7 @@ export function submitDraft(
   input: DecreeInput,
 ): Promise<Parsed<null>> {
   return takeStep(db, actor, input, "submit", async (tx, stored) => {
-    const draft = await readCompleteDraft(tx, stored.cohortYear);
+    const draft = await readCompleteDraft(tx, input);
     if (!draft.ok) return draft;
     await writeDecree(tx, stored.id, input);
     return SAVED;
