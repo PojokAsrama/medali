@@ -2,61 +2,48 @@ import { describe, expect, it } from "vitest";
 import { sampleCleaningDuties } from "./sample-dorm-cleaning";
 
 const TODAY = "2026-10-14";
-const ROOMS = ["101", "102", "201"];
-const PLACES = [
-  "Lapangan Apel",
-  "Ruang Komunal",
-  "Ruang Mesin Cuci",
-  "Kamar Mandi",
+const TURNS = [
+  { place: "Lapangan Apel", roomNumber: "101" },
+  { place: "Ruang Komunal", roomNumber: "102" },
+  { place: "Ruang Mesin Cuci", roomNumber: "201" },
+  { place: "Kamar Mandi", roomNumber: "202" },
+  { place: "Ruang Makan", roomNumber: "301" },
 ];
 
 describe("sampleCleaningDuties", () => {
-  const duties = sampleCleaningDuties(TODAY, ROOMS, PLACES);
+  const duties = sampleCleaningDuties(TODAY, () => TURNS);
+  const first = duties.filter((duty) => duty.repeatOf === null);
 
-  it("gives every place one duty a day, from three days before to three days after", () => {
-    const first = duties.filter((duty) => duty.repeatOf === null);
+  it("gives every room its place on the three days before, and nothing new today", () => {
     const days = [...new Set(first.map((duty) => duty.day))];
 
-    expect(days).toEqual([
-      "2026-10-11",
-      "2026-10-12",
-      "2026-10-13",
-      "2026-10-14",
-      "2026-10-15",
-      "2026-10-16",
-      "2026-10-17",
-    ]);
+    expect(days).toEqual(["2026-10-11", "2026-10-12", "2026-10-13"]);
     for (const day of days) {
-      const places = duties.filter((duty) => duty.day === day);
-      expect(places.map((duty) => duty.place)).toEqual(PLACES);
+      const turns = first
+        .filter((duty) => duty.day === day)
+        .map(({ place, roomNumber }) => ({ place, roomNumber }));
+      expect(turns).toEqual(TURNS);
     }
   });
 
-  it("takes the rooms in turn", () => {
-    expect(duties.slice(0, 5).map((duty) => duty.roomNumber)).toEqual([
-      "101",
-      "102",
-      "201",
-      "101",
-      "102",
-    ]);
-  });
-
-  it("validates the duties of the past days but the first of yesterday, which waits, and leaves today and later Terjadwal", () => {
-    const first = duties.filter((duty) => duty.repeatOf === null);
-    const past = first.filter((duty) => duty.day < TODAY);
-    const waiting = past.filter((duty) => duty.status === "judged");
+  it("validates the first four of each day but the first of yesterday, which waits, and leaves the others Terjadwal", () => {
+    const waiting = first.filter((duty) => duty.status === "judged");
 
     expect(waiting).toEqual([
       expect.objectContaining({ day: "2026-10-13", place: "Lapangan Apel" }),
     ]);
-    expect(past.filter((duty) => duty.status === "validated")).toHaveLength(11);
-    for (const duty of first.filter((each) => each.day >= TODAY)) {
-      expect(duty).toMatchObject({ status: "scheduled", result: null });
-    }
+    expect(first.filter((duty) => duty.status === "validated")).toHaveLength(
+      11,
+    );
+    const others = first.filter((duty) => duty.status === "scheduled");
+    expect(others.map((duty) => duty.place)).toEqual([
+      "Ruang Makan",
+      "Ruang Makan",
+      "Ruang Makan",
+    ]);
   });
 
-  it("judges every fifth duty in turn Tidak memenuhi", () => {
+  it("judges every fifth judged duty in turn Tidak memenuhi", () => {
     const notMet = duties.filter((duty) => duty.result === "not_met");
     expect(notMet.map((duty) => [duty.day, duty.place])).toEqual([
       ["2026-10-11", "Ruang Mesin Cuci"],
@@ -74,14 +61,14 @@ describe("sampleCleaningDuties", () => {
       expect(repeat).toMatchObject({
         place: failed?.place,
         roomNumber: failed?.roomNumber,
-        day: "2026-10-18",
+        day: TODAY,
         status: "scheduled",
         result: null,
       });
     }
   });
 
-  it("gives no duty without rooms", () => {
-    expect(sampleCleaningDuties(TODAY, [], PLACES)).toEqual([]);
+  it("gives no duty without turns", () => {
+    expect(sampleCleaningDuties(TODAY, () => [])).toEqual([]);
   });
 });

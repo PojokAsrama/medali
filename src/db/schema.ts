@@ -1931,7 +1931,8 @@ const CLEANING_NOTE_MAX = sql.raw(String(CLEANING_NOTE_MAX_LENGTH));
  * it, then Pengelola Asrama validates the judgement or sends it back,
  * which makes it Terjadwal again with the reason kept. A duty made again
  * after a validated Tidak memenuhi names the duty it repeats; a duty has
- * at most one repeat.
+ * at most one repeat. `createdBy` is who gave the duty by hand or
+ * validated the one it repeats, and null for a duty the app made itself.
  */
 export const dormCleaningDuties = pgTable(
   "dorm_cleaning_duties",
@@ -1942,9 +1943,7 @@ export const dormCleaningDuties = pgTable(
     placeId: uuid().references(() => dormCleaningPlaces.id),
     roomId: uuid().references(() => dormRooms.id, { onDelete: "set null" }),
     roomNumber: text().notNull(),
-    createdBy: uuid()
-      .notNull()
-      .references(() => accounts.id),
+    createdBy: uuid().references(() => accounts.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     repeatOf: uuid().references((): AnyPgColumn => dormCleaningDuties.id),
     status: dormCleaningStatus().notNull().default("scheduled"),
@@ -2108,6 +2107,20 @@ export const dormCleaningPhotoTicks = pgTable(
       .references(() => students.id),
   },
   (table) => [primaryKey({ columns: [table.photoId, table.studentId] })],
+);
+
+/**
+ * A day whose cleaning duties the app made in a dorm. Duties are made once
+ * a day, so one that staff cancel afterwards is not made again.
+ */
+export const dormCleaningDays = pgTable(
+  "dorm_cleaning_days",
+  {
+    dorm: dorm().notNull(),
+    day: date().notNull(),
+    madeAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.dorm] })],
 );
 
 /**

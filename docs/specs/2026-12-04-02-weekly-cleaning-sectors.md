@@ -73,7 +73,7 @@ days.
   the BAM sectors as sample data, with its checks.
 - [x] 2. The weekly rolling order per floor and the "tempat untuk kamar"
   warning, with its checks.
-- [ ] 3. Daily duties made by the app, keeping hand changes, with its
+- [x] 3. Daily duties made by the app, keeping hand changes, with its
   checks.
 - [ ] 4. Turning cleaning off per dorm for dates with a reason, with its
   checks.

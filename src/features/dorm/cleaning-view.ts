@@ -29,7 +29,8 @@ import {
   readRanking,
   type WaitingCounts,
 } from "./cleaning-scores";
-import { turnsOfWeek } from "./cleaning-turns";
+import { type KeptRooms, turnsOfWeek } from "./cleaning-turns";
+import { readWeekRooms } from "./cleaning-week-rooms";
 import {
   type RoomWithStudents,
   readRoomsWithStudentsOf,
@@ -87,16 +88,21 @@ async function readDormSchedule(
   return { dorm, places, rooms, ownRooms, scheduledRooms, proofHours };
 }
 
-/** The number of the room each place is in for the week of a day. */
+/**
+ * The number of the room each place is in for the week of a day. A place
+ * in `weekRooms` stays there: those count for this week only.
+ */
 function turnNumbers(
   places: ListedPlace[],
   studentRooms: Map<DormId, RoomWithStudents[]>,
   day: string,
+  weekRooms?: KeptRooms,
 ): Record<string, string> {
   const numbers: Record<string, string> = {};
   for (const [dorm, rooms] of studentRooms) {
     const ofDorm = places.filter((place) => place.dorm === dorm);
-    for (const [placeId, room] of turnsOfWeek(ofDorm, rooms, mondayOf(day))) {
+    const turns = turnsOfWeek(ofDorm, rooms, mondayOf(day), weekRooms);
+    for (const [placeId, room] of turns) {
       numbers[placeId] = room.number;
     }
   }
@@ -141,6 +147,7 @@ export async function loadCleaning(
     waiting,
     ranking,
     hoursByDorm,
+    weekRooms,
   ] = await Promise.all([
     readCleaningPlaces(db, dorms),
     readRoomsWithStudentsOf(db, dorms, dormDay),
@@ -151,6 +158,7 @@ export async function loadCleaning(
     countWaiting(db, dorms),
     readRanking(db, dorms, params.scorePage),
     readProofHoursOn(db, dorms, params.day),
+    readWeekRooms(db, dorms, today),
   ]);
   const schedules = await Promise.all(
     dorms.map((dorm) =>
@@ -168,16 +176,22 @@ export async function loadCleaning(
     ...placeDuties,
     ...schedules.flatMap((schedule) => schedule.ownRooms.duties),
   ];
+  const turns = turnNumbers(places, studentRooms, today, weekRooms);
   const proofs =
     photosVisible === null
       ? {}
       : await readShownProofs(db, shown, photosVisible);
+  function turnsOn(day: string): Record<string, string> {
+    if (day < today) return {};
+    if (mondayOf(day) === mondayOf(today)) return turns;
+    return turnNumbers(places, studentRooms, day);
+  }
+
   return {
     places,
     studentRooms,
-    turns: turnNumbers(places, studentRooms, today),
-    turnsOnDay:
-      params.day < today ? {} : turnNumbers(places, studentRooms, params.day),
+    turns,
+    turnsOnDay: turnsOn(params.day),
     placeDuties,
     schedules,
     dutiesOnDay,

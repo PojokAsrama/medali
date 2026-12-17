@@ -904,6 +904,13 @@
       "when": 1797468627444,
       "tag": "0128_cleaning-place-turns",
       "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1797469383463,
+      "tag": "0129_daily-cleaning-duties",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import { database } from "@/db/database";
+import { makeDailyCleaningDuties } from "@/features/dorm/daily-cleaning";
 import { carryOutDueReplacements } from "@/mentoring/due-replacements";
 import { currentStage } from "@/settings";
 import { accountSwitcherOn } from "./account-switcher";
@@ -52,11 +53,14 @@ export const currentSignIn = cache(async (): Promise<SignedIn | null> => {
   // Every screen and every action asks here first, so a replacement whose
   // start date has come gives its group the new mentor, and the students
   // move on in a period that has begun, before anything is shown or saved.
+  // The cleaning duties of the day come after the students, whose Tahapan
+  // decides who lives in the dorm.
   if (signedIn) {
     await Promise.all([
       carryOutDueReplacements(database()),
       moveStudentsOn(database()),
     ]);
+    await makeDailyCleaningDuties(database());
   }
   return signedIn;
 });

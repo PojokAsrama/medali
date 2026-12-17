@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
+import { dormCleaningDays } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { DORM_IDS } from "@/dorms/dorms";
 import {
   addTestGroupToReplace,
   addTestReplacement,
@@ -46,6 +49,28 @@ beforeEach(() => {
 });
 
 describe("currentAccount", () => {
+  it("makes the cleaning duties of today in every dorm before it answers", async () => {
+    await inTestDatabase(async (db) => {
+      request.db = db;
+      const accountId = await addTestAccount(db, {
+        email: "sari@kampus.example",
+      });
+      request.sent.set(COOKIE, await startSession(db, accountId, new Date()));
+
+      await currentAccount();
+
+      const made = await db
+        .select({ dorm: dormCleaningDays.dorm, day: dormCleaningDays.day })
+        .from(dormCleaningDays);
+      expect(made.map((each) => each.dorm).sort()).toEqual(
+        [...DORM_IDS].sort(),
+      );
+      expect(new Set(made.map((each) => each.day))).toEqual(
+        new Set([campusDay()]),
+      );
+    });
+  });
+
   it("gives a group its new mentor before it answers, once the start date of a Terjadwal replacement has come", async () => {
     await inTestDatabase(async (db) => {
       request.db = db;

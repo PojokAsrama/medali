@@ -58,7 +58,7 @@ describe("the sample dorm cleaning", { timeout: 20_000 }, () => {
     });
   });
 
-  it("gives a week of duties in Dana Rakca and Cipta Bakti to rooms with residents, by the sample Pengelola Asrama, with the judgements of the past days", async () => {
+  it("gives every sample room with residents of Dana Rakca and Cipta Bakti one duty on each of the three days before, with the judgements of some", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
       const today = campusDay();
@@ -72,23 +72,27 @@ describe("the sample dorm cleaning", { timeout: 20_000 }, () => {
         .from(accountRoles)
         .where(eq(accountRoles.role, "dorm_manager"));
 
-      const days = 7;
       const first = duties.filter((duty) => duty.repeatOf === null);
-      for (const dorm of ["dana_rakca", "cipta_bakti"] as const) {
-        const ofDorm = first.filter((duty) => duty.dorm === dorm);
-        expect(ofDorm).toHaveLength(days * 4);
+      for (const dorm of SAMPLE_DUTY_DORMS) {
+        for (const before of [1, 2, 3]) {
+          const day = daysAfter(today, -before);
+          const rooms = first
+            .filter((duty) => duty.dorm === dorm && duty.day === day)
+            .map((duty) => duty.roomNumber);
+          expect(rooms.sort()).toEqual(
+            SAMPLE_SECTORS[dorm].map((sector) => sector.room).sort(),
+          );
+        }
       }
       const livedIn = lived.map((place) => place.roomId);
       for (const duty of duties) {
         expect(["dana_rakca", "cipta_bakti"]).toContain(duty.dorm);
         expect(livedIn).toContain(duty.roomId);
         expect(duty.placeId).not.toBeNull();
-        expect(duty.createdBy).toBe(manager?.id);
+        const isRepeat = duty.repeatOf !== null;
+        expect(duty.createdBy).toBe(isRepeat ? manager?.id : null);
       }
-      for (const duty of first) {
-        expect(duty.day >= daysAfter(today, -3)).toBe(true);
-        expect(duty.day <= daysAfter(today, 3)).toBe(true);
-      }
+      expect(first.every((duty) => duty.day < today)).toBe(true);
 
       // Read from the same sample set: loading it again for a check of its
       // own makes the whole run slower than its time allows.
@@ -132,7 +136,7 @@ async function expectSampleJudgements(
       roomId: duty.roomId,
       status: "scheduled",
     });
-    expect((repeat?.day ?? "") > today).toBe(true);
+    expect(repeat?.day).toBe(today);
   }
   expect(repeats).toHaveLength(notMet.length);
   expect(changes).toHaveLength(judged.length + validated.length);

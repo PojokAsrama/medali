@@ -314,7 +314,8 @@ function OwnRoomsLine({
       )}
       <span className={styles.quiet}>
         ({scheduledRooms.toLocaleString("id-ID")} dari{" "}
-        {rooms.length.toLocaleString("id-ID")} kamar sudah dijadwalkan)
+        {rooms.length.toLocaleString("id-ID")} kamar membersihkan kamarnya
+        sendiri)
       </span>
     </div>
   );

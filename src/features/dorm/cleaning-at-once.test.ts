@@ -1,8 +1,9 @@
-import { like } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import {
   academicPeriods,
+  dormCleaningDays,
   dormCleaningDuties,
   dormCleaningPlaces,
   dormRoomPlaces,
@@ -23,6 +24,7 @@ import type { Parsed } from "@/parsed";
 import { assignOwnRooms, assignPlaceDuty } from "./cleaning-duties";
 import { readCleaningPlaces } from "./cleaning-place-list";
 import { addCleaningPlace } from "./cleaning-places";
+import { makeDailyCleaningDuties } from "./daily-cleaning";
 import { addTestActor, type TestActor } from "./test-records";
 
 const own = withOwnTestDatabase("cleaning");
@@ -46,6 +48,7 @@ beforeAll(async () => {
 });
 
 afterEach(async () => {
+  await own.db.delete(dormCleaningDays);
   await own.db.delete(dormCleaningDuties);
   await own.db.delete(dormCleaningPlaces);
   await own.db.delete(dormRoomPlaces);
@@ -162,5 +165,48 @@ describe("two staff giving every room its own room at the same moment", () => {
       value: "Semua kamar sudah dijadwalkan.",
     });
     expect(await dutiesKept()).toHaveLength(2);
+  });
+});
+
+describe("two people opening the app at the same moment as a day starts", () => {
+  it("makes the duties of the day once", async () => {
+    const { rooms, placeId } = await addRoomsAndPlace();
+    const [one = "", two = ""] = rooms;
+    await own.db
+      .update(dormCleaningPlaces)
+      .set({ floor: 1, firstRoomId: one, startsOn: DAY })
+      .where(eq(dormCleaningPlaces.id, placeId));
+    const makeDuties: Save<void> = (db) => makeDailyCleaningDuties(db, DAY);
+
+    await own.atOnce(makeDuties, makeDuties);
+
+    const kept = await dutiesKept();
+    expect(kept.map((duty) => [duty.roomId, duty.placeId]).sort()).toEqual(
+      [
+        [one, placeId],
+        [two, null],
+      ].sort(),
+    );
+  });
+});
+
+describe("staff giving a place to a room as the duties of the day are made", () => {
+  it("keeps one room for the place, the one given first", async () => {
+    const { rooms, placeId } = await addRoomsAndPlace();
+    const [one = "", two = ""] = rooms;
+    await own.db
+      .update(dormCleaningPlaces)
+      .set({ floor: 1, firstRoomId: one, startsOn: DAY })
+      .where(eq(dormCleaningPlaces.id, placeId));
+
+    await own.atOnce<unknown>(assign(placeId, two), (db) =>
+      makeDailyCleaningDuties(db, DAY),
+    );
+
+    const kept = await dutiesKept();
+    expect(kept).toHaveLength(2);
+    const byRoom = new Map(kept.map((duty) => [duty.roomId, duty.placeId]));
+    expect(byRoom.get(two)).toBe(placeId);
+    expect(byRoom.get(one)).toBeNull();
   });
 });

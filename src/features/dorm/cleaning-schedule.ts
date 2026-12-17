@@ -229,7 +229,7 @@ export async function readOwnRoomPage(
 
 /**
  * How many of the rooms with residents of a dorm clean their own room on
- * a date: "(n) dari (m) kamar sudah dijadwalkan".
+ * a date: "(n) dari (m) kamar membersihkan kamarnya sendiri".
  */
 export async function countScheduledRooms(
   db: Database,

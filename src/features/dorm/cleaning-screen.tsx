@@ -150,7 +150,9 @@ export async function CleaningScreen({
           Tempat yang dibersihkan bergiliran, per lantai. Tiap tempat mulai dari
           kamar minggu ke-1, lalu setiap Senin pindah ke kamar berikutnya yang
           berisi mahasiswa di lantai yang sama. Kamar kosong dan kamar yang
-          hanya berisi kakak pendamping tidak ikut.
+          hanya berisi kakak pendamping tidak ikut. Perubahan tempat berlaku
+          untuk tugas mulai besok; tempat yang sudah berjalan minggu ini tetap
+          di kamarnya sampai hari Minggu.
         </p>
         <CleaningPlacesBoard
           groups={groups}
@@ -168,7 +170,9 @@ export async function CleaningScreen({
             </h2>
             {mayManage && (
               <p className={styles.sub}>
-                Pilih tanggal, lalu tugaskan kamar untuk setiap tempat.
+                Tugas dibuat otomatis setiap hari mulai pukul 00.00: tempat yang
+                sedang gilirannya, atau kamar sendiri bagi kamar tanpa tempat.
+                Pilih tanggal untuk mengubah tugas pada tanggal itu saja.
               </p>
             )}
           </div>
