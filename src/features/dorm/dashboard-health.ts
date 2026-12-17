@@ -48,6 +48,20 @@ export interface DormHealthPanels {
 
 const NO_PANELS: DormHealthPanels = { physical: null, mental: null };
 
+/** The health panels an account sees, known before they are read. */
+export interface HealthShown {
+  physical: boolean;
+  mental: boolean;
+}
+
+/** Which health panels an account sees, by its rights, so each holds its place while it loads. */
+export function healthShownTo(account: AccountForAccess): HealthShown {
+  return {
+    physical: may(account.roles, "view_dorm_dashboard_physical"),
+    mental: may(account.roles, "view_dorm_dashboard_mental"),
+  };
+}
+
 /** The Aktif residents of the chosen dorms among the students `reach` lets through. */
 function residentsAmong(reach: SQL, found: FoundResidents): SQL {
   return sql`(${reach} and ${found.among})`;

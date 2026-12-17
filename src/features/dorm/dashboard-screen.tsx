@@ -1,22 +1,29 @@
+import { type ReactNode, Suspense } from "react";
 import type { DormId } from "@/dorms/dorms";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
+import { PartFault } from "@/ui/part-fault";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
+import { residentsByDormOf } from "./activity-audience";
 import { attendanceRate, rateWords } from "./attendance-rate";
 import board from "./dashboard.module.css";
-import { DashboardActivities } from "./dashboard-activities";
-import { AttendanceBars } from "./dashboard-bars";
 import { DormChoiceField } from "./dashboard-dorm-choice";
 import {
   type DashboardDormChoice,
   dashboardLede,
   dormsOfChoice,
 } from "./dashboard-dorms";
-import type { DormHealthPanels } from "./dashboard-health";
-import { LeavePanel } from "./dashboard-leave-panel";
+import type { DormHealthPanels, HealthShown } from "./dashboard-health";
 import { MentalHealthPanel } from "./dashboard-mental-panel";
+import { ActivitiesPart, BarsPart, LeavePart } from "./dashboard-parts";
 import { PhysicalHealthPanel } from "./dashboard-physical-panel";
-import type { DashboardView } from "./dashboard-view";
+import { attendanceOf, type DashboardReads } from "./dashboard-view";
+import {
+  HealthWaiting,
+  NUMBER_LABELS,
+  NumbersWaiting,
+  PanelWaiting,
+} from "./dashboard-waiting";
 import {
   attendanceNote,
   outNote,
@@ -24,34 +31,41 @@ import {
   totalResidents,
 } from "./dashboard-words";
 
-function DashboardNumbers({
-  view,
+/** The four numbers at the top, once the reads they count from are done. */
+async function DashboardNumbers({
+  reads,
   dorms,
 }: {
-  view: DashboardView;
+  reads: DashboardReads;
   dorms: readonly DormId[];
 }) {
-  const { residents, leave, overall } = view;
+  const [groups, leave, counted] = await Promise.all([
+    reads.residents(),
+    reads.leave(),
+    reads.lines(),
+  ]);
+  const residents = residentsByDormOf(groups);
+  const { overall } = attendanceOf(counted);
   const { present, absent } = overall.attendance;
   return (
     <NumberCards>
       <NumberCard
-        label="Penghuni asrama"
+        label={NUMBER_LABELS.residents}
         amount={totalResidents(residents)}
         note={residentsNote(residents, dorms)}
       />
       <NumberCard
-        label="Sedang di luar asrama"
+        label={NUMBER_LABELS.out}
         amount={leave.out}
         note={outNote(leave.outLate)}
       />
       <NumberCard
-        label="Izin menunggu verifikasi"
+        label={NUMBER_LABELS.waiting}
         amount={leave.waiting}
         note="pengajuan"
       />
       <NumberCard
-        label="Kehadiran 7 hari terakhir"
+        label={NUMBER_LABELS.attendance}
         amount={rateWords(attendanceRate(present, present + absent))}
         note={attendanceNote(overall)}
       />
@@ -60,64 +74,130 @@ function DashboardNumbers({
 }
 
 /**
+ * One part of Dashboard asrama: its placeholder until its numbers are
+ * ready, and its own message when it fails, so the other parts still
+ * show. It starts again from its placeholder for each `choice`, so no
+ * number of an earlier Asrama choice stays on screen while the new one
+ * loads.
+ */
+export function DashboardPart({
+  choice,
+  heading,
+  waiting,
+  children,
+}: {
+  choice: string;
+  /** What the part is called in its message when it fails. */
+  heading: string;
+  waiting: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <PartFault key={choice} heading={heading}>
+      <Suspense fallback={waiting}>{children}</Suspense>
+    </PartFault>
+  );
+}
+
+/** The health panels of an account, and their one read. */
+export interface DashboardHealth {
+  shown: HealthShown;
+  read: () => Promise<DormHealthPanels>;
+}
+
+/**
  * Dashboard asrama: how the chosen dorms are doing today, among the
- * students the account may see. Nobody changes anything here.
+ * students the account may see. Nobody changes anything here. The
+ * title, the tabs and the Asrama choice show at once, and each part
+ * follows when its own numbers are ready.
  */
 export function DashboardScreen({
   tabs,
-  view,
+  dorm,
+  page,
+  reads,
   health,
   mayCount,
-  dorm,
 }: {
   tabs: TabLinksProps;
-  view: DashboardView;
-  health: DormHealthPanels;
-  /** Whether the account counts the attendance, for the link of a row. */
-  mayCount: boolean;
   /** The Asrama choice the numbers are counted for. */
   dorm: DashboardDormChoice;
+  /** The page of Kehadiran kegiatan asked for. */
+  page: number;
+  reads: DashboardReads;
+  health: DashboardHealth;
+  /** Whether the account counts the attendance, for the link of a row. */
+  mayCount: boolean;
 }) {
   const dorms = dormsOfChoice(dorm);
+  const { shown } = health;
   return (
     <>
       <TabbedHead title="Asrama" tabs={tabs} lede={dashboardLede(dorm)} />
       <DormChoiceField chosen={dorm} />
-      <DashboardNumbers view={view} dorms={dorms} />
-      <DashboardActivities
-        activities={view.activities}
-        today={view.today}
-        mayCount={mayCount}
-        dorm={dorm}
-      />
+      <DashboardPart
+        choice={dorm}
+        heading="Angka ringkasan asrama"
+        waiting={<NumbersWaiting />}
+      >
+        <DashboardNumbers reads={reads} dorms={dorms} />
+      </DashboardPart>
+      <DashboardPart
+        choice={`${dorm}:${page}`}
+        heading="Kehadiran kegiatan asrama"
+        waiting={
+          <PanelWaiting
+            heading="Kehadiran kegiatan asrama"
+            sub="Hari ini dan 7 hari terakhir"
+            tall
+          />
+        }
+      >
+        <ActivitiesPart
+          reads={reads}
+          page={page}
+          mayCount={mayCount}
+          dorm={dorm}
+        />
+      </DashboardPart>
       <div className={board.parts}>
-        <AttendanceBars
-          byOrganiser={view.byOrganiser}
-          byDorm={view.byDorm}
-          residents={view.residents}
-          overall={view.overall}
-          dorms={dorms}
-        />
-        <LeavePanel
-          byKind={view.monthLeave}
-          out={view.out}
-          outCount={view.leave.out}
-        />
+        <DashboardPart
+          choice={dorm}
+          heading="Kehadiran per penanggung jawab"
+          waiting={<PanelWaiting heading="Kehadiran per penanggung jawab" />}
+        >
+          <BarsPart reads={reads} dorms={dorms} />
+        </DashboardPart>
+        <DashboardPart
+          choice={dorm}
+          heading="Perizinan bulan ini"
+          waiting={<PanelWaiting heading="Perizinan bulan ini" />}
+        >
+          <LeavePart reads={reads} />
+        </DashboardPart>
       </div>
-      <HealthPanels health={health} dorms={dorms} />
+      {(shown.physical || shown.mental) && (
+        <DashboardPart
+          choice={dorm}
+          heading="Kesehatan penghuni"
+          waiting={<HealthWaiting shown={shown} />}
+        >
+          <HealthPanels read={health.read} dorms={dorms} />
+        </DashboardPart>
+      )}
     </>
   );
 }
 
 /** The health panels, below the rest, for an account that may see one. */
-function HealthPanels({
-  health,
+async function HealthPanels({
+  read,
   dorms,
 }: {
-  health: DormHealthPanels;
+  read: () => Promise<DormHealthPanels>;
   dorms: readonly DormId[];
 }) {
-  const { physical, mental } = health;
+  const { physical, mental } = await read();
   if (physical === null && mental === null) return null;
   return (
     <div className={board.parts}>

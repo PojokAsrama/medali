@@ -52,5 +52,5 @@ None.
 1. [x] Read the date the dorm rule uses once for the whole tab.
 2. [x] Find the residents of the chosen dorms once per opening, and let
    every panel count from that.
-3. [ ] Show each panel when it is ready, with its placeholder and its
+3. [x] Show each panel when it is ready, with its placeholder and its
    message when it fails.

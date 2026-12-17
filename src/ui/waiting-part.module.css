@@ -1,0 +1,28 @@
+/*
+ * The place of a part whose numbers are still loading, about as high as
+ * the part, so the screen does not jump when it arrives.
+ */
+.block {
+  display: grid;
+  place-items: center;
+  min-height: var(--empty-area-height);
+  border-radius: var(--radius-md);
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+/* A table of a page of rows, which is higher on a phone, a card a row. */
+.tall {
+  min-height: var(--waiting-table-height);
+}
+
+.faultWords {
+  margin: 0;
+  color: var(--muted);
+}
+
+.faultActions {
+  composes: actions from "./data-screen.module.css";
+  margin-top: var(--space-md);
+}

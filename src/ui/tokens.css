@@ -95,6 +95,8 @@
   --swatch-size: 8px;
   --bar-height: 8px;
   --empty-area-height: 240px;
+  /* The place of a table of a page of rows while it loads. */
+  --waiting-table-height: 480px;
   --lede-width: 62ch;
   --card-min-width: 260px;
   --typed-min-width: 12ch;
@@ -335,6 +337,7 @@
     --top-bar-padding: var(--top-bar-room) var(--space-lg);
     --content-padding: var(--space-lg) var(--space-lg) var(--space-3xl);
     --text-title: 25px;
+    --waiting-table-height: 720px;
     --stacked-table-display: block;
     --stacked-head-display: none;
     --stacked-body-display: block;

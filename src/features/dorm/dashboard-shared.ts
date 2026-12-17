@@ -17,7 +17,7 @@ export interface DashboardShared {
 }
 
 /** A read asked the first time it is needed, whose answer is then kept. */
-function once<T>(read: () => Promise<T>): () => Promise<T> {
+export function once<T>(read: () => Promise<T>): () => Promise<T> {
   let asked: Promise<T> | undefined;
   return () => {
     asked ??= read();
