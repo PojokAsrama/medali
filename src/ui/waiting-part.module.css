@@ -5,14 +5,14 @@
 .block {
   display: grid;
   place-items: center;
-  min-height: var(--empty-area-height);
+  min-height: var(--waiting-panel-height);
   border-radius: var(--radius-md);
   background: var(--surface2);
   color: var(--muted);
   font-size: var(--text-md);
 }
 
-/* A table of a page of rows, which is higher on a phone, a card a row. */
+/* A table of a full page of rows, which is higher on a phone, a card a row. */
 .tall {
   min-height: var(--waiting-table-height);
 }
