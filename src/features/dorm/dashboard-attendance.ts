@@ -16,7 +16,7 @@ import {
   dormClarifications,
   students,
 } from "@/db/schema";
-import { type DormDay, dormInSql } from "@/dorms/resident-condition";
+import type { DormId } from "@/dorms/dorms";
 import type { AcceptedAs } from "./clarification-ids";
 import type {
   ActivityLine,
@@ -66,7 +66,7 @@ function readGroups(
   db: Database,
   countIds: string[],
   visible: SQL,
-  dorm: ReturnType<typeof dormInSql>,
+  dorm: SQL<DormId | null>,
 ): Promise<MarkGroup[]> {
   return (
     db
@@ -91,7 +91,7 @@ function readParticipantMarks(
   db: Database,
   countIds: string[],
   visible: SQL,
-  dorm: ReturnType<typeof dormInSql>,
+  dorm: SQL<DormId | null>,
   which: SQL,
 ): Promise<ParticipantMark[]> {
   return db
@@ -171,7 +171,7 @@ async function readChanged(
   lines: ActivityLine[],
   days: DaysShown,
   visible: SQL,
-  dorm: ReturnType<typeof dormInSql>,
+  dorm: SQL<DormId | null>,
 ): Promise<Changed[]> {
   const held = heldOf(lines);
   const countIds = [...held.keys()];
@@ -200,7 +200,7 @@ async function readChanged(
 
 /**
  * The announced counts of the lines among the students `visible` holds,
- * each participant by the dorm they live in today: the marks added up by
+ * each participant by the dorm `dorm` gives them: the marks added up by
  * the database, and the participants whose mark approved leave or an
  * accepted clarification changes. A fixed number of reads, however many
  * activities there are.
@@ -210,11 +210,10 @@ export async function readCountMarks(
   lines: ActivityLine[],
   days: DaysShown,
   visible: SQL,
-  dormDay: DormDay,
+  dorm: SQL<DormId | null>,
 ): Promise<CountMarks> {
   const announced = lines.filter((line) => line.countId !== null);
   if (announced.length === 0) return { groups: [], changed: [] };
-  const dorm = dormInSql(dormDay);
   const countIds = [...heldOf(announced).keys()];
   const [groups, changed] = await Promise.all([
     readGroups(db, countIds, visible, dorm),

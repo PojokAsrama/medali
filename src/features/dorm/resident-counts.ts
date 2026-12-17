@@ -23,7 +23,19 @@ export async function countResidentGroups(
   day?: string,
 ): Promise<ResidentGroup[]> {
   const dormDay = await readDormDay(db, day);
-  const dorm = dormInSql(dormDay);
+  return countGroupsBy(db, visible, dormInSql(dormDay));
+}
+
+/**
+ * How many residents there are of each dorm, religion and study program,
+ * among the students `visible` holds, each in the dorm `dorm` gives them;
+ * a student it gives none is not counted.
+ */
+export async function countGroupsBy(
+  db: Database,
+  visible: SQL,
+  dorm: SQL<DormId | null>,
+): Promise<ResidentGroup[]> {
   const counted = await db
     .select({
       dorm,

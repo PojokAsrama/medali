@@ -30,6 +30,7 @@ import {
 } from "@/features/counselling/test-shared";
 import type { ScreeningLevel } from "@/mental-health/screening-ids";
 import { loadDormHealth } from "./dashboard-health";
+import { countDormRuleQuestions } from "./test-dorm-rule";
 
 const inTestDatabase = withTestDatabase();
 
@@ -369,6 +370,19 @@ describe("loadDormHealth: Data yang dipublikasikan konselor untuk Anda", () => {
         ),
       );
       expect(await readingsBy(db, head.id)).toHaveLength(2);
+    });
+  });
+
+  it("works out where each resident lives once, the rooms of the published rows too", async () => {
+    await inTestDatabase(async (db) => {
+      await addSharedRecords(db);
+      const head = await readerOf(db, ["head_of_unit"]);
+
+      const asked = await countDormRuleQuestions(db, () =>
+        loadDormHealth(db, head, MOMENT),
+      );
+
+      expect(asked).toBe(1);
     });
   });
 
