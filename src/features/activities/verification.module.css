@@ -48,8 +48,10 @@
  * Drawn inside the frame, as the card cuts off a ring drawn around it, and
  * over the stamp, which would hide the foot of a ring drawn by the link.
  */
-.photoLink:focus-visible {
-  outline: none;
+@supports selector(:has(*)) {
+  .photoLink:focus-visible {
+    outline: none;
+  }
 }
 
 .photoFrame:has(.photoLink:focus-visible)::after {
