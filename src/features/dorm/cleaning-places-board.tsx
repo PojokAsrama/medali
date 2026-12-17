@@ -12,6 +12,8 @@ import {
 } from "./cleaning-actions";
 import { ChangePlaceForm, JoinPlacesForm } from "./cleaning-place-edit-forms";
 import {
+  mismatchHelp,
+  mismatchWords,
   type PlaceFloor,
   placeFloors,
   placesToSet,
@@ -40,6 +42,8 @@ interface BoardScope {
   mayManage: boolean;
   /** The Senin of this week. */
   monday: string;
+  /** The number of the room each place is in this week, by the place. */
+  turns: Record<string, string>;
   onSaid: (said: Said) => void;
 }
 
@@ -49,6 +53,27 @@ function startWords(start: PlaceStart): string {
       ? "kamar awalnya sudah dihapus"
       : roomWords(start.firstRoomNumber);
   return `Minggu ke-1: ${room}, mulai ${dayWords(start.startsOn)}`;
+}
+
+/** Where a place is this week and where it started. */
+function PlaceTurnLines({
+  place,
+  turns,
+}: {
+  place: ListedPlace;
+  turns: Record<string, string>;
+}) {
+  const number = turns[place.id];
+  return (
+    <>
+      {number !== undefined && (
+        <small className={shared.detail}>Minggu ini: {roomWords(number)}</small>
+      )}
+      {place.start && (
+        <small className={shared.detail}>{startWords(place.start)}</small>
+      )}
+    </>
+  );
 }
 
 function PlaceItem({
@@ -92,9 +117,7 @@ function PlaceItem({
     <li className={styles.place}>
       <span>
         {place.name}
-        {place.start && (
-          <small className={shared.detail}>{startWords(place.start)}</small>
-        )}
+        <PlaceTurnLines place={place} turns={scope.turns} />
       </span>
       {scope.mayManage && (
         <div className={styles.placeActions}>
@@ -137,25 +160,34 @@ function FloorPlaces({
   rooms: RoomWithStudents[];
   scope: BoardScope;
 }) {
-  if (floor.places.length === 0) return null;
+  const mismatch = mismatchWords(floor);
   return (
-    <details>
-      <summary className={shared.link}>
-        Lantai {floor.floor} ({floor.places.length.toLocaleString("id-ID")}{" "}
-        tempat)
-      </summary>
-      <ul className={styles.places}>
-        {floor.places.map((place) => (
-          <PlaceItem
-            key={place.id}
-            place={place}
-            others={floor.places.filter((other) => other.id !== place.id)}
-            rooms={rooms}
-            scope={scope}
-          />
-        ))}
-      </ul>
-    </details>
+    <div>
+      {mismatch !== null && (
+        <p className={styles.warning}>
+          <b>{mismatch}.</b> {scope.mayManage && mismatchHelp(floor)}
+        </p>
+      )}
+      {floor.places.length > 0 && (
+        <details>
+          <summary className={shared.link}>
+            Lantai {floor.floor} ({floor.places.length.toLocaleString("id-ID")}{" "}
+            tempat)
+          </summary>
+          <ul className={styles.places}>
+            {floor.places.map((place) => (
+              <PlaceItem
+                key={place.id}
+                place={place}
+                others={floor.places.filter((other) => other.id !== place.id)}
+                rooms={rooms}
+                scope={scope}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -228,6 +260,7 @@ export function CleaningPlacesBoard({
   mayManage,
   formDorm,
   monday,
+  turns,
 }: {
   groups: DormPlaces[];
   /** Whether the account may change the places, or only see them. */
@@ -235,9 +268,10 @@ export function CleaningPlacesBoard({
   /** The dorm the form that adds a place starts on. */
   formDorm: DormId;
   monday: string;
+  turns: Record<string, string>;
 }) {
   const [said, setSaid] = useState<Said | null>(null);
-  const scope: BoardScope = { mayManage, monday, onSaid: setSaid };
+  const scope: BoardScope = { mayManage, monday, turns, onSaid: setSaid };
   return (
     <>
       <ul className={styles.boxes}>

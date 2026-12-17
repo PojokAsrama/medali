@@ -29,6 +29,28 @@ export function placeFloors(
     }));
 }
 
+/**
+ * What staff are told of a floor whose places and rooms with students are
+ * not as many, such as "Lantai 8: 16 tempat untuk 15 kamar". Null when
+ * every room holds exactly one place.
+ */
+export function mismatchWords({
+  floor,
+  places,
+  rooms,
+}: PlaceFloor): string | null {
+  if (places.length === rooms) return null;
+  const counted = places.length.toLocaleString("id-ID");
+  return `Lantai ${floor}: ${counted} tempat untuk ${rooms.toLocaleString("id-ID")} kamar`;
+}
+
+/** What is to be done about such a floor. */
+export function mismatchHelp({ places, rooms }: PlaceFloor): string {
+  return places.length > rooms
+    ? "Gabungkan dua tempat menjadi satu sampai jumlahnya sama."
+    : "Tambah tempat sampai jumlahnya sama. Kamar tanpa tempat membersihkan kamarnya sendiri.";
+}
+
 /** The places staff have yet to give a floor and a week-1 room. */
 export function placesToSet(places: readonly ListedPlace[]): ListedPlace[] {
   return places.filter((place) => place.start === null);

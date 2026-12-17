@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { firstRoomOptions } from "./cleaning-place-fields";
-import { placeFloors, placesToSet } from "./cleaning-place-floors";
+import {
+  mismatchWords,
+  placeFloors,
+  placesToSet,
+} from "./cleaning-place-floors";
 import type { ListedPlace } from "./cleaning-place-list";
 
 const startAt = (floor: number) => ({
@@ -34,6 +38,27 @@ describe("placeFloors", () => {
       [3, 0, 1],
       [8, 1, 0],
     ]);
+  });
+});
+
+describe("mismatchWords", () => {
+  const floorWith = (tempat: number, rooms: number) => ({
+    floor: 8,
+    places: Array.from({ length: tempat }, (_, at) => place(`${at}`, 8)),
+    rooms,
+  });
+
+  it("names the floor with its places and rooms when they are not as many", () => {
+    expect(mismatchWords(floorWith(16, 15))).toBe(
+      "Lantai 8: 16 tempat untuk 15 kamar",
+    );
+    expect(mismatchWords(floorWith(0, 3))).toBe(
+      "Lantai 8: 0 tempat untuk 3 kamar",
+    );
+  });
+
+  it("says nothing when every room holds one", () => {
+    expect(mismatchWords(floorWith(15, 15))).toBeNull();
   });
 });
 

@@ -157,6 +157,7 @@ export async function CleaningScreen({
           mayManage={mayManage}
           formDorm={params.dorm ?? "dana_rakca"}
           monday={mondayOf(today)}
+          turns={view.turns}
         />
       </section>
       <section className={shared.panel}>
@@ -186,6 +187,7 @@ export async function CleaningScreen({
               ownRoom,
               proofs: view.proofs,
               proofHours: schedule.proofHours,
+              turns: view.turnsOnDay,
             }}
             rows={placeRows(schedule.places, view.placeDuties)}
             ownRooms={schedule.ownRooms}

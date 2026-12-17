@@ -58,6 +58,8 @@ export interface ScheduleScope {
   proofs: Record<string, DutyProof>;
   /** The hours of sending proof of the dorm on the date shown. */
   proofHours: ProofHours;
+  /** The number of the room whose turn a place is on the date, by the place. */
+  turns: Record<string, string>;
 }
 
 /** Whether the schedule has a column of buttons for the account. */
@@ -229,12 +231,16 @@ function EmptyRow({
   onSaid: OnSaid;
 }) {
   const mayAssign = scope.mayChange && scope.rooms.length > 0;
+  const turn = scope.turns[row.place.id];
   return (
     <tr>
       <td className={shared.rowHeading} data-title="Tempat">
         <b>{row.place.name}</b>
       </td>
       <td data-title="Kamar bertugas">
+        {turn !== undefined && (
+          <small className={shared.detail}>Giliran: {roomWords(turn)}</small>
+        )}
         {mayAssign ? (
           <AssignForm placeId={row.place.id} scope={scope} onSaid={onSaid} />
         ) : (

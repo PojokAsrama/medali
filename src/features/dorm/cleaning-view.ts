@@ -1,4 +1,5 @@
 import type { SQL } from "drizzle-orm";
+import { mondayOf } from "@/academic-periods/weekdays";
 import type { Database } from "@/db/connect";
 import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
@@ -28,6 +29,7 @@ import {
   readRanking,
   type WaitingCounts,
 } from "./cleaning-scores";
+import { turnsOfWeek } from "./cleaning-turns";
 import {
   type RoomWithStudents,
   readRoomsWithStudentsOf,
@@ -53,6 +55,10 @@ export interface CleaningView {
   places: ListedPlace[];
   /** The rooms with students today of each dorm shown, which hold a place. */
   studentRooms: Map<DormId, RoomWithStudents[]>;
+  /** The number of the room each place is in this week, by the place. */
+  turns: Record<string, string>;
+  /** The same for the week of the date picked, from today on. */
+  turnsOnDay: Record<string, string>;
   /** The duties of the places on the date that show. */
   placeDuties: ScheduledDuty[];
   schedules: DormSchedule[];
@@ -79,6 +85,22 @@ async function readDormSchedule(
   ]);
   const places = placesOnDay.filter((place) => place.dorm === dorm);
   return { dorm, places, rooms, ownRooms, scheduledRooms, proofHours };
+}
+
+/** The number of the room each place is in for the week of a day. */
+function turnNumbers(
+  places: ListedPlace[],
+  studentRooms: Map<DormId, RoomWithStudents[]>,
+  day: string,
+): Record<string, string> {
+  const numbers: Record<string, string> = {};
+  for (const [dorm, rooms] of studentRooms) {
+    const ofDorm = places.filter((place) => place.dorm === dorm);
+    for (const [placeId, room] of turnsOfWeek(ofDorm, rooms, mondayOf(day))) {
+      numbers[placeId] = room.number;
+    }
+  }
+  return numbers;
 }
 
 /** The photos sent for the duties shown, of the senders `visible` holds. */
@@ -153,6 +175,9 @@ export async function loadCleaning(
   return {
     places,
     studentRooms,
+    turns: turnNumbers(places, studentRooms, today),
+    turnsOnDay:
+      params.day < today ? {} : turnNumbers(places, studentRooms, params.day),
     placeDuties,
     schedules,
     dutiesOnDay,
