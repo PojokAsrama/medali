@@ -73,15 +73,15 @@ describe("the photo on a card of Verifikasi presensi", () => {
     );
   });
 
-  it("shows the focus of the photo link inside the card, which cuts off whatever spills out", () => {
-    const focus = ruleOf(".photoLink:focus-visible");
+  it("shows the focus of the photo link inside the card, which cuts off whatever spills out, and over the stamp, so the whole ring shows", () => {
+    const ring = ruleOf(".photoFrame:has(.photoLink:focus-visible)::after");
 
     expect(ruleOf(".photoCard")).toContain("overflow: hidden;");
-    expect(focus).toContain(
-      "outline: var(--line-width-strong) solid var(--gold);",
-    );
-    expect(focus).toContain(
-      "outline-offset: calc(-1 * var(--line-width-strong));",
+    expect(ruleOf(".photoLink:focus-visible")).toContain("outline: none;");
+    expect(ring).toContain("position: absolute;");
+    expect(ring).toContain("inset: 0;");
+    expect(ring).toContain(
+      "border: var(--line-width-strong) solid var(--gold);",
     );
   });
 });

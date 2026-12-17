@@ -44,10 +44,20 @@
   display: block;
 }
 
-/* Drawn inside: the card cuts off a ring drawn around the link. */
+/*
+ * Drawn inside the frame, as the card cuts off a ring drawn around it, and
+ * over the stamp, which would hide the foot of a ring drawn by the link.
+ */
 .photoLink:focus-visible {
-  outline: var(--line-width-strong) solid var(--gold);
-  outline-offset: calc(-1 * var(--line-width-strong));
+  outline: none;
+}
+
+.photoFrame:has(.photoLink:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--line-width-strong) solid var(--gold);
+  pointer-events: none;
 }
 
 .photo {
