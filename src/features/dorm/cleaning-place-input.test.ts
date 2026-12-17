@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { parseDorm, parsePlaceName } from "./cleaning-place-input";
+import {
+  parseDorm,
+  parsePlaceName,
+  parseStartsOn,
+} from "./cleaning-place-input";
 
 describe("parsePlaceName", () => {
   it("keeps a name without the spaces around it", () => {
@@ -16,20 +20,35 @@ describe("parsePlaceName", () => {
     });
   });
 
-  it("takes a name of 3 and of 60 letters", () => {
+  it("takes a name of 3 and of 150 letters", () => {
     expect(parsePlaceName("Abc").ok).toBe(true);
-    expect(parsePlaceName("A".repeat(60)).ok).toBe(true);
+    expect(parsePlaceName("A".repeat(150)).ok).toBe(true);
   });
 
   it("counts a sign such as an emoji once, as the database does", () => {
     expect(parsePlaceName("🧹a").ok).toBe(false);
-    expect(parsePlaceName("🧹".repeat(60)).ok).toBe(true);
+    expect(parsePlaceName("🧹".repeat(150)).ok).toBe(true);
   });
 
-  it("refuses a name over 60 letters", () => {
-    expect(parsePlaceName("A".repeat(61))).toEqual({
+  it("refuses a name over 150 letters", () => {
+    expect(parsePlaceName("A".repeat(151))).toEqual({
       ok: false,
-      error: "Nama tempat paling panjang 60 huruf.",
+      error: "Nama tempat paling panjang 150 huruf.",
+    });
+  });
+});
+
+describe("parseStartsOn", () => {
+  it("takes a Senin, past or to come", () => {
+    for (const day of ["2026-11-23", "2027-01-04"]) {
+      expect(parseStartsOn(day)).toEqual({ ok: true, value: day });
+    }
+  });
+
+  it.each(["", "2026-11-24", "2026-02-30", "senin"])("refuses %j", (sent) => {
+    expect(parseStartsOn(sent)).toEqual({
+      ok: false,
+      error: "Minggu ke-1 harus mulai hari Senin.",
     });
   });
 });

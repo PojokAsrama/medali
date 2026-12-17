@@ -69,7 +69,7 @@ days.
 
 ## Steps
 
-- [ ] 1. Floor and week-1 room for each place, joining two places, and
+- [x] 1. Floor and week-1 room for each place, joining two places, and
   the BAM sectors as sample data, with its checks.
 - [ ] 2. The weekly rolling order per floor and the "tempat untuk kamar"
   warning, with its checks.

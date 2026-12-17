@@ -1,27 +1,9 @@
 import { daysAfter } from "@/academic-periods/days-after";
-import type { DormId } from "@/dorms/dorms";
 import type {
   CleaningResult,
   CleaningStatus,
 } from "@/features/dorm/cleaning-ids";
 import { repeatDay } from "@/features/dorm/cleaning-repeat-day";
-
-/** The cleaning places every dorm starts with, as the prototype has them. */
-export const SAMPLE_CLEANING_PLACES = [
-  "Lapangan Apel",
-  "Ruang Komunal",
-  "Ruang Mesin Cuci",
-  "Kamar Mandi",
-] as const;
-
-/**
- * The dorms whose sample rooms get cleaning duties. Wismantara takes no
- * part in cleaning until its rooms are plotted for it.
- */
-export const SAMPLE_DUTY_DORMS = [
-  "dana_rakca",
-  "cipta_bakti",
-] as const satisfies readonly DormId[];
 
 /** How many days before and after the day the sample duties reach. */
 const DAYS_AROUND = 3;
@@ -34,7 +16,7 @@ export const SAMPLE_NOT_MET_NOTE = "Masih ada sampah dan lantai belum dipel.";
 
 export interface SampleDuty {
   day: string;
-  place: (typeof SAMPLE_CLEANING_PLACES)[number];
+  place: string;
   roomNumber: string;
   status: CleaningStatus;
   result: CleaningResult | null;
@@ -90,15 +72,16 @@ function repeatsOf(duties: readonly SampleDuty[]): SampleDuty[] {
 export function sampleCleaningDuties(
   today: string,
   roomNumbers: readonly string[],
+  places: readonly string[],
 ): SampleDuty[] {
   if (roomNumbers.length === 0) return [];
   const duties: SampleDuty[] = [];
   let turn = 0;
   for (let offset = -DAYS_AROUND; offset <= DAYS_AROUND; offset += 1) {
     const day = daysAfter(today, offset);
-    for (const place of SAMPLE_CLEANING_PLACES) {
+    for (const place of places) {
       const roomNumber = roomNumbers[turn % roomNumbers.length] ?? "";
-      const isFirstOfDay = place === SAMPLE_CLEANING_PLACES[0];
+      const isFirstOfDay = place === places[0];
       const outcome = outcomeOf(offset, turn, isFirstOfDay);
       duties.push({ day, place, roomNumber, ...outcome, repeatOf: null });
       turn += 1;

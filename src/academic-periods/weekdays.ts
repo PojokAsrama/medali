@@ -8,6 +8,14 @@ function weekdayOf(day: string): number {
   return new Date(`${day}T00:00:00Z`).getUTCDay();
 }
 
+const DAYS_IN_WEEK = 7;
+
+/** The Senin of the week a day is in: a week runs from Senin to Minggu. */
+export function mondayOf(day: string): string {
+  const daysPast = (weekdayOf(day) + DAYS_IN_WEEK - 1) % DAYS_IN_WEEK;
+  return daysAfter(day, -daysPast);
+}
+
 /** Whether a day written as year-month-day is Senin to Jumat. */
 export function isWeekday(day: string): boolean {
   const weekday = weekdayOf(day);

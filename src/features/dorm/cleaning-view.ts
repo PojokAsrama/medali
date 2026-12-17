@@ -1,9 +1,14 @@
 import type { SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { type CleaningParams, shownDorms } from "./cleaning-address";
 import type { DutyProof } from "./cleaning-photo";
-import { type CleaningPlace, readCleaningPlaces } from "./cleaning-place-list";
+import {
+  type CleaningPlace,
+  type ListedPlace,
+  readCleaningPlaces,
+} from "./cleaning-place-list";
 import { DEFAULT_PROOF_HOURS, type ProofHours } from "./cleaning-proof-hours";
 import { readProofHoursOn } from "./cleaning-proof-hours-store";
 import { readProofs } from "./cleaning-proof-store";
@@ -23,6 +28,10 @@ import {
   readRanking,
   type WaitingCounts,
 } from "./cleaning-scores";
+import {
+  type RoomWithStudents,
+  readRoomsWithStudentsOf,
+} from "./rooms-with-students";
 
 /** What Jadwal pembersihan shows of one dorm on the date picked. */
 export interface DormSchedule {
@@ -41,7 +50,9 @@ export interface DormSchedule {
 /** What the Pembersihan asrama screen shows to staff. */
 export interface CleaningView {
   /** The places of the dorms shown that are not removed. */
-  places: CleaningPlace[];
+  places: ListedPlace[];
+  /** The rooms with students today of each dorm shown, which hold a place. */
+  studentRooms: Map<DormId, RoomWithStudents[]>;
   /** The duties of the places on the date that show. */
   placeDuties: ScheduledDuty[];
   schedules: DormSchedule[];
@@ -97,8 +108,10 @@ export async function loadCleaning(
   photosVisible: SQL | null,
 ): Promise<CleaningView> {
   const dorms = shownDorms(params);
+  const dormDay = await readDormDay(db, today);
   const [
     places,
+    studentRooms,
     roomsByDorm,
     placesOnDay,
     placeDuties,
@@ -108,6 +121,7 @@ export async function loadCleaning(
     hoursByDorm,
   ] = await Promise.all([
     readCleaningPlaces(db, dorms),
+    readRoomsWithStudentsOf(db, dorms, dormDay),
     readOccupiedRoomsOf(db, dorms, today),
     readPlacesOn(db, dorms, params.day),
     readPlaceDutiesOn(db, dorms, params.day),
@@ -138,6 +152,7 @@ export async function loadCleaning(
       : await readShownProofs(db, shown, photosVisible);
   return {
     places,
+    studentRooms,
     placeDuties,
     schedules,
     dutiesOnDay,

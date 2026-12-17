@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import {
-  SAMPLE_CLEANING_PLACES,
-  sampleCleaningDuties,
-} from "./sample-dorm-cleaning";
+import { sampleCleaningDuties } from "./sample-dorm-cleaning";
 
 const TODAY = "2026-10-14";
 const ROOMS = ["101", "102", "201"];
+const PLACES = [
+  "Lapangan Apel",
+  "Ruang Komunal",
+  "Ruang Mesin Cuci",
+  "Kamar Mandi",
+];
 
 describe("sampleCleaningDuties", () => {
-  const duties = sampleCleaningDuties(TODAY, ROOMS);
+  const duties = sampleCleaningDuties(TODAY, ROOMS, PLACES);
 
   it("gives every place one duty a day, from three days before to three days after", () => {
     const first = duties.filter((duty) => duty.repeatOf === null);
@@ -25,9 +28,7 @@ describe("sampleCleaningDuties", () => {
     ]);
     for (const day of days) {
       const places = duties.filter((duty) => duty.day === day);
-      expect(places.map((duty) => duty.place)).toEqual([
-        ...SAMPLE_CLEANING_PLACES,
-      ]);
+      expect(places.map((duty) => duty.place)).toEqual(PLACES);
     }
   });
 
@@ -81,6 +82,6 @@ describe("sampleCleaningDuties", () => {
   });
 
   it("gives no duty without rooms", () => {
-    expect(sampleCleaningDuties(TODAY, [])).toEqual([]);
+    expect(sampleCleaningDuties(TODAY, [], PLACES)).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { ReactNode } from "react";
+import { mondayOf } from "@/academic-periods/weekdays";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
 import type { TabLinksProps } from "@/ui/tab-links";
@@ -114,7 +115,7 @@ export async function CleaningScreen({
   const groups: DormPlaces[] = view.schedules.map((schedule) => ({
     dorm: schedule.dorm,
     places: view.places.filter((place) => place.dorm === schedule.dorm),
-    rooms: schedule.rooms.length,
+    rooms: view.studentRooms.get(schedule.dorm) ?? [],
   }));
   const mayChange = mayManage && isChangeable(params.day, today);
   return (
@@ -146,13 +147,16 @@ export async function CleaningScreen({
       <section className={shared.panel}>
         <h2 className={shared.heading}>Tempat pembersihan</h2>
         <p className={styles.sub}>
-          Daftar tempat yang dibersihkan bergiliran. Selain tempat ini, setiap
-          kamar penghuni dapat ditugaskan membersihkan kamarnya sendiri.
+          Tempat yang dibersihkan bergiliran, per lantai. Tiap tempat mulai dari
+          kamar minggu ke-1, lalu setiap Senin pindah ke kamar berikutnya yang
+          berisi mahasiswa di lantai yang sama. Kamar kosong dan kamar yang
+          hanya berisi kakak pendamping tidak ikut.
         </p>
         <CleaningPlacesBoard
           groups={groups}
           mayManage={mayManage}
           formDorm={params.dorm ?? "dana_rakca"}
+          monday={mondayOf(today)}
         />
       </section>
       <section className={shared.panel}>

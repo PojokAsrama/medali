@@ -1872,6 +1872,12 @@ export const dormClarificationChanges = pgTable(
  * removed, whatever its capitals. A removed one keeps its row, marked with
  * who removed it, when, and the first day it no longer shows: its duties
  * before that day still show, and "Urungkan" takes the mark away.
+ *
+ * Places move from room to room on one floor, week by week. `floor` is
+ * that floor, `firstRoomId` the room that holds the place in week 1, and
+ * `startsOn` the Senin week 1 starts. A place without a floor takes no
+ * part in that order until staff give it one. One whose first room was
+ * removed since keeps its floor, and goes to a room without a place.
  */
 export const dormCleaningPlaces = pgTable(
   "dorm_cleaning_places",
@@ -1879,6 +1885,11 @@ export const dormCleaningPlaces = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     dorm: dorm().notNull(),
     name: text().notNull(),
+    floor: smallint(),
+    firstRoomId: uuid().references(() => dormRooms.id, {
+      onDelete: "set null",
+    }),
+    startsOn: date(),
     removedFrom: date(),
     deletedAt: timestamp({ withTimezone: true }),
     deletedBy: uuid().references(() => accounts.id),
@@ -1890,6 +1901,18 @@ export const dormCleaningPlaces = pgTable(
     check(
       "dorm_cleaning_places_name_length",
       sql`char_length(${table.name}) between ${sql.raw(String(PLACE_NAME_MIN_LENGTH))} and ${sql.raw(String(PLACE_NAME_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_cleaning_places_floor_in_range",
+      sql`${table.floor} between 1 and 8`,
+    ),
+    check(
+      "dorm_cleaning_places_start_is_whole",
+      sql`(${table.floor} is null) = (${table.startsOn} is null) and (${table.firstRoomId} is null or ${table.floor} is not null)`,
+    ),
+    check(
+      "dorm_cleaning_places_starts_on_monday",
+      sql`extract(isodow from ${table.startsOn}) = 1`,
     ),
     check(
       "dorm_cleaning_places_removal_mark_is_whole",

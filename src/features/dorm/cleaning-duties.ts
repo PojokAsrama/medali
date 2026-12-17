@@ -59,7 +59,11 @@ function parseDutyDay(sent: string, today: string): Parsed<string> {
 /** The place, held until the change ends, while it is not removed. */
 export async function lockPlace(tx: Database, placeId: string) {
   const [place] = await tx
-    .select({ id: dormCleaningPlaces.id, dorm: dormCleaningPlaces.dorm })
+    .select({
+      id: dormCleaningPlaces.id,
+      dorm: dormCleaningPlaces.dorm,
+      firstRoomId: dormCleaningPlaces.firstRoomId,
+    })
     .from(dormCleaningPlaces)
     .where(
       and(

@@ -94,6 +94,7 @@ describe("the screen parts of Pembersihan asrama that run in the browser", () =>
   const PARTS = [
     `${FOLDER}/cleaning-places-board.tsx`,
     `${FOLDER}/cleaning-place-form.tsx`,
+    `${FOLDER}/cleaning-place-edit-forms.tsx`,
     `${FOLDER}/cleaning-schedule-board.tsx`,
     `${FOLDER}/cleaning-day-switch.tsx`,
     `${FOLDER}/cleaning-judge-form.tsx`,

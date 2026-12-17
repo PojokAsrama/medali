@@ -1,26 +1,31 @@
 "use client";
 
-import { type FormEvent, useState, useTransition } from "react";
+import { useState } from "react";
 import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
-import { FormMessage } from "@/ui/form-message";
-import { refusedSave, sentOr } from "@/ui/save-not-sent";
+import { dayWords } from "./activity-words";
 import { ChangeButton } from "./change-button";
 import styles from "./cleaning.module.css";
 import {
   removeCleaningPlaceAction,
-  renameCleaningPlaceAction,
   restoreCleaningPlaceAction,
 } from "./cleaning-actions";
-import { PLACE_NAME_MAX_LENGTH } from "./cleaning-ids";
+import { ChangePlaceForm, JoinPlacesForm } from "./cleaning-place-edit-forms";
+import {
+  type PlaceFloor,
+  placeFloors,
+  placesToSet,
+} from "./cleaning-place-floors";
 import { AddPlaceForm } from "./cleaning-place-form";
-import type { CleaningPlace } from "./cleaning-place-list";
+import type { ListedPlace, PlaceStart } from "./cleaning-place-list";
+import { roomWords } from "./cleaning-rows";
+import type { RoomWithStudents } from "./rooms-with-students";
 
-/** The places of one dorm, with the number of its rooms with residents. */
+/** The places of one dorm, with its rooms with students. */
 export interface DormPlaces {
   dorm: DormId;
-  places: CleaningPlace[];
-  rooms: number;
+  places: ListedPlace[];
+  rooms: RoomWithStudents[];
 }
 
 /** What the board says after a change. */
@@ -30,95 +35,90 @@ interface Said {
   removedId: string | null;
 }
 
-function RenameForm({
-  place,
-  onClose,
-  onSaid,
-}: {
-  place: CleaningPlace;
-  onClose: () => void;
+/** What every part of the board needs to know. */
+interface BoardScope {
+  mayManage: boolean;
+  /** The Senin of this week. */
+  monday: string;
   onSaid: (said: Said) => void;
-}) {
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startSending] = useTransition();
+}
 
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = new FormData(event.currentTarget).get("name");
-    startSending(async () => {
-      const after = await sentOr(
-        () =>
-          renameCleaningPlaceAction(
-            place.id,
-            typeof name === "string" ? name : "",
-          ),
-        refusedSave,
-      );
-      setError(after.error);
-      if (!after.done) return;
-      onSaid({ text: after.done, removedId: null });
-      onClose();
-    });
-  }
-
-  return (
-    <form onSubmit={save} className={styles.renameForm} noValidate>
-      <input
-        name="name"
-        className={shared.input}
-        defaultValue={place.name}
-        maxLength={PLACE_NAME_MAX_LENGTH}
-        aria-label={`Nama baru ${place.name}`}
-      />
-      <button type="submit" className={shared.link} disabled={pending}>
-        Simpan
-      </button>
-      <button type="button" className={shared.link} onClick={onClose}>
-        Batal
-      </button>
-      <FormMessage state={{ error, done: null }} />
-    </form>
-  );
+function startWords(start: PlaceStart): string {
+  const room =
+    start.firstRoomNumber === null
+      ? "kamar awalnya sudah dihapus"
+      : roomWords(start.firstRoomNumber);
+  return `Minggu ke-1: ${room}, mulai ${dayWords(start.startsOn)}`;
 }
 
 function PlaceItem({
   place,
-  mayManage,
-  onSaid,
+  others,
+  rooms,
+  scope,
 }: {
-  place: CleaningPlace;
-  mayManage: boolean;
-  onSaid: (said: Said) => void;
+  place: ListedPlace;
+  /** The other places of its floor, which it can be joined with. */
+  others: ListedPlace[];
+  rooms: RoomWithStudents[];
+  scope: BoardScope;
 }) {
-  const [isRenaming, setRenaming] = useState(false);
-  if (isRenaming) {
+  const [open, setOpen] = useState<"change" | "join" | null>(null);
+  const told = {
+    onClose: () => setOpen(null),
+    onDone: (text: string) => scope.onSaid({ text, removedId: null }),
+  };
+
+  if (open === "change") {
     return (
       <li className={styles.place}>
-        <RenameForm
+        <ChangePlaceForm
           place={place}
-          onClose={() => setRenaming(false)}
-          onSaid={onSaid}
+          rooms={rooms}
+          monday={scope.monday}
+          {...told}
         />
+      </li>
+    );
+  }
+  if (open === "join") {
+    return (
+      <li className={styles.place}>
+        <JoinPlacesForm place={place} others={others} {...told} />
       </li>
     );
   }
   return (
     <li className={styles.place}>
-      <span>{place.name}</span>
-      {mayManage && (
+      <span>
+        {place.name}
+        {place.start && (
+          <small className={shared.detail}>{startWords(place.start)}</small>
+        )}
+      </span>
+      {scope.mayManage && (
         <div className={styles.placeActions}>
           <button
             type="button"
             className={shared.link}
-            onClick={() => setRenaming(true)}
+            onClick={() => setOpen("change")}
           >
             Ubah
           </button>
+          {others.length > 0 && (
+            <button
+              type="button"
+              className={shared.link}
+              onClick={() => setOpen("join")}
+            >
+              Gabungkan
+            </button>
+          )}
           <ChangeButton
             send={() => removeCleaningPlaceAction(place.id)}
             question={`Hapus tempat ${place.name}? Jadwal sebelum hari ini tetap tersimpan.`}
             look={shared.danger}
-            onDone={(text) => onSaid({ text, removedId: place.id })}
+            onDone={(text) => scope.onSaid({ text, removedId: place.id })}
           >
             Hapus
           </ChangeButton>
@@ -128,66 +128,121 @@ function PlaceItem({
   );
 }
 
-function DormBox({
-  group,
-  mayManage,
-  onSaid,
+function FloorPlaces({
+  floor,
+  rooms,
+  scope,
 }: {
-  group: DormPlaces;
-  mayManage: boolean;
-  onSaid: (said: Said) => void;
+  floor: PlaceFloor;
+  rooms: RoomWithStudents[];
+  scope: BoardScope;
 }) {
+  if (floor.places.length === 0) return null;
   return (
-    <li className={styles.box}>
-      <b>{DORM_NAMES[group.dorm]}</b>
+    <details>
+      <summary className={shared.link}>
+        Lantai {floor.floor} ({floor.places.length.toLocaleString("id-ID")}{" "}
+        tempat)
+      </summary>
       <ul className={styles.places}>
-        {group.places.map((place) => (
+        {floor.places.map((place) => (
           <PlaceItem
             key={place.id}
             place={place}
-            mayManage={mayManage}
-            onSaid={onSaid}
+            others={floor.places.filter((other) => other.id !== place.id)}
+            rooms={rooms}
+            scope={scope}
           />
         ))}
-        {group.places.length === 0 && (
-          <li className={shared.emptySection}>Belum ada tempat.</li>
-        )}
       </ul>
+    </details>
+  );
+}
+
+/** The places that take no part in the weekly order until they are set. */
+function PlacesToSet({
+  places,
+  rooms,
+  scope,
+}: {
+  places: ListedPlace[];
+  rooms: RoomWithStudents[];
+  scope: BoardScope;
+}) {
+  if (places.length === 0) return null;
+  return (
+    <div>
+      <p className={styles.warning}>
+        {places.length.toLocaleString("id-ID")} tempat belum punya lantai dan
+        kamar minggu ke-1, jadi belum ikut giliran mingguan.
+        {scope.mayManage && " Isi lewat Ubah."}
+      </p>
+      <ul className={styles.places}>
+        {places.map((place) => (
+          <PlaceItem
+            key={place.id}
+            place={place}
+            others={[]}
+            rooms={rooms}
+            scope={scope}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DormBox({ group, scope }: { group: DormPlaces; scope: BoardScope }) {
+  const { dorm, places, rooms } = group;
+  return (
+    <li className={styles.box}>
+      <b>{DORM_NAMES[dorm]}</b>
+      <PlacesToSet places={placesToSet(places)} rooms={rooms} scope={scope} />
+      {placeFloors(places, rooms).map((floor) => (
+        <FloorPlaces
+          key={floor.floor}
+          floor={floor}
+          rooms={rooms}
+          scope={scope}
+        />
+      ))}
+      {places.length === 0 && (
+        <p className={shared.emptySection}>Belum ada tempat.</p>
+      )}
       <span className={styles.quiet}>
-        + {group.rooms.toLocaleString("id-ID")} kamar penghuni
+        {rooms.length.toLocaleString("id-ID")} kamar berisi mahasiswa
       </span>
     </li>
   );
 }
 
 /**
- * Tempat pembersihan: the places of each dorm shown, and for an account
- * that may change them "Ubah", "Hapus" and the form that adds one. The
- * message of a removal stays here with "Urungkan", as the place itself
- * leaves the list.
+ * Tempat pembersihan: the places of each dorm shown, floor by floor, with
+ * where each starts in the weekly order, and those that still need a floor
+ * and a room. An account that may change them gets "Ubah", "Gabungkan" and
+ * "Hapus", and the form that adds one. The message of a change stays here,
+ * after a removal with "Urungkan", as the place itself leaves the list.
  */
 export function CleaningPlacesBoard({
   groups,
   mayManage,
   formDorm,
+  monday,
 }: {
   groups: DormPlaces[];
   /** Whether the account may change the places, or only see them. */
   mayManage: boolean;
   /** The dorm the form that adds a place starts on. */
   formDorm: DormId;
+  monday: string;
 }) {
   const [said, setSaid] = useState<Said | null>(null);
+  const scope: BoardScope = { mayManage, monday, onSaid: setSaid };
   return (
     <>
       <ul className={styles.boxes}>
         {groups.map((group) => (
-          <DormBox
-            key={group.dorm}
-            group={group}
-            mayManage={mayManage}
-            onSaid={setSaid}
-          />
+          <DormBox key={group.dorm} group={group} scope={scope} />
         ))}
       </ul>
       {said && (
@@ -205,7 +260,15 @@ export function CleaningPlacesBoard({
           )}
         </div>
       )}
-      {mayManage && <AddPlaceForm formDorm={formDorm} />}
+      {mayManage && (
+        <AddPlaceForm
+          // Made anew for each dorm picked above, so it starts on that one.
+          key={formDorm}
+          dorms={groups}
+          formDorm={formDorm}
+          monday={monday}
+        />
+      )}
     </>
   );
 }

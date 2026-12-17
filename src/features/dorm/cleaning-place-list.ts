@@ -1,27 +1,66 @@
-import { and, asc, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { dormCleaningPlaces } from "@/db/schema";
+import { dormCleaningPlaces, dormRooms } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 
-/** A cleaning place as the screen lists it. */
+/** A cleaning place as the schedule names it. */
 export interface CleaningPlace {
   id: string;
   dorm: DormId;
   name: string;
 }
 
+/** Where a place starts in the weekly order of its floor. */
+export interface PlaceStart {
+  floor: number;
+  /** The room that holds it in week 1; null once that room is removed. */
+  firstRoomId: string | null;
+  firstRoomNumber: string | null;
+  /** The Senin week 1 starts. */
+  startsOn: string;
+}
+
+/** A place of the list, with its start, or null until staff give it one. */
+export interface ListedPlace extends CleaningPlace {
+  start: PlaceStart | null;
+}
+
+const LISTED = {
+  id: dormCleaningPlaces.id,
+  dorm: dormCleaningPlaces.dorm,
+  name: dormCleaningPlaces.name,
+  floor: dormCleaningPlaces.floor,
+  firstRoomId: dormCleaningPlaces.firstRoomId,
+  firstRoomNumber: dormRooms.number,
+  startsOn: dormCleaningPlaces.startsOn,
+};
+
+type ListedRow = CleaningPlace & {
+  floor: number | null;
+  firstRoomId: string | null;
+  firstRoomNumber: string | null;
+  startsOn: string | null;
+};
+
+function listedPlace(row: ListedRow): ListedPlace {
+  const { id, dorm, name, floor, startsOn } = row;
+  const { firstRoomId, firstRoomNumber } = row;
+  if (floor === null || startsOn === null) {
+    return { id, dorm, name, start: null };
+  }
+  const start = { floor, firstRoomId, firstRoomNumber, startsOn };
+  return { id, dorm, name, start };
+}
+
 /** The places of some dorms that are not removed, by dorm and by name. */
 export async function readCleaningPlaces(
   db: Database,
   dorms: readonly DormId[],
-): Promise<CleaningPlace[]> {
-  return db
-    .select({
-      id: dormCleaningPlaces.id,
-      dorm: dormCleaningPlaces.dorm,
-      name: dormCleaningPlaces.name,
-    })
+): Promise<ListedPlace[]> {
+  const rows = await db
+    .select(LISTED)
     .from(dormCleaningPlaces)
+    .leftJoin(dormRooms, eq(dormRooms.id, dormCleaningPlaces.firstRoomId))
     .where(
       and(
         inArray(dormCleaningPlaces.dorm, [...dorms]),
@@ -32,4 +71,5 @@ export async function readCleaningPlaces(
       asc(dormCleaningPlaces.dorm),
       asc(sql`lower(${dormCleaningPlaces.name})`),
     );
+  return rows.map(listedPlace);
 }

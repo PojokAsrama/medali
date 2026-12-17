@@ -56,8 +56,13 @@ afterEach(async () => {
 
 type CleaningSave = Save<Parsed<string>>;
 
-function addPlace(actor: { roles: RoleId[] }, name: string): CleaningSave {
-  return (db) => addCleaningPlace(db, actor, { name, dorm: DORM });
+function addPlace(
+  actor: { roles: RoleId[] },
+  name: string,
+  roomId: string,
+): CleaningSave {
+  const sent = { name, dorm: DORM, roomId, startsOn: DAY };
+  return (db) => addCleaningPlace(db, actor, sent, DAY);
 }
 
 /** Two rooms of the dorm, each with one resident, and one place. */
@@ -95,9 +100,11 @@ async function dutiesKept() {
 
 describe("two staff adding a place of the same name at the same moment", () => {
   it("saves one, and tells the other the name is used", async () => {
+    const { rooms } = await addRoomsAndPlace();
+    const [one = "", two = ""] = rooms;
     const both = await own.atOnce(
-      addPlace(MANAGER, "Musala"),
-      addPlace(BAM, "musala "),
+      addPlace(MANAGER, "Musala", one),
+      addPlace(BAM, "musala ", two),
     );
 
     expect(both.sooner).toEqual({ ok: true, value: "Musala" });
@@ -106,7 +113,10 @@ describe("two staff adding a place of the same name at the same moment", () => {
       error: "Tempat dengan nama ini sudah ada di asrama ini.",
     });
     const places = await readCleaningPlaces(own.db, [DORM]);
-    expect(places.map((place) => place.name)).toEqual(["Musala"]);
+    expect(places.map((place) => place.name)).toEqual([
+      "Kamar Mandi",
+      "Musala",
+    ]);
   });
 });
 

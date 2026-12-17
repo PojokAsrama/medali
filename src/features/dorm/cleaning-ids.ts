@@ -1,8 +1,11 @@
 /** The fixed sizes of Pembersihan asrama. */
 
-/** How long the name of a cleaning place is, without spaces around it. */
+/**
+ * How long the name of a cleaning place is, without spaces around it: long
+ * enough for the longest place of the BAM list and for two places joined.
+ */
 export const PLACE_NAME_MIN_LENGTH = 3;
-export const PLACE_NAME_MAX_LENGTH = 60;
+export const PLACE_NAME_MAX_LENGTH = 150;
 
 /** How many rooms cleaning their own room one page of a dorm lists. */
 export const OWN_ROOM_PAGE_SIZE = 20;

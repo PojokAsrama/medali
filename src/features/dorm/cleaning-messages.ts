@@ -42,6 +42,26 @@ export const PLACE_NOT_FOUND = {
   error: "Tempat tidak ditemukan. Muat ulang halaman.",
 } as const;
 
+export const FIRST_ROOM_MISSING = {
+  ok: false,
+  error: "Pilih lantai dan kamar minggu ke-1.",
+} as const;
+
+export const START_NOT_MONDAY = {
+  ok: false,
+  error: "Minggu ke-1 harus mulai hari Senin.",
+} as const;
+
+export const JOIN_MISSING = {
+  ok: false,
+  error: "Pilih tempat lain yang digabungkan.",
+} as const;
+
+export const JOIN_OTHER_FLOOR = {
+  ok: false,
+  error: "Hanya dua tempat di lantai yang sama yang dapat digabungkan.",
+} as const;
+
 export const DAY_REFUSED = { ok: false, error: "Pilih tanggal." } as const;
 
 export const DAY_PAST = {
@@ -91,7 +111,12 @@ export function placeAdded(name: string): string {
   return `Tempat ${name} ditambahkan.`;
 }
 
-export const PLACE_RENAMED = "Nama tempat diperbarui.";
+export const PLACE_CHANGED = "Tempat diperbarui.";
+
+/** What "Gabungkan" answers: the duties of today stay as they were. */
+export function placesJoined(name: string): string {
+  return `Kedua tempat digabung menjadi ${name}, berlaku mulai besok.`;
+}
 
 export function placeRemoved(name: string): string {
   return `Tempat ${name} dihapus.`;
