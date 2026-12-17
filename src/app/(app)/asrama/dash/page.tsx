@@ -7,10 +7,11 @@ import { dormChoiceOf } from "@/features/dorm/dashboard-address";
 import { dormsOfChoice } from "@/features/dorm/dashboard-dorms";
 import {
   healthShownTo,
-  loadDormHealth,
+  loadMentalPanel,
+  loadPhysicalPanel,
 } from "@/features/dorm/dashboard-health";
 import { DashboardScreen } from "@/features/dorm/dashboard-screen";
-import { once, shareDashboardReads } from "@/features/dorm/dashboard-shared";
+import { shareDashboardReads } from "@/features/dorm/dashboard-shared";
 import { dashboardReads } from "@/features/dorm/dashboard-view";
 import { pageOf } from "@/features/dorm/leave-address";
 
@@ -45,9 +46,14 @@ export default async function DormDashboardPage(
   const db = database();
   const now = new Date();
   const shared = shareDashboardReads(db, now, dorms);
+  const shown = healthShownTo(account);
   const health = {
-    shown: healthShownTo(account),
-    read: once(() => loadDormHealth(db, account, now, dorms, shared)),
+    physical: shown.physical
+      ? () => loadPhysicalPanel(db, account, shared)
+      : null,
+    mental: shown.mental
+      ? () => loadMentalPanel(db, account, now, shared)
+      : null,
   };
   return (
     <DashboardScreen

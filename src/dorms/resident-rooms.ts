@@ -2,26 +2,13 @@ import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
 import type { DormId } from "./dorms";
-import { type DormDay, dormInSql, isPlaceRoomOf } from "./resident-condition";
+import { isPlaceRoomOf } from "./resident-condition";
 import type { RoomInDorm } from "./student-room";
 
 /** Where a student lives: their dorm and their room there, each null without one. */
 export interface ResidentPlace {
   dorm: DormId | null;
   room: RoomInDorm | null;
-}
-
-/**
- * Where each of a few students lives, by student, in one read: the dorm
- * the usual rules give them and their resident place in it. The angkatan
- * years given are those in a semester that lives in the dorm.
- */
-export async function readResidentPlaces(
-  db: Database,
-  studentIds: readonly string[],
-  dormDay: DormDay,
-): Promise<Map<string, ResidentPlace>> {
-  return readPlacesBy(db, studentIds, dormInSql(dormDay));
 }
 
 /**

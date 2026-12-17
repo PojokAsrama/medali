@@ -2,7 +2,6 @@ import shared from "@/ui/data-screen.module.css";
 import { NumberCards, WaitingCard } from "@/ui/number-cards";
 import { WaitingBlock } from "@/ui/waiting-part";
 import board from "./dashboard.module.css";
-import type { HealthShown } from "./dashboard-health";
 
 /** What each of the four numbers of Dashboard asrama counts. */
 export const NUMBER_LABELS = {
@@ -42,17 +41,5 @@ export function PanelWaiting({
       </div>
       <WaitingBlock tall={tall} />
     </section>
-  );
-}
-
-/** The health panels the account sees, while they load. */
-export function HealthWaiting({ shown }: { shown: HealthShown }) {
-  return (
-    <div className={board.parts}>
-      {shown.physical && <PanelWaiting heading="Kesehatan jasmani penghuni" />}
-      {shown.mental && (
-        <PanelWaiting heading="Kesehatan mental penghuni" sub="rekap anonim" />
-      )}
-    </div>
   );
 }

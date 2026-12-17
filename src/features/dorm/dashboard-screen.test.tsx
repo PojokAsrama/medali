@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PartFault, PartFaultNotice } from "@/ui/part-fault";
 import type { DashboardDormChoice } from "./dashboard-dorms";
-import type { DormHealthPanels } from "./dashboard-health";
-import { DashboardPart, DashboardScreen } from "./dashboard-screen";
+import {
+  DashboardPart,
+  DashboardScreen,
+  HealthPanels,
+} from "./dashboard-screen";
 import type { DashboardReads } from "./dashboard-view";
 
 const TABS = {
@@ -40,7 +43,10 @@ function render(
       dorm={dorm}
       page={1}
       reads={STILL_LOADING}
-      health={{ shown: health, read: loading<DormHealthPanels>() }}
+      health={{
+        physical: health.physical ? loading() : null,
+        mental: health.mental ? loading() : null,
+      }}
       mayCount={false}
     />,
   );
@@ -101,6 +107,31 @@ describe("DashboardPart", () => {
   it("holds its own fault, so the other panels still show", () => {
     expect(partFor("semua").type).toBe(PartFault);
     expect(PartFault.getDerivedStateFromError()).toEqual({ failed: true });
+  });
+});
+
+describe("HealthPanels", () => {
+  it("makes each health panel a part of its own, so one that fails leaves the other shown", () => {
+    const panels = HealthPanels({
+      health: { physical: loading(), mental: loading() },
+      dorm: "semua",
+      dorms: ["dana_rakca"],
+    });
+    if (!isValidElement<{ children: unknown[] }>(panels)) {
+      throw new Error("No panels.");
+    }
+    const parts = panels.props.children.filter(
+      (part): part is ReactElement<{ heading: string }> => isValidElement(part),
+    );
+
+    expect(parts.map((part) => part.type)).toEqual([
+      DashboardPart,
+      DashboardPart,
+    ]);
+    expect(parts.map((part) => part.props.heading)).toEqual([
+      "Kesehatan jasmani penghuni",
+      "Kesehatan mental penghuni",
+    ]);
   });
 });
 

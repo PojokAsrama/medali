@@ -7,7 +7,11 @@ import { withTestDatabase } from "@/db/test-database";
 import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS } from "@/dorms/dorms";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
-import { loadDormHealth } from "./dashboard-health";
+import {
+  loadDormHealth,
+  loadMentalPanel,
+  loadPhysicalPanel,
+} from "./dashboard-health";
 import { ActivitiesPart, BarsPart, LeavePart } from "./dashboard-parts";
 import { shareDashboardReads } from "./dashboard-shared";
 import { dashboardReads, loadDashboard } from "./dashboard-view";
@@ -112,7 +116,8 @@ async function openPanels(db: Database, head: HealthActor) {
     ActivitiesPart({ reads, page: 1, mayCount: false, dorm: "semua" }),
     BarsPart({ reads, dorms: DORM_IDS }),
     LeavePart({ reads }),
-    loadDormHealth(db, head, MOMENT, DORM_IDS, shared),
+    loadPhysicalPanel(db, head, shared),
+    loadMentalPanel(db, head, MOMENT, shared),
   ]);
 }
 

@@ -46,8 +46,6 @@ export interface DormHealthPanels {
   mental: DormMental | null;
 }
 
-const NO_PANELS: DormHealthPanels = { physical: null, mental: null };
-
 /** The health panels an account sees, known before they are read. */
 export interface HealthShown {
   physical: boolean;
@@ -174,12 +172,43 @@ async function readMentalPanel(
 }
 
 /**
- * The health panels of Dashboard asrama for an account at a moment, each
- * counted over the Aktif residents of `dorms` that its own right lets
- * the account see: Ketua Program Studi their own program only. A panel
- * or a list of names the account has no right to is not read at all.
- * The reads `shared` holds are those the opening shares with the other
- * panels.
+ * "Kesehatan jasmani penghuni" for an account, counted over the Aktif
+ * residents `shared` finds that the right to it lets the account see:
+ * Ketua Program Studi their own program only. Null, with nothing read,
+ * for an account without the right; the names of those who need care
+ * are read only with the right to them.
+ */
+export async function loadPhysicalPanel(
+  db: Database,
+  account: AccountForAccess,
+  shared: DashboardShared,
+): Promise<PhysicalPanel | null> {
+  const reach = reachOf(account, "view_dorm_dashboard_physical");
+  if (reach === null) return null;
+  return readPhysicalPanel(db, account, reach, await shared.residents());
+}
+
+/**
+ * "Kesehatan mental penghuni" for an account at a moment, counted over
+ * the Aktif residents `shared` finds that the right to it lets the
+ * account see. Null, with nothing read, for an account without the
+ * right.
+ */
+export async function loadMentalPanel(
+  db: Database,
+  account: AccountForAccess,
+  now: Date,
+  shared: DashboardShared,
+): Promise<DormMental | null> {
+  const reach = reachOf(account, "view_dorm_dashboard_mental");
+  if (reach === null) return null;
+  return readMentalPanel(db, account, reach, await shared.residents(), now);
+}
+
+/**
+ * Both health panels of Dashboard asrama for an account at a moment, on
+ * `dorms`. The page reads each panel on its own; this is the way in for
+ * the checks, built from the same reads.
  */
 export async function loadDormHealth(
   db: Database,
@@ -188,17 +217,9 @@ export async function loadDormHealth(
   dorms: readonly DormId[] = DORM_IDS,
   shared: DashboardShared = shareDashboardReads(db, now, dorms),
 ): Promise<DormHealthPanels> {
-  const physicalReach = reachOf(account, "view_dorm_dashboard_physical");
-  const mentalReach = reachOf(account, "view_dorm_dashboard_mental");
-  if (physicalReach === null && mentalReach === null) return NO_PANELS;
-  const found = await shared.residents();
   const [physical, mental] = await Promise.all([
-    physicalReach === null
-      ? null
-      : readPhysicalPanel(db, account, physicalReach, found),
-    mentalReach === null
-      ? null
-      : readMentalPanel(db, account, mentalReach, found, now),
+    loadPhysicalPanel(db, account, shared),
+    loadMentalPanel(db, account, now, shared),
   ]);
   return { physical, mental };
 }

@@ -3,7 +3,11 @@ import { residentsByDormOf } from "./activity-audience";
 import { DashboardActivities } from "./dashboard-activities";
 import { AttendanceBars } from "./dashboard-bars";
 import type { DashboardDormChoice } from "./dashboard-dorms";
+import type { PhysicalPanel } from "./dashboard-health";
+import type { DormMental } from "./dashboard-health-recap";
 import { LeavePanel } from "./dashboard-leave-panel";
+import { MentalHealthPanel } from "./dashboard-mental-panel";
+import { PhysicalHealthPanel } from "./dashboard-physical-panel";
 import {
   attendanceOf,
   type DashboardReads,
@@ -68,4 +72,28 @@ export async function LeavePart({ reads }: { reads: DashboardReads }) {
     reads.leave(),
   ]);
   return <LeavePanel byKind={monthLeave} out={out} outCount={leave.out} />;
+}
+
+/** Kesehatan jasmani penghuni, once it is read; nothing for an account without the right. */
+export async function PhysicalPart({
+  read,
+  dorms,
+}: {
+  read: () => Promise<PhysicalPanel | null>;
+  dorms: readonly DormId[];
+}) {
+  const physical = await read();
+  if (physical === null) return null;
+  return <PhysicalHealthPanel physical={physical} dorms={dorms} />;
+}
+
+/** Kesehatan mental penghuni, once it is read; nothing for an account without the right. */
+export async function MentalPart({
+  read,
+}: {
+  read: () => Promise<DormMental | null>;
+}) {
+  const mental = await read();
+  if (mental === null) return null;
+  return <MentalHealthPanel mental={mental} />;
 }

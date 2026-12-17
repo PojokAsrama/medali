@@ -13,13 +13,17 @@ import {
   dashboardLede,
   dormsOfChoice,
 } from "./dashboard-dorms";
-import type { DormHealthPanels, HealthShown } from "./dashboard-health";
-import { MentalHealthPanel } from "./dashboard-mental-panel";
-import { ActivitiesPart, BarsPart, LeavePart } from "./dashboard-parts";
-import { PhysicalHealthPanel } from "./dashboard-physical-panel";
+import type { PhysicalPanel } from "./dashboard-health";
+import type { DormMental } from "./dashboard-health-recap";
+import {
+  ActivitiesPart,
+  BarsPart,
+  LeavePart,
+  MentalPart,
+  PhysicalPart,
+} from "./dashboard-parts";
 import { attendanceOf, type DashboardReads } from "./dashboard-view";
 import {
-  HealthWaiting,
   NUMBER_LABELS,
   NumbersWaiting,
   PanelWaiting,
@@ -99,10 +103,10 @@ export function DashboardPart({
   );
 }
 
-/** The health panels of an account, and their one read. */
+/** The reads of the health panels of an account, null for one it may not see. */
 export interface DashboardHealth {
-  shown: HealthShown;
-  read: () => Promise<DormHealthPanels>;
+  physical: (() => Promise<PhysicalPanel | null>) | null;
+  mental: (() => Promise<DormMental | null>) | null;
 }
 
 /**
@@ -130,7 +134,6 @@ export function DashboardScreen({
   mayCount: boolean;
 }) {
   const dorms = dormsOfChoice(dorm);
-  const { shown } = health;
   return (
     <>
       <TabbedHead title="Asrama" tabs={tabs} lede={dashboardLede(dorm)} />
@@ -176,35 +179,49 @@ export function DashboardScreen({
           <LeavePart reads={reads} />
         </DashboardPart>
       </div>
-      {(shown.physical || shown.mental) && (
-        <DashboardPart
-          choice={dorm}
-          heading="Kesehatan penghuni"
-          waiting={<HealthWaiting shown={shown} />}
-        >
-          <HealthPanels read={health.read} dorms={dorms} />
-        </DashboardPart>
-      )}
+      <HealthPanels health={health} dorm={dorm} dorms={dorms} />
     </>
   );
 }
 
-/** The health panels, below the rest, for an account that may see one. */
-async function HealthPanels({
-  read,
+const PHYSICAL_HEADING = "Kesehatan jasmani penghuni";
+const MENTAL_HEADING = "Kesehatan mental penghuni";
+
+/**
+ * The health panels, below the rest, for an account that may see one:
+ * each a part of its own, so one that fails leaves the other shown.
+ */
+export function HealthPanels({
+  health,
+  dorm,
   dorms,
 }: {
-  read: () => Promise<DormHealthPanels>;
+  health: DashboardHealth;
+  dorm: DashboardDormChoice;
   dorms: readonly DormId[];
 }) {
-  const { physical, mental } = await read();
+  const { physical, mental } = health;
   if (physical === null && mental === null) return null;
   return (
     <div className={board.parts}>
       {physical !== null && (
-        <PhysicalHealthPanel physical={physical} dorms={dorms} />
+        <DashboardPart
+          choice={dorm}
+          heading={PHYSICAL_HEADING}
+          waiting={<PanelWaiting heading={PHYSICAL_HEADING} />}
+        >
+          <PhysicalPart read={physical} dorms={dorms} />
+        </DashboardPart>
       )}
-      {mental !== null && <MentalHealthPanel mental={mental} />}
+      {mental !== null && (
+        <DashboardPart
+          choice={dorm}
+          heading={MENTAL_HEADING}
+          waiting={<PanelWaiting heading={MENTAL_HEADING} sub="rekap anonim" />}
+        >
+          <MentalPart read={mental} />
+        </DashboardPart>
+      )}
     </div>
   );
 }

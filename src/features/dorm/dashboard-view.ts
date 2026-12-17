@@ -197,8 +197,10 @@ export function linePageOf(
 /**
  * Dashboard asrama at a moment, among the students the account may see
  * who live in one of `dorms` today, with one page of Kehadiran kegiatan,
- * of the activities for those dorms, every panel at once. The reads
- * `shared` holds are those the opening shares with the other panels.
+ * of the activities for those dorms, every panel at once. The page
+ * shows each panel on its own; this is the way in for the checks, built
+ * from the same reads. The reads `shared` holds are those the opening
+ * shares with the other panels.
  */
 export async function loadDashboard(
   db: Database,
