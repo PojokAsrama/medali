@@ -151,6 +151,31 @@ describe("VerificationScreen", () => {
     expect(screen).not.toContain(`href="/kegiatan/ppks/foto/`);
   });
 
+  it("stamps the name and the time the server received the photo over the foot of the photo", () => {
+    const screen = shown(listOf([TEST_CARD]));
+
+    expect(screen).toMatch(
+      /<figure[^>]*><a href="\/kegiatan\/ppks\/foto\/[^"]+"[^>]*><img [^>]*><\/a><figcaption[^>]*><span>Mahasiswa Uji Kartu<\/span><span>13 Okt 2026, 12.00<\/span><\/figcaption><\/figure>/,
+    );
+  });
+
+  it.each([
+    ["no file is kept", { hasPhoto: false }, "Foto tidak tersimpan di sini."],
+    [
+      "the photo was removed",
+      { removed: "Foto dihapus uji." },
+      "Foto dihapus uji.",
+    ],
+  ])("still stamps the name and the time where %s", (_case, more, words) => {
+    const screen = shown(listOf([{ ...TEST_CARD, ...more }]));
+
+    expect(screen).toMatch(
+      new RegExp(
+        `<figure[^>]*><p[^>]*>${words}</p><figcaption[^>]*><span>Mahasiswa Uji Kartu</span><span>13 Okt 2026, 12.00</span></figcaption></figure>`,
+      ),
+    );
+  });
+
   it("marks a photo sent outside the dates of the activity", () => {
     const screen = shown(listOf([{ ...TEST_CARD, isOutsideDates: true }]));
 

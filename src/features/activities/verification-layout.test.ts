@@ -28,6 +28,17 @@ describe("the tab Verifikasi presensi on a phone", () => {
     expect(ruleOf(".decision")).toContain("flex-wrap: wrap;");
   });
 
+  it("places the stamp over the foot of the photo, inside the card", () => {
+    const stamp = readFileSync("src/ui/photo-stamp.module.css", "utf8");
+
+    expect(ruleOf(".photoFrame")).toContain("position: relative;");
+    expect(ruleOf(".photoFrame")).toContain("margin: 0;");
+    expect(stamp).toContain("position: absolute;");
+    expect(stamp).toContain("inset-inline: 0;");
+    expect(stamp).toContain("bottom: 0;");
+    expect(stamp).toContain("overflow-wrap: anywhere;");
+  });
+
   it("gives each thing a card offers to decide the whole width of the card and more height, through the names for phone width", () => {
     const control = ruleOf(".decide .decideControl");
     const tokens = readFileSync("src/ui/tokens.css", "utf8");

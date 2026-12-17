@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PhotoStamp } from "@/ui/photo-stamp";
 import { ToneBadge } from "@/ui/tone-badge";
 import base from "./activities.module.css";
 import { ATTENDANCE_WORDS } from "./attendance-status";
@@ -13,7 +14,7 @@ import {
   type VerificationCard,
 } from "./verification-card";
 
-function Photo({ card }: { card: VerificationCard }) {
+function Picture({ card }: { card: VerificationCard }) {
   if (card.removed !== null) {
     return <p className={styles.noPhoto}>{card.removed}</p>;
   }
@@ -34,6 +35,19 @@ function Photo({ card }: { card: VerificationCard }) {
         loading="lazy"
       />
     </a>
+  );
+}
+
+/**
+ * The picture, or why there is none, with the student's name and the
+ * time the server received the photo stamped over its foot.
+ */
+function Photo({ card }: { card: VerificationCard }) {
+  return (
+    <figure className={styles.photoFrame}>
+      <Picture card={card} />
+      <PhotoStamp name={card.name} time={card.stampTime} />
+    </figure>
   );
 }
 

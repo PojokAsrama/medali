@@ -50,5 +50,5 @@ take a photo with the camera or pick one from the gallery.
 
 ## Steps
 
-- [ ] 1. The name and server time stamp over the photo on the cards of
+- [x] 1. The name and server time stamp over the photo on the cards of
   Verifikasi presensi, in the stamp look already used, with its checks.

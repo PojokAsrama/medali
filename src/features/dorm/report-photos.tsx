@@ -1,3 +1,4 @@
+import { PhotoStamp } from "@/ui/photo-stamp";
 import styles from "./leave.module.css";
 import type { LeaveCard } from "./leave-card";
 import {
@@ -82,10 +83,11 @@ export function PhotoSide({
               />
             </a>
           )}
-          <figcaption className={styles.photoStamp}>
-            <span>{name}</span>
-            <span>{photo.sentAt}</span>
-          </figcaption>
+          <PhotoStamp
+            name={name}
+            time={photo.sentAt}
+            className={styles.photoStamp}
+          />
         </figure>
       )}
     </div>
