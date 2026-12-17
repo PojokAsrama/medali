@@ -172,6 +172,7 @@ describe("readVerification", () => {
         program: "UJIVERIFDAFTAR",
         activity: "Kegiatan uji verifikasi",
         sent: "Dikirim 10 Sep 2210, 12.00",
+        stampTime: "10 Sep 2210, 12.00",
         isOutsideDates: false,
         hasPhoto: true,
         status: "waiting",

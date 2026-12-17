@@ -34,6 +34,12 @@
   background: var(--surface2);
 }
 
+/* The picture and the stamp over its foot. */
+.photoFrame {
+  position: relative;
+  margin: 0;
+}
+
 .photoLink {
   display: block;
 }
@@ -42,6 +48,24 @@
 .photoLink:focus-visible {
   outline: var(--line-width-strong) solid var(--gold);
   outline-offset: calc(-1 * var(--line-width-strong));
+}
+
+/*
+ * Where the browser can, the ring is drawn by the frame instead, over the
+ * stamp, which would hide the foot of the ring drawn by the link.
+ */
+@supports selector(:has(*)) {
+  .photoLink:focus-visible {
+    outline: none;
+  }
+}
+
+.photoFrame:has(.photoLink:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--line-width-strong) solid var(--gold);
+  pointer-events: none;
 }
 
 .photo {
