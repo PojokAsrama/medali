@@ -77,6 +77,14 @@ describe("the photo on a card of Verifikasi presensi", () => {
     const ring = ruleOf(".photoFrame:has(.photoLink:focus-visible)::after");
 
     expect(ruleOf(".photoCard")).toContain("overflow: hidden;");
+    const focus = ruleOf(".photoLink:focus-visible");
+
+    expect(focus).toContain(
+      "outline: var(--line-width-strong) solid var(--gold);",
+    );
+    expect(focus).toContain(
+      "outline-offset: calc(-1 * var(--line-width-strong));",
+    );
     expect(STYLES).toMatch(
       /@supports selector\(:has\(\*\)\) \{\s*\.photoLink:focus-visible \{\s*outline: none;/,
     );

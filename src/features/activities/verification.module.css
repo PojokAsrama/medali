@@ -44,9 +44,15 @@
   display: block;
 }
 
+/* Drawn inside: the card cuts off a ring drawn around the link. */
+.photoLink:focus-visible {
+  outline: var(--line-width-strong) solid var(--gold);
+  outline-offset: calc(-1 * var(--line-width-strong));
+}
+
 /*
- * Drawn inside the frame, as the card cuts off a ring drawn around it, and
- * over the stamp, which would hide the foot of a ring drawn by the link.
+ * Where the browser can, the ring is drawn by the frame instead, over the
+ * stamp, which would hide the foot of the ring drawn by the link.
  */
 @supports selector(:has(*)) {
   .photoLink:focus-visible {
