@@ -2,7 +2,6 @@
 
 import { useTransition } from "react";
 import shared from "@/ui/data-screen.module.css";
-import type { FormState } from "@/ui/form-message";
 import { sentOr } from "@/ui/save-not-sent";
 import { closeCaseAction, reopenCaseAction } from "./case-actions";
 import type { CaseStatus } from "./case-ids";
@@ -10,8 +9,8 @@ import { closeQuestion, reopenQuestion } from "./case-words";
 import type { CaseOutcome } from "./change-case";
 import { refusedOutcome } from "./not-sent";
 
-/** Says above the list what a press did; the row itself may leave the filter. */
-export type SayCase = (message: FormState) => void;
+/** Told what a press did, and null as a new press is sent. */
+export type SayCase = (outcome: CaseOutcome | null) => void;
 
 /** What the button of a row does, by the status the row shows. */
 const PRESSES = {
@@ -22,11 +21,6 @@ const PRESSES = {
     send: reopenCaseAction,
   },
 };
-
-function messageOf(outcome: CaseOutcome): FormState {
-  if (outcome.kind === "kept") return { error: null, done: outcome.done };
-  return { error: outcome.error, done: null };
-}
 
 /** "Tutup sesi" of an Open row, "Buka kembali" of a Closed one, asked first. */
 export function CaseButton({
@@ -41,11 +35,9 @@ export function CaseButton({
 
   function press() {
     if (!window.confirm(question(student.name))) return;
-    onSaid({ error: null, done: null });
+    onSaid(null);
     startSending(async () => {
-      onSaid(
-        messageOf(await sentOr(() => send(student.studentId), refusedOutcome)),
-      );
+      onSaid(await sentOr(() => send(student.studentId), refusedOutcome));
     });
   }
 

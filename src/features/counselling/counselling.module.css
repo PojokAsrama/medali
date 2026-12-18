@@ -254,3 +254,8 @@
   justify-content: space-between;
   overflow-wrap: anywhere;
 }
+
+/* The buttons of a row of "Daftar mahasiswa": four do not fit beside each other on a phone. */
+.rowButtons {
+  flex-wrap: wrap;
+}

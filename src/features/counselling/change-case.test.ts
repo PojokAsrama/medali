@@ -16,7 +16,7 @@ import { STUDENT_NOT_FOUND } from "./consent-words";
 import { registerCounselling } from "./register-counselling";
 import { testCaseStatus } from "./test-cases";
 import { addTestActor, addTestPeople } from "./test-consents";
-import { addTestSchedule, TEST_SRQ } from "./test-schedules";
+import { addTestAssignment, addTestSchedule, TEST_SRQ } from "./test-schedules";
 
 const inTestDatabase = withTestDatabase();
 
@@ -94,6 +94,32 @@ describe("Tutup sesi and Buka kembali", () => {
           error: stillScheduled("Mahasiswa Uji Konseling 1"),
         });
         expect(await testCaseStatus(db, studentId)).toBeNull();
+        expect(await logOf(db)).toEqual([]);
+      });
+    },
+  );
+
+  it.each<ScheduleStatus>(["awaiting", "reschedule_asked"])(
+    "refuses to close while a Penugasan is %s",
+    async (status) => {
+      await inTestDatabase(async (db) => {
+        const { counsellor, studentId } = await addStudent(db);
+        await addTestAssignment(db, {
+          studentId,
+          senderId: counsellor.id,
+          counsellorId: counsellor.id,
+          status,
+        });
+
+        const outcome = await changeCase(
+          db,
+          counsellor,
+          studentId,
+          "closed",
+          NOW,
+        );
+
+        expect(outcome.kind).toBe("refused");
         expect(await logOf(db)).toEqual([]);
       });
     },

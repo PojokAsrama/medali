@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
-import { FormMessage, type FormState } from "@/ui/form-message";
+import { FormMessage } from "@/ui/form-message";
 import { ListPager } from "@/ui/list-pager";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import { SEARCH_TEXT_MAX } from "@/ui/search-text";
@@ -124,19 +124,22 @@ export function CounsellingListPart({
   onOpen?: OpenStudent;
 }) {
   const { numbers, list, params, mayClose } = students;
-  // What "Tutup sesi" said stays above the list, as the row may leave it,
-  // until another search, filter or page is shown.
+  // What "Tutup sesi" did is said above the list, as the row may leave it.
+  // Another search, filter or page starts with no message.
   const address = counsellingListAddress(params);
-  const [said, setSaid] = useState<{ on: string; message: FormState } | null>(
-    null,
-  );
+  const [done, setDone] = useState<string | null>(null);
+  const [saidOn, setSaidOn] = useState(address);
+  if (saidOn !== address) {
+    setSaidOn(address);
+    setDone(null);
+  }
   return (
     <>
       <CounsellingNumberCards numbers={numbers} />
       <section className={`${shared.panel} ${styles.stack}`}>
         <h2 className={shared.heading}>Daftar mahasiswa</h2>
         <FilterRow params={params} />
-        {said?.on === address && <FormMessage state={said.message} />}
+        <FormMessage state={{ error: null, done }} />
         {list.matching === 0 ? (
           <p className={shared.empty}>{emptyWords(params)}</p>
         ) : (
@@ -144,9 +147,7 @@ export function CounsellingListPart({
             <CounsellingListTable
               rows={list.rows}
               onOpen={onOpen}
-              onCaseSaid={
-                mayClose ? (message) => setSaid({ on: address, message }) : null
-              }
+              onCaseDone={mayClose ? setDone : null}
             />
             <ListPager
               page={list.page}

@@ -50,6 +50,7 @@ const LAYOUT_RULES: [string, string[]][] = [
       ".notes",
       ".assignment",
       ".helpLine",
+      ".rowButtons",
     ],
   ],
   [SHARED, [".actions", ".form"]],
@@ -69,6 +70,15 @@ describe("Konseling on a phone", () => {
     expect(ruleOf(".warnBox")).toContain(
       'composes: warningNote from "../../ui/data-screen.module.css";',
     );
+  });
+});
+
+describe("Daftar mahasiswa of Konselor on a phone", () => {
+  it("folds the buttons of a row, so Tutup sesi stays on the card", () => {
+    expect(read("counselling-list-table.tsx")).toMatch(
+      /className=\{`\$\{shared\.rowActions\} \$\{styles\.rowButtons\}`\}/,
+    );
+    expect(ruleOf(".rowButtons")).toContain("flex-wrap: wrap;");
   });
 });
 

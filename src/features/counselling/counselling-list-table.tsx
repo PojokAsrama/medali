@@ -7,10 +7,12 @@ import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { ToneBadge } from "@/ui/tone-badge";
-import { CaseButton, type SayCase } from "./case-button";
+import { CaseButton } from "./case-button";
 import type { CaseStatus } from "./case-ids";
 import { CASE_STATUS_WORDS } from "./case-words";
+import type { CaseOutcome } from "./change-case";
 import { ConsentBadge } from "./consent-badge";
+import styles from "./counselling.module.css";
 import { openStudentSessionsAction } from "./counselling-list-actions";
 import type { CounsellingStudentRow } from "./counselling-list-view";
 import {
@@ -31,6 +33,9 @@ const CASE_TONES: Record<CaseStatus, BadgeTone> = {
   open: "good",
   closed: "plain",
 };
+
+/** Told that a status was changed, and null as a new press is sent. */
+export type SayCaseDone = (done: string | null) => void;
 
 /** What "Buka" does, or null for an account without the panels. */
 export type OpenStudent = ((row: CounsellingStudentRow) => void) | null;
@@ -105,16 +110,38 @@ function RincianRow({ rincian }: { rincian: ReturnType<typeof useRincian> }) {
   );
 }
 
+/**
+ * Why a press on the status of a row was refused. It stands under the
+ * row, as a message above a long list would be out of sight, and goes
+ * once the student's active schedule is over.
+ */
+function useCaseRefusal(hasSchedule: boolean) {
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [hadSchedule, setHadSchedule] = useState(hasSchedule);
+  if (hadSchedule !== hasSchedule) {
+    setHadSchedule(hasSchedule);
+    if (!hasSchedule) setRefusal(null);
+  }
+  return [refusal, setRefusal] as const;
+}
+
 function CounsellingListRow({
   row,
   onOpen,
-  onCaseSaid,
+  onCaseDone,
 }: {
   row: CounsellingStudentRow;
   onOpen: OpenStudent;
-  onCaseSaid: SayCase | null;
+  onCaseDone: SayCaseDone | null;
 }) {
   const rincian = useRincian(row.studentId);
+  const [refusal, setRefusal] = useCaseRefusal(row.schedule !== null);
+
+  function sayCase(outcome: CaseOutcome | null) {
+    setRefusal(outcome?.kind === "refused" ? outcome.error : null);
+    onCaseDone?.(outcome?.kind === "kept" ? outcome.done : null);
+  }
+
   return (
     <>
       <tr>
@@ -150,7 +177,7 @@ function CounsellingListRow({
             {CASE_STATUS_WORDS[row.status]}
           </ToneBadge>
         </td>
-        <td className={shared.rowActions}>
+        <td className={`${shared.rowActions} ${styles.rowButtons}`}>
           <button
             type="button"
             className={shared.link}
@@ -179,9 +206,16 @@ function CounsellingListRow({
               WhatsApp
             </a>
           )}
-          {onCaseSaid && <CaseButton student={row} onSaid={onCaseSaid} />}
+          {onCaseDone && <CaseButton student={row} onSaid={sayCase} />}
         </td>
       </tr>
+      {refusal !== null && (
+        <tr>
+          <td colSpan={LIST_COLUMNS}>
+            <FormMessage state={{ error: refusal, done: null }} />
+          </td>
+        </tr>
+      )}
       {rincian.isOpen && <RincianRow rincian={rincian} />}
     </>
   );
@@ -191,12 +225,12 @@ function CounsellingListRow({
 export function CounsellingListTable({
   rows,
   onOpen = null,
-  onCaseSaid = null,
+  onCaseDone = null,
 }: {
   rows: CounsellingStudentRow[];
   onOpen?: OpenStudent;
   /** Null for an account that may not close a counselling. */
-  onCaseSaid?: SayCase | null;
+  onCaseDone?: SayCaseDone | null;
 }) {
   return (
     <div className={shared.tableWrap}>
@@ -222,7 +256,7 @@ export function CounsellingListTable({
               key={row.studentId}
               row={row}
               onOpen={onOpen}
-              onCaseSaid={onCaseSaid}
+              onCaseDone={onCaseDone}
             />
           ))}
         </tbody>
