@@ -17,6 +17,7 @@ import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
 import {
+  counsellingCases,
   counsellingConsents,
   counsellingSchedules,
   counsellingSessions,
@@ -31,6 +32,7 @@ import {
   type ScheduleStatus,
 } from "@/mental-health/schedule-ids";
 import { pageWithin } from "@/ui/list-pages";
+import type { CaseStatus } from "./case-ids";
 import {
   COUNSELLING_LIST_PAGE_SIZE,
   type CounsellingListParams,
@@ -57,6 +59,9 @@ export function counsellingListReachOf(actor: AccountForAccess): SQL | null {
   if (actor.studentId === null) return visible;
   return and(visible, ne(students.id, actor.studentId)) ?? visible;
 }
+
+/** The student row's counselling status, where the query joins it. */
+const CASE_STATUS = sql<CaseStatus>`coalesce(${counsellingCases.status}, 'open')`;
 
 const HAS_SCHEDULE = sql`exists (
   select 1 from ${counsellingSchedules}
@@ -276,6 +281,7 @@ export async function readCounsellingList(
       name: students.name,
       nim: students.nim,
       program: studyPrograms.name,
+      status: CASE_STATUS,
       consent: counsellingConsents.status,
       sessions: SESSION_COUNT,
       latestNextDay: LATEST_NEXT_DAY,
@@ -292,6 +298,7 @@ export async function readCounsellingList(
       counsellingConsents,
       eq(counsellingConsents.studentId, students.id),
     )
+    .leftJoin(counsellingCases, eq(counsellingCases.studentId, students.id))
     .leftJoin(shownSchedule, eq(shownSchedule.id, SOONEST_ACTIVE_SCHEDULE))
     .leftJoin(latestSharing, eq(latestSharing.id, LATEST_SHARING))
     .where(where)

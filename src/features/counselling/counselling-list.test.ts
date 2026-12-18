@@ -16,6 +16,7 @@ import {
   readCounsellingNumbers,
 } from "./counselling-list";
 import type { CounsellingListParams } from "./counselling-list-address";
+import { closeTestCase } from "./test-cases";
 import { addTestActor, addTestPeople } from "./test-consents";
 import { addTestAssignment, addTestSchedule } from "./test-schedules";
 import { setTestConsent } from "./test-screenings";
@@ -167,6 +168,7 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
           name: "Mahasiswa Uji Konseling 1",
           nim: "9986330001",
           program: "Prodi Uji Daftar Konseling",
+          status: "open",
           consent: "waiting",
           sessions: 0,
           nextDay: null,
@@ -224,6 +226,18 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
         ids.one,
         ids.six,
       ]);
+    });
+  });
+
+  it("shows a closed counselling as Closed", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids } = await addList(db);
+      await closeTestCase(db, ids.four, counsellor.id);
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+      const closed = list?.rows.filter((row) => row.status === "closed");
+
+      expect(closed?.map((row) => row.studentId)).toEqual([ids.four]);
     });
   });
 

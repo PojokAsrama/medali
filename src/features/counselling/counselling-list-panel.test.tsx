@@ -25,6 +25,7 @@ const ROW: CounsellingStudentRow = {
   name: "Ani Daftar",
   nim: "9986330101",
   program: "D3 Akuntansi",
+  status: "open",
   consent: null,
   sessions: 0,
   nextDay: null,
@@ -65,6 +66,7 @@ function studentsOf(
     numbers: { waitingConsent: 3, recentSessions: 12 },
     list: { rows, matching, page: params.page },
     params,
+    mayClose: true,
   };
 }
 
@@ -120,6 +122,7 @@ describe("Daftar mahasiswa on Konseling", () => {
       "Skor SRQ-20",
       "Skrining Awal",
       "Publikasi",
+      "Status",
     ]) {
       expect(html).toContain(`data-title="${title}"`);
     }
@@ -202,7 +205,7 @@ describe("Rincian and Buka of a row", () => {
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain(">Rincian</button>");
     expect(html).not.toContain("Riwayat sesi");
-    expect(html).not.toContain("Tutup");
+    expect(html).not.toContain(">Tutup<");
   });
 
   it("offers Buka only where the panels above may show the student", () => {
@@ -286,6 +289,7 @@ describe("the SRQ-20 of a row", () => {
       "Skor SRQ-20",
       "Skrining Awal",
       "Publikasi",
+      "Status",
     ]);
     expect(html.indexOf('data-title="Jadwal"')).toBeLessThan(
       html.indexOf('data-title="Skor SRQ-20"'),
@@ -317,6 +321,42 @@ describe("the SRQ-20 of a row", () => {
     const html = render([ROW]);
     expect(html).toContain('<td data-title="Skor SRQ-20">—</td>');
     expect(html).toContain('<td data-title="Skrining Awal"></td>');
+  });
+});
+
+describe("the status of a row", () => {
+  const CLOSED: CounsellingStudentRow = {
+    ...REACHABLE,
+    name: "Dina Daftar",
+    status: "closed",
+  };
+
+  it("says Open with Tutup sesi, and Closed with Buka kembali", () => {
+    const open = render([REACHABLE]);
+    expect(open).toMatch(/data-title="Status"><span[^>]*>Open<\/span>/);
+    expect(open).toContain(">Tutup sesi</button>");
+    expect(open).not.toContain("Buka kembali");
+
+    const closed = render([CLOSED]);
+    expect(closed).toMatch(/data-title="Status"><span[^>]*>Closed<\/span>/);
+    expect(closed).toContain(">Buka kembali</button>");
+    expect(closed).not.toContain("Tutup sesi");
+  });
+
+  it("has its button last in the row, right of WhatsApp", () => {
+    expect(render([REACHABLE])).toMatch(
+      />WhatsApp<\/a><button[^>]*>Tutup sesi<\/button><\/td><\/tr>/,
+    );
+  });
+
+  it("has no button for an account that may not close a counselling", () => {
+    const html = renderToStaticMarkup(
+      <CounsellingListPart
+        students={{ ...studentsOf([ROW, CLOSED]), mayClose: false }}
+      />,
+    );
+    expect(html).not.toContain("Tutup sesi");
+    expect(html).not.toContain("Buka kembali");
   });
 });
 

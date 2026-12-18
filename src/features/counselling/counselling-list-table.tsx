@@ -3,9 +3,13 @@
 import { useState, useTransition } from "react";
 import type { SessionHistory } from "@/mental-health/session-view";
 import type { Parsed } from "@/parsed";
+import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { ToneBadge } from "@/ui/tone-badge";
+import { CaseButton, type SayCase } from "./case-button";
+import type { CaseStatus } from "./case-ids";
+import { CASE_STATUS_WORDS } from "./case-words";
 import { ConsentBadge } from "./consent-badge";
 import { openStudentSessionsAction } from "./counselling-list-actions";
 import type { CounsellingStudentRow } from "./counselling-list-view";
@@ -21,7 +25,12 @@ import { ENDING_LIFE_LABEL } from "./srq-20";
 import { whatsappChat } from "./whatsapp-number";
 
 /** How many columns "Daftar mahasiswa" has, for the row of "Rincian". */
-const LIST_COLUMNS = 8;
+const LIST_COLUMNS = 9;
+
+const CASE_TONES: Record<CaseStatus, BadgeTone> = {
+  open: "good",
+  closed: "plain",
+};
 
 /** What "Buka" does, or null for an account without the panels. */
 export type OpenStudent = ((row: CounsellingStudentRow) => void) | null;
@@ -99,9 +108,11 @@ function RincianRow({ rincian }: { rincian: ReturnType<typeof useRincian> }) {
 function CounsellingListRow({
   row,
   onOpen,
+  onCaseSaid,
 }: {
   row: CounsellingStudentRow;
   onOpen: OpenStudent;
+  onCaseSaid: SayCase | null;
 }) {
   const rincian = useRincian(row.studentId);
   return (
@@ -134,6 +145,11 @@ function CounsellingListRow({
             <SharingBadge status={row.sharing} />
           )}
         </td>
+        <td data-title="Status">
+          <ToneBadge tone={CASE_TONES[row.status]}>
+            {CASE_STATUS_WORDS[row.status]}
+          </ToneBadge>
+        </td>
         <td className={shared.rowActions}>
           <button
             type="button"
@@ -163,6 +179,7 @@ function CounsellingListRow({
               WhatsApp
             </a>
           )}
+          {onCaseSaid && <CaseButton student={row} onSaid={onCaseSaid} />}
         </td>
       </tr>
       {rincian.isOpen && <RincianRow rincian={rincian} />}
@@ -174,9 +191,12 @@ function CounsellingListRow({
 export function CounsellingListTable({
   rows,
   onOpen = null,
+  onCaseSaid = null,
 }: {
   rows: CounsellingStudentRow[];
   onOpen?: OpenStudent;
+  /** Null for an account that may not close a counselling. */
+  onCaseSaid?: SayCase | null;
 }) {
   return (
     <div className={shared.tableWrap}>
@@ -190,6 +210,7 @@ export function CounsellingListTable({
             <th>Skor SRQ-20</th>
             <th>Skrining Awal</th>
             <th>Publikasi</th>
+            <th>Status</th>
             <th>
               <span className={shared.hidden}>Rincian</span>
             </th>
@@ -197,7 +218,12 @@ export function CounsellingListTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <CounsellingListRow key={row.studentId} row={row} onOpen={onOpen} />
+            <CounsellingListRow
+              key={row.studentId}
+              row={row}
+              onOpen={onOpen}
+              onCaseSaid={onCaseSaid}
+            />
           ))}
         </tbody>
       </table>

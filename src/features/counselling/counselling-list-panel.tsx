@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
+import { FormMessage, type FormState } from "@/ui/form-message";
 import { ListPager } from "@/ui/list-pager";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import { SEARCH_TEXT_MAX } from "@/ui/search-text";
@@ -31,6 +35,8 @@ export interface CounsellorStudents {
   numbers: CounsellingNumbers;
   list: CounsellingStudentList;
   params: CounsellingListParams;
+  /** Whether the account may press "Tutup sesi" and "Buka kembali". */
+  mayClose: boolean;
 }
 
 function CounsellingNumberCards({ numbers }: { numbers: CounsellingNumbers }) {
@@ -101,18 +107,31 @@ export function CounsellingListPart({
   students: CounsellorStudents;
   onOpen?: OpenStudent;
 }) {
-  const { numbers, list, params } = students;
+  const { numbers, list, params, mayClose } = students;
+  // What "Tutup sesi" said stays above the list, as the row may leave it,
+  // until another search, filter or page is shown.
+  const address = counsellingListAddress(params);
+  const [said, setSaid] = useState<{ on: string; message: FormState } | null>(
+    null,
+  );
   return (
     <>
       <CounsellingNumberCards numbers={numbers} />
       <section className={`${shared.panel} ${styles.stack}`}>
         <h2 className={shared.heading}>Daftar mahasiswa</h2>
         <FilterRow params={params} />
+        {said?.on === address && <FormMessage state={said.message} />}
         {list.matching === 0 ? (
           <p className={shared.empty}>{emptyWords(params)}</p>
         ) : (
           <>
-            <CounsellingListTable rows={list.rows} onOpen={onOpen} />
+            <CounsellingListTable
+              rows={list.rows}
+              onOpen={onOpen}
+              onCaseSaid={
+                mayClose ? (message) => setSaid({ on: address, message }) : null
+              }
+            />
             <ListPager
               page={list.page}
               matching={list.matching}
