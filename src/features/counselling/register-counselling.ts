@@ -2,13 +2,11 @@ import { and, eq, inArray } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
-import {
-  counsellingScheduleChanges,
-  counsellingSchedules,
-  students,
-} from "@/db/schema";
+import { counsellingScheduleChanges, counsellingSchedules } from "@/db/schema";
 import { ACTIVE_STATUSES } from "@/mental-health/schedule-ids";
+import { reopenForSchedule } from "./change-case";
 import { consentByRegistration } from "./change-consent";
+import { lockStudent } from "./lock-student";
 import {
   type CheckedRegistration,
   checkRegistration,
@@ -25,22 +23,6 @@ export const REGISTER_NOT_ALLOWED = {
   kind: "refused",
   error: NOT_ALLOWED_WORDS,
 } as const;
-
-/**
- * Locks the student, so of two registrations, or two calls, at the same
- * moment the second waits until the first is kept and then finds it.
- */
-export async function lockStudent(
-  tx: Database,
-  studentId: string,
-): Promise<boolean> {
-  const [found] = await tx
-    .select({ id: students.id })
-    .from(students)
-    .where(eq(students.id, studentId))
-    .for("no key update");
-  return found !== undefined;
-}
 
 async function hasActiveVoluntary(
   tx: Database,
@@ -92,7 +74,8 @@ async function addRequest(
 /**
  * "Daftar konseling" of the signed-in student, for themselves only: the
  * request with its log line, and their consent made Disetujui when it
- * was not, all or nothing. Refused, saving nothing, for a day before
+ * was not, and their counselling Open again when it was Closed, all or
+ * nothing. Refused, saving nothing, for a day before
  * tomorrow or on a weekend, without the tick, or while a voluntary
  * request of theirs is still active. Refused for any role without the
  * right. What was sent is not trusted.
@@ -116,6 +99,7 @@ export async function registerCounselling(
     }
     await addRequest(tx, actor.id, studentId, checked.value, now);
     await consentByRegistration(tx, actor.id, studentId, now);
+    await reopenForSchedule(tx, actor.id, studentId, now);
     return { kind: "kept", done: REGISTERED };
   });
 }

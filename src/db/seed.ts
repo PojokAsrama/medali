@@ -35,6 +35,7 @@ import {
 } from "./seed-activity-schedules";
 import { addSampleCharacterAssessments } from "./seed-character-assessments";
 import { addSampleCoachingStatuses } from "./seed-coaching-statuses";
+import { addSampleCounsellingCases } from "./seed-counselling-cases";
 import { addSampleCounsellingConsents } from "./seed-counselling-consents";
 import { addSampleCounsellingSchedules } from "./seed-counselling-schedules";
 import { addSampleCounsellingSessions } from "./seed-counselling-sessions";
@@ -346,6 +347,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDisciplinePenalties(tx, periods, today);
     await addSampleCounsellingSchedules(tx, today);
     await addSampleCounsellingSessions(tx, today);
+    await addSampleCounsellingCases(tx, today);
     await addSampleCounsellingSharings(tx, today);
     await addSampleFitnessScores(tx, groups, today);
     await addSampleHealthNotes(tx, today);

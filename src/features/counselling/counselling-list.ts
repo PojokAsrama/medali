@@ -68,8 +68,11 @@ const HAS_SESSION = sql`exists (
   where ${counsellingSessions.studentId} = ${students.id}
 )`;
 
-/** A student with a consent record, a schedule or a session. */
-const IN_LIST = or(
+/**
+ * A student with a consent record, a schedule or a session, where the
+ * query joins the consents.
+ */
+export const IN_LIST = or(
   sql`${counsellingConsents.id} is not null`,
   HAS_SCHEDULE,
   HAS_SESSION,

@@ -53,7 +53,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The status and its log are stored, with sample data, and a new
+- [x] 1. The status and its log are stored, with sample data, and a new
   registration, Penugasan or Pemanggilan opens it again.
 - [ ] 2. The latest registration comes first in the list.
 - [ ] 3. The column "Status", with "Tutup sesi" and "Buka kembali".

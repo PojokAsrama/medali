@@ -46,6 +46,7 @@ import {
   ASSESSMENT_SOURCES,
 } from "@/features/character-assessment/assessment-ids";
 import { ASSIGNMENT_METHODS } from "@/features/cohort-assignments/methods";
+import { CASE_STATUSES } from "@/features/counselling/case-ids";
 import {
   CONSENT_STATUSES,
   CONSENT_WAYS,
@@ -461,6 +462,11 @@ export const mentalHealthMarkCategory = pgEnum(
 export const characterAssessmentSource = pgEnum(
   "character_assessment_source",
   ASSESSMENT_SOURCES,
+);
+
+export const counsellingCaseStatus = pgEnum(
+  "counselling_case_status",
+  CASE_STATUSES,
 );
 
 export const counsellingConsentStatus = pgEnum(
@@ -4229,6 +4235,49 @@ export const fixedCharacterGrades = pgTable(
       sql`${table.limitedFrom} is null or (${table.limited} and ${table.final} is not null and ${table.limitedFrom} > ${table.final})`,
     ),
   ],
+);
+
+/**
+ * Whether a student's counselling is Open or Closed, and who changed it
+ * last and when. A student with none is Open. Never deleted: its log
+ * lines hold it.
+ */
+export const counsellingCases = pgTable(
+  "counselling_cases",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    status: counsellingCaseStatus().notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [unique("counselling_cases_one_per_student").on(table.studentId)],
+);
+
+/**
+ * Every change of a counselling status: who, when, and the status before
+ * and after. Rows here cannot be changed or deleted; the database refuses
+ * it.
+ */
+export const counsellingCaseChanges = pgTable(
+  "counselling_case_changes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    caseId: uuid()
+      .notNull()
+      .references(() => counsellingCases.id),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+    statusBefore: counsellingCaseStatus().notNull(),
+    statusAfter: counsellingCaseStatus().notNull(),
+  },
+  (table) => [index("counselling_case_changes_case").on(table.caseId)],
 );
 
 /**
