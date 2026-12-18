@@ -94,6 +94,15 @@ export const LATEST_NEXT_DAY = sql<string | null>`(
 )`;
 
 /**
+ * When the student row last registered or was sent a Penugasan or
+ * Pemanggilan; none for a student without a schedule.
+ */
+const LATEST_REGISTRATION = sql`(
+  select max(${counsellingSchedules.createdAt}) from ${counsellingSchedules}
+  where ${counsellingSchedules.studentId} = ${students.id}
+)`;
+
+/**
  * The WhatsApp number of the student row's latest registration that has
  * one; none for a student who never sent one.
  */
@@ -232,8 +241,8 @@ function rowOf(read: ReadRow, today: string): CounsellingStudentRow {
 
 /**
  * One page of "Daftar mahasiswa": each student with a consent record, a
- * schedule or a session that matches the search and the filter, by
- * name. Each row holds only what the list shows, never the notes. Null,
+ * schedule or a session that matches the search and the filter, the
+ * latest registration first and those without one last, by name. Each row holds only what the list shows, never the notes. Null,
  * with nothing read, for an account without the right.
  */
 export async function readCounsellingList(
@@ -286,7 +295,11 @@ export async function readCounsellingList(
     .leftJoin(shownSchedule, eq(shownSchedule.id, SOONEST_ACTIVE_SCHEDULE))
     .leftJoin(latestSharing, eq(latestSharing.id, LATEST_SHARING))
     .where(where)
-    .orderBy(asc(students.name), asc(students.nim))
+    .orderBy(
+      sql`${LATEST_REGISTRATION} desc nulls last`,
+      asc(students.name),
+      asc(students.nim),
+    )
     .limit(COUNSELLING_LIST_PAGE_SIZE)
     .offset((page - 1) * COUNSELLING_LIST_PAGE_SIZE);
   return { rows: rows.map((row) => rowOf(row, today)), matching, page };

@@ -91,8 +91,8 @@ function emptyWords(params: CounsellingListParams): string {
 /**
  * The numbers and "Daftar mahasiswa" of Konselor on Konseling: the
  * search, the filter and one page of every student with a consent
- * record, a schedule or a session, by name. On a phone each student is
- * a card. "Buka" picks the student in the panels above.
+ * record, a schedule or a session, the latest registration first. On a
+ * phone each student is a card. "Buka" picks the student in the panels above.
  */
 export function CounsellingListPart({
   students,

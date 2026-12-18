@@ -132,7 +132,7 @@ async function addList(db: Database) {
 }
 
 describe("Daftar mahasiswa of Konselor on Konseling", () => {
-  it("lists every student with a consent, a schedule or a session, by name, with each column", async () => {
+  it("lists every student with a consent, a schedule or a session, those without a registration last by name, with each column", async () => {
     await inTestDatabase(async (db) => {
       const { counsellor, ids } = await addList(db);
 
@@ -141,27 +141,6 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
       expect(list?.matching).toBe(5);
       expect(list?.page).toBe(1);
       expect(list?.rows).toEqual([
-        {
-          studentId: ids.one,
-          name: "Mahasiswa Uji Konseling 1",
-          nim: "9986330001",
-          program: "Prodi Uji Daftar Konseling",
-          consent: "waiting",
-          sessions: 0,
-          nextDay: null,
-          schedule: null,
-          sharing: null,
-          whatsapp: null,
-          screening: null,
-        },
-        expect.objectContaining({
-          studentId: ids.two,
-          consent: "approved",
-          sessions: 2,
-          nextDay: "2026-10-28",
-          schedule: null,
-          sharing: "published",
-        }),
         expect.objectContaining({
           studentId: ids.three,
           consent: null,
@@ -183,6 +162,67 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
           whatsapp: null,
           screening: null,
         }),
+        {
+          studentId: ids.one,
+          name: "Mahasiswa Uji Konseling 1",
+          nim: "9986330001",
+          program: "Prodi Uji Daftar Konseling",
+          consent: "waiting",
+          sessions: 0,
+          nextDay: null,
+          schedule: null,
+          sharing: null,
+          whatsapp: null,
+          screening: null,
+        },
+        expect.objectContaining({
+          studentId: ids.two,
+          consent: "approved",
+          sessions: 2,
+          nextDay: "2026-10-28",
+          schedule: null,
+          sharing: "published",
+        }),
+      ]);
+    });
+  });
+
+  it("puts the latest registration first, a Penugasan counted as one, by each student's latest", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids, students: accounts } = await addList(db);
+      const [oneAccount, , , fourAccount] = accounts;
+      if (!oneAccount || !fourAccount) throw new Error("No student account.");
+      const sender = await addTestActor(db, "Pembina Uji Urutan", [
+        "discipline_officer",
+      ]);
+      await addTestSchedule(db, {
+        studentId: ids.four,
+        studentAccountId: fourAccount.id,
+        status: "cancelled",
+        at: new Date("2026-10-20T03:00:00Z"),
+      });
+      await addTestAssignment(db, {
+        studentId: ids.two,
+        senderId: sender.id,
+        at: new Date("2026-10-21T01:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        studentId: ids.one,
+        studentAccountId: oneAccount.id,
+        status: "cancelled",
+        at: new Date("2026-10-01T03:00:00Z"),
+      });
+      await setTestConsent(db, ids.six, counsellor.id, "waiting");
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+
+      expect(list?.rows.map((row) => row.studentId)).toEqual([
+        ids.two,
+        ids.four,
+        ids.three,
+        ids.five,
+        ids.one,
+        ids.six,
       ]);
     });
   });
