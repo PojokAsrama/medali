@@ -14,7 +14,7 @@ describe("the address of Daftar mahasiswa on Konseling", () => {
         filter: "disetujui",
         "hal-mahasiswa": "2",
       }),
-    ).toEqual({ query: "Bayu", filter: "approved", page: 2 });
+    ).toEqual({ query: "Bayu", filter: "approved", status: null, page: 2 });
     expect(
       readCounsellingListParams({ filter: "menunggu-persetujuan" }).filter,
     ).toBe("waiting");
@@ -30,7 +30,21 @@ describe("the address of Daftar mahasiswa on Konseling", () => {
         "hal-mahasiswa": "-3",
         cari: [],
       }),
-    ).toEqual({ query: "", filter: "all", page: 1 });
+    ).toEqual({ query: "", filter: "all", status: null, page: 1 });
+  });
+
+  it("reads and puts back Status konseling, under a name apart from the one of Jadwal konseling", () => {
+    const closed = readCounsellingListParams({
+      "status-konseling": "closed",
+      status: "selesai",
+    });
+    expect(closed.status).toBe("closed");
+    expect(
+      readCounsellingListParams({ "status-konseling": "toString" }).status,
+    ).toBeNull();
+    expect(counsellingListAddress({ ...closed, page: 2 })).toBe(
+      "/konseling?status-konseling=closed&hal-mahasiswa=2",
+    );
   });
 
   it("does not read the page of Jadwal konseling as its own", () => {
@@ -38,11 +52,21 @@ describe("the address of Daftar mahasiswa on Konseling", () => {
   });
 
   it("leaves out what is not chosen, and puts back what is", () => {
-    expect(counsellingListAddress({ query: "", filter: "all", page: 1 })).toBe(
-      "/konseling",
-    );
     expect(
-      counsellingListAddress({ query: "Bayu", filter: "waiting", page: 3 }),
+      counsellingListAddress({
+        query: "",
+        filter: "all",
+        status: null,
+        page: 1,
+      }),
+    ).toBe("/konseling");
+    expect(
+      counsellingListAddress({
+        query: "Bayu",
+        filter: "waiting",
+        status: null,
+        page: 3,
+      }),
     ).toBe("/konseling?cari=Bayu&filter=menunggu-persetujuan&hal-mahasiswa=3");
   });
 

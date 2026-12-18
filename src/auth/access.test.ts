@@ -1951,6 +1951,12 @@ describe("may", () => {
     ).toEqual({ kind: "all" });
   });
 
+  it("lets Konselor alone close and reopen the counselling of a student", () => {
+    expect(ROLE_IDS.filter((role) => may([role], "close_counselling"))).toEqual(
+      ["counsellor"],
+    );
+  });
+
   it("refuses every other role Daftar mahasiswa of counselling, its numbers and its Rincian", () => {
     const others = ROLE_IDS.filter((role) => role !== "counsellor");
     expect(others).toEqual(

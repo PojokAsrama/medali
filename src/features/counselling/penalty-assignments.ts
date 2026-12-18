@@ -17,6 +17,7 @@ import {
   type ScheduleStatus,
 } from "@/mental-health/schedule-ids";
 import { showsCallTime } from "./assessment-call-rules";
+import { reopenForSchedule } from "./change-case";
 import { senderMessageOf } from "./penalty-assignment-rules";
 import {
   ALREADY_ASSIGNED,
@@ -151,6 +152,7 @@ export async function assignFromPenalty(
     if (penalty === null) return NOT_FOUND;
     if (await hasAssignment(tx, penalty.id)) return ALREADY;
     await addAssignment(tx, actor.id, penalty, senderMessage, now);
+    await reopenForSchedule(tx, actor.id, penalty.studentId, now);
     return { kind: "kept", done: assignedTo(penalty.name) };
   });
 }

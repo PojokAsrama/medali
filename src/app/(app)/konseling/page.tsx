@@ -71,7 +71,8 @@ async function studentsPart(account: AccountForAccess, params: SearchParams) {
     readCounsellingList(database(), account, asked),
   ]);
   if (numbers === null || list === null) return null;
-  return { numbers, list, params: asked };
+  const mayClose = may(account.roles, "close_counselling");
+  return { numbers, list, params: asked, mayClose };
 }
 
 export default async function CounsellingPage(props: PageProps<"/konseling">) {

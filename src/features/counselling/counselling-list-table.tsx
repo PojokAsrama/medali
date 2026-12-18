@@ -3,10 +3,16 @@
 import { useState, useTransition } from "react";
 import type { SessionHistory } from "@/mental-health/session-view";
 import type { Parsed } from "@/parsed";
+import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { ToneBadge } from "@/ui/tone-badge";
+import { CaseButton } from "./case-button";
+import type { CaseStatus } from "./case-ids";
+import { CASE_STATUS_WORDS, stillScheduled } from "./case-words";
+import type { CaseOutcome } from "./change-case";
 import { ConsentBadge } from "./consent-badge";
+import styles from "./counselling.module.css";
 import { openStudentSessionsAction } from "./counselling-list-actions";
 import type { CounsellingStudentRow } from "./counselling-list-view";
 import {
@@ -21,7 +27,24 @@ import { ENDING_LIFE_LABEL } from "./srq-20";
 import { whatsappChat } from "./whatsapp-number";
 
 /** How many columns "Daftar mahasiswa" has, for the row of "Rincian". */
-const LIST_COLUMNS = 8;
+const LIST_COLUMNS = 9;
+
+const CASE_TONES: Record<CaseStatus, BadgeTone> = {
+  open: "good",
+  closed: "plain",
+};
+
+/** Told what a press on a student's status did, and null as it is sent. */
+export type SayStudentCase = (
+  studentId: string,
+  outcome: CaseOutcome | null,
+) => void;
+
+/** A press on a student's status that was refused, and why. */
+export interface RefusedCase {
+  studentId: string;
+  error: string;
+}
 
 /** What "Buka" does, or null for an account without the panels. */
 export type OpenStudent = ((row: CounsellingStudentRow) => void) | null;
@@ -96,14 +119,33 @@ function RincianRow({ rincian }: { rincian: ReturnType<typeof useRincian> }) {
   );
 }
 
+/**
+ * What the row says of a refused press. "Masih ada jadwal aktif" goes
+ * once the student's schedule is over.
+ */
+function refusalOf(
+  row: CounsellingStudentRow,
+  refused: RefusedCase | null,
+): string | null {
+  if (refused?.studentId !== row.studentId) return null;
+  const isOver =
+    row.schedule === null && refused.error === stillScheduled(row.name);
+  return isOver ? null : refused.error;
+}
+
 function CounsellingListRow({
   row,
   onOpen,
+  onCaseSaid,
+  refused,
 }: {
   row: CounsellingStudentRow;
   onOpen: OpenStudent;
+  onCaseSaid: SayStudentCase | null;
+  refused: RefusedCase | null;
 }) {
   const rincian = useRincian(row.studentId);
+  const refusal = refusalOf(row, refused);
   return (
     <>
       <tr>
@@ -134,7 +176,12 @@ function CounsellingListRow({
             <SharingBadge status={row.sharing} />
           )}
         </td>
-        <td className={shared.rowActions}>
+        <td data-title="Status">
+          <ToneBadge tone={CASE_TONES[row.status]}>
+            {CASE_STATUS_WORDS[row.status]}
+          </ToneBadge>
+        </td>
+        <td className={`${shared.rowActions} ${styles.rowButtons}`}>
           <button
             type="button"
             className={shared.link}
@@ -163,8 +210,21 @@ function CounsellingListRow({
               WhatsApp
             </a>
           )}
+          {onCaseSaid && (
+            <CaseButton
+              student={row}
+              onSaid={(outcome) => onCaseSaid(row.studentId, outcome)}
+            />
+          )}
         </td>
       </tr>
+      {refusal !== null && (
+        <tr>
+          <td colSpan={LIST_COLUMNS}>
+            <FormMessage state={{ error: refusal, done: null }} />
+          </td>
+        </tr>
+      )}
       {rincian.isOpen && <RincianRow rincian={rincian} />}
     </>
   );
@@ -174,13 +234,21 @@ function CounsellingListRow({
 export function CounsellingListTable({
   rows,
   onOpen = null,
+  onCaseSaid = null,
+  refused = null,
 }: {
   rows: CounsellingStudentRow[];
   onOpen?: OpenStudent;
+  /** Null for an account that may not close a counselling. */
+  onCaseSaid?: SayStudentCase | null;
+  /** Shown under its student's row. */
+  refused?: RefusedCase | null;
 }) {
   return (
     <div className={shared.tableWrap}>
-      <table className={`${shared.table} ${shared.stacked}`}>
+      <table
+        className={`${shared.table} ${shared.stacked} ${styles.studentList}`}
+      >
         <thead>
           <tr>
             <th>Mahasiswa</th>
@@ -190,6 +258,7 @@ export function CounsellingListTable({
             <th>Skor SRQ-20</th>
             <th>Skrining Awal</th>
             <th>Publikasi</th>
+            <th>Status</th>
             <th>
               <span className={shared.hidden}>Rincian</span>
             </th>
@@ -197,7 +266,13 @@ export function CounsellingListTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <CounsellingListRow key={row.studentId} row={row} onOpen={onOpen} />
+            <CounsellingListRow
+              key={row.studentId}
+              row={row}
+              onOpen={onOpen}
+              onCaseSaid={onCaseSaid}
+              refused={refused}
+            />
           ))}
         </tbody>
       </table>

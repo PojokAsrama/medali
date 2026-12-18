@@ -3,6 +3,7 @@ import type {
   ScheduleStatus,
 } from "@/mental-health/schedule-ids";
 import type { SharingStatus } from "@/mental-health/sharing-ids";
+import type { CaseStatus } from "./case-ids";
 import type { ConsentStatus } from "./consent-ids";
 
 /*
@@ -40,6 +41,8 @@ export interface CounsellingStudentRow {
   name: string;
   nim: string;
   program: string;
+  /** "Status": whether their counselling is Open or Closed. */
+  status: CaseStatus;
   /** "Persetujuan": the consent, or null when never asked. */
   consent: ConsentStatus | null;
   /** How many sessions were written down. */
