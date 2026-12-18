@@ -7,6 +7,8 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { ListPager } from "@/ui/list-pager";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import { SEARCH_TEXT_MAX } from "@/ui/search-text";
+import { CASE_STATUSES } from "./case-ids";
+import { CASE_STATUS_WORDS } from "./case-words";
 import styles from "./counselling.module.css";
 import {
   COUNSELLING_LIST_FILTER_WORDS,
@@ -56,7 +58,7 @@ function CounsellingNumberCards({ numbers }: { numbers: CounsellingNumbers }) {
   );
 }
 
-/** "Cari nama atau NIM" and the filter, kept in the address. */
+/** "Cari nama atau NIM" and the two filters, kept in the address. */
 function FilterRow({ params }: { params: CounsellingListParams }) {
   return (
     <AutoSubmitForm action={COUNSELLING_ADDRESS}>
@@ -81,6 +83,19 @@ function FilterRow({ params }: { params: CounsellingListParams }) {
             </option>
           ))}
         </select>
+        <select
+          name="status-konseling"
+          className={shared.input}
+          aria-label="Status konseling"
+          defaultValue={params.status ?? ""}
+        >
+          <option value="">Semua status</option>
+          {CASE_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {CASE_STATUS_WORDS[status]}
+            </option>
+          ))}
+        </select>
         <button type="submit" className={shared.quiet}>
           Cari
         </button>
@@ -90,7 +105,8 @@ function FilterRow({ params }: { params: CounsellingListParams }) {
 }
 
 function emptyWords(params: CounsellingListParams): string {
-  const chosen = params.query !== "" || params.filter !== "all";
+  const chosen =
+    params.query !== "" || params.filter !== "all" || params.status !== null;
   return chosen ? NOBODY_ON_FILTER : NO_COUNSELLING_DATA;
 }
 

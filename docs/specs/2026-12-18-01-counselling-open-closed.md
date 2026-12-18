@@ -57,4 +57,4 @@ None.
   registration, Penugasan or Pemanggilan opens it again.
 - [x] 2. The latest registration comes first in the list.
 - [x] 3. The column "Status", with "Tutup sesi" and "Buka kembali".
-- [ ] 4. The filter "Status konseling".
+- [x] 4. The filter "Status konseling".

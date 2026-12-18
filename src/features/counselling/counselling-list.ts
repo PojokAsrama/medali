@@ -154,6 +154,11 @@ function filtered(
   return undefined;
 }
 
+/** "Status konseling"; nothing for "Semua status". */
+function ofStatus(status: CaseStatus | null): SQL | undefined {
+  return status === null ? undefined : eq(CASE_STATUS, status);
+}
+
 const shownSchedule = alias(counsellingSchedules, "shown_schedule");
 
 /**
@@ -264,6 +269,7 @@ export async function readCounsellingList(
     IN_LIST,
     searched(params.query),
     filtered(params, today),
+    ofStatus(params.status),
   );
   const [found] = await db
     .select({ matching: count() })
@@ -272,6 +278,7 @@ export async function readCounsellingList(
       counsellingConsents,
       eq(counsellingConsents.studentId, students.id),
     )
+    .leftJoin(counsellingCases, eq(counsellingCases.studentId, students.id))
     .where(where);
   const matching = found?.matching ?? 0;
   const page = pageWithin(params.page, matching, COUNSELLING_LIST_PAGE_SIZE);

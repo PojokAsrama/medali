@@ -55,7 +55,12 @@ const REACHABLE: CounsellingStudentRow = {
   whatsapp: "6281200000103",
 };
 
-const ALL: CounsellingListParams = { query: "", filter: "all", page: 1 };
+const ALL: CounsellingListParams = {
+  query: "",
+  filter: "all",
+  status: null,
+  page: 1,
+};
 
 function studentsOf(
   rows: CounsellingStudentRow[],
@@ -138,7 +143,12 @@ describe("Daftar mahasiswa on Konseling", () => {
 
 describe("the search, the filter and the pages of Daftar mahasiswa", () => {
   it("offers Cari nama atau NIM and the four choices of the filter, keeping what was chosen", () => {
-    const html = render([BUSY], { query: "Budi", filter: "approved", page: 1 });
+    const html = render([BUSY], {
+      query: "Budi",
+      filter: "approved",
+      status: null,
+      page: 1,
+    });
     expect(html).toContain('placeholder="Cari nama atau NIM"');
     expect(html).toContain('value="Budi"');
     for (const words of [
@@ -152,8 +162,22 @@ describe("the search, the filter and the pages of Daftar mahasiswa", () => {
     expect(html).toMatch(/<option value="disetujui" selected="">/);
   });
 
+  it("offers Semua status, Open and Closed, keeping what was chosen", () => {
+    const html = render([], { ...ALL, status: "closed" });
+    expect(html).toContain('aria-label="Status konseling"');
+    expect(html).toContain(">Semua status</option>");
+    expect(html).toContain('<option value="open">Open</option>');
+    expect(html).toContain('<option value="closed" selected="">Closed');
+    expect(html).toContain(NOBODY_ON_FILTER);
+  });
+
   it("says Tidak ada mahasiswa pada filter ini. when nothing matches", () => {
-    const html = render([], { query: "Zz", filter: "all", page: 1 });
+    const html = render([], {
+      query: "Zz",
+      filter: "all",
+      status: null,
+      page: 1,
+    });
     expect(NOBODY_ON_FILTER).toBe("Tidak ada mahasiswa pada filter ini.");
     expect(html).toContain(NOBODY_ON_FILTER);
     expect(html).not.toContain(NO_COUNSELLING_DATA);
@@ -164,7 +188,11 @@ describe("the search, the filter and the pages of Daftar mahasiswa", () => {
       ...ROW,
       studentId: `00000000-0000-4000-8000-0000000001${String(place).padStart(2, "0")}`,
     }));
-    const html = render(rows, { query: "Ani", filter: "waiting", page: 1 }, 21);
+    const html = render(
+      rows,
+      { query: "Ani", filter: "waiting", status: null, page: 1 },
+      21,
+    );
     expect(html).toContain("1–20 dari 21 mahasiswa");
     expect(html).toContain(
       'href="/konseling?cari=Ani&amp;filter=menunggu-persetujuan&amp;hal-mahasiswa=2"',

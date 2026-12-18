@@ -28,7 +28,12 @@ const THREE_WHATSAPP = "6281200000303";
 /** Ya to questions 1, 5, 9 and 17, the one about ending one's life. */
 const THREE_SRQ = "YNNNYNNNYNNNNNNNYNNN";
 
-const ALL: CounsellingListParams = { query: "", filter: "all", page: 1 };
+const ALL: CounsellingListParams = {
+  query: "",
+  filter: "all",
+  status: null,
+  page: 1,
+};
 
 // 10:00 on campus on Rabu 21 October 2026.
 const NOW = new Date("2026-10-21T03:00:00Z");
@@ -442,6 +447,33 @@ describe("the search and the filter of Daftar mahasiswa", () => {
       expect(
         await shownFor(db, counsellor, { filter: "next_session" }),
       ).toEqual(["9986330002"]);
+    });
+  });
+
+  it("keeps only the Open or the Closed, together with the search and the other filter", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids } = await addList(db);
+      await closeTestCase(db, ids.two, counsellor.id);
+      await closeTestCase(db, ids.four, counsellor.id);
+
+      expect(await shownFor(db, counsellor, { status: "closed" })).toEqual([
+        "9986330004",
+        "9986330002",
+      ]);
+      expect(await shownFor(db, counsellor, { status: "open" })).toEqual([
+        "9986330003",
+        "9986330005",
+        "9986330001",
+      ]);
+      expect(
+        await shownFor(db, counsellor, {
+          status: "closed",
+          filter: "approved",
+        }),
+      ).toEqual(["9986330002"]);
+      expect(
+        await shownFor(db, counsellor, { status: "open", query: "330004" }),
+      ).toEqual([]);
     });
   });
 
