@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
-import { FormMessage } from "@/ui/form-message";
+import { FormMessage, type FormState } from "@/ui/form-message";
 import { ListPager } from "@/ui/list-pager";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import { SEARCH_TEXT_MAX } from "@/ui/search-text";
 import { CASE_STATUSES } from "./case-ids";
 import { CASE_STATUS_WORDS } from "./case-words";
+import type { CaseOutcome } from "./change-case";
 import styles from "./counselling.module.css";
 import {
   COUNSELLING_LIST_FILTER_WORDS,
@@ -21,10 +22,12 @@ import {
 import {
   CounsellingListTable,
   type OpenStudent,
+  type RefusedCase,
 } from "./counselling-list-table";
 import type {
   CounsellingNumbers,
   CounsellingStudentList,
+  CounsellingStudentRow,
 } from "./counselling-list-view";
 import {
   NO_COUNSELLING_DATA,
@@ -110,6 +113,34 @@ function emptyWords(params: CounsellingListParams): string {
   return chosen ? NOBODY_ON_FILTER : NO_COUNSELLING_DATA;
 }
 
+/** What a press on a student's status did. */
+export interface SaidCase {
+  studentId: string;
+  outcome: CaseOutcome;
+}
+
+function refusedOf(said: SaidCase | null): RefusedCase | null {
+  if (said?.outcome.kind !== "refused") return null;
+  return { studentId: said.studentId, error: said.outcome.error };
+}
+
+/**
+ * What is said above the list: that a status was changed, as the row may
+ * leave the list, and a refusal only once its student is not in the list,
+ * as it stands under the row otherwise.
+ */
+export function messageAbove(
+  said: SaidCase | null,
+  rows: CounsellingStudentRow[],
+): FormState {
+  if (said?.outcome.kind === "kept") {
+    return { error: null, done: said.outcome.done };
+  }
+  const refused = refusedOf(said);
+  const isListed = rows.some((row) => row.studentId === refused?.studentId);
+  return { error: isListed ? null : (refused?.error ?? null), done: null };
+}
+
 /**
  * The numbers and "Daftar mahasiswa" of Konselor on Konseling: the
  * search, the filter and one page of every student with a consent
@@ -124,22 +155,26 @@ export function CounsellingListPart({
   onOpen?: OpenStudent;
 }) {
   const { numbers, list, params, mayClose } = students;
-  // What "Tutup sesi" did is said above the list, as the row may leave it.
+  const [said, setSaid] = useState<SaidCase | null>(null);
   // Another search, filter or page starts with no message.
   const address = counsellingListAddress(params);
-  const [done, setDone] = useState<string | null>(null);
   const [saidOn, setSaidOn] = useState(address);
   if (saidOn !== address) {
     setSaidOn(address);
-    setDone(null);
+    setSaid(null);
   }
+
+  function sayCase(studentId: string, outcome: CaseOutcome | null) {
+    setSaid(outcome && { studentId, outcome });
+  }
+
   return (
     <>
       <CounsellingNumberCards numbers={numbers} />
       <section className={`${shared.panel} ${styles.stack}`}>
         <h2 className={shared.heading}>Daftar mahasiswa</h2>
         <FilterRow params={params} />
-        <FormMessage state={{ error: null, done }} />
+        <FormMessage state={messageAbove(said, list.rows)} />
         {list.matching === 0 ? (
           <p className={shared.empty}>{emptyWords(params)}</p>
         ) : (
@@ -147,7 +182,8 @@ export function CounsellingListPart({
             <CounsellingListTable
               rows={list.rows}
               onOpen={onOpen}
-              onCaseDone={mayClose ? setDone : null}
+              onCaseSaid={mayClose ? sayCase : null}
+              refused={refusedOf(said)}
             />
             <ListPager
               page={list.page}

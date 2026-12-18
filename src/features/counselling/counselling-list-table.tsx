@@ -9,7 +9,7 @@ import { FormMessage } from "@/ui/form-message";
 import { ToneBadge } from "@/ui/tone-badge";
 import { CaseButton } from "./case-button";
 import type { CaseStatus } from "./case-ids";
-import { CASE_STATUS_WORDS } from "./case-words";
+import { CASE_STATUS_WORDS, stillScheduled } from "./case-words";
 import type { CaseOutcome } from "./change-case";
 import { ConsentBadge } from "./consent-badge";
 import styles from "./counselling.module.css";
@@ -34,8 +34,17 @@ const CASE_TONES: Record<CaseStatus, BadgeTone> = {
   closed: "plain",
 };
 
-/** Told that a status was changed, and null as a new press is sent. */
-export type SayCaseDone = (done: string | null) => void;
+/** Told what a press on a student's status did, and null as it is sent. */
+export type SayStudentCase = (
+  studentId: string,
+  outcome: CaseOutcome | null,
+) => void;
+
+/** A press on a student's status that was refused, and why. */
+export interface RefusedCase {
+  studentId: string;
+  error: string;
+}
 
 /** What "Buka" does, or null for an account without the panels. */
 export type OpenStudent = ((row: CounsellingStudentRow) => void) | null;
@@ -111,37 +120,32 @@ function RincianRow({ rincian }: { rincian: ReturnType<typeof useRincian> }) {
 }
 
 /**
- * Why a press on the status of a row was refused. It stands under the
- * row, as a message above a long list would be out of sight, and goes
- * once the student's active schedule is over.
+ * What the row says of a refused press. "Masih ada jadwal aktif" goes
+ * once the student's schedule is over.
  */
-function useCaseRefusal(hasSchedule: boolean) {
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [hadSchedule, setHadSchedule] = useState(hasSchedule);
-  if (hadSchedule !== hasSchedule) {
-    setHadSchedule(hasSchedule);
-    if (!hasSchedule) setRefusal(null);
-  }
-  return [refusal, setRefusal] as const;
+function refusalOf(
+  row: CounsellingStudentRow,
+  refused: RefusedCase | null,
+): string | null {
+  if (refused?.studentId !== row.studentId) return null;
+  const isOver =
+    row.schedule === null && refused.error === stillScheduled(row.name);
+  return isOver ? null : refused.error;
 }
 
 function CounsellingListRow({
   row,
   onOpen,
-  onCaseDone,
+  onCaseSaid,
+  refused,
 }: {
   row: CounsellingStudentRow;
   onOpen: OpenStudent;
-  onCaseDone: SayCaseDone | null;
+  onCaseSaid: SayStudentCase | null;
+  refused: RefusedCase | null;
 }) {
   const rincian = useRincian(row.studentId);
-  const [refusal, setRefusal] = useCaseRefusal(row.schedule !== null);
-
-  function sayCase(outcome: CaseOutcome | null) {
-    setRefusal(outcome?.kind === "refused" ? outcome.error : null);
-    onCaseDone?.(outcome?.kind === "kept" ? outcome.done : null);
-  }
-
+  const refusal = refusalOf(row, refused);
   return (
     <>
       <tr>
@@ -206,7 +210,12 @@ function CounsellingListRow({
               WhatsApp
             </a>
           )}
-          {onCaseDone && <CaseButton student={row} onSaid={sayCase} />}
+          {onCaseSaid && (
+            <CaseButton
+              student={row}
+              onSaid={(outcome) => onCaseSaid(row.studentId, outcome)}
+            />
+          )}
         </td>
       </tr>
       {refusal !== null && (
@@ -225,12 +234,15 @@ function CounsellingListRow({
 export function CounsellingListTable({
   rows,
   onOpen = null,
-  onCaseDone = null,
+  onCaseSaid = null,
+  refused = null,
 }: {
   rows: CounsellingStudentRow[];
   onOpen?: OpenStudent;
   /** Null for an account that may not close a counselling. */
-  onCaseDone?: SayCaseDone | null;
+  onCaseSaid?: SayStudentCase | null;
+  /** Shown under its student's row. */
+  refused?: RefusedCase | null;
 }) {
   return (
     <div className={shared.tableWrap}>
@@ -256,7 +268,8 @@ export function CounsellingListTable({
               key={row.studentId}
               row={row}
               onOpen={onOpen}
-              onCaseDone={onCaseDone}
+              onCaseSaid={onCaseSaid}
+              refused={refused}
             />
           ))}
         </tbody>

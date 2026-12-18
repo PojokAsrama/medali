@@ -6,13 +6,18 @@ import {
   FOLLOW_UP_WORDS,
   SESSION_KIND_WORDS,
 } from "@/mental-health/session-words";
+import { CASE_CHANGED_SINCE, stillScheduled } from "./case-words";
 import { STUDENT_NOT_FOUND } from "./consent-words";
 import type { CounsellingListParams } from "./counselling-list-address";
 import {
   CounsellingListPart,
   type CounsellorStudents,
+  messageAbove,
 } from "./counselling-list-panel";
-import { StudentSessions } from "./counselling-list-table";
+import {
+  CounsellingListTable,
+  StudentSessions,
+} from "./counselling-list-table";
 import type { CounsellingStudentRow } from "./counselling-list-view";
 import {
   NO_COUNSELLING_DATA,
@@ -385,6 +390,48 @@ describe("the status of a row", () => {
     );
     expect(html).not.toContain("Tutup sesi");
     expect(html).not.toContain("Buka kembali");
+  });
+});
+
+describe("what a press on the status says", () => {
+  const { studentId } = ROW;
+  const NOTHING_SAID = { error: null, done: null };
+
+  function under(row: CounsellingStudentRow, error: string): string {
+    return renderToStaticMarkup(
+      <CounsellingListTable rows={[row]} refused={{ studentId, error }} />,
+    );
+  }
+
+  it("is above the list for a change, whether or not the row is still in it", () => {
+    const outcome = { kind: "kept", done: "Ditutup." } as const;
+    const said = { studentId, outcome };
+    const message = { error: null, done: "Ditutup." };
+    expect(messageAbove(said, [ROW])).toEqual(message);
+    expect(messageAbove(said, [])).toEqual(message);
+  });
+
+  it("is under the row for a refusal, and above the list once the row left it", () => {
+    const outcome = { kind: "refused", error: CASE_CHANGED_SINCE } as const;
+    const said = { studentId, outcome };
+    expect(messageAbove(said, [ROW, BUSY])).toEqual(NOTHING_SAID);
+    expect(under(ROW, CASE_CHANGED_SINCE)).toContain(CASE_CHANGED_SINCE);
+    expect(under(BUSY, CASE_CHANGED_SINCE)).not.toContain(CASE_CHANGED_SINCE);
+    expect(messageAbove(said, [BUSY])).toEqual({
+      error: CASE_CHANGED_SINCE,
+      done: null,
+    });
+  });
+
+  it("drops the refusal of an active schedule once that is over", () => {
+    const words = stillScheduled(ROW.name);
+    const scheduled = { ...ROW, schedule: BUSY.schedule };
+    expect(under(scheduled, words)).toContain(words);
+    expect(under(ROW, words)).not.toContain(words);
+  });
+
+  it("is nothing before a press", () => {
+    expect(messageAbove(null, [ROW])).toEqual(NOTHING_SAID);
   });
 });
 
