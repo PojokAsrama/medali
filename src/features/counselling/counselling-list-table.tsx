@@ -246,7 +246,9 @@ export function CounsellingListTable({
 }) {
   return (
     <div className={shared.tableWrap}>
-      <table className={`${shared.table} ${shared.stacked}`}>
+      <table
+        className={`${shared.table} ${shared.stacked} ${styles.studentList}`}
+      >
         <thead>
           <tr>
             <th>Mahasiswa</th>

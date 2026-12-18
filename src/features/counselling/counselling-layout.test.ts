@@ -73,6 +73,16 @@ describe("Konseling on a phone", () => {
   });
 });
 
+describe("Daftar mahasiswa of Konselor on a laptop", () => {
+  it("folds its long badges, so Tutup sesi is in sight", () => {
+    expect(read("counselling-list-table.tsx")).toContain("styles.studentList");
+    expect(ruleOf(".studentList")).toContain("--stacked-badge-wrap: normal;");
+    expect(ruleOf(".stacked .badge", SHARED)).toContain(
+      "white-space: var(--stacked-badge-wrap);",
+    );
+  });
+});
+
 describe("Daftar mahasiswa of Konselor on a phone", () => {
   it("folds the buttons of a row, so Tutup sesi stays on the card", () => {
     expect(read("counselling-list-table.tsx")).toMatch(
@@ -318,7 +328,7 @@ describe("Daftar mahasiswa of Konseling on a phone", () => {
 
   it("turns each student into a card that folds its words, with no sideways scroll", () => {
     expect(read("counselling-list-table.tsx")).toMatch(
-      /className=\{`\$\{shared\.table\} \$\{shared\.stacked\}`\}/,
+      /className=\{`\$\{shared\.table\} \$\{shared\.stacked\} \$\{styles\.studentList\}`\}/,
     );
     expect(ruleOf(".stacked tbody tr", SHARED)).toContain(
       "grid-template-columns: minmax(0, 1fr);",

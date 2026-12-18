@@ -255,6 +255,14 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * "Daftar mahasiswa" has nine columns. Its long badges fold at computer
+ * width too, or the last button stands out of sight on a usual laptop.
+ */
+.studentList {
+  --stacked-badge-wrap: normal;
+}
+
 /* The buttons of a row of "Daftar mahasiswa": four do not fit beside each other on a phone. */
 .rowButtons {
   flex-wrap: wrap;
