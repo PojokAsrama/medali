@@ -1,5 +1,6 @@
 import { connect } from "@/db/connect";
 import { noteFilesEmptied, startWaitsForFiles } from "@/db/deploy-start";
+import { samplePosterPicturesAdded } from "@/db/seed-announcements";
 import { samplePhotosAdded } from "@/db/seed-attendance-photos";
 import { samplePapersAdded } from "@/db/seed-clarification-papers";
 import { sampleCleaningPhotosAdded } from "@/db/seed-cleaning-photos";
@@ -63,6 +64,10 @@ async function deploy(): Promise<string> {
       connection.db,
       fileStorage(),
     );
+    const posters = await samplePosterPicturesAdded(
+      connection.db,
+      fileStorage(),
+    );
     // Last, so the sample leave that no longer needs its pictures loses
     // them as leave on the campus server does, and so do the sample
     // attendance and clarifications of Kegiatan karakter.
@@ -72,7 +77,7 @@ async function deploy(): Promise<string> {
       fileStorage(),
       new Date(),
     );
-    return `${emptied}\n${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}\n${removed}\n${activities}`;
+    return `${emptied}\n${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}\n${posters}\n${removed}\n${activities}`;
   } finally {
     await connection.close();
   }

@@ -33,6 +33,7 @@ import {
   addSampleActivitySchedules,
   addSampleExtraSchedules,
 } from "./seed-activity-schedules";
+import { addSampleAnnouncements } from "./seed-announcements";
 import { addSampleCharacterAssessments } from "./seed-character-assessments";
 import { addSampleCoachingStatuses } from "./seed-coaching-statuses";
 import { addSampleCounsellingCases } from "./seed-counselling-cases";
@@ -249,7 +250,8 @@ async function addSampleFirstYears(
  * marks of dorm residents of both kinds, and health statuses of some
  * of those residents, and violation notes and
  * discipline penalties of this semester and the one before, and the
- * coaching statuses of some students their assessment lists.
+ * coaching statuses of some students their assessment lists, and the
+ * posters of Pengumuman: running, still to come and over.
  * Every role given is logged as the
  * work of the first sample account, the sample Kepala Unit, who is logged
  * as adding themselves.
@@ -356,5 +358,6 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDormHealthStatuses(tx, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
+    await addSampleAnnouncements(tx, today, sampleActor);
   });
 }

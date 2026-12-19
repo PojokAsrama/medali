@@ -4,6 +4,7 @@ import type { Stage } from "@/settings";
 import { readDeployTarget } from "./deploy-target";
 import { rebuildTables } from "./rebuild";
 import { fillWithSampleData } from "./seed";
+import { samplePosterPicturesAdded } from "./seed-announcements";
 import { samplePhotosAdded } from "./seed-attendance-photos";
 import { samplePapersAdded } from "./seed-clarification-papers";
 import { sampleCleaningPhotosAdded } from "./seed-cleaning-photos";
@@ -34,7 +35,7 @@ export async function loadSampleData(
  * sample data is in: it gives the sample attendance, the sample leave
  * requests, the sample reports of leaving the dorm and of a return from leave and the sample
  * requests for a SIKU gain and the sample proofs of cleaning their drawn pictures, and the sample
- * clarifications their drawn papers. The previews get theirs from the
+ * clarifications their drawn papers, and the sample posters their pictures. The previews get theirs from the
  * deploy step, and the campus server never does, whatever the computer
  * the command runs on says about itself. `store` is null while the file
  * storage settings are empty.
@@ -58,5 +59,6 @@ export async function loadSamplePhotos(
   const requests = await sampleRequestPhotosAdded(db, store);
   const leaves = await sampleLeaveAttachmentsAdded(db, store);
   const cleaning = await sampleCleaningPhotosAdded(db, store);
-  return `${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}`;
+  const posters = await samplePosterPicturesAdded(db, store);
+  return `${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}\n${posters}`;
 }

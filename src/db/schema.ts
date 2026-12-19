@@ -41,6 +41,7 @@ import {
   type PenaltyLevel,
 } from "@/discipline-penalties/penalty-kinds";
 import { DORM_IDS } from "@/dorms/dorms";
+import { POSTER_CATEGORIES } from "@/features/announcements/poster-ids";
 import {
   NOTE_MAX_LENGTH as ASSESSMENT_NOTE_MAX_LENGTH,
   ASSESSMENT_SOURCES,
@@ -5585,6 +5586,45 @@ export const dormHealthStatusChanges = pgTable(
     check(
       "dorm_health_status_changes_differs",
       sql`${table.statusBefore} is distinct from ${table.statusAfter}`,
+    ),
+  ],
+);
+
+export const announcementCategory = pgEnum(
+  "announcement_category",
+  POSTER_CATEGORIES,
+);
+
+/**
+ * The posters of Pengumuman. Each runs on Profil saya of every student
+ * from its first day to its last, both included. Where its picture is in
+ * the file storage is empty for a sample poster until the sample
+ * pictures are added. A removed poster is deleted, with its picture.
+ */
+export const announcementPosters = pgTable(
+  "announcement_posters",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    title: text().notNull(),
+    category: announcementCategory().notNull(),
+    description: text(),
+    startsOn: date().notNull(),
+    endsOn: date().notNull(),
+    pictureKey: text().unique(),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("announcement_posters_days").on(table.startsOn, table.endsOn),
+    check(
+      "announcement_posters_days_in_order",
+      sql`${table.startsOn} <= ${table.endsOn}`,
     ),
   ],
 );

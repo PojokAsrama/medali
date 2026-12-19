@@ -156,6 +156,8 @@ export const ACTIONS = [
   "view_character_dashboard",
   "view_mentee_dashboard",
   "change_coaching_status",
+  "manage_announcements",
+  "view_running_announcements",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -387,6 +389,9 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_mentee_dashboard:
     "Melihat dashboard anak asuh: empat aspek penilaian, anak asuh yang perlu perhatian, dan catatan pengasuhan anak asuh sendiri",
   change_coaching_status: "Mengubah status pembinaan karakter dan catatannya",
+  manage_announcements: "Mengunggah, mengubah, dan menghapus poster pengumuman",
+  view_running_announcements:
+    "Melihat poster pengumuman yang sedang tayang di Profil saya",
 };
 
 /**
@@ -537,7 +542,7 @@ export const ROLES: Record<RoleId, Role> = {
   head_of_unit: {
     title: "Kepala Unit Pembangunan Karakter",
     initials: "KU",
-    pages: [...STAFF_PAGES, "counselling", "settings"],
+    pages: [...STAFF_PAGES, "counselling", "announcements", "settings"],
     tabs: {
       ...VIEW_ALL_TABS,
       dorm: ALL_DORM,
@@ -616,6 +621,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_character_dashboard",
       "change_coaching_status",
       "view_counselling_evaluations",
+      "manage_announcements",
     ],
     rows: "all",
   },
@@ -780,6 +786,7 @@ export const ROLES: Record<RoleId, Role> = {
       "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
+      "view_running_announcements",
     ],
     rows: "self",
   },
@@ -985,7 +992,7 @@ export const ROLES: Record<RoleId, Role> = {
   upk_staff: {
     title: "Pegawai UPK",
     initials: "PU",
-    pages: ["curriculum", "activities", "mentors", "settings"],
+    pages: ["curriculum", "activities", "mentors", "announcements", "settings"],
     tabs: {
       activities: ["verification", "ppks", "extra"],
       mentors: ALL_MENTORS,
@@ -1003,6 +1010,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_survey_results",
       "view_cohort_assignments",
       "prepare_cohort_assignments",
+      "manage_announcements",
     ],
     rows: "all",
   },
