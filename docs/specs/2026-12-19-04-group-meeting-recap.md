@@ -47,4 +47,4 @@ None.
 
 - [x] 1. The meetings held are counted for each group in the running
   semester, with checks.
-- [ ] 2. The column "Rekap kehadiran" after "Anggota".
+- [x] 2. The column "Rekap kehadiran" after "Anggota".
