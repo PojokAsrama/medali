@@ -93,6 +93,7 @@ export const PAGES = [
       { id: "health", path: "sehat", title: "Kesehatan" },
     ],
   },
+  { id: "announcements", path: "pengumuman", title: "Pengumuman" },
   {
     id: "settings",
     path: "pengaturan",

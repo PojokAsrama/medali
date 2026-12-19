@@ -44,6 +44,25 @@ describe("may", () => {
     }
   });
 
+  it("lets only Kepala Unit and Pegawai UPK manage the posters of Pengumuman", () => {
+    const managers = ROLE_IDS.filter((role) =>
+      may([role], "manage_announcements"),
+    );
+    expect(managers).toEqual(["head_of_unit", "upk_staff"]);
+    for (const role of ROLE_IDS) {
+      expect(mayOpenPage([role], "announcements")).toBe(
+        managers.includes(role),
+      );
+    }
+  });
+
+  it("shows the running posters to Mahasiswa only", () => {
+    const readers = ROLE_IDS.filter((role) =>
+      may([role], "view_running_announcements"),
+    );
+    expect(readers).toEqual(["student"]);
+  });
+
   const studentInputRoles: RoleId[] = [
     "head_of_unit",
     "upk_staff",
@@ -4274,6 +4293,7 @@ describe("may", () => {
       "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
+      "view_running_announcements",
     ]);
     expect(may(["student"], "input_new_students")).toBe(false);
   });
