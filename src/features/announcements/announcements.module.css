@@ -2,6 +2,19 @@
   grid-column: 1 / -1;
 }
 
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A long name wraps inside the screen, never past it. */
+.tick {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .preview {
   display: block;
   max-width: 100%;

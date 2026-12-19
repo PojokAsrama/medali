@@ -7,6 +7,7 @@ import { announcementPosters } from "@/db/schema";
 import { fileFault, type SentFile } from "@/files/file-check";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
+import { unknownProgramRefusal } from "./audience-choices";
 import {
   type PosterFields,
   type PosterInput,
@@ -54,6 +55,8 @@ function saveChange(db: Database, change: Change): Promise<Changed> {
     if (versionOf(poster.changedAt) !== change.version) {
       return POSTER_OUT_OF_DATE;
     }
+    const unknown = await unknownProgramRefusal(tx, change.input);
+    if (unknown !== null) return unknown;
     const full = await fullDayRefusal(tx, change.input, change.id);
     if (full !== null) return full;
     await tx

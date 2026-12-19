@@ -4,6 +4,7 @@ import type { Database } from "@/db/connect";
 import { versionOf } from "@/db/row-version";
 import { announcementPosters } from "@/db/schema";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
+import { meantFor } from "./meant-for";
 import type { PosterInput } from "./poster-input";
 
 /** A poster as the screens show it. */
@@ -30,6 +31,8 @@ function posterOf(row: PosterRow): Poster {
     description: row.description,
     startsOn: row.startsOn,
     endsOn: row.endsOn,
+    cohortYears: row.cohortYears,
+    studyProgramIds: row.studyProgramIds,
     version: versionOf(row.changedAt),
     hasPicture: row.pictureKey !== null,
   };
@@ -69,7 +72,7 @@ export function runningOn(today: string) {
   );
 }
 
-/** The posters running today, for a student. None for any other account. */
+/** The posters running today that are for this student. None for any other account. */
 export async function readRunningPosters(
   db: Database,
   account: AccountForAccess,
@@ -79,7 +82,7 @@ export async function readRunningPosters(
   const rows = await db
     .select()
     .from(announcementPosters)
-    .where(runningOn(today))
+    .where(and(runningOn(today), await meantFor(db, account)))
     .orderBy(...NEWEST_FIRST);
   return rows.map(posterOf);
 }
@@ -98,7 +101,9 @@ export async function pictureKeyFor(
     .where(
       and(
         eq(announcementPosters.id, posterId),
-        managing ? undefined : runningOn(today),
+        managing
+          ? undefined
+          : and(runningOn(today), await meantFor(db, account)),
       ),
     );
   return poster?.pictureKey ?? null;

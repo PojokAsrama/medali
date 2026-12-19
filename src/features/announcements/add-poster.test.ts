@@ -3,7 +3,14 @@ import { ROLE_IDS } from "@/auth/role-ids";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import { addPoster } from "./add-poster";
-import { ALREADY_OVER, dayIsFull, NO_TITLE } from "./poster-input";
+import {
+  ALREADY_OVER,
+  dayIsFull,
+  dayIsFullForSome,
+  NO_AUDIENCE,
+  NO_TITLE,
+  UNKNOWN_AUDIENCE,
+} from "./poster-input";
 import {
   KEPT_OTHERWISE,
   NO_STORAGE,
@@ -20,9 +27,12 @@ import {
 import {
   AT,
   addActor,
+  addProgram,
+  addStudent,
   BROKEN_STORE,
   FIELDS,
   insertPoster,
+  KEPT,
   PICTURE,
   storedPoster,
 } from "./test-posters";
@@ -50,7 +60,7 @@ describe("addPoster", () => {
 
         expect(answer).toEqual({ ok: true, value: POSTER_ADDED });
         const kept = await storedPoster(db, id);
-        expect(kept).toMatchObject({ ...FIELDS, addedBy: actor.id });
+        expect(kept).toMatchObject({ ...KEPT, addedBy: actor.id });
         expect(store.files.has(kept?.pictureKey ?? "")).toBe(true);
       });
     },
@@ -88,6 +98,11 @@ describe("addPoster", () => {
   });
 
   it.each([
+    [
+      "audience",
+      { ...FIELDS, audience: "some", cohortYears: ["2912"] },
+      PICTURE,
+    ],
     ["title", { ...FIELDS, title: "Judul Benar" }, PICTURE],
     [
       "picture",
@@ -123,6 +138,7 @@ describe("addPoster", () => {
   it("refuses a sixth poster on a day, names the day, and keeps no picture", async () => {
     await inTestDatabase(async (db) => {
       const actor = await addActor(db, ["upk_staff"]);
+      await addStudent(db, 2912, await addProgram(db, "Uji Pajak"));
       for (let at = 0; at < 5; at++) {
         await insertPoster(db, actor.id, { startsOn: "2913-10-18" });
       }
@@ -138,14 +154,57 @@ describe("addPoster", () => {
         AT,
       );
 
-      expect(answer).toEqual({ ok: false, error: dayIsFull("2913-10-18") });
+      expect(answer).toEqual({
+        ok: false,
+        error: dayIsFull("2913-10-18"),
+      });
       expect(store.files.size).toBe(0);
+    });
+  });
+
+  it("takes a sixth poster of a day for students who have no five yet", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await addActor(db, ["upk_staff"]);
+      const full = await addProgram(db, "Uji Pajak");
+      const free = await addProgram(db, "Uji Aset");
+      await addStudent(db, 2912, full);
+      await addStudent(db, 2912, free);
+      for (let at = 0; at < 5; at++) {
+        await insertPoster(db, actor.id, { studyProgramIds: [full] });
+      }
+      const add = (program: number | null) =>
+        addPoster(
+          db,
+          memoryStore(),
+          actor,
+          crypto.randomUUID(),
+          {
+            ...FIELDS,
+            audience: program === null ? "all" : "some",
+            studyProgramIds: [String(program)],
+          },
+          PICTURE,
+          AT,
+        );
+
+      expect((await add(free)).ok).toBe(true);
+      expect((await add(full)).ok).toBe(false);
+      expect(await add(null)).toEqual({
+        ok: false,
+        error: dayIsFullForSome("2913-10-14", "Uji Pajak angkatan 2912"),
+      });
     });
   });
 
   it.each([
     [NO_TITLE, { title: "" }, PICTURE],
     [ALREADY_OVER, { endsOn: "2913-10-14" }, PICTURE],
+    [NO_AUDIENCE, { audience: "some" }, PICTURE],
+    [
+      UNKNOWN_AUDIENCE,
+      { audience: "some", studyProgramIds: ["123456789"] },
+      PICTURE,
+    ],
     [NO_PICTURE, {}, null],
     [NOT_A_PICTURE, {}, { name: "poster.jpg", bytes: new Uint8Array([1, 2]) }],
     [

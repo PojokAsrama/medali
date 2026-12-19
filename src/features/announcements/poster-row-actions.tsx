@@ -7,6 +7,7 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { sendForm } from "@/ui/send-form";
 import { useSaveState } from "@/ui/use-save-state";
 import { changePosterAction, removePosterAction } from "./poster-actions";
+import { type AudienceChoices, audienceKind } from "./poster-audience";
 import { PosterForm } from "./poster-form";
 import { type PosterFields, parsePoster } from "./poster-input";
 import type { Poster } from "./read-posters";
@@ -44,11 +45,26 @@ function RemoveButton({ poster }: { poster: Poster }) {
 function fieldsOf(poster: Poster): PosterFields {
   const { title, category, startsOn, endsOn } = poster;
   const description = poster.description ?? "";
-  return { title, category, description, startsOn, endsOn };
+  return {
+    title,
+    category,
+    description,
+    startsOn,
+    endsOn,
+    audience: audienceKind(poster),
+    cohortYears: poster.cohortYears.map(String),
+    studyProgramIds: poster.studyProgramIds.map(String),
+  };
 }
 
 /** "Ubah" and "Hapus" of one poster; the first opens its form in a box. */
-export function PosterRowActions({ poster }: { poster: Poster }) {
+export function PosterRowActions({
+  poster,
+  choices,
+}: {
+  poster: Poster;
+  choices: AudienceChoices;
+}) {
   const [isOpen, setOpen] = useState(false);
   // Shown in the row too: the box can be closed before the answer is there.
   const [answer, setAnswer] = useState(START);
@@ -89,6 +105,7 @@ export function PosterRowActions({ poster }: { poster: Poster }) {
             posterId={poster.id}
             version={poster.version}
             start={fieldsOf(poster)}
+            choices={choices}
             pictureLabel="Ganti gambar (kosongkan bila tetap; maks. 8 MB)"
             check={parsePoster}
             send={changePosterAction}

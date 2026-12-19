@@ -39,7 +39,7 @@ export function posterFormData(draft: PosterDraft): FormData {
   form.set("id", draft.id);
   form.set("version", draft.version);
   for (const [name, value] of Object.entries(draft.fields)) {
-    form.set(name, value);
+    for (const one of [value].flat()) form.append(name, one);
   }
   if (draft.picture) form.set("picture", draft.picture, PICTURE_FILE_NAME);
   return form;

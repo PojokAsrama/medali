@@ -7,6 +7,7 @@ import { announcementPosters } from "@/db/schema";
 import { fileFault, type SentFile } from "@/files/file-check";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
+import { unknownProgramRefusal } from "./audience-choices";
 import { type PosterFields, parseNewPoster } from "./poster-input";
 import {
   KEPT_OTHERWISE,
@@ -24,6 +25,8 @@ const ADDED = { ok: true, value: POSTER_ADDED } as const;
 
 type NewPoster = typeof announcementPosters.$inferInsert & {
   id: string;
+  cohortYears: number[];
+  studyProgramIds: number[];
   pictureKey: string;
 };
 
@@ -55,7 +58,11 @@ async function keptAnswer(
     .from(announcementPosters)
     .where(eq(announcementPosters.id, sent.id));
   if (!kept) return null;
+  const sameAudience =
+    String(kept.cohortYears) === String(sent.cohortYears) &&
+    String(kept.studyProgramIds) === String(sent.studyProgramIds);
   const sameFields =
+    sameAudience &&
     kept.title === sent.title &&
     kept.category === sent.category &&
     kept.description === (sent.description ?? null) &&
@@ -76,6 +83,8 @@ function insertPoster(
     await lockPosters(tx);
     const before = await keptAnswer(tx, store, poster);
     if (before !== null) return { added: false, answer: before };
+    const unknown = await unknownProgramRefusal(tx, poster);
+    if (unknown !== null) return { added: false, answer: unknown };
     const full = await fullDayRefusal(tx, poster, null);
     if (full !== null) return { added: false, answer: full };
     await tx.insert(announcementPosters).values(poster);

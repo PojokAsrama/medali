@@ -3,7 +3,14 @@ import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import { openPosterPicture } from "./open-poster-picture";
-import { addActor, insertPoster, PICTURE, TODAY } from "./test-posters";
+import {
+  addActor,
+  addProgram,
+  addStudent,
+  insertPoster,
+  PICTURE,
+  TODAY,
+} from "./test-posters";
 
 const inTestDatabase = withTestDatabase();
 
@@ -44,6 +51,30 @@ describe("openPosterPicture", () => {
       expect(
         await openPosterPicture(db, store, student, upcoming, TODAY),
       ).toEqual({ ok: false, refusal: "not-found" });
+    });
+  });
+
+  it("refuses a student the picture of a poster that is not for them", async () => {
+    await inTestDatabase(async (db) => {
+      const { staff, store } = await addRecords(db);
+      await store.put("uji/sasaran", {
+        bytes: PICTURE.bytes,
+        contentType: "image/jpeg",
+      });
+      const program = await addProgram(db, "Uji Pajak");
+      const id = await insertPoster(db, staff.id, {
+        pictureKey: "uji/sasaran",
+        cohortYears: [2912],
+      });
+      const meant = await addStudent(db, 2912, program);
+      const other = await addStudent(db, 2911, program);
+
+      const opened = await openPosterPicture(db, store, meant, id, TODAY);
+      expect(opened.ok).toBe(true);
+      expect(await openPosterPicture(db, store, other, id, TODAY)).toEqual({
+        ok: false,
+        refusal: "not-found",
+      });
     });
   });
 

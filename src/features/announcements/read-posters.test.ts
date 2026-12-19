@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { withTestDatabase } from "@/db/test-database";
 import { readPosterPage, readRunningPosters } from "./read-posters";
-import { addActor, insertPoster, TODAY } from "./test-posters";
+import {
+  addActor,
+  addProgram,
+  addStudent,
+  insertPoster,
+  TODAY,
+} from "./test-posters";
 
 const inTestDatabase = withTestDatabase();
 
@@ -23,6 +29,41 @@ describe("readRunningPosters", () => {
         "Hari pertama",
         "Hari terakhir",
       ]);
+    });
+  });
+
+  it("gives a student only the posters for their angkatan and prodi", async () => {
+    await inTestDatabase(async (db) => {
+      const staff = await addActor(db, ["upk_staff"]);
+      const tax = await addProgram(db, "Uji Pajak");
+      const other = await addProgram(db, "Uji Lain");
+      const add = (
+        title: string,
+        cohortYears: number[],
+        studyProgramIds: number[],
+      ) => insertPoster(db, staff.id, { title, cohortYears, studyProgramIds });
+      await add("semua", [], []);
+      await add("angkatan", [2911, 2912], []);
+      await add("prodi", [], [tax]);
+      await add("keduanya", [2912], [tax]);
+      const seenBy = async (cohortYear: number, program: number) => {
+        const student = await addStudent(db, cohortYear, program);
+        const posters = await readRunningPosters(db, student, TODAY);
+        return posters.map(({ title }) => title).sort();
+      };
+
+      expect(await seenBy(2912, tax)).toEqual([
+        "angkatan",
+        "keduanya",
+        "prodi",
+        "semua",
+      ]);
+      expect(await seenBy(2912, other)).toEqual(["angkatan", "semua"]);
+      expect(await seenBy(2910, tax)).toEqual(["prodi", "semua"]);
+      expect(await seenBy(2910, other)).toEqual(["semua"]);
+      const withoutRecord = await addActor(db, ["student"]);
+      const seen = await readRunningPosters(db, withoutRecord, TODAY);
+      expect(seen.map(({ title }) => title)).toEqual(["semua"]);
     });
   });
 

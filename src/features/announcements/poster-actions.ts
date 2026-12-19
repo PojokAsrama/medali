@@ -9,7 +9,7 @@ import { database } from "@/db/database";
 import type { SentFile } from "@/files/file-check";
 import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
-import { text } from "@/ui/form-data";
+import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { addPoster } from "./add-poster";
 import { changePoster } from "./change-poster";
@@ -35,6 +35,9 @@ function sentFields(form: FormData): PosterFields {
     description: text(form, "description"),
     startsOn: text(form, "startsOn"),
     endsOn: text(form, "endsOn"),
+    audience: text(form, "audience"),
+    cohortYears: texts(form, "cohortYears"),
+    studyProgramIds: texts(form, "studyProgramIds"),
   };
 }
 

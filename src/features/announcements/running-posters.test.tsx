@@ -11,6 +11,8 @@ function poster(title: string): Poster {
     description: null,
     startsOn: "2026-12-07",
     endsOn: "2026-12-13",
+    cohortYears: [],
+    studyProgramIds: [],
     version: "2026-12-07T00:00:00.000Z",
     hasPicture: true,
   };
