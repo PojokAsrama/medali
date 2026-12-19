@@ -13,11 +13,12 @@ export async function GET(
   _request: Request,
   context: RouteContext<"/pengumuman/gambar/[id]">,
 ): Promise<Response> {
+  const account = await currentAccount();
   const { id } = await context.params;
   const opened = await openPosterPicture(
     database(),
     fileStorage(),
-    await currentAccount(),
+    account,
     id,
     campusDay(),
   );
