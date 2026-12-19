@@ -47,7 +47,7 @@ None.
 
 ## Steps
 
-- [ ] 1. Who sees a poster is stored and decides what a student sees, with
+- [x] 1. Who sees a poster is stored and decides what a student sees, with
   sample data.
 - [ ] 2. The choice in the form to add and to change a poster, and who sees
   each poster in the list.

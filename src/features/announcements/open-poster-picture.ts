@@ -29,8 +29,8 @@ async function keptBytes(
 
 /**
  * The picture of a poster: of any poster for those who manage them, and
- * of one that runs today for a student. A poster that does not run
- * answers a student as one that does not exist. `account` is null for a
+ * of one that runs today and is for them for a student. Any other
+ * poster answers a student as one that does not exist. `account` is null for a
  * visitor who is not signed in, and `posterId` comes from the address and
  * is not trusted.
  */

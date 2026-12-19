@@ -5596,8 +5596,8 @@ export const announcementCategory = pgEnum(
 );
 
 /**
- * The posters of Pengumuman. Each runs on Profil saya of every student
- * from its first day to its last, both included. Where its picture is in
+ * The posters of Pengumuman. Each runs on Profil saya of the students it
+ * is for, from its first day to its last, both included. Where its picture is in
  * the file storage is empty for a sample poster until the sample
  * pictures are added. A removed poster is deleted, with its picture.
  */
@@ -5610,6 +5610,13 @@ export const announcementPosters = pgTable(
     description: text(),
     startsOn: date().notNull(),
     endsOn: date().notNull(),
+    /** The angkatan it is for; empty for every angkatan. */
+    cohortYears: smallint().array().notNull().default(sql`'{}'`),
+    /**
+     * The study programs it is for; empty for every one. Each is checked
+     * to exist when the poster is saved.
+     */
+    studyProgramIds: integer().array().notNull().default(sql`'{}'`),
     pictureKey: text().unique(),
     addedBy: uuid()
       .notNull()
@@ -5625,6 +5632,14 @@ export const announcementPosters = pgTable(
     check(
       "announcement_posters_days_in_order",
       sql`${table.startsOn} <= ${table.endsOn}`,
+    ),
+    check(
+      "announcement_posters_cohort_years_without_empty",
+      sql`array_position(${table.cohortYears}, null) is null`,
+    ),
+    check(
+      "announcement_posters_study_programs_without_empty",
+      sql`array_position(${table.studyProgramIds}, null) is null`,
     ),
   ],
 );

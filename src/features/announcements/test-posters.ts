@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { samplePhotoBytes } from "@/db/sample-attendance-photo";
-import { accounts, announcementPosters } from "@/db/schema";
+import {
+  accounts,
+  announcementPosters,
+  students,
+  studyPrograms,
+} from "@/db/schema";
 import type { SentFile } from "@/files/file-check";
 import type { FileStore } from "@/files/file-store";
 import { memoryStore } from "@/files/memory-store";
@@ -41,6 +46,37 @@ export async function addActor(db: Database, roles: RoleId[]) {
     .returning({ id: accounts.id });
   if (!account) throw new Error("The account was not added.");
   return { id: account.id, roles, studyProgramId: null, studentId: null };
+}
+
+export async function addProgram(db: Database, name: string) {
+  const [program] = await db
+    .insert(studyPrograms)
+    .values({ name, code: name })
+    .returning({ id: studyPrograms.id });
+  if (!program) throw new Error("The study program was not added.");
+  return program.id;
+}
+
+/** A student account with its record, in an angkatan and a study program. */
+export async function addStudent(
+  db: Database,
+  cohortYear: number,
+  studyProgramId: number,
+) {
+  const [student] = await db
+    .insert(students)
+    .values({
+      nim: `uji-${crypto.randomUUID()}`,
+      name: "Mahasiswa Uji Poster",
+      studyProgramId,
+      entryPath: "regular",
+      sex: "female",
+      cohortYear,
+    })
+    .returning({ id: students.id });
+  if (!student) throw new Error("The student was not added.");
+  const account = await addActor(db, ["student"]);
+  return { ...account, studentId: student.id };
 }
 
 export async function storedPoster(db: Database, id: string) {

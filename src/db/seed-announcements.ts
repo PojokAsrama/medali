@@ -11,6 +11,7 @@ import type { Database } from "./connect";
 import { SAMPLE_ANNOUNCEMENTS } from "./sample-announcements";
 import { samplePhotoBytes } from "./sample-attendance-photo";
 import { announcementPosters } from "./schema";
+import { listStudyPrograms } from "./study-programs";
 
 /** Adds the sample posters around today, as the work of `by`. */
 export async function addSampleAnnouncements(
@@ -19,16 +20,27 @@ export async function addSampleAnnouncements(
   by: string,
 ): Promise<void> {
   const at = new Date();
+  const programs = new Map(
+    (await listStudyPrograms(db)).map(({ id, name }) => [name, id]),
+  );
+  const idOf = (name: string): number => {
+    const id = programs.get(name);
+    if (id === undefined) throw new Error(`No study program ${name}.`);
+    return id;
+  };
   await db.insert(announcementPosters).values(
-    SAMPLE_ANNOUNCEMENTS.map(({ startsIn, endsIn, ...poster }) => ({
-      ...poster,
-      startsOn: daysAfter(today, startsIn),
-      endsOn: daysAfter(today, endsIn),
-      addedBy: by,
-      addedAt: at,
-      changedBy: by,
-      changedAt: at,
-    })),
+    SAMPLE_ANNOUNCEMENTS.map(
+      ({ startsIn, endsIn, studyPrograms, ...poster }) => ({
+        ...poster,
+        startsOn: daysAfter(today, startsIn),
+        endsOn: daysAfter(today, endsIn),
+        studyProgramIds: studyPrograms.map(idOf),
+        addedBy: by,
+        addedAt: at,
+        changedBy: by,
+        changedAt: at,
+      }),
+    ),
   );
 }
 
