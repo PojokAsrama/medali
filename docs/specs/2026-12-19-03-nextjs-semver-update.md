@@ -50,5 +50,5 @@ None.
 
 ## Steps
 
-- [ ] 1. Update Next.js to 16.4.6 and semver to 7.8.6, with the full checks
+- [x] 1. Update Next.js to 16.4.6 and semver to 7.8.6, with the full checks
   and the package check passing.
