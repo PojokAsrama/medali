@@ -18,6 +18,7 @@ import { readGroupNumbers } from "./group-numbers";
 import { GroupNumbersView } from "./group-numbers-view";
 import { countPoorGroups, readLastGroupEvaluations } from "./last-evaluations";
 import { readGroupReratas } from "./medali-averages";
+import { readMeetingsHeld } from "./meeting-recap";
 import { readReplacementNumbers } from "./replacement-numbers";
 
 export async function GroupListScreen({
@@ -54,11 +55,12 @@ export async function GroupListScreen({
   ]);
   const groupIds = list.groups.map((group) => group.id);
   // One read for the whole page of groups, not one for each row.
-  const [lastEvaluations, reratas] = await Promise.all([
+  const [lastEvaluations, reratas, meetingsHeld] = await Promise.all([
     evaluationLimit === null
       ? null
       : readLastGroupEvaluations(db, evaluationLimit, groupIds),
     readGroupReratas(db, limit, groupIds),
+    readMeetingsHeld(db, groupIds),
   ]);
   return (
     <>
@@ -80,6 +82,7 @@ export async function GroupListScreen({
           <>
             <GroupListTable
               groups={list.groups}
+              meetingsHeld={meetingsHeld}
               lastEvaluations={lastEvaluations}
               reratas={reratas}
             />

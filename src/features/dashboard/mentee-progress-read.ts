@@ -1,28 +1,10 @@
-import { and, count, eq, inArray, type SQL } from "drizzle-orm";
+import { and, count, eq, type SQL } from "drizzle-orm";
 import type { AcademicPeriod } from "@/academic-periods/academic-period";
 import type { Database } from "@/db/connect";
-import { mentoringMeetings, mentoringScores, students } from "@/db/schema";
+import { mentoringScores, students } from "@/db/schema";
+import { readFilledMeetings } from "@/mentoring/filled-meetings";
 import { MEETINGS_PER_PERIOD } from "@/mentoring/meeting-ids";
 import { fewestFilled, type MentoringProgress } from "./mentee-progress";
-
-/** How many meetings of the period each group has filled in. */
-async function readFilled(
-  db: Database,
-  groupIds: readonly string[],
-  periodId: string,
-): Promise<Map<string, number>> {
-  const rows = await db
-    .select({ groupId: mentoringMeetings.groupId, filled: count() })
-    .from(mentoringMeetings)
-    .where(
-      and(
-        inArray(mentoringMeetings.groupId, [...groupIds]),
-        eq(mentoringMeetings.periodId, periodId),
-      ),
-    )
-    .groupBy(mentoringMeetings.groupId);
-  return new Map(rows.map((row) => [row.groupId, row.filled]));
-}
 
 /** How many of the anak asuh `mentees` lets through have a score of the period. */
 async function countScored(
@@ -60,7 +42,7 @@ export async function readProgress(
   const { period } = asked;
   if (period === null) return null;
   const [filled, scored] = await Promise.all([
-    readFilled(db, asked.groupIds, period.id),
+    readFilledMeetings(db, asked.groupIds, period.id),
     countScored(db, asked.mentees, period.id),
   ]);
   return {
