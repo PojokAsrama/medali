@@ -13,6 +13,8 @@ interface DrawnPicture {
   width: number;
   height: number;
   drawn: unknown[][];
+  /** The colour behind the picture, once the whole canvas is filled with it. */
+  backing: string | null;
   kind: string | undefined;
   quality: number | undefined;
 }
@@ -47,6 +49,7 @@ function standIn(browser: Browser) {
       width: 0,
       height: 0,
       drawn: [],
+      backing: null,
       kind: undefined,
       quality: undefined,
     };
@@ -54,7 +57,15 @@ function standIn(browser: Browser) {
     return Object.assign(made, {
       getContext: () =>
         browser.canDraw
-          ? { drawImage: (...asked: unknown[]) => made.drawn.push(asked) }
+          ? {
+              fillStyle: "black",
+              fillRect(_x: number, _y: number, width: number, height: number) {
+                const isWhole = width === made.width && height === made.height;
+                const isFirst = made.drawn.length === 0;
+                if (isWhole && isFirst) made.backing = this.fillStyle;
+              },
+              drawImage: (...asked: unknown[]) => made.drawn.push(asked),
+            }
           : null,
       toBlob(give: (blob: Blob) => void, kind: string, quality: number) {
         made.kind = kind;
@@ -97,6 +108,17 @@ describe("shrinkPhoto", () => {
     expect(canvases[0]?.kind).toBe("image/jpeg");
     expect(photo?.type).toBe("image/jpeg");
     expect(await photo?.text()).toBe("foto kecil");
+  });
+
+  it("puts white behind a picture with see-through parts", async () => {
+    const { canvases } = standIn({
+      picture: { width: 400, height: 300 },
+      canDraw: true,
+    });
+
+    await shrinkPhoto(FILE);
+
+    expect(canvases[0]?.backing).toBe("white");
   });
 
   it("makes a tall picture 1,280 dots high", async () => {
