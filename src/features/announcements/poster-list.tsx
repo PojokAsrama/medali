@@ -8,6 +8,7 @@ import { posterPageAddress } from "./poster-address";
 import { type PosterStatus, posterStatus } from "./poster-days";
 import { CATEGORY_TITLES } from "./poster-ids";
 import { PosterImage } from "./poster-image";
+import { PosterRowActions } from "./poster-row-actions";
 import type { Poster, PosterPage } from "./read-posters";
 
 const STATUS_WORDS: Record<PosterStatus, string> = {
@@ -41,6 +42,9 @@ function PosterRow({ poster, today }: { poster: Poster; today: string }) {
           {STATUS_WORDS[status]}
         </ToneBadge>
       </td>
+      <td>
+        <PosterRowActions poster={poster} />
+      </td>
     </tr>
   );
 }
@@ -68,6 +72,9 @@ export function PosterList({
                   <th>Kategori</th>
                   <th>Masa tayang</th>
                   <th>Status</th>
+                  <th>
+                    <span className={shared.hidden}>Tindakan</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>

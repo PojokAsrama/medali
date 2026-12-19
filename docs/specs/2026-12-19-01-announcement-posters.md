@@ -54,5 +54,5 @@ None.
 - [x] 1. The posters are stored, with who may manage and see them, and
   sample data.
 - [x] 2. The menu "Pengumuman", with the list and the upload.
-- [ ] 3. Changing and removing a poster.
+- [x] 3. Changing and removing a poster.
 - [ ] 4. The running posters at the top of Profil saya.
