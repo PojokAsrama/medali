@@ -3,6 +3,7 @@ import {
   ALREADY_OVER,
   DESCRIPTION_TOO_LONG,
   ENDS_BEFORE_START,
+  NO_AUDIENCE,
   NO_CATEGORY,
   NO_DAYS,
   NO_TITLE,
@@ -10,6 +11,7 @@ import {
   parseNewPoster,
   parsePoster,
   TITLE_TOO_LONG,
+  UNKNOWN_AUDIENCE,
 } from "./poster-input";
 
 const SENT: PosterFields = {
@@ -18,6 +20,9 @@ const SENT: PosterFields = {
   description: "Baris satu\r\nBaris dua ",
   startsOn: "2026-12-07",
   endsOn: "2026-12-13",
+  audience: "all",
+  cohortYears: [],
+  studyProgramIds: [],
 };
 
 describe("parsePoster", () => {
@@ -30,8 +35,30 @@ describe("parsePoster", () => {
         description: "Baris satu\nBaris dua",
         startsOn: "2026-12-07",
         endsOn: "2026-12-13",
+        cohortYears: [],
+        studyProgramIds: [],
       },
     });
+  });
+
+  it("reads the angkatan and prodi ticked, each once and in order", () => {
+    const parsed = parsePoster({
+      ...SENT,
+      audience: "some",
+      cohortYears: ["2025", "2024", "2025"],
+      studyProgramIds: ["12", "3"],
+    });
+
+    expect(parsed).toMatchObject({
+      ok: true,
+      value: { cohortYears: [2024, 2025], studyProgramIds: [3, 12] },
+    });
+  });
+
+  it("leaves out what stayed ticked under Semua mahasiswa", () => {
+    const parsed = parsePoster({ ...SENT, cohortYears: ["2025"] });
+
+    expect(parsed).toMatchObject({ ok: true, value: { cohortYears: [] } });
   });
 
   it("takes a poster without a description, and one of a single day", () => {
@@ -47,6 +74,10 @@ describe("parsePoster", () => {
   it.each([
     [NO_TITLE, { title: "  " }],
     [TITLE_TOO_LONG, { title: "a".repeat(121) }],
+    [NO_AUDIENCE, { audience: "some" }],
+    [UNKNOWN_AUDIENCE, { audience: "lain" }],
+    [UNKNOWN_AUDIENCE, { audience: "some", cohortYears: ["25"] }],
+    [UNKNOWN_AUDIENCE, { audience: "some", studyProgramIds: ["satu"] }],
     [NO_CATEGORY, { category: "lain" }],
     [DESCRIPTION_TOO_LONG, { description: "a".repeat(1001) }],
     [NO_DAYS, { startsOn: "" }],

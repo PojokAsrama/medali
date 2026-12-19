@@ -30,6 +30,20 @@ export const FIELDS: PosterFields = {
   description: "Keterangan uji",
   startsOn: "2913-10-14",
   endsOn: "2913-10-20",
+  audience: "all",
+  cohortYears: [],
+  studyProgramIds: [],
+};
+
+/** What is kept of `FIELDS`. */
+export const KEPT = {
+  title: FIELDS.title,
+  category: FIELDS.category,
+  description: FIELDS.description,
+  startsOn: FIELDS.startsOn,
+  endsOn: FIELDS.endsOn,
+  cohortYears: [],
+  studyProgramIds: [],
 };
 
 export const BROKEN_STORE: FileStore = {

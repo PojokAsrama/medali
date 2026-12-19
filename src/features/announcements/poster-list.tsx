@@ -5,6 +5,7 @@ import { ListPager } from "@/ui/list-pager";
 import { ToneBadge } from "@/ui/tone-badge";
 import styles from "./announcements.module.css";
 import { posterPageAddress } from "./poster-address";
+import { type AudienceChoices, audienceWords } from "./poster-audience";
 import { type PosterStatus, posterStatus } from "./poster-days";
 import { CATEGORY_TITLES } from "./poster-ids";
 import { PosterImage } from "./poster-image";
@@ -23,7 +24,15 @@ const STATUS_TONES: Record<PosterStatus, BadgeTone> = {
   over: "plain",
 };
 
-function PosterRow({ poster, today }: { poster: Poster; today: string }) {
+function PosterRow({
+  poster,
+  today,
+  choices,
+}: {
+  poster: Poster;
+  today: string;
+  choices: AudienceChoices;
+}) {
   const status = posterStatus(poster, today);
   return (
     <tr>
@@ -38,6 +47,7 @@ function PosterRow({ poster, today }: { poster: Poster; today: string }) {
         </div>
       </td>
       <td data-title="Kategori">{CATEGORY_TITLES[poster.category]}</td>
+      <td data-title="Sasaran">{audienceWords(poster, choices.programs)}</td>
       <td data-title="Masa tayang">
         {shownDay(poster.startsOn)} – {shownDay(poster.endsOn)}
       </td>
@@ -47,7 +57,7 @@ function PosterRow({ poster, today }: { poster: Poster; today: string }) {
         </ToneBadge>
       </td>
       <td>
-        <PosterRowActions poster={poster} />
+        <PosterRowActions poster={poster} choices={choices} />
       </td>
     </tr>
   );
@@ -57,9 +67,11 @@ function PosterRow({ poster, today }: { poster: Poster; today: string }) {
 export function PosterList({
   list,
   today,
+  choices,
 }: {
   list: PosterPage;
   today: string;
+  choices: AudienceChoices;
 }) {
   return (
     <section className={shared.panel}>
@@ -74,6 +86,7 @@ export function PosterList({
                 <tr>
                   <th>Poster</th>
                   <th>Kategori</th>
+                  <th>Sasaran</th>
                   <th>Masa tayang</th>
                   <th>Status</th>
                   <th>
@@ -83,7 +96,12 @@ export function PosterList({
               </thead>
               <tbody>
                 {list.posters.map((poster) => (
-                  <PosterRow key={poster.id} poster={poster} today={today} />
+                  <PosterRow
+                    key={poster.id}
+                    poster={poster}
+                    today={today}
+                    choices={choices}
+                  />
                 ))}
               </tbody>
             </table>

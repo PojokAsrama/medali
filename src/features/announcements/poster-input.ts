@@ -1,6 +1,7 @@
 import { isDay } from "@/db/is-day";
 import type { Parsed } from "@/parsed";
 import { shownDay } from "@/ui/day";
+import type { PosterAudience } from "./poster-audience";
 import type { PosterDays } from "./poster-days";
 import {
   DESCRIPTION_MAX_LENGTH,
@@ -23,9 +24,13 @@ export interface PosterFields {
   description: string;
   startsOn: string;
   endsOn: string;
+  /** "all", or "some" for the angkatan and study programs ticked. */
+  audience: string;
+  cohortYears: string[];
+  studyProgramIds: string[];
 }
 
-export interface PosterInput extends PosterDays {
+export interface PosterInput extends PosterDays, PosterAudience {
   title: string;
   category: PosterCategory;
   /** Null when the manager wrote none. */
@@ -41,6 +46,11 @@ export const ENDS_BEFORE_START =
   "Tanggal selesai tidak boleh sebelum tanggal mulai.";
 export const ALREADY_OVER =
   "Tanggal selesai sudah lewat, sehingga poster tidak akan tayang. Pilih tanggal selesai hari ini atau sesudahnya.";
+
+export const NO_AUDIENCE =
+  "Centang minimal satu angkatan atau prodi, atau pilih Semua mahasiswa.";
+export const UNKNOWN_AUDIENCE =
+  "Sasaran yang dipilih tidak dikenali. Muat ulang halaman, lalu pilih lagi.";
 
 /** Said when the most posters run already on one of the days asked for. */
 export function dayIsFull(day: string): string {
@@ -60,6 +70,35 @@ function categoryOf(sent: string): PosterCategory | null {
   return POSTER_CATEGORIES.find((category) => category === sent) ?? null;
 }
 
+const YEAR = /^[1-9]\d{3}$/;
+const PROGRAM_ID = /^[1-9]\d{0,8}$/;
+
+/** The ticked numbers, each once and in order. */
+function numbersOf(sent: string[]): number[] {
+  return [...new Set(sent.map(Number))].sort((one, other) => one - other);
+}
+
+/**
+ * "Sasaran". Whether each study program exists is for the save to say: it
+ * reads the database.
+ */
+function parseAudience(sent: PosterFields): Parsed<PosterAudience> {
+  if (sent.audience === "all") {
+    return { ok: true, value: { cohortYears: [], studyProgramIds: [] } };
+  }
+  const isKnown =
+    sent.audience === "some" &&
+    sent.cohortYears.every((year) => YEAR.test(year)) &&
+    sent.studyProgramIds.every((id) => PROGRAM_ID.test(id));
+  if (!isKnown) return refusal(UNKNOWN_AUDIENCE);
+  const cohortYears = numbersOf(sent.cohortYears);
+  const studyProgramIds = numbersOf(sent.studyProgramIds);
+  if (cohortYears.length + studyProgramIds.length === 0) {
+    return refusal(NO_AUDIENCE);
+  }
+  return { ok: true, value: { cohortYears, studyProgramIds } };
+}
+
 export function parsePoster(sent: PosterFields): Parsed<PosterInput> {
   const title = cleaned(sent.title).replace(/\s+/g, " ");
   if (title === "") return refusal(NO_TITLE);
@@ -73,6 +112,8 @@ export function parsePoster(sent: PosterFields): Parsed<PosterInput> {
   const { startsOn, endsOn } = sent;
   if (!isDay(startsOn) || !isDay(endsOn)) return refusal(NO_DAYS);
   if (endsOn < startsOn) return refusal(ENDS_BEFORE_START);
+  const audience = parseAudience(sent);
+  if (!audience.ok) return audience;
   return {
     ok: true,
     value: {
@@ -81,6 +122,7 @@ export function parsePoster(sent: PosterFields): Parsed<PosterInput> {
       description: description === "" ? null : description,
       startsOn,
       endsOn,
+      ...audience.value,
     },
   };
 }

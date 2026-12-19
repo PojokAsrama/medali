@@ -5,11 +5,10 @@ import { versionOf } from "@/db/row-version";
 import { announcementPosters } from "@/db/schema";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import { meantFor } from "./meant-for";
-import type { PosterAudience } from "./poster-audience";
 import type { PosterInput } from "./poster-input";
 
 /** A poster as the screens show it. */
-export interface Poster extends PosterInput, PosterAudience {
+export interface Poster extends PosterInput {
   id: string;
   version: string;
   /** Whether its picture is kept; a sample poster may have none. */

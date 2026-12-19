@@ -4,6 +4,7 @@ import { useState } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { addPosterAction } from "./poster-actions";
+import type { AudienceChoices } from "./poster-audience";
 import { PosterForm } from "./poster-form";
 import type { PosterFields } from "./poster-input";
 import { parseNewPoster } from "./poster-input";
@@ -16,9 +17,11 @@ import { parseNewPoster } from "./poster-input";
 export function NewPosterPanel({
   newPosterId,
   today,
+  choices,
 }: {
   newPosterId: string;
   today: string;
+  choices: AudienceChoices;
 }) {
   const [posterId, setPosterId] = useState(newPosterId);
   // "Poster disimpan." of the last poster, until the next one has an answer.
@@ -29,6 +32,9 @@ export function NewPosterPanel({
     description: "",
     startsOn: today,
     endsOn: "",
+    audience: "all",
+    cohortYears: [],
+    studyProgramIds: [],
   };
 
   function follow({ done }: FormState) {
@@ -44,6 +50,7 @@ export function NewPosterPanel({
         posterId={posterId}
         version=""
         start={start}
+        choices={choices}
         pictureLabel="Gambar poster (JPG, PNG, atau WebP, maks. 8 MB)"
         check={(fields) => parseNewPoster(fields, today)}
         send={addPosterAction}

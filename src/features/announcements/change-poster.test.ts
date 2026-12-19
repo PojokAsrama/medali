@@ -4,7 +4,7 @@ import { versionOf } from "@/db/row-version";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import { changePoster } from "./change-poster";
-import { dayIsFull, NO_TITLE } from "./poster-input";
+import { dayIsFull, NO_TITLE, UNKNOWN_AUDIENCE } from "./poster-input";
 import {
   NOT_ALLOWED,
   POSTER_CHANGED,
@@ -14,8 +14,10 @@ import {
 import {
   AT,
   addActor,
+  addProgram,
   FIELDS,
   insertPoster,
+  KEPT,
   PICTURE,
   storedPoster,
 } from "./test-posters";
@@ -50,7 +52,7 @@ describe("changePoster", () => {
 
       expect(answer).toEqual({ ok: true, value: POSTER_CHANGED });
       const kept = await storedPoster(db, id);
-      expect(kept).toMatchObject({ ...FIELDS, pictureKey: OLD_KEY });
+      expect(kept).toMatchObject({ ...KEPT, pictureKey: OLD_KEY });
       expect(versionOf(kept?.changedAt ?? AT)).not.toBe(VERSION);
     });
   });
@@ -95,6 +97,32 @@ describe("changePoster", () => {
       expect(await change(now)).toEqual({
         ok: false,
         error: dayIsFull("2913-10-14"),
+      });
+    });
+  });
+
+  it("changes who the poster is for, and refuses a prodi that does not exist", async () => {
+    await inTestDatabase(async (db) => {
+      const { staff, store, id } = await addRecords(db);
+      const program = await addProgram(db, "Uji Pajak");
+      const change = (studyProgramId: number) => {
+        const fields = {
+          ...FIELDS,
+          audience: "some",
+          cohortYears: ["2912"],
+          studyProgramIds: [String(studyProgramId)],
+        };
+        return changePoster(db, store, staff, id, VERSION, fields, null, AT);
+      };
+
+      expect(await change(999_999_999)).toEqual({
+        ok: false,
+        error: UNKNOWN_AUDIENCE,
+      });
+      expect((await change(program)).ok).toBe(true);
+      expect(await storedPoster(db, id)).toMatchObject({
+        cohortYears: [2912],
+        studyProgramIds: [program],
       });
     });
   });

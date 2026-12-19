@@ -3,7 +3,13 @@ import { ROLE_IDS } from "@/auth/role-ids";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import { addPoster } from "./add-poster";
-import { ALREADY_OVER, dayIsFull, NO_TITLE } from "./poster-input";
+import {
+  ALREADY_OVER,
+  dayIsFull,
+  NO_AUDIENCE,
+  NO_TITLE,
+  UNKNOWN_AUDIENCE,
+} from "./poster-input";
 import {
   KEPT_OTHERWISE,
   NO_STORAGE,
@@ -23,6 +29,7 @@ import {
   BROKEN_STORE,
   FIELDS,
   insertPoster,
+  KEPT,
   PICTURE,
   storedPoster,
 } from "./test-posters";
@@ -50,7 +57,7 @@ describe("addPoster", () => {
 
         expect(answer).toEqual({ ok: true, value: POSTER_ADDED });
         const kept = await storedPoster(db, id);
-        expect(kept).toMatchObject({ ...FIELDS, addedBy: actor.id });
+        expect(kept).toMatchObject({ ...KEPT, addedBy: actor.id });
         expect(store.files.has(kept?.pictureKey ?? "")).toBe(true);
       });
     },
@@ -88,6 +95,11 @@ describe("addPoster", () => {
   });
 
   it.each([
+    [
+      "audience",
+      { ...FIELDS, audience: "some", cohortYears: ["2912"] },
+      PICTURE,
+    ],
     ["title", { ...FIELDS, title: "Judul Benar" }, PICTURE],
     [
       "picture",
@@ -146,6 +158,12 @@ describe("addPoster", () => {
   it.each([
     [NO_TITLE, { title: "" }, PICTURE],
     [ALREADY_OVER, { endsOn: "2913-10-14" }, PICTURE],
+    [NO_AUDIENCE, { audience: "some" }, PICTURE],
+    [
+      UNKNOWN_AUDIENCE,
+      { audience: "some", studyProgramIds: ["999999999"] },
+      PICTURE,
+    ],
     [NO_PICTURE, {}, null],
     [NOT_A_PICTURE, {}, { name: "poster.jpg", bytes: new Uint8Array([1, 2]) }],
     [

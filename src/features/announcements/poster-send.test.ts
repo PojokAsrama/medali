@@ -13,6 +13,9 @@ const DRAFT: PosterDraft = {
     description: "",
     startsOn: "2026-12-07",
     endsOn: "2026-12-13",
+    audience: "some",
+    cohortYears: ["2024", "2025"],
+    studyProgramIds: [],
   },
   picture: new Blob(["gambar"], { type: "image/jpeg" }),
 };
@@ -34,6 +37,8 @@ describe("sendPoster", () => {
     const form = send.mock.calls[0]?.[0];
     expect(form?.get("title")).toBe("Poster Uji");
     expect(form?.get("endsOn")).toBe("2026-12-13");
+    expect(form?.getAll("cohortYears")).toEqual(["2024", "2025"]);
+    expect(form?.getAll("studyProgramIds")).toEqual([]);
     expect(form?.get("picture")).toBeInstanceOf(File);
   });
 

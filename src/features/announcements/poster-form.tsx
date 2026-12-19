@@ -6,6 +6,8 @@ import type { Parsed } from "@/parsed";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import styles from "./announcements.module.css";
+import { AudienceFields } from "./audience-fields";
+import type { AudienceChoices } from "./poster-audience";
 import {
   CATEGORY_TITLES,
   DESCRIPTION_MAX_LENGTH,
@@ -28,6 +30,7 @@ export function PosterForm({
   posterId,
   version,
   start,
+  choices,
   pictureLabel,
   check,
   send,
@@ -37,6 +40,7 @@ export function PosterForm({
   /** The version the form was opened on; empty for a new poster. */
   version: string;
   start: PosterFields;
+  choices: AudienceChoices;
   pictureLabel: string;
   check: (fields: PosterFields) => Parsed<PosterInput>;
   send: (form: FormData) => Promise<Parsed<string>>;
@@ -58,8 +62,8 @@ export function PosterForm({
     onAnswer(next);
   }
 
-  function change(field: keyof PosterFields, value: string) {
-    setFields((before) => ({ ...before, [field]: value }));
+  function change(changed: Partial<PosterFields>) {
+    setFields((before) => ({ ...before, ...changed }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -88,7 +92,7 @@ export function PosterForm({
           className={shared.input}
           maxLength={TITLE_MAX_LENGTH}
           value={fields.title}
-          onChange={(event) => change("title", event.target.value)}
+          onChange={(event) => change({ title: event.target.value })}
         />
       </label>
       <label className={shared.field}>
@@ -96,7 +100,7 @@ export function PosterForm({
         <select
           className={shared.input}
           value={fields.category}
-          onChange={(event) => change("category", event.target.value)}
+          onChange={(event) => change({ category: event.target.value })}
         >
           {POSTER_CATEGORIES.map((category) => (
             <option key={category} value={category}>
@@ -111,7 +115,7 @@ export function PosterForm({
           type="date"
           className={shared.input}
           value={fields.startsOn}
-          onChange={(event) => change("startsOn", event.target.value)}
+          onChange={(event) => change({ startsOn: event.target.value })}
         />
       </label>
       <label className={shared.field}>
@@ -121,9 +125,10 @@ export function PosterForm({
           className={shared.input}
           min={fields.startsOn}
           value={fields.endsOn}
-          onChange={(event) => change("endsOn", event.target.value)}
+          onChange={(event) => change({ endsOn: event.target.value })}
         />
       </label>
+      <AudienceFields fields={fields} choices={choices} onChange={change} />
       <label className={`${shared.field} ${styles.full}`}>
         Keterangan (opsional)
         <textarea
@@ -131,7 +136,7 @@ export function PosterForm({
           rows={3}
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={fields.description}
-          onChange={(event) => change("description", event.target.value)}
+          onChange={(event) => change({ description: event.target.value })}
         />
       </label>
       <label className={`${shared.field} ${styles.full}`}>
