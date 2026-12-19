@@ -6,6 +6,7 @@ import { addPoster } from "./add-poster";
 import {
   ALREADY_OVER,
   dayIsFull,
+  dayIsFullForSome,
   NO_AUDIENCE,
   NO_TITLE,
   UNKNOWN_AUDIENCE,
@@ -155,7 +156,7 @@ describe("addPoster", () => {
 
       expect(answer).toEqual({
         ok: false,
-        error: dayIsFull("2913-10-18", "Uji Pajak angkatan 2912"),
+        error: dayIsFull("2913-10-18"),
       });
       expect(store.files.size).toBe(0);
     });
@@ -171,7 +172,7 @@ describe("addPoster", () => {
       for (let at = 0; at < 5; at++) {
         await insertPoster(db, actor.id, { studyProgramIds: [full] });
       }
-      const add = (program: number) =>
+      const add = (program: number | null) =>
         addPoster(
           db,
           memoryStore(),
@@ -179,7 +180,7 @@ describe("addPoster", () => {
           crypto.randomUUID(),
           {
             ...FIELDS,
-            audience: "some",
+            audience: program === null ? "all" : "some",
             studyProgramIds: [String(program)],
           },
           PICTURE,
@@ -188,6 +189,10 @@ describe("addPoster", () => {
 
       expect((await add(free)).ok).toBe(true);
       expect((await add(full)).ok).toBe(false);
+      expect(await add(null)).toEqual({
+        ok: false,
+        error: dayIsFullForSome("2913-10-14", "Uji Pajak angkatan 2912"),
+      });
     });
   });
 

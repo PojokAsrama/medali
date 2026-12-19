@@ -52,12 +52,17 @@ export const NO_AUDIENCE =
 export const UNKNOWN_AUDIENCE =
   "Sasaran yang dipilih tidak dikenali. Muat ulang halaman, lalu pilih lagi.";
 
+/** Said when every student the poster is for has the most posters on a day. */
+export function dayIsFull(day: string): string {
+  return `Semua mahasiswa sasaran poster ini sudah mendapat ${POSTERS_PER_DAY_MAX} poster pada ${shownDay(day)}. Ubah tanggal poster ini, atau hapus poster lain lebih dulu.`;
+}
+
 /**
- * Said when some students see the most posters already on one of the days
- * asked for. `who` names them, such as "D3 Pajak angkatan 2025".
+ * Said when only some of them have. `some` names an example, such as
+ * "D3 Pajak angkatan 2025".
  */
-export function dayIsFull(day: string, who: string): string {
-  return `Mahasiswa ${who} sudah mendapat ${POSTERS_PER_DAY_MAX} poster pada ${shownDay(day)}. Ubah tanggal atau sasaran poster ini, atau hapus poster lain lebih dulu.`;
+export function dayIsFullForSome(day: string, some: string): string {
+  return `Sebagian mahasiswa sasaran, misalnya ${some}, sudah mendapat ${POSTERS_PER_DAY_MAX} poster pada ${shownDay(day)}. Ubah tanggal atau sasaran poster ini, atau hapus poster lain lebih dulu.`;
 }
 
 function refusal(error: string): { ok: false; error: string } {

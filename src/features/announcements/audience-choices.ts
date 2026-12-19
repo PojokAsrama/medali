@@ -1,4 +1,5 @@
 import { desc } from "drizzle-orm";
+import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { listStudyPrograms } from "@/db/study-programs";
@@ -14,6 +15,7 @@ export async function readAudienceChoices(
     db
       .selectDistinct({ cohortYear: students.cohortYear })
       .from(students)
+      .where(NOT_REMOVED)
       .orderBy(desc(students.cohortYear)),
     listStudyPrograms(db),
   ]);

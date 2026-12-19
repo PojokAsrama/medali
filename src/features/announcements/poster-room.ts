@@ -1,11 +1,12 @@
-import { and, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { announcementPosters, students, studyPrograms } from "@/db/schema";
 import { type FullDay, firstDayTooFull } from "./full-day";
 import type { PosterAudience } from "./poster-audience";
 import type { PosterDays } from "./poster-days";
 import { POSTERS_PER_DAY_MAX } from "./poster-ids";
-import { dayIsFull } from "./poster-input";
+import { dayIsFull, dayIsFullForSome } from "./poster-input";
 
 /**
  * Makes two saves of posters wait for each other until the transaction
@@ -26,12 +27,16 @@ function readStudentGroups(db: Database) {
       programName: studyPrograms.name,
     })
     .from(students)
-    .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId));
+    .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
+    .where(NOT_REMOVED)
+    .orderBy(desc(students.cohortYear), asc(studyPrograms.name));
 }
 
-function refusalOf({ day, group }: FullDay): { ok: false; error: string } {
-  const who = `${group.programName} angkatan ${group.cohortYear}`;
-  return { ok: false, error: dayIsFull(day, who) };
+function refusalOf(full: FullDay): { ok: false; error: string } {
+  const { day, group, isFullForAll } = full;
+  if (isFullForAll) return { ok: false, error: dayIsFull(day) };
+  const some = `${group.programName} angkatan ${group.cohortYear}`;
+  return { ok: false, error: dayIsFullForSome(day, some) };
 }
 
 /**

@@ -31,7 +31,20 @@ describe("firstDayTooFull", () => {
   it("refuses a poster for all when one prodi has five, and names that prodi", () => {
     const full = firstDayTooFull(ALL, times(5, forAssets), GROUPS);
 
-    expect(full).toEqual({ day: "2026-12-07", group: group(2024, ASSETS) });
+    expect(full).toEqual({
+      day: "2026-12-07",
+      group: group(2024, ASSETS),
+      isFullForAll: false,
+    });
+  });
+
+  it("says so when every student it is for has five", () => {
+    expect(firstDayTooFull(ALL, times(5, ALL), GROUPS)?.isFullForAll).toBe(
+      true,
+    );
+    expect(firstDayTooFull(forTax, times(5, forTax), GROUPS)).toMatchObject({
+      isFullForAll: true,
+    });
   });
 
   it("counts posters for an angkatan and for a prodi together where one student sees both", () => {

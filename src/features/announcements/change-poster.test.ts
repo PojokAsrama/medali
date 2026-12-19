@@ -98,7 +98,7 @@ describe("changePoster", () => {
       const now = versionOf((await storedPoster(db, id))?.changedAt ?? AT);
       expect(await change(now)).toEqual({
         ok: false,
-        error: dayIsFull("2913-10-14", "Uji Pajak angkatan 2912"),
+        error: dayIsFull("2913-10-14"),
       });
     });
   });

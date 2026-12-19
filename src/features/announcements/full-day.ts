@@ -10,7 +10,10 @@ export interface StudentGroup {
 
 export interface FullDay {
   day: string;
+  /** Some of the students who see the most posters on that day. */
   group: StudentGroup;
+  /** Whether none of the students the poster is for has room that day. */
+  isFullForAll: boolean;
 }
 
 function isFor(audience: PosterAudience, group: StudentGroup): boolean {
@@ -31,13 +34,14 @@ export function firstDayTooFull(
   others: readonly (PosterDays & PosterAudience)[],
   groups: readonly StudentGroup[],
 ): FullDay | null {
-  let first: FullDay | null = null;
-  for (const group of groups.filter((one) => isFor(asked, one))) {
+  const meant = groups.filter((group) => isFor(asked, group));
+  const full = meant.flatMap((group) => {
     const seen = others.filter((other) => isFor(other, group));
     const day = firstFullDay(asked, seen);
-    if (day !== null && (first === null || day < first.day)) {
-      first = { day, group };
-    }
-  }
-  return first;
+    return day === null ? [] : [{ day, group }];
+  });
+  const [first] = full.sort((one, other) => one.day.localeCompare(other.day));
+  if (first === undefined) return null;
+  const onThatDay = full.filter(({ day }) => day === first.day);
+  return { ...first, isFullForAll: onThatDay.length === meant.length };
 }
