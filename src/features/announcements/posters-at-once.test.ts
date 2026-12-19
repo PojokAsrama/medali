@@ -1,14 +1,22 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { versionOf } from "@/db/row-version";
-import { accounts, announcementPosters } from "@/db/schema";
+import { accounts, announcementPosters, students } from "@/db/schema";
+import { listStudyPrograms } from "@/db/study-programs";
 import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { memoryStore } from "@/files/memory-store";
 import { addPoster } from "./add-poster";
 import { changePoster } from "./change-poster";
 import { POSTER_GONE } from "./poster-messages";
 import { removePoster } from "./remove-poster";
-import { AT, addActor, FIELDS, insertPoster, PICTURE } from "./test-posters";
+import {
+  AT,
+  addActor,
+  addStudent,
+  FIELDS,
+  insertPoster,
+  PICTURE,
+} from "./test-posters";
 
 /*
  * Two saves at the same moment need two connections that both see the
@@ -19,6 +27,7 @@ const own = withOwnTestDatabase("poster");
 afterEach(async () => {
   await own.db.delete(announcementPosters);
   await own.db.delete(accounts);
+  await own.db.delete(students);
 });
 
 async function addRecords() {
@@ -56,6 +65,8 @@ describe("two saves of posters at the same moment", () => {
 
   it("give the last room of a day to one of two new posters", async () => {
     const { staff, store } = await addRecords();
+    const [program] = await listStudyPrograms(own.db);
+    await addStudent(own.db, 2912, program?.id ?? 0);
     for (let at = 0; at < 3; at++) await insertPoster(own.db, staff.id);
     const add = (db: Database) =>
       addPoster(db, store, staff, crypto.randomUUID(), FIELDS, PICTURE, AT);

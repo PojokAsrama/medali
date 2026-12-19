@@ -15,6 +15,7 @@ import {
   AT,
   addActor,
   addProgram,
+  addStudent,
   FIELDS,
   insertPoster,
   KEPT,
@@ -86,6 +87,7 @@ describe("changePoster", () => {
   it("does not count the poster itself among the five of a day, but does count five others", async () => {
     await inTestDatabase(async (db) => {
       const { staff, store, id } = await addRecords(db);
+      await addStudent(db, 2912, await addProgram(db, "Uji Pajak"));
       for (let at = 0; at < 4; at++) await insertPoster(db, staff.id);
       const change = (version: string) =>
         changePoster(db, store, staff, id, version, FIELDS, null, AT);
@@ -96,7 +98,7 @@ describe("changePoster", () => {
       const now = versionOf((await storedPoster(db, id))?.changedAt ?? AT);
       expect(await change(now)).toEqual({
         ok: false,
-        error: dayIsFull("2913-10-14"),
+        error: dayIsFull("2913-10-14", "Uji Pajak angkatan 2912"),
       });
     });
   });

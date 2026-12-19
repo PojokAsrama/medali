@@ -26,6 +26,8 @@ import {
 import {
   AT,
   addActor,
+  addProgram,
+  addStudent,
   BROKEN_STORE,
   FIELDS,
   insertPoster,
@@ -135,6 +137,7 @@ describe("addPoster", () => {
   it("refuses a sixth poster on a day, names the day, and keeps no picture", async () => {
     await inTestDatabase(async (db) => {
       const actor = await addActor(db, ["upk_staff"]);
+      await addStudent(db, 2912, await addProgram(db, "Uji Pajak"));
       for (let at = 0; at < 5; at++) {
         await insertPoster(db, actor.id, { startsOn: "2913-10-18" });
       }
@@ -150,8 +153,41 @@ describe("addPoster", () => {
         AT,
       );
 
-      expect(answer).toEqual({ ok: false, error: dayIsFull("2913-10-18") });
+      expect(answer).toEqual({
+        ok: false,
+        error: dayIsFull("2913-10-18", "Uji Pajak angkatan 2912"),
+      });
       expect(store.files.size).toBe(0);
+    });
+  });
+
+  it("takes a sixth poster of a day for students who have no five yet", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await addActor(db, ["upk_staff"]);
+      const full = await addProgram(db, "Uji Pajak");
+      const free = await addProgram(db, "Uji Aset");
+      await addStudent(db, 2912, full);
+      await addStudent(db, 2912, free);
+      for (let at = 0; at < 5; at++) {
+        await insertPoster(db, actor.id, { studyProgramIds: [full] });
+      }
+      const add = (program: number) =>
+        addPoster(
+          db,
+          memoryStore(),
+          actor,
+          crypto.randomUUID(),
+          {
+            ...FIELDS,
+            audience: "some",
+            studyProgramIds: [String(program)],
+          },
+          PICTURE,
+          AT,
+        );
+
+      expect((await add(free)).ok).toBe(true);
+      expect((await add(full)).ok).toBe(false);
     });
   });
 

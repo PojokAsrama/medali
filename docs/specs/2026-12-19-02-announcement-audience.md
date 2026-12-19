@@ -51,4 +51,4 @@ None.
   sample data.
 - [x] 2. The choice in the form to add and to change a poster, and who sees
   each poster in the list.
-- [ ] 3. The limit of five posters a day is counted per student.
+- [x] 3. The limit of five posters a day is counted per student.
