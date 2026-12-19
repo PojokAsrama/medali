@@ -5,6 +5,7 @@ import { memoryStore } from "@/files/memory-store";
 import { addPoster } from "./add-poster";
 import { ALREADY_OVER, dayIsFull, NO_TITLE } from "./poster-input";
 import {
+  KEPT_OTHERWISE,
   NO_STORAGE,
   NOT_ALLOWED,
   PICTURE_NOT_KEPT,
@@ -85,6 +86,39 @@ describe("addPoster", () => {
       expect(store.files.size).toBe(1);
     });
   });
+
+  it.each([
+    ["title", { ...FIELDS, title: "Judul Benar" }, PICTURE],
+    [
+      "picture",
+      FIELDS,
+      { ...PICTURE, bytes: new Uint8Array([...PICTURE.bytes, 0]) },
+    ],
+  ])(
+    "says so when a form sent again has another %s than the one kept",
+    async (_what, fields, picture) => {
+      await inTestDatabase(async (db) => {
+        const actor = await addActor(db, ["upk_staff"]);
+        const store = memoryStore();
+        const id = crypto.randomUUID();
+        await addPoster(db, store, actor, id, FIELDS, PICTURE, AT);
+
+        const again = await addPoster(
+          db,
+          store,
+          actor,
+          id,
+          fields,
+          picture,
+          AT,
+        );
+
+        expect(again).toEqual(KEPT_OTHERWISE);
+        expect((await storedPoster(db, id))?.title).toBe(FIELDS.title);
+        expect(store.files.size).toBe(1);
+      });
+    },
+  );
 
   it("refuses a sixth poster on a day, names the day, and keeps no picture", async () => {
     await inTestDatabase(async (db) => {

@@ -50,6 +50,24 @@ function fieldsOf(poster: Poster): PosterFields {
 /** "Ubah" and "Hapus" of one poster; the first opens its form in a box. */
 export function PosterRowActions({ poster }: { poster: Poster }) {
   const [isOpen, setOpen] = useState(false);
+  // Shown in the row too: the box can be closed before the answer is there.
+  const [answer, setAnswer] = useState(START);
+
+  function open() {
+    setAnswer(START);
+    setOpen(true);
+  }
+
+  function close() {
+    setAnswer(START);
+    setOpen(false);
+  }
+
+  function follow(next: FormState) {
+    setAnswer(next);
+    if (next.done !== null) setOpen(false);
+  }
+
   return (
     <>
       <div className={shared.rowActions}>
@@ -57,14 +75,15 @@ export function PosterRowActions({ poster }: { poster: Poster }) {
           type="button"
           className={shared.link}
           aria-label={`Ubah poster ${poster.title}`}
-          onClick={() => setOpen(true)}
+          onClick={open}
         >
           Ubah
         </button>
         <RemoveButton poster={poster} />
       </div>
+      {!isOpen && <FormMessage state={answer} />}
       {isOpen && (
-        <DialogBox label="Ubah poster" onClose={() => setOpen(false)}>
+        <DialogBox label="Ubah poster" onClose={close}>
           <h2 className={shared.heading}>Ubah poster</h2>
           <PosterForm
             posterId={poster.id}
@@ -73,7 +92,7 @@ export function PosterRowActions({ poster }: { poster: Poster }) {
             pictureLabel="Ganti gambar (kosongkan bila tetap; maks. 8 MB)"
             check={parsePoster}
             send={changePosterAction}
-            onSaved={() => setOpen(false)}
+            onAnswer={follow}
           />
         </DialogBox>
       )}

@@ -33,6 +33,10 @@ describe("RunningPosters", () => {
     expect(screen).not.toContain("Berikutnya");
   });
 
+  it("loads the picture at once: one with no size yet never loads lazily", () => {
+    expect(screenOf([poster("Jujur")])).not.toContain('loading="lazy"');
+  });
+
   it("shows several in the order given, with the buttons to slide", () => {
     const screen = screenOf([poster("Jujur"), poster("Disiplin")]);
 

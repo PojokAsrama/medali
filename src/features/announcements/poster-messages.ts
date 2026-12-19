@@ -15,6 +15,9 @@ export const POSTER_GONE = refusal(
 export const POSTER_OUT_OF_DATE = refusal(
   "Poster ini baru saja diubah orang lain. Muat ulang halaman, lalu ubah lagi.",
 );
+export const KEPT_OTHERWISE = refusal(
+  "Poster ini sudah tersimpan dari pengiriman sebelumnya, tanpa perubahan terakhir. Muat ulang halaman, lalu tekan Ubah pada poster itu.",
+);
 export const NO_STORAGE = refusal(
   "Penyimpanan berkas belum diatur, sehingga poster tidak dapat disimpan.",
 );
@@ -23,4 +26,4 @@ export const PICTURE_NOT_KEPT = refusal(
 );
 /** Said when a form did not reach the server, or no answer came back. */
 export const SEND_FAILED =
-  "Poster tidak terkirim. Periksa koneksi internet, lalu tekan Simpan lagi.";
+  "Belum pasti tersimpan karena koneksi terputus. Periksa koneksi internet, lalu tekan Simpan lagi.";

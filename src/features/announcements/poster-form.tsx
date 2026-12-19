@@ -31,7 +31,7 @@ export function PosterForm({
   pictureLabel,
   check,
   send,
-  onSaved,
+  onAnswer,
 }: {
   posterId: string;
   /** The version the form was opened on; empty for a new poster. */
@@ -40,7 +40,8 @@ export function PosterForm({
   pictureLabel: string;
   check: (fields: PosterFields) => Parsed<PosterInput>;
   send: (form: FormData) => Promise<Parsed<string>>;
-  onSaved: (words: string) => void;
+  /** Told what the form says each time, so the screen around it can follow. */
+  onAnswer: (answer: FormState) => void;
 }) {
   const [fields, setFields] = useState(start);
   const [answer, setAnswer] = useState(START);
@@ -49,8 +50,13 @@ export function PosterForm({
   // drawn again, and a second press can come before that.
   const isOnItsWay = useRef(false);
   const { picture, reading, pick } = usePickedPicture((error) =>
-    setAnswer({ error, done: null }),
+    say({ error, done: null }),
   );
+
+  function say(next: FormState) {
+    setAnswer(next);
+    onAnswer(next);
+  }
 
   function change(field: keyof PosterFields, value: string) {
     setFields((before) => ({ ...before, [field]: value }));
@@ -66,8 +72,7 @@ export function PosterForm({
           { id: posterId, version, fields, picture: picture?.blob ?? null },
           { check, send, rethrow: unstable_rethrow },
         );
-        setAnswer(sent);
-        if (sent.done !== null) onSaved(sent.done);
+        say(sent);
       } finally {
         isOnItsWay.current = false;
       }

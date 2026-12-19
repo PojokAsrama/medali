@@ -9,6 +9,7 @@ import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import { type PosterFields, parseNewPoster } from "./poster-input";
 import {
+  KEPT_OTHERWISE,
   NO_STORAGE,
   NOT_ALLOWED,
   PICTURE_NOT_KEPT,
@@ -21,22 +22,60 @@ import { dropPicture, keepPicture } from "./poster-store";
 
 const ADDED = { ok: true, value: POSTER_ADDED } as const;
 
-async function isKept(db: Database, id: string): Promise<boolean> {
+type NewPoster = typeof announcementPosters.$inferInsert & {
+  id: string;
+  pictureKey: string;
+};
+
+async function samePicture(
+  store: FileStore,
+  keptKey: string | null,
+  sentKey: string,
+): Promise<boolean> {
+  if (keptKey === null) return false;
+  const [kept, sent] = await Promise.all([
+    store.get(keptKey),
+    store.get(sentKey),
+  ]);
+  return kept !== null && sent !== null && Buffer.compare(kept, sent) === 0;
+}
+
+/**
+ * The answer to a form whose key is kept already, or null when it is not.
+ * A form sent again after its answer was lost may have been corrected in
+ * between: what is kept is then not what was sent, and that is said.
+ */
+async function keptAnswer(
+  db: Database,
+  store: FileStore,
+  sent: NewPoster,
+): Promise<Parsed<string> | null> {
   const [kept] = await db
-    .select({ id: announcementPosters.id })
+    .select()
     .from(announcementPosters)
-    .where(eq(announcementPosters.id, id));
-  return kept !== undefined;
+    .where(eq(announcementPosters.id, sent.id));
+  if (!kept) return null;
+  const sameFields =
+    kept.title === sent.title &&
+    kept.category === sent.category &&
+    kept.description === (sent.description ?? null) &&
+    kept.startsOn === sent.startsOn &&
+    kept.endsOn === sent.endsOn;
+  if (!sameFields) return KEPT_OTHERWISE;
+  const same = await samePicture(store, kept.pictureKey, sent.pictureKey);
+  return same ? ADDED : KEPT_OTHERWISE;
 }
 
 /** Adds the poster, or gives why not. A key that is kept already adds nothing. */
 function insertPoster(
   db: Database,
-  poster: typeof announcementPosters.$inferInsert & { id: string },
+  store: FileStore,
+  poster: NewPoster,
 ): Promise<{ added: boolean; answer: Parsed<string> }> {
   return db.transaction(async (tx) => {
     await lockPosters(tx);
-    if (await isKept(tx, poster.id)) return { added: false, answer: ADDED };
+    const before = await keptAnswer(tx, store, poster);
+    if (before !== null) return { added: false, answer: before };
     const full = await fullDayRefusal(tx, poster, null);
     if (full !== null) return { added: false, answer: full };
     await tx.insert(announcementPosters).values(poster);
@@ -46,7 +85,8 @@ function insertPoster(
 
 /**
  * Adds a poster to Pengumuman. `id` is the key the form made: a form sent
- * twice is kept once, and both answer the same. The picture goes to the
+ * twice is kept once, and both answer the same unless it was corrected in
+ * between. The picture goes to the
  * file storage first and the poster is saved after; when that adds
  * nothing the picture is removed again. `store` is null where file
  * keeping is off, and `at` is the moment on the server's clock.
@@ -73,7 +113,7 @@ export async function addPoster(
   if (pictureKey === null) return PICTURE_NOT_KEPT;
   let added = false;
   try {
-    const outcome = await insertPoster(db, {
+    const outcome = await insertPoster(db, store, {
       ...input.value,
       id,
       pictureKey,

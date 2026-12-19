@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import shared from "@/ui/data-screen.module.css";
-import { FormMessage } from "@/ui/form-message";
+import { FormMessage, type FormState } from "@/ui/form-message";
 import { addPosterAction } from "./poster-actions";
 import { PosterForm } from "./poster-form";
 import type { PosterFields } from "./poster-input";
@@ -21,6 +21,7 @@ export function NewPosterPanel({
   today: string;
 }) {
   const [posterId, setPosterId] = useState(newPosterId);
+  // "Poster disimpan." of the last poster, until the next one has an answer.
   const [saved, setSaved] = useState<string | null>(null);
   const start: PosterFields = {
     title: "",
@@ -30,9 +31,9 @@ export function NewPosterPanel({
     endsOn: "",
   };
 
-  function startAgain(words: string) {
-    setSaved(words);
-    setPosterId(crypto.randomUUID());
+  function follow({ done }: FormState) {
+    setSaved(done);
+    if (done !== null) setPosterId(crypto.randomUUID());
   }
 
   return (
@@ -46,7 +47,7 @@ export function NewPosterPanel({
         pictureLabel="Gambar poster (JPG, PNG, atau WebP, maks. 8 MB)"
         check={(fields) => parseNewPoster(fields, today)}
         send={addPosterAction}
-        onSaved={startAgain}
+        onAnswer={follow}
       />
       <FormMessage state={{ error: null, done: saved }} />
     </section>

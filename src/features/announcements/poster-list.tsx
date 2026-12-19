@@ -29,7 +29,11 @@ function PosterRow({ poster, today }: { poster: Poster; today: string }) {
     <tr>
       <td className={shared.rowHeading} data-title="Poster">
         <div className={styles.named}>
-          <PosterImage poster={poster} className={styles.thumb} />
+          <PosterImage
+            poster={poster}
+            className={styles.thumb}
+            loading="lazy"
+          />
           <b className={shared.typed}>{poster.title}</b>
         </div>
       </td>
