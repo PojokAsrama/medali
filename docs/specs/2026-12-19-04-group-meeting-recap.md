@@ -45,6 +45,6 @@ None.
 
 ## Steps
 
-- [ ] 1. The meetings held are counted for each group in the running
+- [x] 1. The meetings held are counted for each group in the running
   semester, with checks.
 - [ ] 2. The column "Rekap kehadiran" after "Anggota".
