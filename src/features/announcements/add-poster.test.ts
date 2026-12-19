@@ -202,7 +202,7 @@ describe("addPoster", () => {
     [NO_AUDIENCE, { audience: "some" }, PICTURE],
     [
       UNKNOWN_AUDIENCE,
-      { audience: "some", studyProgramIds: ["999999999"] },
+      { audience: "some", studyProgramIds: ["123456789"] },
       PICTURE,
     ],
     [NO_PICTURE, {}, null],
