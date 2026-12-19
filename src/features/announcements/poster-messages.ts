@@ -26,4 +26,4 @@ export const PICTURE_NOT_KEPT = refusal(
 );
 /** Said when a form did not reach the server, or no answer came back. */
 export const SEND_FAILED =
-  "Belum pasti tersimpan karena koneksi terputus. Periksa koneksi internet, lalu tekan Simpan lagi.";
+  "Belum pasti tersimpan. Periksa koneksi internet, lalu tekan Simpan lagi.";
