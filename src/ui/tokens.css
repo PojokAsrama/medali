@@ -130,6 +130,8 @@
   --photo-preview-height: 260px;
   --photo-card-ratio: 3 / 4;
   --photo-thumb-size: 84px;
+  /* A running poster on Profil saya; lower on a phone, so the profile stays near. */
+  --poster-height: 260px;
   --class-list-height: 220px;
   --class-min-width: 150px;
   /* A file shown in a box over the screen leaves room for its buttons. */
@@ -380,6 +382,7 @@
     --statement-text-basis: 100%;
     --care-status-basis: 100%;
     --care-body-basis: 100%;
+    --poster-height: 180px;
     --field-height: var(--tap-size);
     --button-height: var(--tap-size);
     --tap-least: var(--tap-size);

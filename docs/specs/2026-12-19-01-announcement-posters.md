@@ -55,4 +55,4 @@ None.
   sample data.
 - [x] 2. The menu "Pengumuman", with the list and the upload.
 - [x] 3. Changing and removing a poster.
-- [ ] 4. The running posters at the top of Profil saya.
+- [x] 4. The running posters at the top of Profil saya.

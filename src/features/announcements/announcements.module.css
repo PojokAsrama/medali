@@ -31,3 +31,85 @@
   color: var(--muted);
   font-size: var(--text-md);
 }
+
+/*
+ * The running posters in a row that shows one at a time: a finger slides
+ * it, and it comes to rest on a whole poster.
+ */
+.slides {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.slide {
+  flex: none;
+  width: 100%;
+  scroll-snap-align: start;
+}
+
+/* The words stand beside the picture, or under it where there is no room. */
+.poster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap-least);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picture {
+  max-width: 100%;
+  height: var(--poster-height);
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.words {
+  display: flex;
+  flex: 1 1 var(--box-min-width);
+  flex-direction: column;
+  gap: var(--space-2xs);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.name {
+  color: var(--navy);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+/* As wide as the box, however tall: the box scrolls, so its words can be read. */
+.whole {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.description {
+  margin: var(--space-md) 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
