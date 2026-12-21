@@ -97,7 +97,7 @@ type in Medali at the moment of saving.
 
 - [x] 1. Each type gets a Kode, filled with BAM's codes, the two IK
   types added, and Kode shown and asked for in "Jenis pelanggaran".
-- [ ] 2. The rules that read the violation file row by row, ready or
+- [x] 2. The rules that read the violation file row by row, ready or
   skipped and why, with checks.
 - [ ] 3. The right to upload, and "Unggah berkas" with the template and
   the preview.
