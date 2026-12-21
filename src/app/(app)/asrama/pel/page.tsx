@@ -31,6 +31,7 @@ import {
 } from "@/features/dorm/violation-address";
 import type { Announcement } from "@/features/dorm/violation-announcement";
 import { ViolationForm } from "@/features/dorm/violation-form";
+import { ViolationInputPanel } from "@/features/dorm/violation-input-panel";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
 import { readViolationTypes } from "@/features/dorm/violation-types";
@@ -235,6 +236,8 @@ async function StaffScreen({
       types={await readViolationTypes(db, true)}
     />
   ) : null;
+  const uploads =
+    form !== null && may(account.roles, "upload_dorm_violation_files");
   const decides = may(account.roles, "decide_dorm_violation_appeals");
   const inbox = decides
     ? await readAppealInbox(
@@ -257,7 +260,7 @@ async function StaffScreen({
       params={params}
       board={board}
       now={now}
-      form={form}
+      form={uploads ? <ViolationInputPanel form={form} /> : form}
       schedule={schedule}
       appeals={appeals}
       waitingAppeals={inbox?.waiting ?? null}

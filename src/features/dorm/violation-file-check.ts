@@ -1,0 +1,92 @@
+import { eq } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { type AccountForAccess, may } from "@/auth/access";
+import type { Database } from "@/db/connect";
+import { dormViolationTypes } from "@/db/schema";
+import { checkFileShape, readFileText } from "@/files/csv-file";
+import type { SentFile } from "@/files/file-check";
+import type { Parsed } from "@/parsed";
+import {
+  type FileType,
+  fileNims,
+  readViolationFile,
+  type ViolationFileRows,
+  violationFileRows,
+} from "./violation-file";
+import {
+  type ViolationFilePreview,
+  violationPreviewOf,
+} from "./violation-file-preview";
+import { readResidentsByNim } from "./violation-residents";
+
+export const NOT_ALLOWED_TO_UPLOAD = {
+  ok: false,
+  error:
+    "Anda tidak berhak mengunggah berkas pelanggaran. Berkas pelanggaran diunggah oleh BAM - KI dan BAM - Kabid Sisfo.",
+} as const;
+
+/** The types of "Jenis pelanggaran" that are on, by Kode. */
+async function readTypesByCode(db: Database): Promise<Map<string, FileType>> {
+  const rows = await db
+    .select({
+      id: dormViolationTypes.id,
+      code: dormViolationTypes.code,
+      name: dormViolationTypes.name,
+      points: dormViolationTypes.points,
+      followUp: dormViolationTypes.followUp,
+    })
+    .from(dormViolationTypes)
+    .where(eq(dormViolationTypes.active, true));
+  return new Map(rows.map(({ code, ...type }) => [code, type]));
+}
+
+/**
+ * Reads a sent violation file from the start and decides, row by row,
+ * ready or skipped, by the residents and the types of `now`, the
+ * server's clock. Saves nothing, and keeps nothing of the file.
+ */
+export async function checkViolationFile(
+  db: Database,
+  actor: AccountForAccess,
+  file: SentFile,
+  now: Date,
+): Promise<Parsed<ViolationFileRows>> {
+  const wrongShape = checkFileShape(file.name, file.bytes.length);
+  if (wrongShape) return { ok: false, error: wrongShape };
+  const text = readFileText(file.bytes);
+  if (!text.ok) return text;
+  const lines = readViolationFile(text.value);
+  if (!lines.ok) return lines;
+  const residents = await readResidentsByNim(
+    db,
+    fileNims(lines.value),
+    campusDay(now),
+  );
+  const types = await readTypesByCode(db);
+  const facts = {
+    residents,
+    types,
+    savedIdBams: new Set<string>(),
+    ownStudentId: actor.studentId,
+    now,
+  };
+  return { ok: true, value: violationFileRows(lines.value, facts) };
+}
+
+/**
+ * What a violation file would do if it were saved now, for BAM - KI and
+ * BAM - Kabid Sisfo. Saves nothing.
+ */
+export async function previewViolationFile(
+  db: Database,
+  actor: AccountForAccess,
+  file: SentFile,
+  now: Date = new Date(),
+): Promise<Parsed<ViolationFilePreview>> {
+  if (!may(actor.roles, "upload_dorm_violation_files")) {
+    return NOT_ALLOWED_TO_UPLOAD;
+  }
+  const rows = await checkViolationFile(db, actor, file, now);
+  if (!rows.ok) return rows;
+  return { ok: true, value: violationPreviewOf(rows.value) };
+}

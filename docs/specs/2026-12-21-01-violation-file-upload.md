@@ -99,7 +99,7 @@ type in Medali at the moment of saving.
   types added, and Kode shown and asked for in "Jenis pelanggaran".
 - [x] 2. The rules that read the violation file row by row, ready or
   skipped and why, with checks.
-- [ ] 3. The right to upload, and "Unggah berkas" with the template and
+- [x] 3. The right to upload, and "Unggah berkas" with the template and
   the preview.
 - [ ] 4. "Simpan (n) baris" saves the rows as one upload, skipping an
   id_bam saved before.

@@ -1,4 +1,5 @@
 import { and, asc, inArray, isNotNull, ne, type SQL } from "drizzle-orm";
+import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { readDormDay } from "@/dorms/dorm-day";
@@ -76,5 +77,33 @@ export async function readResidentDorms(
   for (const row of rows) {
     if (row.dorm !== null) found.set(row.id, row.dorm);
   }
+  return found;
+}
+
+/** A student a violation file names by NIM, with the dorm they live in on a day. */
+export interface ResidentByNim {
+  id: string;
+  name: string;
+  /** Null for a student who lives in no dorm on the day. */
+  dorm: DormId | null;
+}
+
+/**
+ * The students these NIMs name, with the dorm each lives in on a day, or
+ * none. A removed student is left out: the file names nobody.
+ */
+export async function readResidentsByNim(
+  db: Database,
+  nims: readonly string[],
+  day: string,
+): Promise<Map<string, ResidentByNim>> {
+  const found = new Map<string, ResidentByNim>();
+  if (nims.length === 0) return found;
+  const dorm = await dormOn(db, day);
+  const rows = await db
+    .select({ id: students.id, nim: students.nim, name: students.name, dorm })
+    .from(students)
+    .where(and(inArray(students.nim, [...nims]), NOT_REMOVED));
+  for (const { nim, ...student } of rows) found.set(nim, student);
   return found;
 }
