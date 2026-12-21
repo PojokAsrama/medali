@@ -103,4 +103,43 @@ type in Medali at the moment of saving.
   the preview.
 - [x] 4. "Simpan (n) baris" saves the rows as one upload, skipping an
   id_bam saved before.
-- [ ] 5. "Riwayat unggahan" with "Batalkan" for a whole upload.
+- [x] 5. "Riwayat unggahan" with "Batalkan" for a whole upload.
+
+## Decisions made while building
+
+- The list is shown by level, then in the order the types were added,
+  so the IK type of Terlambat shows right after "Terlambat kembali dari
+  izin (ITMK)" and the IK type of Sedang right after "Tidak
+  mengumpulkan timestamp izin (ITMK)".
+- A type whose name does not match the BAM list, renamed or added by
+  hand, gets a Kode made of "x" and 12 characters of its key; BAM - KI
+  can change it. A Kode with capital letters is refused, not lowered.
+- Log lines of a type written before Kode existed have no Kode.
+- A file whose first row names no column is read in the template's
+  order, as in SIKU.
+- A row is checked in this order and skipped with the first reason
+  that fits: id_bam empty or longer than 64, id_bam saved before, id_bam
+  in an earlier row of the file, NIM, own NIM, not a resident, Kode,
+  tanggal, diumumkan. A type that is switched off counts as an unknown
+  Kode.
+- A row naming the uploader's own NIM is skipped with the form's words
+  "Anda tidak dapat mencatat pelanggaran untuk diri sendiri."
+- The skipped list shows the NIM, as in SIKU, and "Sudah pernah
+  diunggah" names the id_bam.
+- There is no "Tetap simpan berkas ini lagi" as in SIKU: a file saved
+  again has every row skipped by id_bam, so there is nothing to save.
+- The preview shows id_bam, nim, nama, kode_jenis, alasan, poin,
+  hukuman, tanggal and diumumkan.
+- The choice on the panel is "Formulir" or "Unggah berkas".
+- An id_bam is free again once its violation is removed or cancelled.
+- "Batalkan" removes an announced row as "Hapus (salah input)" does,
+  with the Alasan, and cancels a row not announced yet as "Batalkan" on
+  "Jadwal publikasi" does: the database keeps removal for announced
+  rows. Rows removed one by one before stay as they are.
+- "Batalkan" is refused, and changes nothing, when a row of the upload
+  was reduced by Pengelola Asrama or counted in an SP issued already, as
+  "Hapus (salah input)" refuses such a row.
+- The 7 days of "Batalkan" count from the moment the upload was saved.
+- "Riwayat unggahan" comes right after "Jadwal publikasi", lists every
+  upload, 20 a page, and shows how many rows are still in force.
+- No sample data is added: uploads are made by hand on the preview.

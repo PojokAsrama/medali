@@ -84,7 +84,7 @@ const LATEST_LETTER_AT =
  * What a violation is to its removal, and its resident. Its read joins
  * the students, and the appeals by `APPEAL_OF_VIOLATION` with a left join.
  */
-const REMOVAL_FIELDS = {
+export const REMOVAL_FIELDS = {
   studentId: dormViolations.studentId,
   announcedAt: dormViolations.announcedAt,
   enteredBy: dormViolations.enteredBy,

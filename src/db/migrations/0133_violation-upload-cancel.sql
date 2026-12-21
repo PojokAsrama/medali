@@ -1,0 +1,6 @@
+ALTER TABLE "dorm_violation_uploads" ADD COLUMN "cancelled_by" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_violation_uploads" ADD COLUMN "cancelled_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "dorm_violation_uploads" ADD COLUMN "cancel_reason" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "dorm_violation_uploads" ADD CONSTRAINT "dorm_violation_uploads_cancelled_by_accounts_id_fk" FOREIGN KEY ("cancelled_by") REFERENCES "public"."accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "dorm_violation_uploads" ADD CONSTRAINT "dorm_violation_uploads_cancel_is_whole" CHECK (("dorm_violation_uploads"."cancelled_by" is null) = ("dorm_violation_uploads"."cancelled_at" is null) and ("dorm_violation_uploads"."cancelled_at" is null) = ("dorm_violation_uploads"."cancel_reason" = ''));--> statement-breakpoint
+ALTER TABLE "dorm_violation_uploads" ADD CONSTRAINT "dorm_violation_uploads_cancel_reason_length" CHECK ("dorm_violation_uploads"."cancel_reason" = '' or char_length("dorm_violation_uploads"."cancel_reason") between 5 and 500);

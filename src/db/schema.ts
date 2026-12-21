@@ -2162,7 +2162,10 @@ export const dormViolationTypeChanges = pgTable(
  * Kabid Sisfo. Its rows are the violations that name it. The key is made
  * by the screen that showed the file, so a file sent twice is kept once.
  * The file itself is never kept: only its name as shown and a SHA-256
- * fingerprint of its bytes.
+ * fingerprint of its bytes. "Batalkan" within 7 days marks it with
+ * Alasan, who and when, and takes each of its rows out as "Hapus (salah
+ * input)" does, or cancels one not announced yet; each row's log keeps
+ * that.
  */
 export const dormViolationUploads = pgTable(
   "dorm_violation_uploads",
@@ -2174,9 +2177,21 @@ export const dormViolationUploads = pgTable(
       .notNull()
       .references(() => accounts.id),
     enteredAt: timestamp({ withTimezone: true }).notNull(),
+    cancelledBy: uuid().references(() => accounts.id),
+    cancelledAt: timestamp({ withTimezone: true }),
+    /** Alasan of "Batalkan"; empty unless the upload is cancelled. */
+    cancelReason: text().notNull().default(""),
   },
   (table) => [
     index("dorm_violation_uploads_entered").on(table.enteredAt),
+    check(
+      "dorm_violation_uploads_cancel_is_whole",
+      sql`(${table.cancelledBy} is null) = (${table.cancelledAt} is null) and (${table.cancelledAt} is null) = (${table.cancelReason} = '')`,
+    ),
+    check(
+      "dorm_violation_uploads_cancel_reason_length",
+      sql`${table.cancelReason} = '' or char_length(${table.cancelReason}) between ${sql.raw(String(REMOVAL_REASON_MIN_LENGTH))} and ${sql.raw(String(REMOVAL_REASON_MAX_LENGTH))}`,
+    ),
     check(
       "dorm_violation_uploads_fingerprint_is_sha256",
       sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,

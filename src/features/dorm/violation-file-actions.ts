@@ -9,6 +9,11 @@ import { database } from "@/db/database";
 import { sentCsvFile } from "@/files/sent-csv-file";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
+import type { FormState } from "@/ui/form-message";
+import {
+  cancelViolationUpload,
+  type SentUploadCancel,
+} from "./cancel-violation-upload";
 import { savedFileMessage, saveViolationFile } from "./save-violation-file";
 import { VIOLATIONS_ADDRESS } from "./violation-address";
 import { previewViolationFile } from "./violation-file-check";
@@ -54,4 +59,29 @@ export async function saveViolationFileAction(
   if (!saved.ok) return saved;
   revalidatePath(VIOLATIONS_ADDRESS);
   return { ok: true, value: savedFileMessage(saved.value) };
+}
+
+/**
+ * "Batalkan" on an upload of Riwayat unggahan, once confirmed. Who
+ * cancelled it is the signed-in account, never a field. Every page is
+ * read again whatever the answer: a refusal often means the row is out
+ * of date.
+ */
+export async function cancelViolationUploadAction(
+  sent: SentUploadCancel,
+): Promise<FormState> {
+  const actor = await uploader();
+  const cancelled = await cancelViolationUpload(
+    database(),
+    actor,
+    { uploadId: sent.uploadId, reason: sent.reason },
+    new Date(),
+  );
+  revalidatePath("/", "layout");
+  if (!cancelled.ok) return { error: cancelled.error, done: null };
+  const { fileName, rows } = cancelled.value;
+  return {
+    error: null,
+    done: `Unggahan ${fileName} dibatalkan: ${rows.toLocaleString("id-ID")} pelanggaran dikeluarkan dari pengumuman, rekap, dan hitungan.`,
+  };
 }

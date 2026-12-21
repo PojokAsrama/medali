@@ -932,6 +932,13 @@
       "when": 1797868216507,
       "tag": "0132_violation-uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1797868399351,
+      "tag": "0133_violation-upload-cancel",
+      "breakpoints": true
     }
   ]
 }
