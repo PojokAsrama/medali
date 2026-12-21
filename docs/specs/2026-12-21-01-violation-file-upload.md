@@ -101,6 +101,6 @@ type in Medali at the moment of saving.
   skipped and why, with checks.
 - [x] 3. The right to upload, and "Unggah berkas" with the template and
   the preview.
-- [ ] 4. "Simpan (n) baris" saves the rows as one upload, skipping an
+- [x] 4. "Simpan (n) baris" saves the rows as one upload, skipping an
   id_bam saved before.
 - [ ] 5. "Riwayat unggahan" with "Batalkan" for a whole upload.

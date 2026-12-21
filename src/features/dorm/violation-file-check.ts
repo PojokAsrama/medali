@@ -1,13 +1,14 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
-import { dormViolationTypes } from "@/db/schema";
+import { dormViolations, dormViolationTypes } from "@/db/schema";
 import { checkFileShape, readFileText } from "@/files/csv-file";
 import type { SentFile } from "@/files/file-check";
 import type { Parsed } from "@/parsed";
 import {
   type FileType,
+  fileIdBams,
   fileNims,
   readViolationFile,
   type ViolationFileRows,
@@ -41,6 +42,30 @@ async function readTypesByCode(db: Database): Promise<Map<string, FileType>> {
 }
 
 /**
+ * Of the id_bam a file names, those a violation in force has already:
+ * one not removed and not cancelled.
+ */
+async function readSavedIdBams(
+  db: Database,
+  idBams: string[],
+): Promise<Set<string>> {
+  if (idBams.length === 0) return new Set();
+  const rows = await db
+    .select({ bamId: dormViolations.bamId })
+    .from(dormViolations)
+    .where(
+      and(
+        inArray(dormViolations.bamId, idBams),
+        isNull(dormViolations.removedAt),
+        isNull(dormViolations.cancelledAt),
+      ),
+    );
+  const saved = new Set<string>();
+  for (const { bamId } of rows) if (bamId !== null) saved.add(bamId);
+  return saved;
+}
+
+/**
  * Reads a sent violation file from the start and decides, row by row,
  * ready or skipped, by the residents and the types of `now`, the
  * server's clock. Saves nothing, and keeps nothing of the file.
@@ -66,7 +91,7 @@ export async function checkViolationFile(
   const facts = {
     residents,
     types,
-    savedIdBams: new Set<string>(),
+    savedIdBams: await readSavedIdBams(db, fileIdBams(lines.value)),
     ownStudentId: actor.studentId,
     now,
   };

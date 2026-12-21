@@ -182,9 +182,13 @@ export function fileNims(lines: readonly ViolationLine[]): string[] {
   return eachOnce(lines.map((line) => line.cells.nim));
 }
 
-/** Each id_bam the rows name, once, to look the saved ones up by. */
+/**
+ * Each id_bam the rows name, once, to look the saved ones up by. One too
+ * long to be saved is left out.
+ */
 export function fileIdBams(lines: readonly ViolationLine[]): string[] {
-  return eachOnce(lines.map((line) => line.cells.idBam));
+  const idBams = lines.map((line) => line.cells.idBam);
+  return eachOnce(idBams.filter((idBam) => idBam.length <= ID_BAM_MAX_LENGTH));
 }
 
 function dayOf(sent: string, today: string): string | null {

@@ -120,6 +120,7 @@ import {
   RETURN_NOTE_CHOICES,
   RETURN_NOTE_MAX_LENGTH,
 } from "@/features/dorm/return-note";
+import { ID_BAM_MAX_LENGTH } from "@/features/dorm/violation-file-columns";
 import {
   BAM_CLARIFICATION,
   CLARIFICATION_REASON_MAX_LENGTH,
@@ -2157,6 +2158,33 @@ export const dormViolationTypeChanges = pgTable(
 );
 
 /**
+ * One violation file of BAM vercel, saved at once by BAM - KI or BAM -
+ * Kabid Sisfo. Its rows are the violations that name it. The key is made
+ * by the screen that showed the file, so a file sent twice is kept once.
+ * The file itself is never kept: only its name as shown and a SHA-256
+ * fingerprint of its bytes.
+ */
+export const dormViolationUploads = pgTable(
+  "dorm_violation_uploads",
+  {
+    id: uuid().primaryKey(),
+    fileName: text().notNull(),
+    fingerprint: text().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("dorm_violation_uploads_entered").on(table.enteredAt),
+    check(
+      "dorm_violation_uploads_fingerprint_is_sha256",
+      sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/**
  * A violation of the dorm rules BAM recorded for a resident, with its
  * reason, its punishment and the moment it is announced. Rows saved by
  * one press of "Simpan dan jadwalkan publikasi" share the key its form
@@ -2210,9 +2238,28 @@ export const dormViolations = pgTable(
     removedAt: timestamp({ withTimezone: true }),
     /** Alasan of "Hapus (salah input)"; empty unless the violation is removed. */
     removalReason: text().notNull().default(""),
+    /** The violation file it came from; null for the form. */
+    uploadId: uuid().references(() => dormViolationUploads.id),
+    /**
+     * id_bam: BAM vercel's own id of a violation from a file; null for
+     * the form. Two violations in force never share one.
+     */
+    bamId: text(),
   },
   (table) => [
     index("dorm_violations_batch").on(table.batchId),
+    index("dorm_violations_upload").on(table.uploadId),
+    uniqueIndex("dorm_violations_bam_id_in_force")
+      .on(table.bamId)
+      .where(sql`${table.removedAt} is null and ${table.cancelledAt} is null`),
+    check(
+      "dorm_violations_bam_id_only_from_file",
+      sql`(${table.uploadId} is null) = (${table.bamId} is null)`,
+    ),
+    check(
+      "dorm_violations_bam_id_length",
+      sql`${table.bamId} is null or char_length(${table.bamId}) between 1 and ${sql.raw(String(ID_BAM_MAX_LENGTH))}`,
+    ),
     index("dorm_violations_reduced")
       .on(table.reducedAt)
       .where(sql`${table.reducedAt} is not null`),

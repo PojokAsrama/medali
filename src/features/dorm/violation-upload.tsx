@@ -4,8 +4,13 @@ import { Fragment, useState, useTransition } from "react";
 import { checkFileShape, MAX_FILE_ROWS } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
+import { FileSaveButtons } from "@/ui/file-save-buttons";
 import styles from "@/ui/file-upload.module.css";
-import { previewViolationFileAction } from "./violation-file-actions";
+import { refusedResult, sentOr } from "@/ui/save-not-sent";
+import {
+  previewViolationFileAction,
+  saveViolationFileAction,
+} from "./violation-file-actions";
 import {
   VIOLATION_FILE_COLUMNS,
   VIOLATION_FILE_NOTE,
@@ -50,15 +55,19 @@ function ColumnNotes() {
 /**
  * "Unggah berkas" of Pelanggaran: what the columns take, the template,
  * and the place to pick or drop a file. A picked file is checked by the
- * server and shown before anything is saved.
+ * server and shown before anything is saved; "Simpan" sends it again,
+ * with the key made for it, so a second press saves it once.
  */
 export function ViolationUpload() {
   const [checked, setChecked] = useState<Checked | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const [reading, startReading] = useTransition();
+  const [saving, startSaving] = useTransition();
 
   function refuse(message: string) {
     setChecked(null);
+    setDone(null);
     setError(message);
   }
 
@@ -69,10 +78,27 @@ export function ViolationUpload() {
       const preview = await previewViolationFileAction(formWith(file));
       if (!preview.ok) return refuse(preview.error);
       setError(null);
+      setDone(null);
       setChecked({ id: crypto.randomUUID(), file, preview: preview.value });
     });
   }
 
+  function save(sent: Checked) {
+    const form = formWith(sent.file);
+    form.set("id", sent.id);
+    startSaving(async () => {
+      const saved = await sentOr(
+        () => saveViolationFileAction(form),
+        refusedResult,
+      );
+      if (!saved.ok) return refuse(saved.error);
+      setChecked(null);
+      setError(null);
+      setDone(saved.value);
+    });
+  }
+
+  const busy = reading || saving;
   return (
     <>
       <h2 className={shared.heading}>Unggah berkas pelanggaran</h2>
@@ -86,7 +112,7 @@ export function ViolationUpload() {
           Unduh templat CSV
         </a>
       </div>
-      <FileDrop disabled={reading} onPick={pick} />
+      <FileDrop disabled={busy} onPick={pick} />
       {reading && (
         <p className={shared.detail} role="status">
           Membaca berkas…
@@ -97,18 +123,24 @@ export function ViolationUpload() {
           {error}
         </p>
       )}
+      {done && !reading && (
+        <p className={styles.fileResult} role="status">
+          {done}
+        </p>
+      )}
       {checked && !reading && (
         <ViolationFilePreviewView
           name={checked.file.name}
           preview={checked.preview}
         >
-          <button
-            type="button"
-            className={shared.quiet}
-            onClick={() => setChecked(null)}
-          >
-            Batal
-          </button>
+          <FileSaveButtons
+            key={checked.id}
+            ready={checked.preview.ready}
+            warning={null}
+            saving={saving}
+            onSave={() => save(checked)}
+            onCancel={() => setChecked(null)}
+          />
         </ViolationFilePreviewView>
       )}
     </>
