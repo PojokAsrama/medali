@@ -20,6 +20,7 @@ export async function readViolationTypes(
     .orderBy(asc(dormViolationTypes.level), asc(dormViolationTypes.position));
   return rows.map((row) => ({
     id: row.id,
+    code: row.code,
     name: row.name,
     level: row.level,
     points: row.points,

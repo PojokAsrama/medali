@@ -7,6 +7,8 @@ import type { ViolationFollowUp, ViolationLevel } from "./violation-type-ids";
 
 export interface ViolationTypeRow {
   id: string;
+  /** Kode, by which a violation file names the type. */
+  code: string;
   name: string;
   level: ViolationLevel;
   points: number;

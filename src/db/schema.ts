@@ -136,6 +136,7 @@ import {
 import {
   type LoggedViolationType,
   TYPE_CHANGE_ACTIONS,
+  TYPE_CODE_PATTERN,
   TYPE_POINTS_MAX,
   TYPE_POINTS_MIN,
   VIOLATION_FOLLOW_UPS,
@@ -2015,8 +2016,8 @@ export const dormCleaningChanges = pgTable(
 
 /**
  * A type of "Jenis pelanggaran", the list a dorm violation is chosen
- * from: its name, level, points and follow-up. The list starts as the
- * BAM list, added to every database by its table change, and BAM - KI
+ * from: its Kode, name, level, points and follow-up. The list starts as
+ * the BAM list, added to every database by its table change, and BAM - KI
  * and BAM - Kabid Sisfo add, change and switch off types. A type is never
  * deleted: one switched off is no longer offered, and the violations
  * recorded with it keep it. The list is shown by level, then in the
@@ -2026,6 +2027,8 @@ export const dormViolationTypes = pgTable(
   "dorm_violation_types",
   {
     id: uuid().primaryKey().defaultRandom(),
+    /** Kode: the code BAM vercel gives the type, by which a violation file names it. */
+    code: text().notNull().unique(),
     name: text().notNull().unique(),
     level: dormViolationLevel().notNull(),
     points: integer().notNull(),
@@ -2035,6 +2038,10 @@ export const dormViolationTypes = pgTable(
     changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check(
+      "dorm_violation_types_code_shape",
+      sql`${table.code} ~ ${sql.raw(`'${TYPE_CODE_PATTERN}'`)}`,
+    ),
     check(
       "dorm_violation_types_name_length",
       sql`char_length(${table.name}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,

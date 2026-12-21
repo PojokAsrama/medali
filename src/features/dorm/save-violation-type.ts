@@ -17,8 +17,9 @@ import {
   type ViolationTypeInput,
 } from "./violation-type-input";
 
-/** The database's rule that two types never share a name. */
+/** The database's rules that two types never share a name or a Kode. */
 const NAME_RULE = "dorm_violation_types_name_unique";
+const CODE_RULE = "dorm_violation_types_code_unique";
 
 export const NOT_ALLOWED_TO_MANAGE_TYPES = {
   ok: false,
@@ -29,6 +30,11 @@ export const NOT_ALLOWED_TO_MANAGE_TYPES = {
 export const NAME_TAKEN = {
   ok: false,
   error: "Sudah ada jenis pelanggaran dengan nama ini. Pakai nama lain.",
+} as const;
+
+export const CODE_TAKEN = {
+  ok: false,
+  error: "Sudah ada jenis pelanggaran dengan kode ini. Pakai kode lain.",
 } as const;
 
 export const TYPE_NOT_FOUND = {
@@ -46,6 +52,7 @@ type StoredType = typeof dormViolationTypes.$inferSelect;
 
 function loggedOf(type: StoredType): LoggedViolationType {
   return {
+    code: type.code,
     name: type.name,
     level: type.level,
     points: type.points,
@@ -56,6 +63,7 @@ function loggedOf(type: StoredType): LoggedViolationType {
 
 function isSame(type: StoredType, input: ViolationTypeInput): boolean {
   return (
+    type.code === input.code &&
     type.name === input.name &&
     type.level === input.level &&
     type.points === input.points &&
@@ -89,7 +97,10 @@ async function heldType(tx: Database, id: string): Promise<StoredType | null> {
   return type ?? null;
 }
 
-/** Runs a write, answering a name another type has with NAME_TAKEN. */
+/**
+ * Runs a write, answering a name another type has with NAME_TAKEN and a
+ * Kode another type has with CODE_TAKEN.
+ */
 async function keepingNamesApart<Answer>(
   write: () => Promise<Parsed<Answer>>,
 ): Promise<Parsed<Answer>> {
@@ -97,13 +108,14 @@ async function keepingNamesApart<Answer>(
     return await write();
   } catch (error) {
     if (brokeUniqueRule(error, NAME_RULE)) return NAME_TAKEN;
+    if (brokeUniqueRule(error, CODE_RULE)) return CODE_TAKEN;
     throw error;
   }
 }
 
 /**
  * "Tambah jenis": a new type, on, after the others of its level, with a
- * line in the log. Two types never share a name, so a form sent twice
+ * line in the log. Two types never share a name or a Kode, so a form sent twice
  * adds one.
  */
 export async function addViolationType(
@@ -153,7 +165,7 @@ async function change(
 }
 
 /**
- * "Simpan" of a changed type: its name, level, points and follow-up, with
+ * "Simpan" of a changed type: its Kode, name, level, points and follow-up, with
  * a line in the log that keeps it before and after. Violations recorded
  * with it keep the points of their own moment. Refused when the type was
  * changed since the form opened, as `version` tells. Sent with nothing
