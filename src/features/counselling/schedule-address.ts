@@ -28,6 +28,9 @@ export const PUBLISHED_ADDRESS = "/konseling/publikasi";
 /** The tab "Evaluasi": "Rekap Evaluasi Konseling". */
 export const EVALUATION_ADDRESS = "/konseling/evaluasi";
 
+/** The tab "Pengaturan": "Konselor yang bertugas". */
+export const SETTINGS_ADDRESS = "/konseling/pengaturan";
+
 /** How many request cards one page shows. */
 export const SCHEDULES_PAGE_SIZE = 20;
 

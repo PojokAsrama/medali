@@ -2172,12 +2172,18 @@ describe("may", () => {
     }
   });
 
-  it("opens every tab of Konseling to Konselor, only Evaluasi to Kepala Unit, and none to Mahasiswa or any other role", () => {
-    const tabs = ["calendar", "students", "published", "evaluation"];
+  it("opens every tab of Konseling to Konselor, only Evaluasi and Pengaturan to Kepala Unit, and none to Mahasiswa or any other role", () => {
+    const tabs = [
+      "calendar",
+      "students",
+      "published",
+      "evaluation",
+      "settings",
+    ];
     for (const tab of tabs) {
       expect(mayOpenTab(["counsellor"], "counselling", tab)).toBe(true);
       expect(mayOpenTab(["head_of_unit"], "counselling", tab)).toBe(
-        tab === "evaluation",
+        tab === "evaluation" || tab === "settings",
       );
     }
     const others = ROLE_IDS.filter(
