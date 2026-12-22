@@ -1,0 +1,144 @@
+import type { ReactNode } from "react";
+import type { ScheduleKind } from "@/mental-health/schedule-ids";
+import type { TabLinksProps } from "@/ui/tab-links";
+import { TabbedHead } from "@/ui/tabbed-head";
+import type { ConsentPick } from "./consent-picks";
+import styles from "./counselling.module.css";
+import type { CounsellorStudents } from "./counselling-list-panel";
+import { EMERGENCY_TEXT } from "./counselling-screen";
+import { CounsellorFollowUp } from "./counsellor-follow-up";
+import type { EvaluationRecap } from "./evaluation-recap";
+import { EvaluationRecapPanel } from "./evaluation-recap-panel";
+import { ReferralPanel } from "./referral-panel";
+import type { ReferralList } from "./referral-view";
+import type { ScheduleFilter } from "./schedule-address";
+import { SchedulePanel } from "./schedule-panel";
+import type { ScheduleBoard } from "./schedule-view";
+import { WarnBox } from "./warn-box";
+
+/** What each tab of Konseling says under the row of tabs. */
+export const TAB_LEDES = {
+  calendar:
+    "Rujukan dari asrama dan jadwal konseling yang perlu ditindaklanjuti.",
+  students:
+    "Persetujuan, sesi, dan publikasi data setiap mahasiswa yang ditangani konselor. Isi sesi bersifat rahasia.",
+  published:
+    "Mahasiswa yang data kesehatan mentalnya sedang dipublikasikan, dengan persetujuan mahasiswa.",
+  evaluation:
+    "Rekap hasil evaluasi penyelenggaraan konseling oleh mahasiswa, tanpa nama.",
+} as const;
+
+/** A tab of Konseling: the title, the row of tabs, its description, its parts. */
+export function CounsellingTab({
+  tabs,
+  lede,
+  children,
+}: {
+  tabs: TabLinksProps;
+  lede: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <TabbedHead title="Konseling" tabs={tabs} lede={lede} />
+      <div className={styles.parts}>{children}</div>
+    </>
+  );
+}
+
+function EmergencyNotice() {
+  return <WarnBox title="Keadaan darurat.">{EMERGENCY_TEXT}</WarnBox>;
+}
+
+/** "Jadwal konseling" of Konselor, with the Status and Jenis filters it shows. */
+export interface CounsellorSchedules {
+  board: ScheduleBoard;
+  filter: ScheduleFilter;
+  /** The Jenis chosen; none for "Semua jenis". */
+  kind: ScheduleKind | null;
+}
+
+/**
+ * The tab "Kalender": the emergency notice, the dorm referrals and
+ * "Jadwal konseling", each only for an account with its own right.
+ */
+export function CalendarTab({
+  tabs,
+  referrals,
+  schedules,
+  mayFollowUp,
+  mayKeepSessions,
+}: {
+  tabs: TabLinksProps;
+  referrals: ReferralList | null;
+  schedules: CounsellorSchedules | null;
+  /** "Tindak lanjuti" of a referral. */
+  mayFollowUp: boolean;
+  mayKeepSessions: boolean;
+}) {
+  return (
+    <CounsellingTab tabs={tabs} lede={TAB_LEDES.calendar}>
+      <EmergencyNotice />
+      {referrals && (
+        <ReferralPanel list={referrals} mayFollowUp={mayFollowUp} />
+      )}
+      {schedules && (
+        <SchedulePanel
+          board={schedules.board}
+          filter={schedules.filter}
+          kind={schedules.kind}
+          mayKeepSessions={mayKeepSessions}
+        />
+      )}
+    </CounsellingTab>
+  );
+}
+
+/**
+ * The tab "Daftar Mahasiswa": the emergency notice, "Persetujuan
+ * konseling", "Publikasi data kesehatan mental" and "Daftar mahasiswa",
+ * with the student another tab asked for picked.
+ */
+export function StudentsTab({
+  tabs,
+  mayManageConsent,
+  mayKeepSessions,
+  mayShare,
+  students,
+  asked,
+}: {
+  tabs: TabLinksProps;
+  mayManageConsent: boolean;
+  mayKeepSessions: boolean;
+  mayShare: boolean;
+  students: CounsellorStudents | null;
+  asked: ConsentPick | null;
+}) {
+  return (
+    <CounsellingTab tabs={tabs} lede={TAB_LEDES.students}>
+      <EmergencyNotice />
+      <CounsellorFollowUp
+        mayManageConsent={mayManageConsent}
+        mayKeepSessions={mayKeepSessions}
+        mayShare={mayShare}
+        students={students}
+        asked={asked}
+      />
+    </CounsellingTab>
+  );
+}
+
+/** The tab "Evaluasi": "Rekap Evaluasi Konseling". */
+export function EvaluationTab({
+  tabs,
+  recap,
+}: {
+  tabs: TabLinksProps;
+  recap: EvaluationRecap | null;
+}) {
+  return (
+    <CounsellingTab tabs={tabs} lede={TAB_LEDES.evaluation}>
+      {recap && <EvaluationRecapPanel recap={recap} />}
+    </CounsellingTab>
+  );
+}

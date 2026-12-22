@@ -62,7 +62,21 @@ export const PAGES = [
       { id: "siku", path: "siku", title: "Penilaian SIKU" },
     ],
   },
-  { id: "counselling", path: "konseling", title: "Konseling" },
+  {
+    id: "counselling",
+    path: "konseling",
+    title: "Konseling",
+    tabs: [
+      { id: "calendar", path: "kalender", title: "Kalender" },
+      { id: "students", path: "mahasiswa", title: "Daftar Mahasiswa" },
+      {
+        id: "published",
+        path: "publikasi",
+        title: "Publikasi Kesehatan Mental",
+      },
+      { id: "evaluation", path: "evaluasi", title: "Evaluasi" },
+    ],
+  },
   {
     id: "guidance",
     path: "pembinaan",

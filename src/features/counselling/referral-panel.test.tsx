@@ -1,7 +1,7 @@
 // Sample NIMs of this file: 9988720100 to 9988720199.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CounsellingScreen } from "./counselling-screen";
+import { CalendarTab } from "./counselling-tab-screens";
 import {
   NO_ACTIVE_SCHEDULE,
   NO_REFERRALS,
@@ -9,6 +9,7 @@ import {
   ReferralPanel,
 } from "./referral-panel";
 import type { ReferralList, ReferralRow } from "./referral-view";
+import { counsellorTabs } from "./test-tabs";
 
 const ROW: ReferralRow = {
   studentId: "00000000-0000-4000-8000-000000000001",
@@ -78,7 +79,7 @@ describe("Rujukan potensi kesehatan mental dari asrama", () => {
       <ReferralPanel list={{ rows, matching: 21, page: 1 }} />,
     );
     expect(html).toContain("1–20 dari 21 rujukan");
-    expect(html).toContain('href="/konseling?rujukan=2"');
+    expect(html).toContain('href="/konseling/kalender?rujukan=2"');
   });
 });
 
@@ -109,27 +110,38 @@ describe("what is under way for a referral", () => {
   it("offers Tindak lanjuti only where the consent may be asked for", () => {
     const without = renderToStaticMarkup(<ReferralPanel list={ONE} />);
     const offered = renderToStaticMarkup(
-      <ReferralPanel list={ONE} onFollowUp={() => undefined} />,
+      <ReferralPanel list={ONE} mayFollowUp={true} />,
     );
-    expect(without).not.toContain(">Tindak lanjuti</button>");
-    expect(offered).toContain(">Tindak lanjuti</button>");
+    expect(without).not.toContain("Tindak lanjuti</a>");
+    expect(offered).toContain(
+      'href="/konseling/mahasiswa?pilih=00000000-0000-4000-8000-000000000001"',
+    );
+    expect(offered).toContain(">Tindak lanjuti</a>");
   });
 });
 
-describe("Konseling with the referrals", () => {
-  it("shows the referrals to Konselor", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} referrals={ONE} />,
-    );
+function calendarOf(referrals: ReferralList | null): string {
+  return renderToStaticMarkup(
+    <CalendarTab
+      tabs={counsellorTabs()}
+      referrals={referrals}
+      schedules={null}
+      mayFollowUp={true}
+      mayKeepSessions={false}
+    />,
+  );
+}
+
+describe("the tab Kalender with the referrals", () => {
+  it("shows the referrals to Konselor, with Tindak lanjuti to the tab Daftar Mahasiswa", () => {
+    const page = calendarOf(ONE);
     expect(page).toContain("Rujukan potensi kesehatan mental dari asrama");
-    expect(page).toContain(">Tindak lanjuti</button>");
-    expect(page).toContain("Persetujuan konseling");
+    expect(page).toContain(">Tindak lanjuti</a>");
+    expect(page).not.toContain("Persetujuan konseling");
   });
 
   it("shows nothing of them without the list", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
-    );
+    const page = calendarOf(null);
     expect(page).not.toContain("Rujukan potensi");
   });
 });

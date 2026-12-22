@@ -10,7 +10,7 @@ describe("the address of Rekap Evaluasi Konseling", () => {
   it("names the semester picked, and reads it back", () => {
     const address = evaluationRecapAddress(ID);
 
-    expect(address).toBe(`/konseling?evaluasi=${ID}`);
+    expect(address).toBe(`/konseling/evaluasi?evaluasi=${ID}`);
     const search = new URLSearchParams(address.split("?")[1]);
     expect(readRecapPeriod({ evaluasi: search.get("evaluasi") ?? "" })).toBe(
       ID,

@@ -62,10 +62,10 @@ None.
 
 ## Steps
 
-- [ ] 1. Konseling gets the tabs "Kalender", "Daftar Mahasiswa" and
+- [x] 1. Konseling gets the tabs "Kalender", "Daftar Mahasiswa" and
   "Evaluasi" for Konselor and Kepala Unit, each with its parts moved;
   Mahasiswa keeps the page without tabs.
-- [ ] 2. "Tindak lanjuti" on "Kalender" opens "Daftar Mahasiswa" with the
+- [x] 2. "Tindak lanjuti" on "Kalender" opens "Daftar Mahasiswa" with the
   student picked.
 - [ ] 3. The students whose data is published now are read, latest
   first, in pages, for Konselor only.

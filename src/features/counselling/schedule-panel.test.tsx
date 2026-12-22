@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NEEDS_CONSENT } from "@/mental-health/session-words";
-import { CounsellingScreen } from "./counselling-screen";
+import { CalendarTab } from "./counselling-tab-screens";
 import type { CounsellorScheduleCard, ScheduleBoard } from "./schedule-view";
+import { counsellorTabs } from "./test-tabs";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -59,11 +60,12 @@ function buttonsOf(page: string): string[] {
 
 function counsellorPage(board: ScheduleBoard, mayKeepSessions = false): string {
   return renderToStaticMarkup(
-    <CounsellingScreen
-      own={null}
-      mayManage={true}
-      mayKeepSessions={mayKeepSessions}
+    <CalendarTab
+      tabs={counsellorTabs()}
+      referrals={null}
       schedules={{ board, filter: "needs_action", kind: null }}
+      mayFollowUp={true}
+      mayKeepSessions={mayKeepSessions}
     />,
   );
 }
@@ -236,12 +238,18 @@ describe("Jadwal konseling of Konselor", () => {
     const page = counsellorPage(boardOf([CARD], 21));
 
     expect(page).toContain("1–20 dari 21 permintaan");
-    expect(page).toContain('href="/konseling?hal=2"');
+    expect(page).toContain('href="/konseling/kalender?hal=2"');
   });
 
   it("is not shown to an account without the right", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={false} schedules={null} />,
+      <CalendarTab
+        tabs={counsellorTabs()}
+        referrals={null}
+        schedules={null}
+        mayFollowUp={false}
+        mayKeepSessions={false}
+      />,
     );
 
     expect(page).not.toContain("Jadwal konseling");

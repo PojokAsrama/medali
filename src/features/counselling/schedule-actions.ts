@@ -57,7 +57,7 @@ export async function proposeScheduleAction(
  * numbers above the cards follow.
  */
 function drawnAgain(outcome: CounsellorMoveOutcome): CounsellorMoveOutcome {
-  revalidatePath(COUNSELLING_ADDRESS);
+  revalidatePath(COUNSELLING_ADDRESS, "layout");
   return outcome;
 }
 

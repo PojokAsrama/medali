@@ -13,7 +13,20 @@ import { firstParam, type SearchParams } from "@/ui/search-params";
  * database code.
  */
 
+/** Konseling of the student, and where staff land on their first tab. */
 export const COUNSELLING_ADDRESS = "/konseling";
+
+/** The tab "Kalender": the dorm referrals and "Jadwal konseling". */
+export const CALENDAR_ADDRESS = "/konseling/kalender";
+
+/** The tab "Daftar Mahasiswa": the panels about one student, and the list. */
+export const STUDENTS_ADDRESS = "/konseling/mahasiswa";
+
+/** The tab "Publikasi Kesehatan Mental". */
+export const PUBLISHED_ADDRESS = "/konseling/publikasi";
+
+/** The tab "Evaluasi": "Rekap Evaluasi Konseling". */
+export const EVALUATION_ADDRESS = "/konseling/evaluasi";
 
 /** How many request cards one page shows. */
 export const SCHEDULES_PAGE_SIZE = 20;
@@ -131,8 +144,8 @@ export function scheduleListAddress(
   if (kind !== null) params.set("jenis", KIND_NAMES[kind]);
   if (page > 1) params.set("hal", String(page));
   const search = params.toString();
-  if (search === "") return COUNSELLING_ADDRESS;
-  return `${COUNSELLING_ADDRESS}?${search}`;
+  if (search === "") return CALENDAR_ADDRESS;
+  return `${CALENDAR_ADDRESS}?${search}`;
 }
 
 /** How many lines of the student's "Riwayat" one step shows. */

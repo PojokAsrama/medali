@@ -2155,6 +2155,22 @@ describe("may", () => {
     }
   });
 
+  it("opens every tab of Konseling to Konselor, only Evaluasi to Kepala Unit, and none to Mahasiswa or any other role", () => {
+    const tabs = ["calendar", "students", "published", "evaluation"];
+    for (const tab of tabs) {
+      expect(mayOpenTab(["counsellor"], "counselling", tab)).toBe(true);
+      expect(mayOpenTab(["head_of_unit"], "counselling", tab)).toBe(
+        tab === "evaluation",
+      );
+    }
+    const others = ROLE_IDS.filter(
+      (role) => role !== "counsellor" && role !== "head_of_unit",
+    );
+    for (const role of others) {
+      expect(tabsFor([role], "counselling")).toEqual([]);
+    }
+  });
+
   const disciplineReaders: RoleId[] = [
     "head_of_unit",
     "director",
@@ -5440,10 +5456,10 @@ describe("the permission list", () => {
   /**
    * The pages a role opens while none of their tabs is for that role.
    * Mahasiswa sees their own activities on Kegiatan karakter itself,
-   * without a tab.
+   * and their own counselling on Konseling itself, without a tab.
    */
   const NO_TAB_YET: Partial<Record<RoleId, string[]>> = {
-    student: ["activities"],
+    student: ["activities", "counselling"],
   };
 
   it.each(ROLE_IDS)(

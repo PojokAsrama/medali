@@ -4,11 +4,7 @@ import type { OwnSessionSummary } from "@/mental-health/session-view";
 import { ConsentStatusLine } from "./consent-badge";
 import type { ConsentView } from "./consent-view";
 import { CONSENT_TEXT } from "./consent-words";
-import {
-  CounsellingScreen,
-  EMERGENCY_TEXT,
-  HELP_TEXT,
-} from "./counselling-screen";
+import { CounsellingScreen, HELP_TEXT } from "./counselling-screen";
 import type { OwnHistory, OwnScheduleView } from "./schedule-view";
 import { SRQ_HEADING, SRQ_INTRO, SRQ_QUESTIONS } from "./srq-20";
 
@@ -22,36 +18,12 @@ const MOMENT = new Date("2026-10-16T03:00:00Z");
 describe("the head of Konseling", () => {
   it("shows the prototype's description under its title", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
+      <CounsellingScreen own={{ consent: null, registration: null }} />,
     );
 
     expect(page).toMatch(
       /<h1[^>]*>Konseling<\/h1><p[^>]*>Daftar konseling secara sukarela, dan pantau jadwal konseling yang ditugaskan kepada Anda\. Isi pembicaraan dalam sesi bersifat rahasia antara Anda dan konselor\.<\/p>/,
     );
-  });
-});
-
-describe("Konseling of Konselor", () => {
-  it("shows the emergency notice with 119, and Persetujuan konseling with a student search until one is picked", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
-    );
-
-    expect(page).toContain("Keadaan darurat.");
-    expect(EMERGENCY_TEXT).toContain("119");
-    expect(page).toContain(EMERGENCY_TEXT);
-    expect(page).toContain("Persetujuan konseling");
-    expect(page).toContain('aria-label="Cari mahasiswa"');
-    expect(page).toContain("Pilih mahasiswa untuk melihat status persetujuan");
-  });
-
-  it("shows neither to an account without the right", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={false} />,
-    );
-
-    expect(page).not.toContain("Keadaan darurat.");
-    expect(page).not.toContain("Persetujuan konseling");
   });
 });
 
@@ -81,7 +53,6 @@ function studentPage(
         consent,
         registration: { schedules, history, tomorrow: "2026-10-17" },
       }}
-      mayManage={false}
     />,
   );
 }
@@ -135,10 +106,7 @@ describe("Konseling of the student", () => {
 
   it("shows no registration form and no Jadwal konseling saya without the right to register", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={{ consent: null, registration: null }}
-        mayManage={false}
-      />,
+      <CounsellingScreen own={{ consent: null, registration: null }} />,
     );
 
     expect(page).toContain("Belum diminta");
@@ -151,27 +119,6 @@ describe("Konseling of the student", () => {
 
     expect(page).not.toContain("Keadaan darurat.");
     expect(page).not.toContain("Cari mahasiswa");
-  });
-
-  it("shows a student who is also Konselor their own part first, then that of Konselor", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={{
-          consent: consentOf("waiting"),
-          registration: {
-            schedules: [],
-            history: NO_HISTORY,
-            tomorrow: "2026-10-17",
-          },
-        }}
-        mayManage={true}
-      />,
-    );
-
-    const own = page.indexOf("Permintaan persetujuan konseling");
-    const counsellor = page.indexOf("Keadaan darurat.");
-    expect(own).toBeGreaterThan(-1);
-    expect(counsellor).toBeGreaterThan(own);
   });
 });
 
@@ -553,7 +500,6 @@ describe("the counselling sessions of the student", () => {
           registration: null,
           sessions,
         }}
-        mayManage={false}
       />,
     );
   }
@@ -581,46 +527,5 @@ describe("the counselling sessions of the student", () => {
 
   it("are not shown while there is none", () => {
     expect(pageWith(null)).not.toContain("Sesi konseling:");
-  });
-});
-
-describe("Rekap Evaluasi Konseling on Konseling", () => {
-  const recap = {
-    semesters: [
-      { id: "00000000-0000-4000-8000-000000000501", title: "Ganjil 2026/2027" },
-    ],
-    semester: {
-      id: "00000000-0000-4000-8000-000000000501",
-      title: "Ganjil 2026/2027",
-    },
-    count: 1,
-    shown: null,
-  };
-
-  it("shows the recap alone to Kepala Unit, who has no other part here", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={null}
-        mayManage={false}
-        schedules={null}
-        referrals={null}
-        students={null}
-        recap={recap}
-      />,
-    );
-
-    expect(page).toContain("Rekap Evaluasi Konseling");
-    expect(page).toContain("tanpa nama");
-    expect(page).not.toContain("Daftar konseling secara sukarela");
-    expect(page).toContain("Rekap tampil setelah ada 3 evaluasi.");
-    expect(page).not.toContain("Keadaan darurat.");
-  });
-
-  it("shows no recap to an account without the right", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
-    );
-
-    expect(page).not.toContain("Rekap Evaluasi Konseling");
   });
 });

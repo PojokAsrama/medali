@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { roomWords } from "@/health-notes/health-words";
 import shared from "@/ui/data-screen.module.css";
 import { DAY } from "@/ui/day";
@@ -5,6 +6,7 @@ import { ListPager } from "@/ui/list-pager";
 import { toneBadge } from "@/ui/tone-badge";
 import { ConsentBadge } from "./consent-badge";
 import styles from "./counselling.module.css";
+import { studentPickAddress } from "./pick-address";
 import { REFERRALS_PAGE_SIZE, referralAddress } from "./referral-address";
 import type { ReferralList, ReferralRow } from "./referral-view";
 import { SCHEDULE_STATUS_WORDS } from "./schedule-words";
@@ -17,15 +19,12 @@ export const NO_REFERRALS = "Belum ada rujukan dari asrama.";
 /** "Jadwal aktif" of a student without an active request. */
 export const NO_ACTIVE_SCHEDULE = "Tidak ada";
 
-/** What "Tindak lanjuti" does, or null for an account that may not. */
-type FollowUp = ((row: ReferralRow) => void) | null;
-
 function ReferralTableRow({
   row,
-  onFollowUp,
+  mayFollowUp,
 }: {
   row: ReferralRow;
-  onFollowUp: FollowUp;
+  mayFollowUp: boolean;
 }) {
   return (
     <tr>
@@ -54,14 +53,13 @@ function ReferralTableRow({
         )}
       </td>
       <td className={shared.rowActions}>
-        {onFollowUp && (
-          <button
-            type="button"
+        {mayFollowUp && (
+          <Link
+            href={studentPickAddress(row.studentId)}
             className={shared.quiet}
-            onClick={() => onFollowUp(row)}
           >
             Tindak lanjuti
-          </button>
+          </Link>
         )}
       </td>
     </tr>
@@ -71,10 +69,10 @@ function ReferralTableRow({
 /** The referred residents; on a phone each one is a card. */
 function ReferralTable({
   rows,
-  onFollowUp,
+  mayFollowUp,
 }: {
   rows: ReferralRow[];
-  onFollowUp: FollowUp;
+  mayFollowUp: boolean;
 }) {
   return (
     <div className={shared.tableWrap}>
@@ -97,7 +95,7 @@ function ReferralTable({
             <ReferralTableRow
               key={row.studentId}
               row={row}
-              onFollowUp={onFollowUp}
+              mayFollowUp={mayFollowUp}
             />
           ))}
         </tbody>
@@ -110,14 +108,16 @@ function ReferralTable({
  * "Rujukan potensi kesehatan mental dari asrama" of Konselor: how many
  * residents the dorm marked "perlu dirujuk ke konselor", and one page of
  * them, the newest mark first, each with what is already under way.
- * "Tindak lanjuti" picks the student on "Persetujuan konseling".
+ * "Tindak lanjuti" opens the tab "Daftar Mahasiswa" with the student
+ * picked on "Persetujuan konseling".
  */
 export function ReferralPanel({
   list,
-  onFollowUp = null,
+  mayFollowUp = false,
 }: {
   list: ReferralList;
-  onFollowUp?: FollowUp;
+  /** "Tindak lanjuti", for an account that may manage the consent. */
+  mayFollowUp?: boolean;
 }) {
   return (
     <section className={`${shared.panel} ${styles.stack}`}>
@@ -134,7 +134,7 @@ export function ReferralPanel({
         <p className={shared.empty}>{NO_REFERRALS}</p>
       ) : (
         <>
-          <ReferralTable rows={list.rows} onFollowUp={onFollowUp} />
+          <ReferralTable rows={list.rows} mayFollowUp={mayFollowUp} />
           <ListPager
             page={list.page}
             matching={list.matching}

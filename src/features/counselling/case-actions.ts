@@ -24,7 +24,7 @@ async function closer(): Promise<Account> {
  * schedule may have changed since the list was shown.
  */
 function drawnAgain(outcome: CaseOutcome): CaseOutcome {
-  revalidatePath(COUNSELLING_ADDRESS);
+  revalidatePath(COUNSELLING_ADDRESS, "layout");
   return outcome;
 }
 
