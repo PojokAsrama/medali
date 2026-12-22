@@ -27,3 +27,11 @@ export function isDutyDay(value: unknown): value is DutyDay {
 export function inDayOrder(days: readonly DutyDay[]): DutyDay[] {
   return DUTY_DAYS.filter((day) => days.includes(day));
 }
+
+/**
+ * The weekday of a day written as year-month-day: 1 for Senin to 5 for
+ * Jumat, 0 for Minggu and 6 for Sabtu.
+ */
+export function weekdayNumberOf(day: string): number {
+  return new Date(`${day}T00:00:00Z`).getUTCDay();
+}

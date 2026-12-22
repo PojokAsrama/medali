@@ -1,6 +1,7 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import { isWeekday } from "@/academic-periods/weekdays";
 import { isDay } from "@/db/is-day";
+import { isUuid } from "@/db/is-uuid";
 import {
   ASSIGNMENT_TOPICS,
   COUNSELLING_HOURS,
@@ -45,6 +46,8 @@ export interface SentRegistration {
   srqNote: unknown;
   /** Whether the consent was ticked: only `true` counts. */
   consented: unknown;
+  /** The id of the Konselor picked; empty or none for "Siapa saja yang tersedia". */
+  counsellor?: unknown;
 }
 
 export interface CheckedRegistration extends CheckedSrq {
@@ -55,6 +58,8 @@ export interface CheckedRegistration extends CheckedSrq {
   story: string | null;
   /** Digits only, from 62. */
   whatsappNumber: string;
+  /** None for "Siapa saja yang tersedia". Whether they are on duty is checked apart. */
+  chosenCounsellorId: string | null;
 }
 
 export function isOneOf<T extends string>(
@@ -101,6 +106,12 @@ export function checkStudentDay(sent: unknown, today: string): Parsed<string> {
  * "Daftar konseling": the day first, then the WhatsApp number, then the
  * screening, then the tick. `today` is today on campus.
  */
+/** The Konselor picked: null for none, false for anything but an id. */
+function chosenCounsellorOf(sent: unknown): string | null | false {
+  if (sent === undefined || sent === null || sent === "") return null;
+  return typeof sent === "string" && isUuid(sent) ? sent : false;
+}
+
 export function checkRegistration(
   sent: SentRegistration,
   today: string,
@@ -118,6 +129,8 @@ export function checkRegistration(
   if (sent.consented !== true) return { ok: false, error: TICK_CONSENT };
   const story = optionalText(sent.story, STORY_MAX);
   if (story === false) return { ok: false, error: STORY_TOO_LONG };
+  const chosenCounsellorId = chosenCounsellorOf(sent.counsellor);
+  if (chosenCounsellorId === false) return { ok: false, error: PICK_FROM_LIST };
   const whatsappNumber = whatsapp.value;
   return {
     ok: true,
@@ -128,6 +141,7 @@ export function checkRegistration(
       way,
       story,
       whatsappNumber,
+      chosenCounsellorId,
       ...srq.value,
     },
   };

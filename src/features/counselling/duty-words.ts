@@ -32,3 +32,6 @@ export const DAYS_NOT_VALID = "Pilih hari Senin sampai Jumat saja.";
 export function dutySaved(name: string): string {
   return `Jadwal bertugas ${name} disimpan.`;
 }
+
+export const CHOSEN_NOT_ON_DUTY =
+  "Konselor ini tidak bertugas pada hari itu. Pilih konselor lain.";

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { daysAfter } from "@/academic-periods/days-after";
 import { weekdayFrom } from "@/academic-periods/weekdays";
+import { weekdayNumberOf } from "@/features/counselling/duty-days";
 import type { AssignmentKind } from "@/mental-health/schedule-ids";
 import type { Database } from "./connect";
 import {
@@ -12,12 +13,14 @@ import {
   type SampleSchedule,
   type SampleScheduleStep,
 } from "./sample-counselling-schedules";
+import { SAMPLE_COUNSELLOR_DUTIES } from "./sample-counsellor-duties";
 import {
   counsellingScheduleChanges,
   counsellingSchedules,
   disciplinePenalties,
 } from "./schema";
 import { counsellorId, studentOf } from "./seed-counselling-consents";
+import { staffAccountNamed } from "./seed-counsellor-duties";
 import { momentOf, sampleAccountOf } from "./seed-siku-adjustments";
 
 /** Who took the steps of one sample: the student, the sender and Konselor. */
@@ -96,16 +99,30 @@ export function sampleWhatsappNumber(nim: string): string {
   return `6281200000${nim.slice(-3)}`;
 }
 
+/** The first day from `day` on which the sample Konselor named is on duty. */
+function nextDutyDay(day: string, name: string): string {
+  const duty = SAMPLE_COUNSELLOR_DUTIES.find((each) => each.name === name);
+  if (!duty) throw new Error(`The sample Konselor ${name} has no duty.`);
+  for (let ahead = 0; ahead < 7; ahead += 1) {
+    const next = daysAfter(day, ahead);
+    if (duty.days.some((each) => each === weekdayNumberOf(next))) return next;
+  }
+  throw new Error(`The sample Konselor ${name} is never on duty.`);
+}
+
 function voluntaryValues(
   sample: SampleSchedule,
   studentId: string,
   today: string,
+  chosenCounsellorId: string | null,
 ): ScheduleValues {
+  const day = weekdayFrom(daysAfter(today, sample.inDays));
   return {
     studentId,
     kind: "voluntary",
     topic: sample.topic,
-    day: weekdayFrom(daysAfter(today, sample.inDays)),
+    day: sample.chosen ? nextDutyDay(day, sample.chosen) : day,
+    chosenCounsellorId,
     hour: sample.hour,
     way: sample.way,
     story: sample.story,
@@ -169,7 +186,10 @@ export async function addSampleCounsellingSchedules(
   for (const sample of SAMPLE_SCHEDULES) {
     const student = await studentOf(db, sample.nim);
     const takers = { student: student.accountId, sender: null, counsellor };
-    const values = voluntaryValues(sample, student.id, today);
+    const chosen = sample.chosen
+      ? await staffAccountNamed(db, sample.chosen)
+      : null;
+    const values = voluntaryValues(sample, student.id, today, chosen);
     await addSample(db, values, sample.steps, takers, moment);
   }
   const senders: Record<AssignmentKind, string> = {

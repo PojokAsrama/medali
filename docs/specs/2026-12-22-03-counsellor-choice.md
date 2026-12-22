@@ -67,7 +67,7 @@ None.
 
 ## Steps
 
-- [ ] 1. A voluntary request keeps the Konselor chosen, or none for
+- [x] 1. A voluntary request keeps the Konselor chosen, or none for
   "Siapa saja yang tersedia"; the registration checks the Konselor is on
   duty that weekday; sample data has requests of both kinds.
 - [ ] 2. "Konselor" on "Daftar konseling sukarela", following the date,

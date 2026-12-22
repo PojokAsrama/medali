@@ -946,6 +946,13 @@
       "when": 1797920535648,
       "tag": "0134_counsellor-duties",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797923409754,
+      "tag": "0135_chosen-counsellor",
+      "breakpoints": true
     }
   ]
 }
