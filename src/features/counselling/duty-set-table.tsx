@@ -67,7 +67,7 @@ function DutyDayForm({
         <span className={styles.sub}>{NOT_ON_DUTY}</span>
       )}
       <button type="submit" className={shared.quiet} disabled={pending}>
-        Simpan
+        Simpan<span className={shared.hidden}> hari bertugas {row.name}</span>
       </button>
     </form>
   );

@@ -124,6 +124,21 @@ describe("Simpan on Konselor yang bertugas", () => {
     });
   });
 
+  it("refuses a save made on a list drawn before the first save of that Konselor, or with no proper time", async () => {
+    await inTestDatabase(async (db) => {
+      const { head, counsellor } = await twoAccounts(db);
+      for (const seen of [FIRST.toISOString(), 7]) {
+        const outcome = await saveDuty(db, head, {
+          accountId: counsellor.id,
+          days: [1],
+          seen,
+        });
+        expect(outcome).toEqual({ kind: "refused", error: DUTY_CHANGED_SINCE });
+      }
+      expect(await keptOf(db, counsellor.id)).toEqual([]);
+    });
+  });
+
   it("refuses days that are not Senin to Jumat", async () => {
     await inTestDatabase(async (db) => {
       const { head, counsellor } = await twoAccounts(db);

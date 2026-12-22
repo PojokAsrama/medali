@@ -84,6 +84,7 @@ describe("Konselor yang bertugas, for Kepala Unit", () => {
       expect(html).toContain(`<span>${day}</span>`);
     }
     expect(html.match(/>Simpan</g)).toHaveLength(2);
+    expect(html).toContain("> hari bertugas Yusuf Hidayat, S.E., M.Si.</span>");
     expect(html).toContain(NOT_ON_DUTY);
     expect(html).toContain("Ratna Kusumawati, M.Si.");
   });
