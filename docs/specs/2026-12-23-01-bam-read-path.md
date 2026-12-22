@@ -74,7 +74,7 @@ Each is confirmed by a check, unless it says otherwise.
 
 ## Steps
 
-- [ ] 1. The list of what the BAM web may read, beside the roles, shown on
+- [x] 1. The list of what the BAM web may read, beside the roles, shown on
   "Hak akses".
 - [ ] 2. The key: its setting, and the check of it.
 - [ ] 3. The leave and the health status as the answer gives them.
