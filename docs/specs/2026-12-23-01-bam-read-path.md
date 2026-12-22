@@ -77,7 +77,7 @@ Each is confirmed by a check, unless it says otherwise.
 - [x] 1. The list of what the BAM web may read, beside the roles, shown on
   "Hak akses".
 - [x] 2. The key: its setting, and the check of it.
-- [ ] 3. The leave and the health status as the answer gives them.
+- [x] 3. The leave and the health status as the answer gives them.
 - [ ] 4. The address, with "nothing changed", the limit and the log line.
 - [ ] 5. The contract in `docs/BAM-READING.md`, and the setting in
   `docs/HOSTING.md`.
