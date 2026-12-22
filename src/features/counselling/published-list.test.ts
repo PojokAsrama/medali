@@ -1,5 +1,7 @@
 // Sample NIMs of this file: 9986991000 to 9986991099.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { counsellingSharings } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { changeSharingAsCounsellor } from "./publish-sharing";
 import { readPublishedList } from "./published-list";
@@ -110,7 +112,31 @@ describe("Daftar Mahasiswa yang Dipublikasikan", () => {
     });
   });
 
-  it("puts the latest published first, 20 to a page, and keeps a page past the end on the last", async () => {
+  it("puts the latest published first, then by name", async () => {
+    await inTestDatabase(async (db) => {
+      const share = {
+        data: ["counselling" as const],
+        recipients: ["mentor" as const],
+      };
+      const older = await addSharingStudent(db, `${PROGRAM} 6`, "9986991006");
+      const newer = await addSharingStudent(db, `${PROGRAM} 7`, "9986991007");
+      const olderSharing = await publishTestSharing(db, older, share);
+      await publishTestSharing(db, newer, share);
+      await db
+        .update(counsellingSharings)
+        .set({ publishedAt: new Date(PUBLISHED_AT.getTime() - 60_000) })
+        .where(eq(counsellingSharings.id, olderSharing.id));
+
+      const list = await readPublishedList(db, older.counsellor, 1);
+
+      expect(list?.rows.map((row) => row.nim)).toEqual([
+        "9986991007",
+        "9986991006",
+      ]);
+    });
+  });
+
+  it("shows 20 to a page, and keeps a page past the end on the last", async () => {
     await inTestDatabase(async (db) => {
       const share = {
         data: ["counselling" as const],
@@ -134,7 +160,8 @@ describe("Daftar Mahasiswa yang Dipublikasikan", () => {
       expect(last?.page).toBe(2);
       expect(last?.rows).toHaveLength(1);
     });
-  });
+    // 21 students, each with a consent, a session and a sharing.
+  }, 30_000);
 
   it("gives nothing to an account without the right", async () => {
     await inTestDatabase(async (db) => {
