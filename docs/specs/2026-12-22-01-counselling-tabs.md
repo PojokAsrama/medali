@@ -67,7 +67,7 @@ None.
   Mahasiswa keeps the page without tabs.
 - [x] 2. "Tindak lanjuti" on "Kalender" opens "Daftar Mahasiswa" with the
   student picked.
-- [ ] 3. The students whose data is published now are read, latest
+- [x] 3. The students whose data is published now are read, latest
   first, in pages, for Konselor only.
 - [ ] 4. The tab "Publikasi Kesehatan Mental" with "Daftar Mahasiswa yang
   Dipublikasikan" and its "Buka".
