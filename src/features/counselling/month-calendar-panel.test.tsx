@@ -61,13 +61,13 @@ describe("Kalender konseling", () => {
     const html = panelOf();
 
     expect(html).toMatch(
-      /class="[^"]*waiting[^"]*"[^>]*title="Diajukan">08:30 Adit/,
+      /class="[^"]*waiting[^"]*" title="Diajukan"[^>]*>08:30 Adit/,
     );
     expect(html).toMatch(
-      /class="[^"]*agreed[^"]*"[^>]*title="Dijadwalkan">13:00 Bayu/,
+      /class="[^"]*agreed[^"]*" title="Dijadwalkan"[^>]*>13:00 Bayu/,
     );
     expect(html).toMatch(
-      /class="[^"]*waiting[^"]*"[^>]*title="Usulan jadwal lain">10:00 Citra/,
+      /class="[^"]*waiting[^"]*" title="Usulan jadwal lain"[^>]*>10:00 Citra/,
     );
     expect(html).toContain(", Diajukan</span>");
   });
