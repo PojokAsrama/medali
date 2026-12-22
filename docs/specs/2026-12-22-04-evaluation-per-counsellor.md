@@ -56,5 +56,5 @@ None.
 - [x] 1. The recap of one Konselor in a semester, from the sessions they
   recorded, for Kepala Unit of any Konselor and for Konselor of their
   own, with the rest refused.
-- [ ] 2. "Konselor" beside "Semester" on the tab Evaluasi, kept in the
+- [x] 2. "Konselor" beside "Semester" on the tab Evaluasi, kept in the
   address.
