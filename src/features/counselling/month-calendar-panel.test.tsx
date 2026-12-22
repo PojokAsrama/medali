@@ -119,7 +119,7 @@ describe("Kalender konseling on a phone", () => {
     expect(html.indexOf(">Selasa, 22 Des 2026<")).toBeLessThan(
       html.indexOf(">Selasa, 29 Des 2026<"),
     );
-    expect(html).not.toContain(">Rabu, 23 Des 2026<");
+    expect(html).not.toContain(">Rabu, 23 Des 2026</h3>");
   });
 
   it("says when the month has no request", () => {

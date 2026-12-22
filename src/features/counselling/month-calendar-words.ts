@@ -1,7 +1,7 @@
+import { WEEKDAY_WORDS } from "@/academic-periods/weekday-words";
 import { weekdayOf } from "@/academic-periods/weekdays";
 import { shownDay } from "@/ui/day";
 import type { CalendarStatus } from "./month-calendar-view";
-import { WEEKDAY_WORDS } from "./month-grid";
 import { SCHEDULE_STATUS_WORDS } from "./schedule-words";
 
 /*
@@ -33,6 +33,5 @@ export const NO_MARKS = "Tidak ada jadwal konseling pada bulan ini.";
 
 /** A day of the list on a phone, such as Senin, 21 Des 2026. */
 export function listDayTitle(day: string): string {
-  const weekday = WEEKDAY_WORDS[(weekdayOf(day) + 6) % 7];
-  return `${weekday}, ${shownDay(day)}`;
+  return `${WEEKDAY_WORDS[weekdayOf(day)] ?? ""}, ${shownDay(day)}`;
 }

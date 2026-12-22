@@ -1,3 +1,4 @@
+import { WEEKDAY_WORDS } from "@/academic-periods/weekday-words";
 import { weekdayOf } from "@/academic-periods/weekdays";
 
 /*
@@ -6,34 +7,20 @@ import { weekdayOf } from "@/academic-periods/weekdays";
  * database code.
  */
 
-/** A month written as year-month, such as 2026-12. */
-const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+/** A month written as year-month, such as 2026-12, from the year 1000. */
+const MONTH = /^([1-9]\d{3})-(0[1-9]|1[0-2])$/;
 
-const MONTH_WORDS = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-] as const;
+/** A month as the screens name it, such as Desember 2026. */
+const MONTH_TITLE = new Intl.DateTimeFormat("id-ID", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 /** Senin to Minggu, the columns of the grid. */
-export const WEEKDAY_WORDS = [
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-  "Minggu",
-] as const;
+export const COLUMN_WORDS = [1, 2, 3, 4, 5, 6, 0].map(
+  (weekday) => WEEKDAY_WORDS[weekday] ?? "",
+);
 
 function partsOf(month: string): { year: number; month: number } {
   const found = MONTH.exec(month);
@@ -81,7 +68,7 @@ export function lastDayOf(month: string): string {
 /** A month as the screens name it, such as Desember 2026. */
 export function monthTitle(month: string): string {
   const parts = partsOf(month);
-  return `${MONTH_WORDS[parts.month - 1]} ${parts.year}`;
+  return MONTH_TITLE.format(Date.UTC(parts.year, parts.month - 1, 1));
 }
 
 /**

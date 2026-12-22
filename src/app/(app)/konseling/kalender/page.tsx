@@ -2,10 +2,12 @@ import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
-import { isUuid } from "@/db/is-uuid";
 import { CalendarTab } from "@/features/counselling/counselling-tab-screens";
 import { readDormReferrals } from "@/features/counselling/dorm-referrals";
-import { readMonthCalendar } from "@/features/counselling/month-calendar";
+import {
+  readCalendarCard,
+  readMonthCalendar,
+} from "@/features/counselling/month-calendar";
 import {
   readAskedSchedule,
   readCalendarMonth,
@@ -13,14 +15,12 @@ import {
 } from "@/features/counselling/month-calendar-address";
 import { readReferralPage } from "@/features/counselling/referral-address";
 import { readScheduleListParams } from "@/features/counselling/schedule-address";
-import {
-  readScheduleBoard,
-  readScheduleCard,
-} from "@/features/counselling/schedule-board";
+import { readScheduleBoard } from "@/features/counselling/schedule-board";
 
 /**
  * The tab Kalender of Konselor: "Rujukan potensi kesehatan mental dari
- * asrama", "Kalender konseling" and "Jadwal konseling". Each read checks its own right again.
+ * asrama", "Kalender konseling" and "Jadwal konseling". Each read
+ * checks its own right again.
  */
 export default async function CounsellingCalendarPage(
   props: PageProps<"/konseling/kalender">,
@@ -40,13 +40,11 @@ export default async function CounsellingCalendarPage(
     readScheduleBoard(database(), account, { filter, page, kind }),
     readMonthCalendar(database(), account, readCalendarMonth(params)),
   ]);
-  // A mark of the calendar asks for one request: shown alone when it is
-  // one Konselor may see, and otherwise the list as it is.
-  const asked = readAskedSchedule(params);
-  const card =
-    board !== null && calendar !== null && asked !== null && isUuid(asked)
-      ? await readScheduleCard(database(), account, asked)
-      : null;
+  const card = await readCalendarCard(
+    database(),
+    account,
+    readAskedSchedule(params),
+  );
   const alone =
     card === null
       ? null

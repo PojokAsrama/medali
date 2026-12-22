@@ -18,13 +18,7 @@ import {
   THIS_MONTH,
   WAITING_WORDS,
 } from "./month-calendar-words";
-import {
-  monthOfDay,
-  monthsAfter,
-  monthTitle,
-  WEEKDAY_WORDS,
-  weeksOf,
-} from "./month-grid";
+import { COLUMN_WORDS, monthsAfter, monthTitle, weeksOf } from "./month-grid";
 
 /**
  * The look of a mark: the shared badge in the colour of Pengajuan while it
@@ -71,7 +65,7 @@ function MarkList({ marks, month }: { marks: CalendarMark[]; month: string }) {
 
 /** The month shown and the buttons that move it. */
 function MonthTop({ calendar }: { calendar: CalendarMonth }) {
-  const { month, today } = calendar;
+  const { month } = calendar;
   return (
     <div className={styles.top}>
       <p className={styles.month}>{monthTitle(month)}</p>
@@ -87,7 +81,6 @@ function MonthTop({ calendar }: { calendar: CalendarMonth }) {
           href={calendarMonthAddress(null)}
           className={shared.quiet}
           scroll={false}
-          aria-current={month === monthOfDay(today) ? "date" : undefined}
         >
           {THIS_MONTH}
         </Link>
@@ -113,7 +106,7 @@ function MonthGrid({
 }) {
   return (
     <div className={styles.grid}>
-      {WEEKDAY_WORDS.map((weekday) => (
+      {COLUMN_WORDS.map((weekday) => (
         <div key={weekday} className={styles.weekday} aria-hidden="true">
           {weekday}
         </div>
@@ -134,8 +127,8 @@ function MonthGrid({
               aria-current={day === calendar.today ? "date" : undefined}
             >
               <span className={styles.date}>
-                <span className={shared.hidden}>{WEEKDAY_WORDS[column]}, </span>
-                {Number(day.slice(8))}
+                <span aria-hidden="true">{Number(day.slice(8))}</span>
+                <span className={shared.hidden}>{listDayTitle(day)}</span>
               </span>
               <MarkList marks={byDay.get(day) ?? []} month={calendar.month} />
             </div>

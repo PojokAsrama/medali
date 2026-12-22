@@ -373,6 +373,15 @@ describe("Jadwal konseling with one request a mark of the calendar asked for", (
     );
   });
 
+  it("puts the way back above the request, and shows no filter", () => {
+    const page = alonePage();
+
+    expect(page.indexOf("Tampilkan semua jadwal")).toBeLessThan(
+      page.indexOf("Mahasiswa Uji Layar"),
+    );
+    expect(page).not.toContain("Perlu ditindaklanjuti");
+  });
+
   it("is the place a mark scrolls to", () => {
     expect(alonePage()).toContain('id="jadwal-konseling"');
   });

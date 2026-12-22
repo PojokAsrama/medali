@@ -25,13 +25,13 @@ import type {
   ScheduleCounts,
 } from "./schedule-view";
 
+import { KIND_WORDS } from "./schedule-words";
+
 /** One request shown alone, and the address of the whole list again. */
 export interface AloneSchedule {
   card: CounsellorScheduleCard;
   back: string;
 }
-
-import { KIND_WORDS } from "./schedule-words";
 
 /** The active ones per Jenis, such as Sukarela 4 · Penugasan 2 · Pemanggilan 1. */
 function kindCountWords(counts: ScheduleCounts): string {
@@ -82,11 +82,20 @@ export function SchedulePanel({
         />
         <WordsCard label="Jenis" words={kindCountWords(counts)} note="aktif" />
       </NumberCards>
-      <ScheduleFilterRow filter={filter} kind={kind} />
+      {/* One request alone answers to no filter. */}
+      {alone === null && <ScheduleFilterRow filter={filter} kind={kind} />}
       {/* A new filter or page starts with no message. */}
       <ScheduleNotice clearOn={scheduleListAddress(filter, board.page, kind)}>
         <ScheduleNoticeMessage />
         <ScheduleSessionPart />
+        {alone !== null && (
+          <p className={calendarStyles.alone}>
+            {ALONE_WORDS}
+            <Link href={alone.back} className={shared.quiet}>
+              {WHOLE_LIST_WORDS}
+            </Link>
+          </p>
+        )}
         {cards.length === 0 ? (
           <p className={shared.empty}>Tidak ada konseling pada filter ini.</p>
         ) : (
@@ -99,14 +108,6 @@ export function SchedulePanel({
               />
             ))}
           </ul>
-        )}
-        {alone !== null && (
-          <p className={calendarStyles.alone}>
-            {ALONE_WORDS}
-            <Link href={alone.back} className={shared.quiet}>
-              {WHOLE_LIST_WORDS}
-            </Link>
-          </p>
         )}
         {alone === null && board.matching > 0 && (
           <ListPager

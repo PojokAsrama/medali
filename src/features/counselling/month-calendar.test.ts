@@ -8,7 +8,7 @@ import type { Database } from "@/db/connect";
 import { counsellingSchedules, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import type { ScheduleStatus } from "@/mental-health/schedule-ids";
-import { readMonthCalendar } from "./month-calendar";
+import { readCalendarCard, readMonthCalendar } from "./month-calendar";
 import { addTestPeople } from "./test-consents";
 import { addTestAssignment, addTestSchedule } from "./test-schedules";
 
@@ -211,6 +211,51 @@ describe("readMonthCalendar", () => {
       };
 
       expect(await readMonthCalendar(db, account, null, TODAY)).not.toBeNull();
+    });
+  });
+});
+
+describe("readCalendarCard", () => {
+  it("gives Konselor the card of the request a mark asks for", async () => {
+    await inTestDatabase(async (db) => {
+      const { people, ids } = await setUp(db, [
+        { status: "scheduled", day: "2026-12-10" },
+      ]);
+
+      const card = await readCalendarCard(db, people.counsellor, ids[0] ?? "");
+
+      expect(card?.id).toBe(ids[0]);
+      expect(card?.name).toBe("Mahasiswa Uji Konseling 1");
+    });
+  });
+
+  it("gives nothing to a role without the calendar, Kepala Unit among them, for a real request", async () => {
+    await inTestDatabase(async (db) => {
+      const { ids } = await setUp(db, [
+        { status: "scheduled", day: "2026-12-10" },
+      ]);
+
+      for (const role of ROLE_IDS.filter((each) => each !== "counsellor")) {
+        const account: AccountForAccess = {
+          id: randomUUID(),
+          roles: [role],
+          studyProgramId: null,
+          studentId: null,
+        };
+        expect(await readCalendarCard(db, account, ids[0] ?? "")).toBeNull();
+      }
+    });
+  });
+
+  it("gives nothing for an id that is none, one not found, or none asked", async () => {
+    await inTestDatabase(async (db) => {
+      const { people } = await setUp(db, [
+        { status: "scheduled", day: "2026-12-10" },
+      ]);
+
+      for (const asked of ["bukan-id", randomUUID(), null]) {
+        expect(await readCalendarCard(db, people.counsellor, asked)).toBeNull();
+      }
     });
   });
 });

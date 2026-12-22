@@ -30,7 +30,14 @@ describe("the month of Kalender konseling", () => {
 
   it("takes only a month written as year-month", () => {
     expect(isMonth("2026-12")).toBe(true);
-    for (const wrong of ["2026-13", "2026-00", "2026-1", "26-12", ""]) {
+    for (const wrong of [
+      "2026-13",
+      "2026-00",
+      "2026-1",
+      "26-12",
+      "0099-01",
+      "",
+    ]) {
       expect(isMonth(wrong)).toBe(false);
     }
   });

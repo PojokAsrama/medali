@@ -2,6 +2,7 @@ import { and, asc, between, inArray, isNotNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
+import { isUuid } from "@/db/is-uuid";
 import { counsellingSchedules, students } from "@/db/schema";
 import {
   CALENDAR_STATUSES,
@@ -10,7 +11,8 @@ import {
   isCalendarStatus,
 } from "./month-calendar-view";
 import { firstDayOf, isMonth, lastDayOf, monthOfDay } from "./month-grid";
-import { OF_STUDENT, visible } from "./schedule-board";
+import { OF_STUDENT, readScheduleCard, visible } from "./schedule-board";
+import type { CounsellorScheduleCard } from "./schedule-view";
 
 /**
  * "Kalender konseling" of Konselor: the requests of the month asked for
@@ -57,4 +59,20 @@ export async function readMonthCalendar(
     marks.push({ ...row, day, hour, status });
   }
   return { month, today, marks };
+}
+
+/**
+ * The one request a mark of the calendar asks "Jadwal konseling" to show
+ * alone: its card when the reader is Konselor and may see it, and null
+ * for any other reader, an id that is none, or one not found.
+ */
+export async function readCalendarCard(
+  db: Database,
+  actor: AccountForAccess,
+  asked: string | null,
+): Promise<CounsellorScheduleCard | null> {
+  if (asked === null || !isUuid(asked)) return null;
+  if (!may(actor.roles, "view_counselling_calendar")) return null;
+  if (!may(actor.roles, "manage_counselling_schedules")) return null;
+  return readScheduleCard(db, actor, asked);
 }

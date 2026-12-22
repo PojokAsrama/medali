@@ -126,9 +126,14 @@
   --month-grid-display: grid;
   --month-list-display: none;
   --month-day-height: calc(5 * var(--space-lg));
-  /* The soft fills of its marks: amber while waiting, green once agreed. */
+  /*
+   * Its marks on soft fills, amber while waiting and green once agreed,
+   * with text dark enough to read on them.
+   */
   --mark-waiting-fill: #fdf3e1;
+  --mark-waiting-ink: #86540a;
   --mark-agreed-fill: #e3f1ea;
+  --mark-agreed-ink: #24654b;
   /*
    * The category of a resident who needs care on Dashboard asrama stands
    * beside them here, and on a line of its own above them on a phone.
@@ -419,7 +424,9 @@
     --faint: #73819a;
     --goldsoft: #3a3220;
     --mark-waiting-fill: #3a2e17;
+    --mark-waiting-ink: #e3b56a;
     --mark-agreed-fill: #17332a;
+    --mark-agreed-ink: #8fd1b1;
     --gold-ink: #d4ac52;
     --side: #0a1222;
     --navy: #c9d6ee;

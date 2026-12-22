@@ -95,17 +95,19 @@
   text-decoration: none;
 }
 
-/* A request that waits has a dashed line beside its colour; one agreed, a full one. */
+/* Waiting or agreed shows in the line as well as in the colour. */
 .marks .mark.waiting,
 .legend .mark.waiting {
   border-style: dashed;
   background: var(--mark-waiting-fill);
+  color: var(--mark-waiting-ink);
 }
 
 .marks .mark.agreed,
 .legend .mark.agreed {
   border-style: solid;
   background: var(--mark-agreed-fill);
+  color: var(--mark-agreed-ink);
 }
 
 .legend {
