@@ -120,6 +120,16 @@
   /* The choices above a recap: side by side, or one under the other. */
   --recap-picks-direction: row;
   /*
+   * "Kalender konseling": a grid of weeks with days high enough for two
+   * marks, and on a phone a list of the days that have marks instead.
+   */
+  --month-grid-display: grid;
+  --month-list-display: none;
+  --month-day-height: calc(5 * var(--space-lg));
+  /* The soft fills of its marks: amber while waiting, green once agreed. */
+  --mark-waiting-fill: #fdf3e1;
+  --mark-agreed-fill: #e3f1ea;
+  /*
    * The category of a resident who needs care on Dashboard asrama stands
    * beside them here, and on a line of its own above them on a phone.
    */
@@ -383,6 +393,8 @@
     --scores-width: 100%;
     --statement-text-basis: 100%;
     --recap-picks-direction: column;
+    --month-grid-display: none;
+    --month-list-display: grid;
     --care-status-basis: 100%;
     --care-body-basis: 100%;
     --poster-height: 180px;
@@ -406,6 +418,8 @@
     --muted: #a3b0c4;
     --faint: #73819a;
     --goldsoft: #3a3220;
+    --mark-waiting-fill: #3a2e17;
+    --mark-agreed-fill: #17332a;
     --gold-ink: #d4ac52;
     --side: #0a1222;
     --navy: #c9d6ee;

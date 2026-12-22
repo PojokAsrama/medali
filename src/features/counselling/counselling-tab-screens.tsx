@@ -11,6 +11,8 @@ import { DutyPanel } from "./duty-panel";
 import type { DutyList } from "./duty-view";
 import type { EvaluationRecap } from "./evaluation-recap";
 import { EvaluationRecapPanel } from "./evaluation-recap-panel";
+import { MonthCalendarPanel } from "./month-calendar-panel";
+import type { CalendarMonth } from "./month-calendar-view";
 import { PublishedPanel } from "./published-panel";
 import type { PublishedList } from "./published-view";
 import { ReferralPanel } from "./referral-panel";
@@ -71,12 +73,15 @@ export function CalendarTab({
   tabs,
   referrals,
   schedules,
+  calendar = null,
   mayFollowUp,
   mayKeepSessions,
 }: {
   tabs: TabLinksProps;
   referrals: ReferralList | null;
   schedules: CounsellorSchedules | null;
+  /** "Kalender konseling", of Konselor only; none when left out. */
+  calendar?: CalendarMonth | null;
   /** "Tindak lanjuti" of a referral. */
   mayFollowUp: boolean;
   mayKeepSessions: boolean;
@@ -87,6 +92,7 @@ export function CalendarTab({
       {referrals && (
         <ReferralPanel list={referrals} mayFollowUp={mayFollowUp} />
       )}
+      {calendar && <MonthCalendarPanel calendar={calendar} />}
       {schedules && (
         <SchedulePanel
           board={schedules.board}

@@ -59,7 +59,7 @@ None.
 
 - [x] 1. The requests of a month, by day and hour, with their status,
   for Konselor only, through a right of its own.
-- [ ] 2. "Kalender konseling" with the month, the colours, the legend
+- [x] 2. "Kalender konseling" with the month, the colours, the legend
   and the month buttons, kept in the address.
 - [ ] 3. A mark leads to that request alone in "Jadwal konseling".
 - [ ] 4. The month as a list of days on a phone.
