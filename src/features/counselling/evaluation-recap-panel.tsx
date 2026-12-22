@@ -53,11 +53,11 @@ function StatementTable({ statements }: { statements: StatementRecap[] }) {
 }
 
 /**
- * "Rekap Evaluasi Konseling" on Konseling: for the semester picked, the
- * number of evaluations, each statement's average and how many answered
- * 1 to 5, and Saran/Masukan. While the semester has fewer than 3, only
- * the line that says when the recap shows. Never a name, NIM, session day
- * or Konselor name.
+ * "Rekap Evaluasi Konseling" on Konseling: for the semester and the
+ * Konselor picked, the number of evaluations, each statement's average
+ * and how many answered 1 to 5, and Saran/Masukan. While they have fewer
+ * than 3, only the line that says when the recap shows. Never a student
+ * name, NIM or session day; Konselor are named only to pick them.
  */
 export function EvaluationRecapPanel({ recap }: { recap: EvaluationRecap }) {
   const { semester, shown } = recap;
@@ -65,7 +65,12 @@ export function EvaluationRecapPanel({ recap }: { recap: EvaluationRecap }) {
     <section className={shared.panel}>
       <h2 className={shared.heading}>{RECAP_TITLE}</h2>
       {semester !== null && (
-        <RecapSemesterPick semesters={recap.semesters} shown={semester.id} />
+        <RecapSemesterPick
+          semesters={recap.semesters}
+          shown={semester.id}
+          counsellors={recap.counsellors}
+          counsellor={recap.counsellor?.id ?? null}
+        />
       )}
       {shown === null ? (
         <p className={styles.sub}>{RECAP_TOO_FEW}</p>

@@ -117,6 +117,8 @@
   --score-button-grow: 0;
   --scores-width: auto;
   --statement-text-basis: var(--card-min-width);
+  /* The choices above a recap: side by side, or one under the other. */
+  --recap-picks-direction: row;
   /*
    * The category of a resident who needs care on Dashboard asrama stands
    * beside them here, and on a line of its own above them on a phone.
@@ -380,6 +382,7 @@
     --score-button-grow: 1;
     --scores-width: 100%;
     --statement-text-basis: 100%;
+    --recap-picks-direction: column;
     --care-status-basis: 100%;
     --care-body-basis: 100%;
     --poster-height: 180px;

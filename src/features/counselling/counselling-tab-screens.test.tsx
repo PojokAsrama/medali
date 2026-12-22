@@ -85,6 +85,8 @@ describe("Persetujuan konseling on the tab Daftar Mahasiswa", () => {
 
 describe("the tab Evaluasi", () => {
   const recap = {
+    counsellors: [],
+    counsellor: null,
     semesters: [
       { id: "00000000-0000-4000-8000-000000000501", title: "Ganjil 2026/2027" },
     ],
