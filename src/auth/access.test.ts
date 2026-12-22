@@ -3191,6 +3191,35 @@ describe("may", () => {
     );
   });
 
+  const fileUploaders: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+
+  it.each(fileUploaders)(
+    "lets %s upload a violation file of BAM vercel and cancel an upload",
+    (role) => {
+      expect(may([role], "upload_dorm_violation_files")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "violations")).toBe(true);
+    },
+  );
+
+  it("refuses every other role the violation file, BAM - BPHK, Pengelola Asrama, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !fileUploaders.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_spiritual",
+        "dorm_manager",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "upload_dorm_violation_files")).toBe(false);
+    }
+    expect(ACTION_TITLES.upload_dorm_violation_files).toBe(
+      "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari",
+    );
+  });
+
   const dashboardReaders: RoleId[] = [
     "head_of_unit",
     "director",

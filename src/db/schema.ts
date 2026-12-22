@@ -120,6 +120,7 @@ import {
   RETURN_NOTE_CHOICES,
   RETURN_NOTE_MAX_LENGTH,
 } from "@/features/dorm/return-note";
+import { ID_BAM_MAX_LENGTH } from "@/features/dorm/violation-file-columns";
 import {
   BAM_CLARIFICATION,
   CLARIFICATION_REASON_MAX_LENGTH,
@@ -136,6 +137,7 @@ import {
 import {
   type LoggedViolationType,
   TYPE_CHANGE_ACTIONS,
+  TYPE_CODE_PATTERN,
   TYPE_POINTS_MAX,
   TYPE_POINTS_MIN,
   VIOLATION_FOLLOW_UPS,
@@ -2015,8 +2017,8 @@ export const dormCleaningChanges = pgTable(
 
 /**
  * A type of "Jenis pelanggaran", the list a dorm violation is chosen
- * from: its name, level, points and follow-up. The list starts as the
- * BAM list, added to every database by its table change, and BAM - KI
+ * from: its Kode, name, level, points and follow-up. The list starts as
+ * the BAM list, added to every database by its table change, and BAM - KI
  * and BAM - Kabid Sisfo add, change and switch off types. A type is never
  * deleted: one switched off is no longer offered, and the violations
  * recorded with it keep it. The list is shown by level, then in the
@@ -2026,6 +2028,8 @@ export const dormViolationTypes = pgTable(
   "dorm_violation_types",
   {
     id: uuid().primaryKey().defaultRandom(),
+    /** Kode: the code BAM vercel gives the type, by which a violation file names it. */
+    code: text().notNull().unique(),
     name: text().notNull().unique(),
     level: dormViolationLevel().notNull(),
     points: integer().notNull(),
@@ -2035,6 +2039,10 @@ export const dormViolationTypes = pgTable(
     changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    check(
+      "dorm_violation_types_code_shape",
+      sql`${table.code} ~ ${sql.raw(`'${TYPE_CODE_PATTERN}'`)}`,
+    ),
     check(
       "dorm_violation_types_name_length",
       sql`char_length(${table.name}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
@@ -2150,6 +2158,48 @@ export const dormViolationTypeChanges = pgTable(
 );
 
 /**
+ * One violation file of BAM vercel, saved at once by BAM - KI or BAM -
+ * Kabid Sisfo. Its rows are the violations that name it. The key is made
+ * by the screen that showed the file, so a file sent twice is kept once.
+ * The file itself is never kept: only its name as shown and a SHA-256
+ * fingerprint of its bytes. "Batalkan" within 7 days marks it with
+ * Alasan, who and when, and takes each of its rows out as "Hapus (salah
+ * input)" does, or cancels one not announced yet; each row's log keeps
+ * that.
+ */
+export const dormViolationUploads = pgTable(
+  "dorm_violation_uploads",
+  {
+    id: uuid().primaryKey(),
+    fileName: text().notNull(),
+    fingerprint: text().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+    cancelledBy: uuid().references(() => accounts.id),
+    cancelledAt: timestamp({ withTimezone: true }),
+    /** Alasan of "Batalkan"; empty unless the upload is cancelled. */
+    cancelReason: text().notNull().default(""),
+  },
+  (table) => [
+    index("dorm_violation_uploads_entered").on(table.enteredAt),
+    check(
+      "dorm_violation_uploads_cancel_is_whole",
+      sql`(${table.cancelledBy} is null) = (${table.cancelledAt} is null) and (${table.cancelledAt} is null) = (${table.cancelReason} = '')`,
+    ),
+    check(
+      "dorm_violation_uploads_cancel_reason_length",
+      sql`${table.cancelReason} = '' or char_length(${table.cancelReason}) between ${sql.raw(String(REMOVAL_REASON_MIN_LENGTH))} and ${sql.raw(String(REMOVAL_REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violation_uploads_fingerprint_is_sha256",
+      sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/**
  * A violation of the dorm rules BAM recorded for a resident, with its
  * reason, its punishment and the moment it is announced. Rows saved by
  * one press of "Simpan dan jadwalkan publikasi" share the key its form
@@ -2203,9 +2253,28 @@ export const dormViolations = pgTable(
     removedAt: timestamp({ withTimezone: true }),
     /** Alasan of "Hapus (salah input)"; empty unless the violation is removed. */
     removalReason: text().notNull().default(""),
+    /** The violation file it came from; null for the form. */
+    uploadId: uuid().references(() => dormViolationUploads.id),
+    /**
+     * id_bam: BAM vercel's own id of a violation from a file; null for
+     * the form. Two violations in force never share one.
+     */
+    bamId: text(),
   },
   (table) => [
     index("dorm_violations_batch").on(table.batchId),
+    index("dorm_violations_upload").on(table.uploadId),
+    uniqueIndex("dorm_violations_bam_id_in_force")
+      .on(table.bamId)
+      .where(sql`${table.removedAt} is null and ${table.cancelledAt} is null`),
+    check(
+      "dorm_violations_bam_id_only_from_file",
+      sql`(${table.uploadId} is null) = (${table.bamId} is null)`,
+    ),
+    check(
+      "dorm_violations_bam_id_length",
+      sql`${table.bamId} is null or char_length(${table.bamId}) between 1 and ${sql.raw(String(ID_BAM_MAX_LENGTH))}`,
+    ),
     index("dorm_violations_reduced")
       .on(table.reducedAt)
       .where(sql`${table.reducedAt} is not null`),

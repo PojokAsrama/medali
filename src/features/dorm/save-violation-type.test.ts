@@ -7,6 +7,7 @@ import { dormViolationTypeChanges, dormViolationTypes } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addViolationType,
+  CODE_TAKEN,
   changeViolationType,
   NAME_TAKEN,
   NOT_ALLOWED_TO_MANAGE_TYPES,
@@ -21,7 +22,13 @@ const inTestDatabase = withTestDatabase();
 
 const NAME = "Jenis Uji Simpan Jenis Pelanggaran";
 
-const SENT = { name: NAME, level: "medium", points: "15", followUp: "upk" };
+const SENT = {
+  code: "uji_simpan",
+  name: NAME,
+  level: "medium",
+  points: "15",
+  followUp: "upk",
+};
 
 function ki(db: Database) {
   return addViolationActor(db, "KI Uji Jenis", ["bam_compliance"]);
@@ -56,6 +63,7 @@ describe("addViolationType", () => {
         expect(added).toEqual({ ok: true, value: { name: NAME } });
         const type = await typeNamed(db, NAME);
         expect(type).toMatchObject({
+          code: "uji_simpan",
           level: "medium",
           points: 15,
           followUp: "upk",
@@ -68,6 +76,7 @@ describe("addViolationType", () => {
           action: "added",
           before: null,
           after: {
+            code: "uji_simpan",
             name: NAME,
             level: "medium",
             points: 15,
@@ -118,6 +127,21 @@ describe("addViolationType", () => {
     });
   });
 
+  it("refuses a Kode another type has", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await ki(db);
+
+      expect(
+        await addViolationType(db, actor, { ...SENT, code: "s_hewan" }),
+      ).toEqual(CODE_TAKEN);
+      const found = await db
+        .select()
+        .from(dormViolationTypes)
+        .where(eq(dormViolationTypes.name, NAME));
+      expect(found).toHaveLength(0);
+    });
+  });
+
   it("refuses what the form rules refuse", async () => {
     await inTestDatabase(async (db) => {
       const actor = await ki(db);
@@ -142,13 +166,20 @@ describe("changeViolationType", () => {
         actor,
         before.id,
         versionOf(before.changedAt),
-        { name: NAME, level: "heavy", points: "20", followUp: "upk" },
+        {
+          code: "s_hewan_baru",
+          name: NAME,
+          level: "heavy",
+          points: "20",
+          followUp: "upk",
+        },
       );
 
       expect(changed).toEqual({ ok: true, value: { name: NAME } });
       const after = await typeNamed(db, NAME);
       expect(after).toMatchObject({
         id: before.id,
+        code: "s_hewan_baru",
         level: "heavy",
         points: 20,
         followUp: "upk",
@@ -160,6 +191,7 @@ describe("changeViolationType", () => {
         changedBy: actor.id,
         action: "changed",
         before: {
+          code: "s_hewan",
           name: "Membawa hewan peliharaan",
           level: "medium",
           points: 15,
@@ -167,6 +199,7 @@ describe("changeViolationType", () => {
           active: true,
         },
         after: {
+          code: "s_hewan_baru",
           name: NAME,
           level: "heavy",
           points: 20,
@@ -185,6 +218,7 @@ describe("changeViolationType", () => {
 
       await changeViolationType(db, actor, type.id, opened, {
         ...SENT,
+        code: type.code,
         name: "Membawa hewan peliharaan",
         points: "16",
       });
@@ -206,6 +240,7 @@ describe("changeViolationType", () => {
         type.id,
         versionOf(type.changedAt),
         {
+          code: type.code,
           name: type.name,
           level: type.level,
           points: String(type.points),
@@ -231,6 +266,12 @@ describe("changeViolationType", () => {
           name: "Membawa kendaraan tanpa izin",
         }),
       ).toEqual(NAME_TAKEN);
+      expect(
+        await changeViolationType(db, actor, type.id, version, {
+          ...SENT,
+          code: "s_kendaraan",
+        }),
+      ).toEqual(CODE_TAKEN);
       expect(
         await changeViolationType(
           db,

@@ -126,7 +126,8 @@ function keptBesideDay(params: StaffViolationParams): [string, string][] {
 
 /**
  * Pelanggaran for staff: the three numbers, "Input dan publikasi
- * pelanggaran" and "Jadwal publikasi" for those who record and a note for
+ * pelanggaran" and "Jadwal publikasi" for those who record, "Riwayat
+ * unggahan" for those who upload violation files, and a note for
  * those who only read, "Advokasi masuk" for those who decide,
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for those who read
  * it, "Panggilan klarifikasi dan surat peringatan", "Rekap pelanggaran per
@@ -142,6 +143,7 @@ export function StaffViolationsScreen({
   now,
   form,
   schedule,
+  uploads,
   appeals,
   waitingAppeals,
   proposals,
@@ -162,6 +164,8 @@ export function StaffViolationsScreen({
   form: ReactNode;
   /** "Jadwal publikasi", or null for an account that only reads. */
   schedule: ViolationSchedule | null;
+  /** "Riwayat unggahan", or null for an account that does not upload violation files. */
+  uploads: ReactNode;
   /** "Advokasi masuk", or null for an account that does not decide appeals. */
   appeals: ReactNode;
   /** How many appeals wait, for an account that decides them, or else null. */
@@ -214,6 +218,7 @@ export function StaffViolationsScreen({
           ownStudentId={ownStudentId}
         />
       )}
+      {uploads}
       {appeals}
       {proposals}
       <WarningCallsPanel

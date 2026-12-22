@@ -16,6 +16,7 @@ import {
 import {
   FOLLOW_UP_WORDS,
   LEVEL_WORDS,
+  TYPE_CODE_MAX_LENGTH,
   TYPE_POINTS_MAX,
   TYPE_POINTS_MIN,
   VIOLATION_FOLLOW_UPS,
@@ -33,6 +34,17 @@ const START: FormState = { error: null, done: null };
 function TypeFields({ type }: { type: ViolationTypeRow | null }) {
   return (
     <>
+      <label className={`${shared.field} ${styles.field}`}>
+        Kode
+        <input
+          name="code"
+          className={shared.input}
+          maxLength={TYPE_CODE_MAX_LENGTH}
+          autoCapitalize="none"
+          spellCheck={false}
+          defaultValue={type?.code ?? ""}
+        />
+      </label>
       <label className={`${shared.field} ${styles.field} ${styles.full}`}>
         Nama jenis pelanggaran
         <input
@@ -204,6 +216,7 @@ function TypeRow({
 }) {
   return (
     <tr>
+      <td data-title="Kode">{type.code}</td>
       <td className={shared.rowHeading} data-title="Nama">
         <b className={shared.typed}>{type.name}</b>
       </td>
@@ -227,7 +240,7 @@ function TypeRow({
 
 /**
  * "Jenis pelanggaran" for BAM - KI and BAM - Kabid Sisfo: every type with
- * its level, points and follow-up, "Tambah jenis", and "Ubah" and
+ * its Kode, level, points and follow-up, "Tambah jenis", and "Ubah" and
  * "Nonaktifkan" or "Aktifkan" on each. A type switched off is no longer
  * offered when a violation is recorded.
  */
@@ -248,6 +261,7 @@ export function ViolationTypesPanel({ types }: { types: ViolationTypeRow[] }) {
         <table className={`${shared.table} ${shared.stacked}`}>
           <thead>
             <tr>
+              <th>Kode</th>
               <th>Nama</th>
               <th>Tingkat</th>
               <th>Poin</th>
@@ -271,7 +285,7 @@ export function ViolationTypesPanel({ types }: { types: ViolationTypeRow[] }) {
                 />
                 {changing === type.id && (
                   <tr>
-                    <td colSpan={6}>
+                    <td colSpan={7}>
                       <ChangeTypeForm
                         type={type}
                         onClose={(after) => {

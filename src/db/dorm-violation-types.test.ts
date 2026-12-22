@@ -10,6 +10,48 @@ import { withTestDatabase } from "./test-database";
 
 const inTestDatabase = withTestDatabase();
 
+/** The codes BAM vercel gives the starting list, in its order. */
+const BAM_CODES = [
+  "t_makan",
+  "t_bersih",
+  "t_upk",
+  "t_apel",
+  "t_ibadah",
+  "i_telat",
+  "r_makan",
+  "r_atribut",
+  "r_upk",
+  "r_apel",
+  "r_kamar",
+  "r_jemur",
+  "r_alaskaki",
+  "r_ktm",
+  "r_rapi",
+  "r_lampu",
+  "r_luar",
+  "r_pakaian",
+  "r_bersih",
+  "r_ibadah",
+  "r_tinggal",
+  "r_pindah",
+  "r_paket",
+  "r_terlarang",
+  "r_makankamar",
+  "r_styrofoam",
+  "r_ponsel",
+  "s_tamu",
+  "s_orang",
+  "s_wewenang",
+  "s_kendaraan",
+  "s_hewan",
+  "s_izin",
+  "i_stamp",
+  "b_kabur",
+  "b_manipulasi",
+  "ik_telat",
+  "ik_stamp",
+];
+
 /** In a transaction of its own, so a refusal does not end the check's. */
 function inOwnStep<Answer>(db: Database, step: (tx: Database) => Answer) {
   return db.transaction(async (tx) => step(tx));
@@ -22,6 +64,7 @@ function addType(
   return db
     .insert(dormViolationTypes)
     .values({
+      code: "uji_tabel",
       name: "Jenis Uji Tabel Jenis Pelanggaran",
       level: "light",
       points: 2,
@@ -34,6 +77,7 @@ function addType(
 function startingList(db: Database) {
   return db
     .select({
+      code: dormViolationTypes.code,
       name: dormViolationTypes.name,
       level: dormViolationTypes.level,
       points: dormViolationTypes.points,
@@ -45,12 +89,13 @@ function startingList(db: Database) {
 }
 
 describe("the starting list of violation types", () => {
-  it("holds the BAM list in its order, every type on", async () => {
+  it("holds the BAM list in its order with the two IK types last, every type on", async () => {
     await inTestDatabase(async (db) => {
       const list = await startingList(db);
 
-      expect(list).toHaveLength(36);
+      expect(list).toHaveLength(38);
       expect(list[0]).toEqual({
+        code: "t_makan",
         name: "Terlambat makan komando",
         level: "late",
         points: 1,
@@ -58,6 +103,7 @@ describe("the starting list of violation types", () => {
         active: true,
       });
       expect(list[5]).toEqual({
+        code: "i_telat",
         name: "Terlambat kembali dari izin (ITMK)",
         level: "late",
         points: 1,
@@ -65,6 +111,7 @@ describe("the starting list of violation types", () => {
         active: true,
       });
       expect(list[6]).toEqual({
+        code: "r_makan",
         name: "Tidak mengikuti makan komando",
         level: "light",
         points: 5,
@@ -72,16 +119,34 @@ describe("the starting list of violation types", () => {
         active: true,
       });
       expect(list[33]).toEqual({
+        code: "i_stamp",
         name: "Tidak mengumpulkan timestamp izin (ITMK)",
         level: "medium",
         points: 15,
         followUp: "tks",
         active: true,
       });
-      expect(list.at(-1)).toEqual({
+      expect(list[35]).toEqual({
+        code: "b_manipulasi",
         name: "Manipulasi bukti, dokumen, atau sejenisnya",
         level: "heavy",
         points: 60,
+        followUp: "tks",
+        active: true,
+      });
+      expect(list[36]).toEqual({
+        code: "ik_telat",
+        name: "Terlambat kembali dari izin khusus (IK)",
+        level: "late",
+        points: 1,
+        followUp: "binsik",
+        active: true,
+      });
+      expect(list[37]).toEqual({
+        code: "ik_stamp",
+        name: "Tidak mengumpulkan timestamp izin khusus (IK)",
+        level: "medium",
+        points: 15,
         followUp: "tks",
         active: true,
       });
@@ -89,14 +154,14 @@ describe("the starting list of violation types", () => {
     });
   });
 
-  it("has 6 Terlambat types of 1 point, 21 Ringan, 7 Sedang and 2 Berat", async () => {
+  it("has 7 Terlambat types of 1 point, 21 Ringan, 8 Sedang and 2 Berat", async () => {
     await inTestDatabase(async (db) => {
       const list = await startingList(db);
       const levels = list.map((type) => type.level);
 
-      expect(levels.filter((level) => level === "late")).toHaveLength(6);
+      expect(levels.filter((level) => level === "late")).toHaveLength(7);
       expect(levels.filter((level) => level === "light")).toHaveLength(21);
-      expect(levels.filter((level) => level === "medium")).toHaveLength(7);
+      expect(levels.filter((level) => level === "medium")).toHaveLength(8);
       expect(levels.filter((level) => level === "heavy")).toHaveLength(2);
       for (const type of list.filter((each) => each.level === "late")) {
         expect(type.points).toBe(1);
@@ -120,9 +185,35 @@ describe("the starting list of violation types", () => {
       expect(pointsOf("Membawa hewan peliharaan")).toBe(15);
     });
   });
+
+  it("gives every type the code BAM vercel gives it", async () => {
+    await inTestDatabase(async (db) => {
+      const list = await startingList(db);
+
+      expect(list.map((type) => type.code)).toEqual(BAM_CODES);
+    });
+  });
 });
 
 describe("a violation type", () => {
+  it("is refused a Kode that is not 2 to 32 lowercase letters, digits or _", async () => {
+    await inTestDatabase(async (db) => {
+      for (const code of ["a", "R_apel", "r-apel", "a".repeat(33)]) {
+        await expect(
+          inOwnStep(db, (tx) => addType(tx, { code })),
+        ).rejects.toThrow();
+      }
+    });
+  });
+
+  it("is refused a Kode another type has", async () => {
+    await inTestDatabase(async (db) => {
+      await expect(
+        inOwnStep(db, (tx) => addType(tx, { code: "r_apel" })),
+      ).rejects.toThrow();
+    });
+  });
+
   it("is refused a name under 3 or over 200 letters", async () => {
     await inTestDatabase(async (db) => {
       for (const name of ["ab", "a".repeat(201)]) {
@@ -180,6 +271,7 @@ describe("the log of violation types", () => {
         changedBy: account.id,
         action: "added",
         after: {
+          code: type.code,
           name: type.name,
           level: type.level,
           points: type.points,

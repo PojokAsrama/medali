@@ -68,6 +68,7 @@ export const ACTIONS = [
   "view_dorm_violation_removals",
   "remove_dorm_violations",
   "remove_any_dorm_violations",
+  "upload_dorm_violation_files",
   "view_dorm_dashboard",
   "view_dorm_dashboard_names",
   "view_dorm_dashboard_physical",
@@ -255,6 +256,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",
   remove_any_dorm_violations:
     "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
+  upload_dorm_violation_files:
+    "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari",
   view_dorm_dashboard: "Melihat dashboard asrama",
   view_dorm_dashboard_names:
     "Melihat nama, tujuan, dan kamar penghuni yang sedang di luar asrama di dashboard asrama",
@@ -858,6 +861,7 @@ export const ROLES: Record<RoleId, Role> = {
       "erase_dorm_activities",
       "manage_dorm_violation_types",
       "remove_any_dorm_violations",
+      "upload_dorm_violation_files",
       "fill_worship_attendance",
       "see_floor_reasons",
     ],
@@ -897,6 +901,7 @@ export const ROLES: Record<RoleId, Role> = {
       "decide_dorm_violation_appeals",
       "manage_dorm_violation_types",
       "remove_any_dorm_violations",
+      "upload_dorm_violation_files",
     ],
     rows: "all",
   },

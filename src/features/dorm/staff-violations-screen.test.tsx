@@ -107,6 +107,7 @@ function screen(
       now={NOW}
       form={null}
       schedule={null}
+      uploads={null}
       appeals={null}
       waitingAppeals={null}
       proposals={null}

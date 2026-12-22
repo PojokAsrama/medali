@@ -50,6 +50,12 @@ export interface RemovedViolation {
   latestLetterAt: Date | null;
 }
 
+/** What of a violation tells whether an SP issued counted it. */
+export type LetterFacts = Pick<
+  RemovedViolation,
+  "announcedAt" | "punishment" | "appeal" | "appealDecidedAt" | "latestLetterAt"
+>;
+
 /** What the roles of an account let it remove. */
 export interface RemovalRights {
   /** What it entered itself, on the campus day of the announcement. */
@@ -83,7 +89,7 @@ function withinRemovalDays(announcedAt: Date, now: Date): boolean {
  * without an appeal, or its appeal rejected; null while it has not, and
  * for Klarifikasi ke BAM, which never goes up.
  */
-function wentUpAt(violation: RemovedViolation): Date | null {
+function wentUpAt(violation: LetterFacts): Date | null {
   if (violation.punishment === BAM_CLARIFICATION) return null;
   if (violation.appeal === null) return appealEndOf(violation.announcedAt);
   if (violation.appeal === "rejected") return violation.appealDecidedAt;
@@ -94,7 +100,7 @@ function wentUpAt(violation: RemovedViolation): Date | null {
  * Whether an SP of the semester of the violation counted it: one was
  * issued once the violation had gone up to Pengelola Asrama.
  */
-function isCountedInLetter(violation: RemovedViolation): boolean {
+export function isCountedInLetter(violation: LetterFacts): boolean {
   const { latestLetterAt } = violation;
   if (latestLetterAt === null) return false;
   const upAt = wentUpAt(violation);

@@ -19,6 +19,13 @@ export const TYPE_POINTS_MIN = 1;
 export const TYPE_POINTS_MAX = 1000;
 
 /**
+ * Kode: the code BAM vercel gives a type, by which a violation file names
+ * it. Lowercase letters, digits and _, 2 to 32 of them, unique.
+ */
+export const TYPE_CODE_PATTERN = "^[a-z0-9_]{2,32}$";
+export const TYPE_CODE_MAX_LENGTH = 32;
+
+/**
  * What a line of the log of a type records: its adding, a change of its
  * name, level, points or follow-up, and its switching off and on again.
  */
@@ -33,6 +40,8 @@ export type TypeChangeAction = (typeof TYPE_CHANGE_ACTIONS)[number];
 
 /** A type as a line of its log keeps it, before and after a change. */
 export interface LoggedViolationType {
+  /** Missing on the lines written before a type had a Kode. */
+  code?: string;
   name: string;
   level: ViolationLevel;
   points: number;
