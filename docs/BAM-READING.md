@@ -100,8 +100,10 @@ Made-up data:
 2. Leave holds from `mulai` to `kembali`, or to `selesai` while `kembali`
    is null. MEDALI's own attendance counts the same way.
 3. Leave received before that still touches `rentang` but is no longer in
-   `izin` does not hold any more: it is taken back. Leave that no longer
-   touches `rentang` is history and stays.
+   `izin` does not hold from now on: the attendance still to come is no
+   longer filled from it. Attendance of moments already past stays, as the
+   resident may only have moved out of the dorm. Leave that no longer
+   touches `rentang` is history and stays too.
 4. A resident who is not in `sakit`, or is there as `sembuh`, is not sick.
 5. `pesiar` or `khusus` with `selesai` passed and no `kembali` has not
    reported back yet.

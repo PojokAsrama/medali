@@ -326,11 +326,13 @@ and gives them to the app. No key or password is written in the repo.
 2. In the Render dashboard, choose "New", then "Blueprint", and pick the
    repo `PojokAsrama/medali`.
 3. Render asks for the settings marked to fill in by hand:
-   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING` and
-   `CAMPUS_COUNSELLING_CONTACT`. Leave each one empty while it is not
-   known yet. If Render does not accept an empty one, remove that setting
-   from the form; it can be added later on the app's page. Render asks
-   only this first time; later they are changed on the app's page.
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING`,
+   `CAMPUS_COUNSELLING_CONTACT` and `BAM_READ_KEY`. Leave each one empty
+   while it is not known yet, and `BAM_READ_KEY` until it may be set, as
+   in "The reading by the BAM web" above. If Render does not accept an
+   empty one, remove that setting from the form; it can be added later on
+   the app's page. Render asks only this first time; later they are
+   changed on the app's page.
 4. Render makes the three parts and builds the app. Once the deploy is
    done, the app's Render link, ending in `onrender.com`, opens "Masuk".
    If the first deploy fails because the database or the file storage

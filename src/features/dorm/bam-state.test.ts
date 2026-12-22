@@ -198,6 +198,63 @@ describe("what the BAM web reads", () => {
     });
   });
 
+  it("leaves out leave that started more than 60 days before those days", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, addLeave } = await setUp(db);
+      const returnedAt = campus("10-06T08:00");
+      const longOut = { status: "completed", returnedAt } as const;
+      await addLeave(ani, {
+        ...longOut,
+        startsAt: campus("08-05T23:59"),
+        endsAt: campus("08-06T10:00"),
+      });
+      const within = await addLeave(ani, {
+        ...longOut,
+        startsAt: campus("08-06T00:00"),
+        endsAt: campus("08-06T10:00"),
+      });
+
+      expect(await leaveIds(db)).toEqual([within]);
+    });
+  });
+
+  it.each([
+    ["outing", "pesiar"],
+    ["skip_activities", "itmk"],
+    ["special", "khusus"],
+  ] as const)("names leave of the kind %s %s", async (kind, name) => {
+    await inTestDatabase(async (db) => {
+      const { ani, addLeave } = await setUp(db);
+      await addLeave(ani, {
+        kind,
+        ...(kind === "special" && { specialReason: "family" }),
+        ...(kind === "skip_activities" && { destination: "", contact: "" }),
+      });
+
+      const { izin } = await readOwn(db);
+
+      expect(izin.map((leave) => leave.jenis)).toEqual([name]);
+    });
+  });
+
+  it.each([
+    ["recovered", "sembuh"],
+    ["self_care", "rawat_mandiri"],
+    ["dorm_isolation", "isolasi_asrama"],
+    ["clinic_isolation", "isolasi_poliklinik"],
+    ["health_centre_inpatient", "rawat_inap_puskesmas"],
+    ["hospital_inpatient", "rawat_inap_rumah_sakit"],
+  ] as const)("names the status %s %s", async (status, name) => {
+    await inTestDatabase(async (db) => {
+      const { ani, addStatus } = await setUp(db);
+      await addStatus(ani, { status });
+
+      const { sakit } = await readOwn(db);
+
+      expect(sakit.map((each) => each.status)).toEqual([name]);
+    });
+  });
+
   it("still holds leave that ended earlier when the resident came back within those days", async () => {
     await inTestDatabase(async (db) => {
       const { ani, addLeave } = await setUp(db);
