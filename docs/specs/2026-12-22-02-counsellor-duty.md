@@ -55,5 +55,5 @@ None.
   Konselor.
 - [x] 2. The tab "Pengaturan" with "Konselor yang bertugas" to read, for
   Kepala Unit and Konselor.
-- [ ] 3. Ticking the days and "Simpan" for Kepala Unit, with the refusal
+- [x] 3. Ticking the days and "Simpan" for Kepala Unit, with the refusal
   when a colleague saved first.

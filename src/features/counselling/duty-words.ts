@@ -17,3 +17,18 @@ export function dutyDaysLine(days: readonly DutyDay[]): string {
   if (days.length === 0) return NOT_ON_DUTY;
   return days.map((day) => DUTY_DAY_NAMES[day]).join(", ");
 }
+
+export const DUTY_NOT_ALLOWED =
+  "Hanya Kepala Unit yang dapat mengatur konselor yang bertugas.";
+
+export const DUTY_CHANGED_SINCE =
+  "Jadwal bertugas konselor ini sudah diubah lebih dulu. Daftar ini menampilkan hari terbaru.";
+
+export const NOT_A_COUNSELLOR =
+  "Akun ini tidak lagi berperan Konselor. Daftar ini menampilkan data terbaru.";
+
+export const DAYS_NOT_VALID = "Pilih hari Senin sampai Jumat saja.";
+
+export function dutySaved(name: string): string {
+  return `Jadwal bertugas ${name} disimpan.`;
+}

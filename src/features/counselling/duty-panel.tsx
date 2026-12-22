@@ -1,20 +1,10 @@
 import shared from "@/ui/data-screen.module.css";
-import { shownMoment } from "@/ui/day";
 import { toneBadge } from "@/ui/tone-badge";
 import styles from "./counselling.module.css";
+import { ChangedCell } from "./duty-changed";
+import { DutySetTable } from "./duty-set-table";
 import type { DutyList, DutyRow } from "./duty-view";
 import { DUTY_HEADING, dutyDaysLine, NO_COUNSELLOR } from "./duty-words";
-
-/** "Diubah": who changed the days last and when, or "-" when never set. */
-export function ChangedCell({ row }: { row: DutyRow }) {
-  if (row.changedBy === null || row.changedAt === null) return <>-</>;
-  return (
-    <>
-      <span className={shared.typed}>{row.changedBy}</span>
-      <small className={shared.detail}>{shownMoment(row.changedAt)}</small>
-    </>
-  );
-}
 
 function DutyTableRow({ row }: { row: DutyRow }) {
   return (
@@ -60,7 +50,8 @@ function DutyTable({ rows }: { rows: DutyRow[] }) {
 
 /**
  * "Konselor yang bertugas": every Konselor, by name, with the weekdays
- * they are on duty and who changed them last.
+ * they are on duty and who changed them last. Kepala Unit ticks the days
+ * and saves each Konselor; Konselor only read them.
  */
 export function DutyPanel({ list }: { list: DutyList }) {
   return (
@@ -73,6 +64,8 @@ export function DutyPanel({ list }: { list: DutyList }) {
       </div>
       {list.rows.length === 0 ? (
         <p className={shared.empty}>{NO_COUNSELLOR}</p>
+      ) : list.maySet ? (
+        <DutySetTable rows={list.rows} />
       ) : (
         <DutyTable rows={list.rows} />
       )}

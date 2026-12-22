@@ -71,3 +71,20 @@ describe("Konselor yang bertugas, to read", () => {
     expect(html).toContain(DUTY_HEADING);
   });
 });
+
+describe("Konselor yang bertugas, for Kepala Unit", () => {
+  it("shows Senin to Jumat to tick for each Konselor, the kept days ticked, with Simpan", () => {
+    const html = panelOf({ rows: [SET, NEVER_SET], maySet: true });
+
+    expect(html.match(/type="checkbox"/g)).toHaveLength(10);
+    expect(html.match(/checked=""/g)).toHaveLength(2);
+    expect(html).toContain('checked="" value="2"');
+    expect(html).toContain('checked="" value="4"');
+    for (const day of ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"]) {
+      expect(html).toContain(`<span>${day}</span>`);
+    }
+    expect(html.match(/>Simpan</g)).toHaveLength(2);
+    expect(html).toContain(NOT_ON_DUTY);
+    expect(html).toContain("Ratna Kusumawati, M.Si.");
+  });
+});
