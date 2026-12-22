@@ -9,6 +9,7 @@ export function counsellorTabs(open = "kalender"): TabLinksProps {
       { path: "mahasiswa", title: "Daftar Mahasiswa" },
       { path: "publikasi", title: "Publikasi Kesehatan Mental" },
       { path: "evaluasi", title: "Evaluasi" },
+      { path: "pengaturan", title: "Pengaturan" },
     ],
     open,
   };

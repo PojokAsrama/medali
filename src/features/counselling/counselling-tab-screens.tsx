@@ -7,6 +7,8 @@ import styles from "./counselling.module.css";
 import type { CounsellorStudents } from "./counselling-list-panel";
 import { EMERGENCY_TEXT } from "./counselling-screen";
 import { CounsellorFollowUp } from "./counsellor-follow-up";
+import { DutyPanel } from "./duty-panel";
+import type { DutyList } from "./duty-view";
 import type { EvaluationRecap } from "./evaluation-recap";
 import { EvaluationRecapPanel } from "./evaluation-recap-panel";
 import { PublishedPanel } from "./published-panel";
@@ -28,6 +30,7 @@ export const TAB_LEDES = {
     "Mahasiswa yang data kesehatan mentalnya sedang dipublikasikan, dengan persetujuan mahasiswa.",
   evaluation:
     "Rekap hasil evaluasi penyelenggaraan konseling oleh mahasiswa, tanpa nama.",
+  settings: "Hari bertugas setiap konselor, Senin sampai Jumat.",
 } as const;
 
 /** A tab of Konseling: the title, the row of tabs, its description, its parts. */
@@ -156,6 +159,21 @@ export function EvaluationTab({
   return (
     <CounsellingTab tabs={tabs} lede={TAB_LEDES.evaluation}>
       {recap && <EvaluationRecapPanel recap={recap} />}
+    </CounsellingTab>
+  );
+}
+
+/** The tab "Pengaturan": "Konselor yang bertugas". */
+export function SettingsTab({
+  tabs,
+  list,
+}: {
+  tabs: TabLinksProps;
+  list: DutyList | null;
+}) {
+  return (
+    <CounsellingTab tabs={tabs} lede={TAB_LEDES.settings}>
+      {list && <DutyPanel list={list} />}
     </CounsellingTab>
   );
 }

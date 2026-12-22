@@ -267,3 +267,11 @@
 .rowButtons {
   flex-wrap: wrap;
 }
+
+/* The ticks of Senin to Jumat of a Konselor with "Simpan", folding on a phone. */
+.dutyForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  align-items: center;
+}

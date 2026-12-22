@@ -75,6 +75,7 @@ export const PAGES = [
         title: "Publikasi Kesehatan Mental",
       },
       { id: "evaluation", path: "evaluasi", title: "Evaluasi" },
+      { id: "settings", path: "pengaturan", title: "Pengaturan" },
     ],
   },
   {
