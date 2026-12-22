@@ -11,12 +11,14 @@ import { DutyPanel } from "./duty-panel";
 import type { DutyList } from "./duty-view";
 import type { EvaluationRecap } from "./evaluation-recap";
 import { EvaluationRecapPanel } from "./evaluation-recap-panel";
+import { MonthCalendarPanel } from "./month-calendar-panel";
+import type { CalendarMonth } from "./month-calendar-view";
 import { PublishedPanel } from "./published-panel";
 import type { PublishedList } from "./published-view";
 import { ReferralPanel } from "./referral-panel";
 import type { ReferralList } from "./referral-view";
 import type { ScheduleFilter } from "./schedule-address";
-import { SchedulePanel } from "./schedule-panel";
+import { type AloneSchedule, SchedulePanel } from "./schedule-panel";
 import type { ScheduleBoard } from "./schedule-view";
 import { WarnBox } from "./warn-box";
 
@@ -61,22 +63,28 @@ export interface CounsellorSchedules {
   filter: ScheduleFilter;
   /** The Jenis chosen; none for "Semua jenis". */
   kind: ScheduleKind | null;
+  /** The one request a mark of the calendar asked for; none when left out. */
+  alone?: AloneSchedule | null;
 }
 
 /**
- * The tab "Kalender": the emergency notice, the dorm referrals and
- * "Jadwal konseling", each only for an account with its own right.
+ * The tab "Kalender": the emergency notice, the dorm referrals,
+ * "Kalender konseling" and "Jadwal konseling", each only for an account
+ * with its own right.
  */
 export function CalendarTab({
   tabs,
   referrals,
   schedules,
+  calendar = null,
   mayFollowUp,
   mayKeepSessions,
 }: {
   tabs: TabLinksProps;
   referrals: ReferralList | null;
   schedules: CounsellorSchedules | null;
+  /** "Kalender konseling", of Konselor only; none when left out. */
+  calendar?: CalendarMonth | null;
   /** "Tindak lanjuti" of a referral. */
   mayFollowUp: boolean;
   mayKeepSessions: boolean;
@@ -87,12 +95,14 @@ export function CalendarTab({
       {referrals && (
         <ReferralPanel list={referrals} mayFollowUp={mayFollowUp} />
       )}
+      {calendar && <MonthCalendarPanel calendar={calendar} />}
       {schedules && (
         <SchedulePanel
           board={schedules.board}
           filter={schedules.filter}
           kind={schedules.kind}
           mayKeepSessions={mayKeepSessions}
+          alone={schedules.alone ?? null}
         />
       )}
     </CounsellingTab>

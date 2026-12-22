@@ -43,7 +43,8 @@ import type {
 /** How many days ahead "Dijadwalkan 7 hari ke depan" looks. */
 const SOON_DAYS = 7;
 
-const OF_STUDENT = eq(students.id, counsellingSchedules.studentId);
+/** A request with its student. */
+export const OF_STUDENT = eq(students.id, counsellingSchedules.studentId);
 
 const IS_ACTIVE = inArray(counsellingSchedules.status, [...ACTIVE_STATUSES]);
 
@@ -75,7 +76,7 @@ function whileActive(column: SQL | AnyPgColumn): SQL {
 }
 
 /** The students whose requests Konselor sees: every one that is not removed. */
-function visible(actor: AccountForAccess): SQL {
+export function visible(actor: AccountForAccess): SQL {
   return visibleTo(rowLimitForAction(actor, "manage_counselling_schedules"));
 }
 
