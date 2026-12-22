@@ -33,7 +33,7 @@ import {
   NO_COUNSELLING_DATA,
   NOBODY_ON_FILTER,
 } from "./counselling-list-words";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
+import { STUDENTS_ADDRESS } from "./schedule-address";
 
 /** What Konselor sees of the students they work with on Konseling. */
 export interface CounsellorStudents {
@@ -64,7 +64,7 @@ function CounsellingNumberCards({ numbers }: { numbers: CounsellingNumbers }) {
 /** "Cari nama atau NIM" and the two filters, kept in the address. */
 function FilterRow({ params }: { params: CounsellingListParams }) {
   return (
-    <AutoSubmitForm action={COUNSELLING_ADDRESS}>
+    <AutoSubmitForm action={STUDENTS_ADDRESS}>
       <div className={shared.filters}>
         <input
           name="cari"

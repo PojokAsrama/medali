@@ -43,7 +43,7 @@ describe("the address of Daftar mahasiswa on Konseling", () => {
       readCounsellingListParams({ "status-konseling": "toString" }).status,
     ).toBeNull();
     expect(counsellingListAddress({ ...closed, page: 2 })).toBe(
-      "/konseling?status-konseling=closed&hal-mahasiswa=2",
+      "/konseling/mahasiswa?status-konseling=closed&hal-mahasiswa=2",
     );
   });
 
@@ -59,7 +59,7 @@ describe("the address of Daftar mahasiswa on Konseling", () => {
         status: null,
         page: 1,
       }),
-    ).toBe("/konseling");
+    ).toBe("/konseling/mahasiswa");
     expect(
       counsellingListAddress({
         query: "Bayu",
@@ -67,7 +67,9 @@ describe("the address of Daftar mahasiswa on Konseling", () => {
         status: null,
         page: 3,
       }),
-    ).toBe("/konseling?cari=Bayu&filter=menunggu-persetujuan&hal-mahasiswa=3");
+    ).toBe(
+      "/konseling/mahasiswa?cari=Bayu&filter=menunggu-persetujuan&hal-mahasiswa=3",
+    );
   });
 
   it("offers Semua, Menunggu persetujuan, Disetujui and Ada sesi berikutnya", () => {

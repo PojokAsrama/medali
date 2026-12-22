@@ -1,5 +1,5 @@
 import { firstParam, type SearchParams } from "@/ui/search-params";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
+import { CALENDAR_ADDRESS } from "./schedule-address";
 
 /*
  * The address of a page of "Rujukan potensi kesehatan mental dari
@@ -20,6 +20,6 @@ export function readReferralPage(params: SearchParams): number {
 
 /** The address of a page of the referrals; the first page names none. */
 export function referralAddress(page: number): string {
-  if (page <= 1) return COUNSELLING_ADDRESS;
-  return `${COUNSELLING_ADDRESS}?rujukan=${page}`;
+  if (page <= 1) return CALENDAR_ADDRESS;
+  return `${CALENDAR_ADDRESS}?rujukan=${page}`;
 }

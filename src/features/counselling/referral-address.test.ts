@@ -15,7 +15,7 @@ describe("the page of the referrals in the address", () => {
   });
 
   it("names the page after the first", () => {
-    expect(referralAddress(1)).toBe("/konseling");
-    expect(referralAddress(2)).toBe("/konseling?rujukan=2");
+    expect(referralAddress(1)).toBe("/konseling/kalender");
+    expect(referralAddress(2)).toBe("/konseling/kalender?rujukan=2");
   });
 });

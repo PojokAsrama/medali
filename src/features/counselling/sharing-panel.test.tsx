@@ -7,13 +7,14 @@ import {
   NO_SESSION,
   PICK_FIRST,
 } from "@/mental-health/sharing-words";
-import { CounsellingScreen } from "./counselling-screen";
+import { StudentsTab } from "./counselling-tab-screens";
 import {
   CounsellorSharingPanel,
   StudentSharing,
   sharingReadingOf,
 } from "./counsellor-sharing-panel";
 import type { SharingPanel, SharingView } from "./sharing-view";
+import { counsellorTabs } from "./test-tabs";
 
 // 10:00 on campus on 21 October 2026.
 const MOMENT = new Date("2026-10-21T03:00:00Z");
@@ -81,12 +82,26 @@ describe("reading the sharing of the picked student again", () => {
 describe("Publikasi data kesehatan mental", () => {
   it("shows to Konselor with the right, asking to pick a student first", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} mayShare={true} />,
+      <StudentsTab
+        tabs={counsellorTabs("mahasiswa")}
+        mayManageConsent={true}
+        mayKeepSessions={false}
+        mayShare={true}
+        students={null}
+        asked={null}
+      />,
     );
     expect(page).toContain("Publikasi data kesehatan mental");
     expect(page).toContain(PICK_FIRST);
     const without = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
+      <StudentsTab
+        tabs={counsellorTabs("mahasiswa")}
+        mayManageConsent={true}
+        mayKeepSessions={false}
+        mayShare={false}
+        students={null}
+        asked={null}
+      />,
     );
     expect(without).not.toContain("Publikasi data kesehatan mental");
   });

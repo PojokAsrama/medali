@@ -548,6 +548,7 @@ export const ROLES: Record<RoleId, Role> = {
     pages: [...STAFF_PAGES, "counselling", "announcements", "settings"],
     tabs: {
       ...VIEW_ALL_TABS,
+      counselling: ["evaluation"],
       dorm: ALL_DORM,
       settings: ["users", "new_students", "academic_periods", "proof_files"],
     },
@@ -1023,7 +1024,10 @@ export const ROLES: Record<RoleId, Role> = {
     title: "Konselor",
     initials: "KS",
     pages: ["assessment", "counselling"],
-    tabs: { assessment: ["mental_health"] },
+    tabs: {
+      assessment: ["mental_health"],
+      counselling: ["calendar", "students", "published", "evaluation"],
+    },
     actions: [
       "manage_counselling_consent",
       "manage_counselling_schedules",

@@ -1,5 +1,5 @@
 import { idParam, type SearchParams } from "@/ui/search-params";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
+import { EVALUATION_ADDRESS } from "./schedule-address";
 
 /*
  * The semester of "Rekap Evaluasi Konseling" in the address of Konseling.
@@ -9,10 +9,10 @@ import { COUNSELLING_ADDRESS } from "./schedule-address";
 
 const RECAP_PARAM = "evaluasi";
 
-/** Konseling with the recap of a semester. */
+/** The tab "Evaluasi" with the recap of a semester. */
 export function evaluationRecapAddress(periodId: string): string {
   const search = new URLSearchParams({ [RECAP_PARAM]: periodId });
-  return `${COUNSELLING_ADDRESS}?${search}`;
+  return `${EVALUATION_ADDRESS}?${search}`;
 }
 
 /** The semester the address asks the recap for, or null for the running one. */

@@ -8,6 +8,7 @@ import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { changeConsentAsCounsellor } from "./change-consent";
 import {
   lookUpConsent,
+  readPickableStudent,
   SEARCH_LIMIT,
   searchConsentStudents,
 } from "./consent-picks";
@@ -112,6 +113,47 @@ describe("searchConsentStudents", () => {
       });
     },
   );
+});
+
+describe("readPickableStudent", () => {
+  it("gives Konselor the student the address asks for, with NIM and program studi", async () => {
+    await inTestDatabase(async (db) => {
+      const [id] = await addStudents(db, 1);
+      if (!id) throw new Error("Student missing.");
+      const counsellor = await addTestActor(db, "Konselor Pilih", [
+        "counsellor",
+      ]);
+
+      expect(await readPickableStudent(db, counsellor, id)).toEqual({
+        id,
+        name: "Siswa Cari Konseling 01",
+        nim: "9986202001",
+        program: "Prodi Uji Cari Konseling",
+      });
+    });
+  });
+
+  it("gives nothing for a removed student, a made-up id, no id, or an account without the right", async () => {
+    await inTestDatabase(async (db) => {
+      const [kept, removed] = await addStudents(db, 2);
+      if (!kept || !removed) throw new Error("Students missing.");
+      await db
+        .update(students)
+        .set({ deletedAt: MOMENT })
+        .where(eq(students.id, removed));
+      const counsellor = await addTestActor(db, "Konselor Pilih", [
+        "counsellor",
+      ]);
+      const head = await addTestActor(db, "Kepala Unit Pilih", [
+        "head_of_unit",
+      ]);
+
+      expect(await readPickableStudent(db, counsellor, removed)).toBeNull();
+      expect(await readPickableStudent(db, counsellor, "bukan-id")).toBeNull();
+      expect(await readPickableStudent(db, counsellor, null)).toBeNull();
+      expect(await readPickableStudent(db, head, kept)).toBeNull();
+    });
+  });
 });
 
 describe("lookUpConsent", () => {

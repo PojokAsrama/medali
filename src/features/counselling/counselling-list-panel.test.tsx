@@ -23,7 +23,8 @@ import {
   NO_COUNSELLING_DATA,
   NOBODY_ON_FILTER,
 } from "./counselling-list-words";
-import { CounsellingScreen } from "./counselling-screen";
+import { StudentsTab } from "./counselling-tab-screens";
+import { counsellorTabs } from "./test-tabs";
 
 const ROW: CounsellingStudentRow = {
   studentId: "00000000-0000-4000-8000-000000000001",
@@ -200,19 +201,21 @@ describe("the search, the filter and the pages of Daftar mahasiswa", () => {
     );
     expect(html).toContain("1–20 dari 21 mahasiswa");
     expect(html).toContain(
-      'href="/konseling?cari=Ani&amp;filter=menunggu-persetujuan&amp;hal-mahasiswa=2"',
+      'href="/konseling/mahasiswa?cari=Ani&amp;filter=menunggu-persetujuan&amp;hal-mahasiswa=2"',
     );
   });
 });
 
-describe("Konseling with Daftar mahasiswa", () => {
-  it("shows it to Konselor under the panels, before Jadwal konseling", () => {
+describe("the tab Daftar Mahasiswa with Daftar mahasiswa", () => {
+  it("shows it to Konselor under the panels", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={null}
-        mayManage={true}
+      <StudentsTab
+        tabs={counsellorTabs("mahasiswa")}
+        mayManageConsent={true}
+        mayKeepSessions={false}
         mayShare={true}
         students={studentsOf([ROW])}
+        asked={null}
       />,
     );
     const consent = page.indexOf("Persetujuan konseling");
@@ -225,7 +228,14 @@ describe("Konseling with Daftar mahasiswa", () => {
 
   it("shows nothing of it without the list", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
+      <StudentsTab
+        tabs={counsellorTabs("mahasiswa")}
+        mayManageConsent={true}
+        mayKeepSessions={false}
+        mayShare={false}
+        students={null}
+        asked={null}
+      />,
     );
     expect(page).not.toContain("Daftar mahasiswa");
     expect(page).not.toContain("Sesi 30 hari terakhir");
@@ -253,13 +263,15 @@ describe("Rincian and Buka of a row", () => {
     expect(offered).toContain(">Buka</button>");
   });
 
-  it("shows Buka to Konselor on Konseling", () => {
+  it("shows Buka to Konselor on the tab Daftar Mahasiswa", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={null}
-        mayManage={true}
+      <StudentsTab
+        tabs={counsellorTabs("mahasiswa")}
+        mayManageConsent={true}
+        mayKeepSessions={false}
         mayShare={true}
         students={studentsOf([BUSY])}
+        asked={null}
       />,
     );
     expect(page).toContain(">Buka</button>");

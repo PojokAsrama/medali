@@ -1,7 +1,7 @@
 import { firstParam, type SearchParams } from "@/ui/search-params";
 import { searchText } from "@/ui/search-text";
 import { CASE_STATUSES, type CaseStatus } from "./case-ids";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
+import { STUDENTS_ADDRESS } from "./schedule-address";
 
 /*
  * The address of "Daftar mahasiswa" on Konseling and what it asks the
@@ -91,6 +91,6 @@ export function counsellingListAddress(params: CounsellingListParams): string {
   if (params.status !== null) search.set("status-konseling", params.status);
   if (params.page > 1) search.set("hal-mahasiswa", String(params.page));
   const text = search.toString();
-  if (text === "") return COUNSELLING_ADDRESS;
-  return `${COUNSELLING_ADDRESS}?${text}`;
+  if (text === "") return STUDENTS_ADDRESS;
+  return `${STUDENTS_ADDRESS}?${text}`;
 }
