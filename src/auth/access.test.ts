@@ -2148,6 +2148,17 @@ describe("may", () => {
     );
   });
 
+  it("lets Konselor alone see Kalender konseling, and names it in words", () => {
+    for (const role of ROLE_IDS) {
+      expect(may([role], "view_counselling_calendar")).toBe(
+        role === "counsellor",
+      );
+    }
+    expect(ACTION_TITLES.view_counselling_calendar).toBe(
+      "Kalender konseling: melihat jadwal sebulan dalam bentuk kalender",
+    );
+  });
+
   it("lets Kepala Unit alone read the recap of each Konselor, and names it in words", () => {
     for (const role of ROLE_IDS) {
       expect(may([role], "view_evaluations_of_each_counsellor")).toBe(

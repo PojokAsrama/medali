@@ -23,8 +23,8 @@ A mark leads to that request in "Jadwal konseling".
   before and after are blank, and today is marked.
 - Each day lists one mark per request of every Jenis held or asked on
   it, by hour: the hour and the student's name, as "08:30 Adit Nugraha".
-- A request in "Diajukan" or "Usulan jadwal lain" is in the colour of
-  "Pengajuan". One in "Dijadwalkan" is in the colour of "Dijadwalkan".
+- A request in "Diajukan", "Usulan jadwal lain" or "Minta jadwal ulang"
+  is in the colour of "Pengajuan". One in "Dijadwalkan" is in the colour of "Dijadwalkan".
   A legend under the month names both colours.
 - The colour is never the only sign: each mark also carries its status
   for a screen reader and when the pointer rests on it.
@@ -57,7 +57,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The requests of a month, by day and hour, with their status,
+- [x] 1. The requests of a month, by day and hour, with their status,
   for Konselor only, through a right of its own.
 - [ ] 2. "Kalender konseling" with the month, the colours, the legend
   and the month buttons, kept in the address.
