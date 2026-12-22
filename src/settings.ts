@@ -10,6 +10,7 @@ export const SETTING_NAMES = [
   "GOOGLE_CLIENT_SECRET",
   "CAMPUS_EMAIL_ENDING",
   "CAMPUS_COUNSELLING_CONTACT",
+  "BAM_READ_KEY",
 ] as const;
 
 export type SettingName = (typeof SETTING_NAMES)[number];
@@ -113,6 +114,22 @@ export function campusCounsellingContactOf(env: SettingsEnv): string {
 
 export function readCampusCounsellingContact(): string {
   return campusCounsellingContactOf(process.env);
+}
+
+/** The fewest characters the key of the BAM web holds. */
+const BAM_READ_KEY_MIN_LENGTH = 32;
+
+/**
+ * The key the BAM web reads with, or null while there is none, which
+ * turns the reading off. A key too short to be safe counts as none.
+ */
+export function bamReadKeyOf(env: SettingsEnv): string | null {
+  const key = (env.BAM_READ_KEY ?? "").trim();
+  return key.length < BAM_READ_KEY_MIN_LENGTH ? null : key;
+}
+
+export function readBamReadKey(): string | null {
+  return bamReadKeyOf(process.env);
 }
 
 /** What sign-in with Google needs: the two Google keys and the ending. */
