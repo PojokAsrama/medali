@@ -255,13 +255,51 @@ describe("Rekap Evaluasi Konseling of one Konselor", () => {
       expect(all?.count).toBe(4);
       expect(ofAyu?.counsellor).toEqual({ id: ayu.id, name: "Ayu Uji Rekap" });
       expect(ofAyu?.count).toBe(3);
-      expect(ofAyu?.shown?.suggestions).toHaveLength(3);
       expect(ofBudi?.count).toBe(1);
       expect(ofBudi?.shown).toBeNull();
     });
   });
 
-  it("lets Konselor pick only their own, as Saya sendiri, also with no evaluation yet", async () => {
+  it("holds back the recap of one Konselor while the others have 1 or 2, so all less one shows no fewer than 3", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+
+      for (const account of [kepala, ayu]) {
+        const ofAyu = await readEvaluationRecap(
+          db,
+          account,
+          { periodId: null, counsellorId: ayu.id },
+          IN_ODD,
+        );
+        expect(ofAyu?.count).toBe(3);
+        expect(ofAyu?.shown).toBeNull();
+      }
+    });
+  });
+
+  it("shows the recap of one Konselor from 3 when the others have none or 3 and more", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu, budi } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+      const one = { periodId: null, counsellorId: ayu.id };
+
+      await evaluated(db, ["7820-11-04", "7820-11-05"], {
+        program: "Prodi Uji Rekap Budi Lagi",
+        from: 50,
+        writer: budi,
+      });
+      const besideThree = await readEvaluationRecap(db, kepala, one, IN_ODD);
+      const own = await readEvaluationRecap(db, ayu, one, IN_ODD);
+
+      expect(besideThree?.shown?.suggestions).toHaveLength(3);
+      expect(own?.shown?.suggestions).toHaveLength(3);
+    });
+  });
+
+  it("lets Konselor pick only their own, as Saya sendiri, and only in a semester they have evaluations", async () => {
     await inTestDatabase(async (db) => {
       await addPeriods(db);
       const { ayu, budi } = await twoCounsellors(db);
@@ -279,9 +317,8 @@ describe("Rekap Evaluasi Konseling of one Konselor", () => {
       expect(own?.counsellor).toEqual({ id: ayu.id, name: "Saya sendiri" });
       expect(own?.count).toBe(3);
       expect(JSON.stringify(own)).not.toContain(budi.id);
-      expect(ofFresh?.counsellors).toEqual([
-        { id: fresh.id, name: "Saya sendiri" },
-      ]);
+      expect(JSON.stringify(own)).not.toContain("Budi Uji Rekap");
+      expect(ofFresh?.counsellors).toEqual([]);
     });
   });
 
@@ -317,6 +354,32 @@ describe("Rekap Evaluasi Konseling of one Konselor", () => {
 
       expect(even?.counsellors).toEqual([]);
       expect(even?.counsellor).toBeNull();
+    });
+  });
+
+  it("keeps the Konselor picked in another semester they have evaluations in", async () => {
+    await inTestDatabase(async (db) => {
+      const periods = await addPeriods(db);
+      const { ayu } = await twoCounsellors(db);
+      await evaluated(db, ["7821-03-01"], {
+        program: "Prodi Uji Rekap Ayu Genap",
+        from: 60,
+        writer: ayu,
+      });
+      const kepala = await reader(db, "head_of_unit");
+
+      const even = await readEvaluationRecap(
+        db,
+        kepala,
+        { periodId: periods.even, counsellorId: ayu.id },
+        IN_ODD,
+      );
+
+      expect(even?.counsellors).toEqual([
+        { id: ayu.id, name: "Ayu Uji Rekap" },
+      ]);
+      expect(even?.counsellor?.id).toBe(ayu.id);
+      expect(even?.count).toBe(1);
     });
   });
 

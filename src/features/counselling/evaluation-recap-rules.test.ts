@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recapOf } from "./evaluation-recap-rules";
+import { recapOf, recapOfPart } from "./evaluation-recap-rules";
 
 const ALL_FOUR = [4, 4, 4, 4, 4, 4, 4, 4, 4];
 
@@ -49,5 +49,29 @@ describe("recapOf", () => {
       "Bagus.",
       "Cukup baik.",
     ]);
+  });
+});
+
+describe("recapOfPart", () => {
+  const three = ["A", "B", "C"].map((suggestion) => ({
+    scores: ALL_FOUR,
+    suggestion,
+  }));
+
+  it("shows a part of 3 when the rest has none or 3 and more", () => {
+    expect(recapOfPart(three, 0).shown?.suggestions).toEqual(["A", "B", "C"]);
+    expect(recapOfPart(three, 3).shown?.suggestions).toEqual(["A", "B", "C"]);
+  });
+
+  it("holds back a part while the rest has 1 or 2", () => {
+    expect(recapOfPart(three, 1)).toEqual({ count: 3, shown: null });
+    expect(recapOfPart(three, 2)).toEqual({ count: 3, shown: null });
+  });
+
+  it("holds back a part of fewer than 3 as the whole is", () => {
+    expect(recapOfPart(three.slice(0, 2), 5)).toEqual({
+      count: 2,
+      shown: null,
+    });
   });
 });

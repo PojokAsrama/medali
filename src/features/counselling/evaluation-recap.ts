@@ -12,7 +12,12 @@ import {
   counsellingSessions,
 } from "@/db/schema";
 import { withTitle } from "./duty-list";
-import { type Recap, type RecapRow, recapOf } from "./evaluation-recap-rules";
+import {
+  type Recap,
+  type RecapRow,
+  recapOf,
+  recapOfPart,
+} from "./evaluation-recap-rules";
 
 /** A semester the recap can show, as the choice names it. */
 export interface SemesterChoice {
@@ -110,6 +115,18 @@ function readRows(
     );
 }
 
+/** The recap of one Konselor, held back while the others have 1 or 2. */
+async function recapOfCounsellor(
+  db: Database,
+  period: AcademicPeriod,
+  until: string | null,
+  writerId: string,
+  total: number,
+): Promise<Recap> {
+  const rows = await readRows(db, period, until, writerId);
+  return recapOfPart(rows, total - rows.length);
+}
+
 /**
  * Every account that recorded a session evaluated in the semester, by
  * name, also one that no longer holds the role Konselor.
@@ -140,9 +157,10 @@ async function readWriters(
 }
 
 /**
- * The Konselor the reader may pick: any who recorded a session evaluated
- * in the semester for one who may read each, only themselves as "Saya
- * sendiri" for one who keeps sessions, and none for any other.
+ * The Konselor the reader may pick among those who recorded a session
+ * evaluated in the semester: any of them for one who may read each, only
+ * themselves as "Saya sendiri" for one who keeps sessions, and none for
+ * any other.
  */
 async function choicesFor(
   db: Database,
@@ -150,13 +168,13 @@ async function choicesFor(
   period: AcademicPeriod,
   until: string | null,
 ): Promise<CounsellorChoice[]> {
+  const writers = await readWriters(db, period, until);
   if (may(account.roles, "view_evaluations_of_each_counsellor")) {
-    return readWriters(db, period, until);
+    return writers;
   }
-  if (may(account.roles, "keep_counselling_sessions")) {
-    return [{ id: account.id, name: OWN_RECAP }];
-  }
-  return [];
+  if (!may(account.roles, "keep_counselling_sessions")) return [];
+  const own = writers.some((each) => each.id === account.id);
+  return own ? [{ id: account.id, name: OWN_RECAP }] : [];
 }
 
 /**
@@ -185,12 +203,16 @@ export async function readEvaluationRecap(
   const counsellors = await choicesFor(db, account, period, until);
   const counsellor =
     counsellors.find((each) => each.id === asked.counsellorId) ?? null;
-  const rows = await readRows(db, period, until, counsellor?.id ?? null);
+  const all = await readRows(db, period, until, null);
+  const recap =
+    counsellor === null
+      ? recapOf(all)
+      : await recapOfCounsellor(db, period, until, counsellor.id, all.length);
   return {
     semesters,
     semester: choiceOf(period),
     counsellors,
     counsellor,
-    ...recapOf(rows),
+    ...recap,
   };
 }
