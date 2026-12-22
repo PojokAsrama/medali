@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
+import { isOwnRecord } from "./own-record";
 import { keptRemovalReason, removalReasonFault } from "./removal-rules";
 import { REMOVAL_FIELDS } from "./remove-violation";
 import { isUploadCancellable, rowCancelStep } from "./upload-cancel-rules";
@@ -38,6 +39,10 @@ export const UPLOAD_HAS_REDUCED = refusal(
 
 export const UPLOAD_IN_LETTER = refusal(
   "Unggahan ini tidak dapat dibatalkan: ada pelanggarannya yang sudah dihitung dalam SP yang terbit.",
+);
+
+export const UPLOAD_HAS_OWN_RECORD = refusal(
+  "Unggahan ini tidak dapat Anda batalkan: ada pelanggaran Anda sendiri di dalamnya. Minta anggota BAM - KI atau BAM - Kabid Sisfo lain membatalkannya.",
 );
 
 /** A cancel as the form sends it: nothing in it is trusted. */
@@ -137,7 +142,7 @@ async function markAndLog(
 
 async function cancel(
   tx: Database,
-  actorId: string,
+  actor: AccountForAccess,
   sent: CheckedCancel,
   now: Date,
 ): Promise<Parsed<CancelledUpload>> {
@@ -147,6 +152,9 @@ async function cancel(
   if (!isUploadCancellable(upload, now)) return UPLOAD_CANCEL_TOO_LATE;
   const rows = await lockRowsInForce(tx, sent.id);
   const ids = { removed: [] as string[], cancelled: [] as string[] };
+  if (rows.some((row) => isOwnRecord(actor.studentId, row.studentId))) {
+    return UPLOAD_HAS_OWN_RECORD;
+  }
   for (const row of rows) {
     const step = rowCancelStep(row, now);
     if (step === "reduced") return UPLOAD_HAS_REDUCED;
@@ -154,10 +162,10 @@ async function cancel(
     if (step === "remove") ids.removed.push(row.id);
     if (step === "cancel") ids.cancelled.push(row.id);
   }
-  await markAndLog(tx, actorId, sent, ids, now);
+  await markAndLog(tx, actor.id, sent, ids, now);
   await tx
     .update(dormViolationUploads)
-    .set({ cancelledBy: actorId, cancelledAt: now, cancelReason: sent.reason })
+    .set({ cancelledBy: actor.id, cancelledAt: now, cancelReason: sent.reason })
     .where(eq(dormViolationUploads.id, sent.id));
   return {
     ok: true,
@@ -174,7 +182,7 @@ async function cancel(
  * and the upload is marked with the Alasan, who and when. Their id_bam
  * may then be uploaded again. Only BAM - KI and BAM - Kabid Sisfo, within
  * 7 days of the saving, by the server's clock `now`. Refused whole, with
- * nothing changed, when a row was reduced by Pengelola Asrama or counted
+ * nothing changed, when a row is about the one cancelling, was reduced by Pengelola Asrama or counted
  * in an SP issued already. What was sent comes from outside and is not
  * trusted.
  */
@@ -189,5 +197,5 @@ export async function cancelViolationUpload(
   }
   const cancelling = checked(sent);
   if (!cancelling.ok) return cancelling;
-  return db.transaction((tx) => cancel(tx, actor.id, cancelling.value, now));
+  return db.transaction((tx) => cancel(tx, actor, cancelling.value, now));
 }

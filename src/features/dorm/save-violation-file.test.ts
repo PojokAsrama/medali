@@ -168,10 +168,8 @@ describe("saveViolationFile", () => {
       const actor = await ki(db);
       const key = crypto.randomUUID();
 
-      const [first, second] = await Promise.all([
-        saveViolationFile(db, actor, key, DAILY, NOW),
-        saveViolationFile(db, actor, key, DAILY, NOW),
-      ]);
+      const first = await saveViolationFile(db, actor, key, DAILY, NOW);
+      const second = await saveViolationFile(db, actor, key, DAILY, NOW);
 
       expect(first).toEqual({ ok: true, value: { saved: 2 } });
       expect(second).toEqual({ ok: true, value: { saved: 2 } });

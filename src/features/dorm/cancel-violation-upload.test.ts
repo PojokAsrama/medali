@@ -5,12 +5,13 @@ import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { dormViolations, dormViolationUploads } from "@/db/schema";
+import { dormViolations, dormViolationUploads, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   cancelViolationUpload,
   UPLOAD_ALREADY_CANCELLED,
   UPLOAD_CANCEL_TOO_LATE,
+  UPLOAD_HAS_OWN_RECORD,
   UPLOAD_HAS_REDUCED,
   UPLOAD_NOT_FOUND,
 } from "./cancel-violation-upload";
@@ -195,6 +196,34 @@ describe("cancelViolationUpload", () => {
           NOW,
         ),
       ).toEqual(UPLOAD_ALREADY_CANCELLED);
+    });
+  });
+
+  it("refuses an upload with a row about the one cancelling, and changes nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const { uploadId } = await uploadOf(db);
+      const [own] = await db
+        .select({ id: students.id })
+        .from(students)
+        .where(eq(students.nim, "9982160002"));
+      const actor = await addViolationActor(
+        db,
+        "Sisfo Uji Milik Sendiri",
+        ["bam_kabid_sisfo"],
+        own?.id ?? null,
+      );
+
+      expect(
+        await cancelViolationUpload(
+          db,
+          actor,
+          { uploadId, reason: REASON },
+          NOW,
+        ),
+      ).toEqual(UPLOAD_HAS_OWN_RECORD);
+      const rows = await rowsOf(db, uploadId);
+      expect(rows.every((row) => row.cancelledAt === null)).toBe(true);
+      expect(rows.every((row) => row.removedAt === null)).toBe(true);
     });
   });
 

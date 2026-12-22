@@ -137,7 +137,7 @@ type in Medali at the moment of saving.
   "Jadwal publikasi" does: the database keeps removal for announced
   rows. Rows removed one by one before stay as they are.
 - "Batalkan" is refused, and changes nothing, when a row of the upload
-  was reduced by Pengelola Asrama or counted in an SP issued already, as
+  is about the one cancelling, was reduced by Pengelola Asrama or counted in an SP issued already, as
   "Hapus (salah input)" refuses such a row.
 - The 7 days of "Batalkan" count from the moment the upload was saved.
 - "Riwayat unggahan" comes right after "Jadwal publikasi", lists every
