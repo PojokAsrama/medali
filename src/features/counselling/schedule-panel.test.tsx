@@ -272,3 +272,59 @@ describe("Jadwal konseling of Konselor", () => {
     ).not.toContain(NEEDS_CONSENT);
   });
 });
+
+describe("Untuk on Jadwal konseling", () => {
+  it("names the Konselor a request is for, and Siapa saja for a free one", () => {
+    const named = counsellorPage(
+      boardOf([{ ...CARD, forName: "Ayu Uji, M.Psi.", isForOther: false }]),
+    );
+    const free = counsellorPage(
+      boardOf([{ ...CARD, forName: null, isForOther: false }]),
+    );
+
+    expect(named).toContain(">Untuk<");
+    expect(named).toContain("Ayu Uji, M.Psi.");
+    expect(free).toContain("Siapa saja");
+  });
+
+  it("offers Setujui waktu ini and Usulkan waktu lain to the Konselor picked", () => {
+    const page = counsellorPage(
+      boardOf([{ ...CARD, forName: "Ayu Uji, M.Psi.", isForOther: false }]),
+    );
+
+    expect(buttonsOf(page)).toEqual(
+      expect.arrayContaining(["Setujui waktu ini", "Usulkan waktu lain"]),
+    );
+  });
+
+  it("offers neither to another Konselor, and says who may", () => {
+    const page = counsellorPage(
+      boardOf([{ ...CARD, forName: "Ayu Uji, M.Psi.", isForOther: true }]),
+    );
+
+    expect(buttonsOf(page)).not.toContain("Setujui waktu ini");
+    expect(buttonsOf(page)).not.toContain("Usulkan waktu lain");
+    expect(page).toContain(
+      "Hanya Ayu Uji, M.Psi. yang dapat menyetujui atau mengusulkan waktu.",
+    );
+  });
+
+  it("has no Untuk on an assignment", () => {
+    const page = counsellorPage(
+      boardOf([
+        {
+          ...CARD,
+          kind: "assigned",
+          status: "awaiting",
+          topic: "discipline_violation",
+          day: null,
+          hour: null,
+          way: null,
+          basis: "Dasar uji.",
+        },
+      ]),
+    );
+
+    expect(page).not.toContain(">Untuk<");
+  });
+});

@@ -97,6 +97,13 @@ export interface CounsellorScheduleCard {
   steps: ScheduleStepView[];
   /** Whether the student's consent is Disetujui, so a session may be written. */
   hasConsent: boolean;
+  /**
+   * "Untuk" of a voluntary request: the Konselor the student picked who
+   * still holds the role, or null for "Siapa saja". None for an assignment.
+   */
+  forName?: string | null;
+  /** Whether it is for another Konselor than the one reading it. */
+  isForOther?: boolean;
   version: string;
 }
 

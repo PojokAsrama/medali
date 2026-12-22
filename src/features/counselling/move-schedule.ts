@@ -15,6 +15,12 @@ import type {
   ScheduleKind,
   ScheduleStatus,
 } from "@/mental-health/schedule-ids";
+import {
+  CHOSEN_HOLDS_ROLE,
+  chosenCounsellor,
+  OF_CHOSEN,
+} from "./chosen-counsellor";
+import { onlyChosenMay } from "./duty-words";
 import { readScheduleCard } from "./schedule-board";
 import {
   checkAnotherTime,
@@ -80,6 +86,11 @@ export interface Press {
   set: PgUpdateSetSource<typeof counsellingSchedules>;
   /** Why it is refused for the time the request holds now, if it is. */
   refusedFor?: (day: string, hour: string) => string | null;
+  /**
+   * Whether only the Konselor the student picked may make it, while they
+   * hold the role: "Setujui waktu ini" and "Usulkan waktu lain".
+   */
+  onlyChosen?: boolean;
   now: Date;
 }
 
@@ -95,6 +106,8 @@ interface Kept {
   day: string | null;
   hour: string | null;
   changedAt: Date;
+  /** The Konselor picked who still holds the role; null for a free request. */
+  reservedFor: { id: string; name: string } | null;
 }
 
 /** Why the press is refused for the time the request holds, if it is. */
@@ -120,12 +133,22 @@ async function lockSchedule(
       day: counsellingSchedules.day,
       hour: counsellingSchedules.hour,
       changedAt: counsellingSchedules.changedAt,
+      chosenId: counsellingSchedules.chosenCounsellorId,
+      chosenName: chosenCounsellor.name,
+      holds: CHOSEN_HOLDS_ROLE,
     })
     .from(counsellingSchedules)
     .innerJoin(students, eq(students.id, counsellingSchedules.studentId))
+    .leftJoin(chosenCounsellor, OF_CHOSEN)
     .where(and(eq(counsellingSchedules.id, id), allowed))
     .for("update", { of: counsellingSchedules });
-  return kept ?? null;
+  if (!kept) return null;
+  const { chosenId, chosenName, holds, ...rest } = kept;
+  const reservedFor =
+    chosenId !== null && chosenName !== null && holds
+      ? { id: chosenId, name: chosenName }
+      : null;
+  return { ...rest, reservedFor };
 }
 
 async function applyTo(
@@ -139,6 +162,10 @@ async function applyTo(
   const after = scheduleAfter(press.move, current.status, current.kind);
   const isAsShown = versionOf(current.changedAt) === press.version;
   if (!isAsShown || after === null) return { kind: "changed" };
+  const { reservedFor } = current;
+  if (press.onlyChosen && reservedFor && reservedFor.id !== press.actorId) {
+    return { kind: "refused", error: onlyChosenMay(reservedFor.name) };
+  }
   const refusal = refusalFor(press, current);
   if (refusal !== null) return { kind: "refused", error: refusal };
   await tx
@@ -215,7 +242,8 @@ export async function counsellorPress(
 /**
  * "Setujui waktu ini" of Konselor on a Diajukan request: it becomes
  * Dijadwalkan at the time the student asked, with them as its Konselor.
- * Refused when that time has passed. `id` and `version` come from
+ * Refused when that time has passed, and when the student picked another
+ * Konselor who still holds the role. `id` and `version` come from
  * outside and are not trusted.
  */
 export async function approveSchedule(
@@ -236,6 +264,7 @@ export async function approveSchedule(
     set: { counsellorId: actor.id, counsellorMessage: null },
     refusedFor: (day: string, hour: string) =>
       hasPassed(day, hour, now) ? WISHED_TIME_PASSED : null,
+    onlyChosen: true,
     now,
   };
   return counsellorPress(db, actor, press, APPROVED);
@@ -244,7 +273,8 @@ export async function approveSchedule(
 /**
  * "Usulkan waktu lain" of Konselor on a Diajukan request: it becomes
  * Usulan jadwal lain at the time sent, with the message for the student.
- * Refused for a weekend or a time already passed. What was sent is not
+ * Refused for a weekend or a time already passed, and when the student
+ * picked another Konselor who still holds the role. What was sent is not
  * trusted.
  */
 export async function proposeSchedule(
@@ -267,6 +297,7 @@ export async function proposeSchedule(
     move: "propose" as const,
     version: sentVersion(version),
     set: { ...time, counsellorId: actor.id, counsellorMessage: message },
+    onlyChosen: true,
     now,
   };
   return counsellorPress(db, actor, press, PROPOSED);

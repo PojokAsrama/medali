@@ -72,5 +72,5 @@ None.
   duty that weekday; sample data has requests of both kinds.
 - [x] 2. "Konselor" on "Daftar konseling sukarela", following the date,
   and "Konselor yang dipilih" on the student's own card.
-- [ ] 3. "Untuk" on "Jadwal konseling", and only the named Konselor may
+- [x] 3. "Untuk" on "Jadwal konseling", and only the named Konselor may
   approve or propose on a named request.

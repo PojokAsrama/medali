@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ScheduleStatus } from "@/mental-health/schedule-ids";
 import styles from "./counselling.module.css";
+import { ANY_COUNSELLOR_SHORT } from "./duty-words";
 import { Fact, KindBadge, ScheduleBadge } from "./schedule-card-parts";
 import type { CounsellorScheduleCard } from "./schedule-view";
 import {
@@ -74,6 +75,9 @@ export function CounsellorScheduleCardView({
         </Fact>
         {card.way && (
           <Fact title="Cara">{COUNSELLING_WAY_WORDS[card.way]}</Fact>
+        )}
+        {card.forName !== undefined && (
+          <Fact title="Untuk">{card.forName ?? ANY_COUNSELLOR_SHORT}</Fact>
         )}
         {card.counsellorName && (
           <Fact title="Konselor">{card.counsellorName}</Fact>
