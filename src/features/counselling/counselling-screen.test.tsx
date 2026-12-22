@@ -283,6 +283,20 @@ describe("Jadwal konseling saya", () => {
     ]);
   });
 
+  it("shows Konselor yang dipilih on a voluntary request: the name picked, or Siapa saja yang tersedia", () => {
+    const named = studentPage(null, [
+      scheduleOf("submitted", {
+        chosenCounsellorName: "Yusuf Hidayat, S.E., M.Si.",
+      }),
+    ]);
+    const free = studentPage(null, [scheduleOf("submitted")]);
+
+    expect(named).toContain("Konselor yang dipilih");
+    expect(named).toContain("Yusuf Hidayat, S.E., M.Si.");
+    expect(free).toContain("Konselor yang dipilih");
+    expect(free).toContain("Siapa saja yang tersedia");
+  });
+
   it("names the Konselor of a Dijadwalkan request", () => {
     const page = studentPage(null, [
       scheduleOf("scheduled", { counsellorName: "Konselor Contoh" }),
@@ -295,6 +309,17 @@ describe("Jadwal konseling saya", () => {
 });
 
 describe("an assignment in Jadwal konseling saya", () => {
+  it("has no Konselor yang dipilih", () => {
+    const page = studentPage(null, [
+      scheduleOf("awaiting", {
+        kind: "assigned",
+        topic: "discipline_violation",
+      }),
+    ]);
+
+    expect(page).not.toContain("Konselor yang dipilih");
+  });
+
   const WAITING = scheduleOf("awaiting", {
     kind: "assigned",
     topic: "discipline_violation",

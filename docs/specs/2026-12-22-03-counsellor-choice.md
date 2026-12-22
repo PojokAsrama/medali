@@ -70,7 +70,7 @@ None.
 - [x] 1. A voluntary request keeps the Konselor chosen, or none for
   "Siapa saja yang tersedia"; the registration checks the Konselor is on
   duty that weekday; sample data has requests of both kinds.
-- [ ] 2. "Konselor" on "Daftar konseling sukarela", following the date,
+- [x] 2. "Konselor" on "Daftar konseling sukarela", following the date,
   and "Konselor yang dipilih" on the student's own card.
 - [ ] 3. "Untuk" on "Jadwal konseling", and only the named Konselor may
   approve or propose on a named request.

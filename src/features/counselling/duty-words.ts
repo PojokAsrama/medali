@@ -35,3 +35,8 @@ export function dutySaved(name: string): string {
 
 export const CHOSEN_NOT_ON_DUTY =
   "Konselor ini tidak bertugas pada hari itu. Pilih konselor lain.";
+
+export const ANY_COUNSELLOR = "Siapa saja yang tersedia";
+
+export const NO_COUNSELLOR_ON_DAY =
+  "Tidak ada konselor yang bertugas pada hari itu.";

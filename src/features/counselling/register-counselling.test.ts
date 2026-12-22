@@ -291,6 +291,7 @@ describe("Jadwal konseling saya", () => {
           way: "in_person",
           counsellorName: null,
           counsellorMessage: null,
+          chosenCounsellorName: null,
           version: NOW.toISOString(),
         },
       ]);
@@ -349,6 +350,8 @@ describe("Daftar konseling with a Konselor picked", () => {
       const [kept] = await schedulesOf(db);
       expect(kept?.chosenCounsellorId).toBe(people.counsellor.id);
       expect(kept?.counsellorId).toBeNull();
+      const [own] = await readOwnSchedules(db, studentOf(people));
+      expect(own?.chosenCounsellorName).toBe("Konselor Uji");
     });
   });
 

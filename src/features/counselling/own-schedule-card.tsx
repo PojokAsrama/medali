@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ScheduleStatus } from "@/mental-health/schedule-ids";
 import styles from "./counselling.module.css";
+import { ANY_COUNSELLOR } from "./duty-words";
 import { Fact, MandatoryBadge, ScheduleBadge } from "./schedule-card-parts";
 import type { OwnScheduleView } from "./schedule-view";
 import {
@@ -59,6 +60,11 @@ export function OwnScheduleCard({
         </Fact>
         {schedule.way && (
           <Fact title="Cara">{COUNSELLING_WAY_WORDS[schedule.way]}</Fact>
+        )}
+        {schedule.kind === "voluntary" && (
+          <Fact title="Konselor yang dipilih">
+            {schedule.chosenCounsellorName ?? ANY_COUNSELLOR}
+          </Fact>
         )}
         {schedule.counsellorName && (
           <Fact title="Konselor">{schedule.counsellorName}</Fact>

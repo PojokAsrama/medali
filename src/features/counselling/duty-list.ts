@@ -4,11 +4,12 @@ import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accountRoles, accounts, counsellorDuties } from "@/db/schema";
 import { inDayOrder, isDutyDay } from "./duty-days";
-import type { DutyList } from "./duty-view";
+import type { DutyChoice, DutyList } from "./duty-view";
 
 const changer = alias(accounts, "changer");
 
-function withTitle(name: string, title: string | null): string {
+/** A name with its title after a comma, as the lists show it. */
+export function withTitle(name: string, title: string | null): string {
   return title ? `${name}, ${title}` : name;
 }
 
@@ -53,4 +54,36 @@ export async function readDutyList(
       changedAt: row.changedAt,
     })),
   };
+}
+
+/**
+ * The Konselor a student may pick on "Daftar konseling sukarela": every
+ * account that holds the role Konselor now and is on duty on at least
+ * one weekday, by name, with those days. Nothing else of the account is
+ * read. None for an account that may not register.
+ */
+export async function readDutyChoices(
+  db: Database,
+  actor: AccountForAccess,
+): Promise<DutyChoice[]> {
+  if (!may(actor.roles, "register_own_counselling")) return [];
+  const found = await db
+    .select({
+      id: accounts.id,
+      name: accounts.name,
+      title: accounts.title,
+      days: counsellorDuties.days,
+    })
+    .from(accountRoles)
+    .innerJoin(accounts, eq(accounts.id, accountRoles.accountId))
+    .innerJoin(counsellorDuties, eq(counsellorDuties.accountId, accounts.id))
+    .where(and(eq(accountRoles.role, "counsellor"), isNull(accounts.deletedAt)))
+    .orderBy(asc(accounts.name), asc(accounts.id));
+  return found
+    .map((row) => ({
+      id: row.id,
+      name: withTitle(row.name, row.title),
+      days: inDayOrder(row.days.filter(isDutyDay)),
+    }))
+    .filter((choice) => choice.days.length > 0);
 }

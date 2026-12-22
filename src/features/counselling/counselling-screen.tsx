@@ -2,6 +2,7 @@ import type { OwnSessionSummary } from "@/mental-health/session-view";
 import { PageHead } from "@/ui/page-head";
 import type { ConsentView } from "./consent-view";
 import styles from "./counselling.module.css";
+import type { DutyChoice } from "./duty-view";
 import { OwnConsentBox } from "./own-consent-box";
 import { OwnHistoryList } from "./own-history-list";
 import { OwnScheduleList } from "./own-schedule-list";
@@ -41,6 +42,8 @@ export interface OwnRegistration {
   history: OwnHistory;
   /** The first day a request may be for: tomorrow on campus. */
   tomorrow: string;
+  /** The Konselor on duty on some weekday, to pick when registering. */
+  counsellors?: DutyChoice[];
 }
 
 function OwnPart({ own }: { own: OwnCounselling }) {
@@ -53,7 +56,10 @@ function OwnPart({ own }: { own: OwnCounselling }) {
       {own.registration && (
         // A new step of Riwayat in the address starts with no message.
         <ScheduleNotice clearOn={String(own.registration.history.shown)}>
-          <RegisterForm tomorrow={own.registration.tomorrow} />
+          <RegisterForm
+            tomorrow={own.registration.tomorrow}
+            counsellors={own.registration.counsellors ?? []}
+          />
           <OwnScheduleList
             schedules={own.registration.schedules}
             tomorrow={own.registration.tomorrow}

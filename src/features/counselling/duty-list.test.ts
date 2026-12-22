@@ -5,7 +5,7 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { accountRoles, accounts, counsellorDuties } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { readDutyList } from "./duty-list";
+import { readDutyChoices, readDutyList } from "./duty-list";
 
 const inTestDatabase = withTestDatabase();
 
@@ -132,6 +132,48 @@ describe("Konselor yang bertugas", () => {
         const other = { ...counsellor, roles: [role] };
         expect(await readDutyList(db, other)).toBeNull();
       }
+    });
+  });
+});
+
+describe("the Konselor a student may pick", () => {
+  it("are those with the role now and a day on duty, by name, with the days and nothing else", async () => {
+    await inTestDatabase(async (db) => {
+      const head = await addAccount(db, "Kepala Uji Pilih", ["head_of_unit"]);
+      const student = { ...head, roles: ["student" as const] };
+      const zaki = await addAccount(
+        db,
+        "Zaki Uji Pilih",
+        ["counsellor"],
+        "M.Psi.",
+      );
+      const ayu = await addAccount(db, "Ayu Uji Pilih", ["counsellor"]);
+      const idle = await addAccount(db, "Idle Uji Pilih", ["counsellor"]);
+      const former = await addAccount(db, "Mantan Uji Pilih", ["upk_staff"]);
+      for (const [account, days] of [
+        [zaki, [5, 1]],
+        [ayu, [3]],
+        [idle, []],
+        [former, [2]],
+      ] as const) {
+        await db.insert(counsellorDuties).values({
+          accountId: account.id,
+          days: [...days],
+          changedBy: head.id,
+          changedAt: MOMENT,
+        });
+      }
+      const ids = [zaki.id, ayu.id, idle.id, former.id];
+
+      const choices = (await readDutyChoices(db, student)).filter((each) =>
+        ids.includes(each.id),
+      );
+
+      expect(choices).toEqual([
+        { id: ayu.id, name: "Ayu Uji Pilih", days: [3] },
+        { id: zaki.id, name: "Zaki Uji Pilih, M.Psi.", days: [1, 5] },
+      ]);
+      expect(await readDutyChoices(db, head)).toEqual([]);
     });
   });
 });

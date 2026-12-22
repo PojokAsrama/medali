@@ -27,6 +27,11 @@ export interface OwnScheduleView {
   way: CounsellingWay | null;
   /** The Konselor of an agreed time; null before. */
   counsellorName: string | null;
+  /**
+   * "Konselor yang dipilih" of a voluntary request: the name picked, or
+   * null for "Siapa saja yang tersedia". Not shown for an assignment.
+   */
+  chosenCounsellorName?: string | null;
   /** "Pesan konselor" of a proposed or agreed time; null otherwise. */
   counsellorMessage: string | null;
   /** What a press sends back, so a change made since is caught. */
