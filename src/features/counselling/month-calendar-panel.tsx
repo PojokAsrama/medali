@@ -12,7 +12,9 @@ import {
   CALENDAR_TITLE,
   EARLIER_MONTH,
   LATER_MONTH,
+  listDayTitle,
   markStatusWords,
+  NO_MARKS,
   THIS_MONTH,
   WAITING_WORDS,
 } from "./month-calendar-words";
@@ -144,6 +146,37 @@ function MonthGrid({
   );
 }
 
+/**
+ * The month on a phone, where seven columns are too narrow: the days that
+ * have requests, one under the other, each with its marks.
+ */
+function MonthList({
+  calendar,
+  byDay,
+}: {
+  calendar: CalendarMonth;
+  byDay: Map<string, CalendarMark[]>;
+}) {
+  return (
+    <div className={styles.list}>
+      {byDay.size === 0 ? (
+        <p className={shared.emptySection}>{NO_MARKS}</p>
+      ) : (
+        [...byDay].map(([day, marks]) => (
+          <section
+            key={day}
+            className={`${styles.listDay} ${day === calendar.today ? styles.today : ""}`}
+            aria-current={day === calendar.today ? "date" : undefined}
+          >
+            <h3 className={styles.listDate}>{listDayTitle(day)}</h3>
+            <MarkList marks={marks} month={calendar.month} />
+          </section>
+        ))
+      )}
+    </div>
+  );
+}
+
 function Legend() {
   return (
     <ul className={styles.legend} aria-label="Keterangan warna">
@@ -180,6 +213,7 @@ export function MonthCalendarPanel({ calendar }: { calendar: CalendarMonth }) {
       <h2 className={shared.heading}>{CALENDAR_TITLE}</h2>
       <MonthTop calendar={calendar} />
       <MonthGrid calendar={calendar} byDay={byDay} />
+      <MonthList calendar={calendar} byDay={byDay} />
       <Legend />
     </section>
   );

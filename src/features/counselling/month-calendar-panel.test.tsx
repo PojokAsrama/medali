@@ -109,3 +109,22 @@ describe("a mark of Kalender konseling", () => {
     );
   });
 });
+
+describe("Kalender konseling on a phone", () => {
+  it("lists the days that have requests, each named with its weekday", () => {
+    const html = panelOf();
+
+    expect(html).toContain(">Selasa, 22 Des 2026</h3>");
+    expect(html).toContain(">Selasa, 29 Des 2026</h3>");
+    expect(html.indexOf(">Selasa, 22 Des 2026<")).toBeLessThan(
+      html.indexOf(">Selasa, 29 Des 2026<"),
+    );
+    expect(html).not.toContain(">Rabu, 23 Des 2026<");
+  });
+
+  it("says when the month has no request", () => {
+    const html = panelOf({ ...DECEMBER, marks: [] });
+
+    expect(html).toContain("Tidak ada jadwal konseling pada bulan ini.");
+  });
+});

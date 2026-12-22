@@ -12,8 +12,8 @@ A mark leads to that request in "Jadwal konseling".
 
 ## Who it is for
 
-- Konselor only. Kepala Unit Pembangunan Karakter keeps "Jadwal
-  konseling" as today, without the calendar.
+- Konselor only. Kepala Unit Pembangunan Karakter has no tab Kalender
+  today, and gets no calendar.
 
 ## What should happen
 
@@ -62,4 +62,4 @@ None.
 - [x] 2. "Kalender konseling" with the month, the colours, the legend
   and the month buttons, kept in the address.
 - [x] 3. A mark leads to that request alone in "Jadwal konseling".
-- [ ] 4. The month as a list of days on a phone.
+- [x] 4. The month as a list of days on a phone.

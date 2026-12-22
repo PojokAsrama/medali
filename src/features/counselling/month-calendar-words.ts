@@ -1,4 +1,7 @@
+import { weekdayOf } from "@/academic-periods/weekdays";
+import { shownDay } from "@/ui/day";
 import type { CalendarStatus } from "./month-calendar-view";
+import { WEEKDAY_WORDS } from "./month-grid";
 import { SCHEDULE_STATUS_WORDS } from "./schedule-words";
 
 /*
@@ -24,3 +27,12 @@ export function markStatusWords(status: CalendarStatus): string {
 /** Above the one request a mark leads to, in "Jadwal konseling". */
 export const ALONE_WORDS = "Menampilkan satu jadwal dari kalender.";
 export const WHOLE_LIST_WORDS = "Tampilkan semua jadwal";
+
+/** On a phone, a month with no request. */
+export const NO_MARKS = "Tidak ada jadwal konseling pada bulan ini.";
+
+/** A day of the list on a phone, such as Senin, 21 Des 2026. */
+export function listDayTitle(day: string): string {
+  const weekday = WEEKDAY_WORDS[(weekdayOf(day) + 6) % 7];
+  return `${weekday}, ${shownDay(day)}`;
+}
