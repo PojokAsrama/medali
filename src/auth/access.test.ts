@@ -2148,6 +2148,17 @@ describe("may", () => {
     );
   });
 
+  it("lets Kepala Unit alone read the recap of each Konselor, and names it in words", () => {
+    for (const role of ROLE_IDS) {
+      expect(may([role], "view_evaluations_of_each_counsellor")).toBe(
+        role === "head_of_unit",
+      );
+    }
+    expect(ACTION_TITLES.view_evaluations_of_each_counsellor).toBe(
+      "Rekap Evaluasi Konseling: melihat rekap setiap konselor, bukan hanya rekap sendiri",
+    );
+  });
+
   it("lets Kepala Unit alone set Konselor yang bertugas, and Kepala Unit and Konselor read it", () => {
     const readers: RoleId[] = ["head_of_unit", "counsellor"];
     for (const role of ROLE_IDS) {

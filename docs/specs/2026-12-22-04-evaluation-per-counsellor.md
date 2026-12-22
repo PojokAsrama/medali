@@ -25,8 +25,8 @@ reads any Konselor; a Konselor reads their own only, beside the total.
   of the sessions that Konselor recorded in that semester: the count,
   and from 3 on the averages, the counts of 1 to 5 and Saran/Masukan.
 - While that Konselor has fewer than 3 evaluations in the semester, then
-  only the count shows, with "Rekap tampil setelah ada 3 evaluasi.", as
-  for the total today.
+  only "Rekap tampil setelah ada 3 evaluasi." shows, as for the total
+  today.
 - When Konselor opens the tab Evaluasi, then "Konselor" offers only
   "Semua konselor" and "Saya sendiri".
 - When an address names another Konselor for a Konselor, then the recap
@@ -53,7 +53,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The recap of one Konselor in a semester, from the sessions they
+- [x] 1. The recap of one Konselor in a semester, from the sessions they
   recorded, for Kepala Unit of any Konselor and for Konselor of their
   own, with the rest refused.
 - [ ] 2. "Konselor" beside "Semester" on the tab Evaluasi, kept in the

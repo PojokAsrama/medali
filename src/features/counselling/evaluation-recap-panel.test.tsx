@@ -20,6 +20,8 @@ const EVEN = {
 const SHOWN: EvaluationRecap = {
   semesters: [ODD, EVEN],
   semester: ODD,
+  counsellors: [],
+  counsellor: null,
   count: 3,
   shown: {
     statements: EVALUATION_STATEMENTS.map((_, index) => ({
