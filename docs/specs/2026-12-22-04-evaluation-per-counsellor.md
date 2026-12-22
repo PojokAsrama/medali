@@ -68,4 +68,4 @@ None.
 - [x] 3. The recap of one Konselor held back while the other Konselor
   have 1 or 2 evaluations, and "Konselor" offering only Konselor with
   evaluations in the semester.
-- [ ] 4. "Semester" and "Konselor" one under the other on a phone.
+- [x] 4. "Semester" and "Konselor" one under the other on a phone.

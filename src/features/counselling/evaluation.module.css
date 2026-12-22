@@ -93,3 +93,9 @@
 .suggestions li {
   overflow-wrap: anywhere;
 }
+
+/* "Semester" and "Konselor" above the recap, one under the other on a phone. */
+.picks {
+  flex-direction: var(--recap-picks-direction);
+  align-items: flex-start;
+}

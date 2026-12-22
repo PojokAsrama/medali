@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import shared from "@/ui/data-screen.module.css";
+import styles from "./evaluation.module.css";
 import type { CounsellorChoice, SemesterChoice } from "./evaluation-recap";
 import { evaluationRecapAddress } from "./evaluation-recap-address";
 import { ALL_COUNSELLORS } from "./evaluation-recap-words";
@@ -32,7 +33,7 @@ export function RecapSemesterPick({
     });
   }
   return (
-    <div className={shared.filters}>
+    <div className={`${shared.filters} ${styles.picks}`}>
       <select
         className={shared.input}
         aria-label="Semester"
