@@ -5,7 +5,11 @@ import { SAMPLE_COUNSELLOR_DUTIES } from "./sample-counsellor-duties";
 import { accounts, counsellorDuties } from "./schema";
 import { momentOf, sampleAccountOf } from "./seed-siku-adjustments";
 
-async function staffAccountNamed(db: Database, name: string): Promise<string> {
+/** The staff account of a sample name, never a student's own. */
+export async function staffAccountNamed(
+  db: Database,
+  name: string,
+): Promise<string> {
   const [found] = await db
     .select({ id: accounts.id })
     .from(accounts)

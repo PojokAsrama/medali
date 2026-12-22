@@ -1,0 +1,3 @@
+ALTER TABLE "counselling_schedules" ADD COLUMN "chosen_counsellor_id" uuid;--> statement-breakpoint
+ALTER TABLE "counselling_schedules" ADD CONSTRAINT "counselling_schedules_chosen_counsellor_id_accounts_id_fk" FOREIGN KEY ("chosen_counsellor_id") REFERENCES "public"."accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "counselling_schedules" ADD CONSTRAINT "counselling_schedules_chosen_counsellor_of_voluntary" CHECK ("counselling_schedules"."chosen_counsellor_id" is null or "counselling_schedules"."kind" = 'voluntary');

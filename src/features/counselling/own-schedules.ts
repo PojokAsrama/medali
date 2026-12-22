@@ -1,11 +1,16 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { versionOf } from "@/db/row-version";
 import { accounts, counsellingSchedules } from "@/db/schema";
 import { ACTIVE_STATUSES } from "@/mental-health/schedule-ids";
+import { withTitle } from "./duty-list";
 import { topicOf } from "./schedule-rules";
+
 import type { OwnScheduleView } from "./schedule-view";
+
+const chosen = alias(accounts, "chosen");
 
 /**
  * The active requests and assignments of the signed-in student, the
@@ -31,11 +36,14 @@ export async function readOwnSchedules(
       hour: counsellingSchedules.hour,
       way: counsellingSchedules.way,
       counsellorName: accounts.name,
+      chosenName: chosen.name,
+      chosenTitle: chosen.title,
       counsellorMessage: counsellingSchedules.counsellorMessage,
       changedAt: counsellingSchedules.changedAt,
     })
     .from(counsellingSchedules)
     .leftJoin(accounts, eq(accounts.id, counsellingSchedules.counsellorId))
+    .leftJoin(chosen, eq(chosen.id, counsellingSchedules.chosenCounsellorId))
     .where(
       and(
         eq(counsellingSchedules.studentId, actor.studentId),
@@ -43,7 +51,7 @@ export async function readOwnSchedules(
       ),
     )
     .orderBy(desc(counsellingSchedules.createdAt));
-  return rows.map(({ changedAt, ...row }) => {
+  return rows.map(({ changedAt, chosenName, chosenTitle, ...row }) => {
     const hasKonselorTime =
       row.status === "proposed" || row.status === "scheduled";
     return {
@@ -51,6 +59,8 @@ export async function readOwnSchedules(
       topic: topicOf(row.kind, row.topic),
       counsellorName: row.status === "scheduled" ? row.counsellorName : null,
       counsellorMessage: hasKonselorTime ? row.counsellorMessage : null,
+      chosenCounsellorName:
+        chosenName === null ? null : withTitle(chosenName, chosenTitle),
       version: versionOf(changedAt),
     };
   });

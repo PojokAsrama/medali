@@ -6,6 +6,7 @@ import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
 import { readOwnConsent } from "@/features/counselling/consent-reads";
 import { CounsellingScreen } from "@/features/counselling/counselling-screen";
+import { readDutyChoices } from "@/features/counselling/duty-list";
 import { readOwnHistory } from "@/features/counselling/own-history";
 import { readOwnSchedules } from "@/features/counselling/own-schedules";
 import { readOwnSessionSummary } from "@/features/counselling/own-sessions";
@@ -19,12 +20,14 @@ async function registrationPart(
 ) {
   if (!may(account.roles, "register_own_counselling")) return null;
   const shown = readHistoryShown(params);
-  const [schedules, history] = await Promise.all([
+  const [schedules, history, counsellors] = await Promise.all([
     readOwnSchedules(database(), account),
     readOwnHistory(database(), account, shown),
+    readDutyChoices(database(), account),
   ]);
   return {
     schedules,
+    counsellors,
     history: { ...history, shown },
     tomorrow: daysAfter(campusDay(), 1),
   };

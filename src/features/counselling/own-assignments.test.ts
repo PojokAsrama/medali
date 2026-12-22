@@ -104,6 +104,7 @@ describe("the student's own assignments", () => {
           way: null,
           counsellorName: null,
           counsellorMessage: null,
+          chosenCounsellorName: null,
           version: VERSION,
         },
       ]);

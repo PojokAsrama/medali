@@ -52,6 +52,7 @@ export async function registerCounsellingAction(
     ),
     srqNote: text(form, "srqNote"),
     consented: text(form, "consented") === "yes",
+    counsellor: text(form, "counsellor"),
   });
   if (outcome.kind === "refused") return { error: outcome.error, done: null };
   revalidatePath(COUNSELLING_ADDRESS);

@@ -21,3 +21,11 @@ export interface DutyList {
   rows: DutyRow[];
   maySet: boolean;
 }
+
+/** A Konselor a student may pick, with the weekdays they are on duty. */
+export interface DutyChoice {
+  id: string;
+  /** The name with the title. */
+  name: string;
+  days: DutyDay[];
+}

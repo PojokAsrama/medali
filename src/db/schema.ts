@@ -4473,6 +4473,13 @@ export const counsellingSchedules = pgTable(
      */
     penaltyId: uuid().references(() => disciplinePenalties.id),
     counsellorId: uuid().references(() => accounts.id),
+    /**
+     * The Konselor the student picked when registering, who alone may
+     * approve or propose a time while they hold the role. None for
+     * "Siapa saja yang tersedia", for an assignment, and for a request
+     * sent before the student could pick.
+     */
+    chosenCounsellorId: uuid().references(() => accounts.id),
     createdAt: timestamp({ withTimezone: true }).notNull(),
     changedBy: uuid()
       .notNull()
@@ -4487,6 +4494,10 @@ export const counsellingSchedules = pgTable(
       ),
     index("counselling_schedules_status").on(table.status, table.day),
     uniqueIndex("counselling_schedules_one_per_penalty").on(table.penaltyId),
+    check(
+      "counselling_schedules_chosen_counsellor_of_voluntary",
+      sql`${table.chosenCounsellorId} is null or ${table.kind} = 'voluntary'`,
+    ),
     check(
       "counselling_schedules_penalty_of_assignment",
       sql`${table.penaltyId} is null or ${table.kind} = 'assigned'`,

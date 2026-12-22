@@ -32,3 +32,19 @@ export const DAYS_NOT_VALID = "Pilih hari Senin sampai Jumat saja.";
 export function dutySaved(name: string): string {
   return `Jadwal bertugas ${name} disimpan.`;
 }
+
+export const CHOSEN_NOT_ON_DUTY =
+  "Konselor ini tidak bertugas pada hari itu. Pilih konselor lain.";
+
+export const ANY_COUNSELLOR = "Siapa saja yang tersedia";
+
+export const NO_COUNSELLOR_ON_DAY =
+  "Tidak ada konselor yang bertugas pada hari itu.";
+
+/** Said on a request for another Konselor, and when another presses on it. */
+export function onlyChosenMay(name: string): string {
+  return `Hanya ${name} yang dapat menyetujui atau mengusulkan waktu.`;
+}
+
+/** "Untuk" of a free request on "Jadwal konseling". */
+export const ANY_COUNSELLOR_SHORT = "Siapa saja";

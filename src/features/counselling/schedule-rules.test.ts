@@ -52,6 +52,7 @@ describe("checkRegistration", () => {
         way: "online",
         story: "Cerita singkat.",
         whatsappNumber: "6281234567890",
+        chosenCounsellorId: null,
         srqAnswers: TEST_SRQ_KEPT,
         srqNote: "Keterangan uji.",
       },

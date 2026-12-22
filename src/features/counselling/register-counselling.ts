@@ -6,7 +6,9 @@ import { counsellingScheduleChanges, counsellingSchedules } from "@/db/schema";
 import { ACTIVE_STATUSES } from "@/mental-health/schedule-ids";
 import { reopenForSchedule } from "./change-case";
 import { consentByRegistration } from "./change-consent";
+import { CHOSEN_NOT_ON_DUTY } from "./duty-words";
 import { lockStudent } from "./lock-student";
+import { isOnDuty } from "./on-duty";
 import {
   type CheckedRegistration,
   checkRegistration,
@@ -76,8 +78,9 @@ async function addRequest(
  * request with its log line, and their consent made Disetujui when it
  * was not, and their counselling Open again when it was Closed, all or
  * nothing. Refused, saving nothing, for a day before
- * tomorrow or on a weekend, without the tick, or while a voluntary
- * request of theirs is still active. Refused for any role without the
+ * tomorrow or on a weekend, without the tick, while a voluntary request
+ * of theirs is still active, or with a Konselor picked who is not on
+ * duty on the weekday of the day. Refused for any role without the
  * right. What was sent is not trusted.
  */
 export async function registerCounselling(
@@ -96,6 +99,13 @@ export async function registerCounselling(
     if (!(await lockStudent(tx, studentId))) return REGISTER_NOT_ALLOWED;
     if (await hasActiveVoluntary(tx, studentId)) {
       return { kind: "refused", error: STILL_ACTIVE };
+    }
+    const { chosenCounsellorId, day } = checked.value;
+    if (
+      chosenCounsellorId !== null &&
+      !(await isOnDuty(tx, chosenCounsellorId, day))
+    ) {
+      return { kind: "refused", error: CHOSEN_NOT_ON_DUTY };
     }
     await addRequest(tx, actor.id, studentId, checked.value, now);
     await consentByRegistration(tx, actor.id, studentId, now);
