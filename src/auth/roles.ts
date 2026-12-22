@@ -154,6 +154,8 @@ export const ACTIONS = [
   "view_counselling_students",
   "close_counselling",
   "view_counselling_evaluations",
+  "set_counsellor_duty",
+  "view_counsellor_duty",
   "view_character_dashboard",
   "view_mentee_dashboard",
   "change_coaching_status",
@@ -387,6 +389,10 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Menutup sesi konseling mahasiswa dan membukanya kembali pada Daftar mahasiswa konseling",
   view_counselling_evaluations:
     "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
+  set_counsellor_duty:
+    "Konselor yang bertugas: mengatur hari bertugas setiap konselor",
+  view_counsellor_duty:
+    "Konselor yang bertugas: melihat hari bertugas setiap konselor",
   view_character_dashboard:
     "Melihat dashboard pembangunan karakter: rekap capaian karakter mahasiswa aktif, tanpa nama",
   view_mentee_dashboard:
@@ -625,6 +631,8 @@ export const ROLES: Record<RoleId, Role> = {
       "view_character_dashboard",
       "change_coaching_status",
       "view_counselling_evaluations",
+      "set_counsellor_duty",
+      "view_counsellor_duty",
       "manage_announcements",
     ],
     rows: "all",
@@ -1038,6 +1046,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_counselling_students",
       "close_counselling",
       "view_counselling_evaluations",
+      "view_counsellor_duty",
     ],
     rows: "all",
   },

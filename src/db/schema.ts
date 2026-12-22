@@ -52,6 +52,7 @@ import {
   CONSENT_STATUSES,
   CONSENT_WAYS,
 } from "@/features/counselling/consent-ids";
+import { DUTY_DAYS } from "@/features/counselling/duty-days";
 import {
   EVALUATION_HIGHEST,
   EVALUATION_LOWEST,
@@ -4669,6 +4670,33 @@ export const counsellingSessionChanges = pgTable(
     index("counselling_session_changes_session").on(
       table.sessionId,
       table.changedAt,
+    ),
+  ],
+);
+
+/**
+ * "Konselor yang bertugas": the weekdays each Konselor is on duty, 1 for
+ * Senin to 5 for Jumat, set by Kepala Unit. A Konselor with no row, or
+ * with no day, is not on duty. The row stays when the account loses the
+ * role Konselor, so its days come back with the role. Only the last
+ * change is kept.
+ */
+export const counsellorDuties = pgTable(
+  "counsellor_duties",
+  {
+    accountId: uuid()
+      .primaryKey()
+      .references(() => accounts.id),
+    days: smallint().array().notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      "counsellor_duties_senin_to_jumat",
+      sql`${table.days} <@ array[${sql.raw(DUTY_DAYS.join(", "))}]::smallint[]`,
     ),
   ],
 );

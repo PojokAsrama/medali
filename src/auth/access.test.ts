@@ -2148,6 +2148,23 @@ describe("may", () => {
     );
   });
 
+  it("lets Kepala Unit alone set Konselor yang bertugas, and Kepala Unit and Konselor read it", () => {
+    const readers: RoleId[] = ["head_of_unit", "counsellor"];
+    for (const role of ROLE_IDS) {
+      expect(may([role], "set_counsellor_duty")).toBe(role === "head_of_unit");
+      expect(may([role], "view_counsellor_duty")).toBe(readers.includes(role));
+    }
+  });
+
+  it("names the rights to set and read Konselor yang bertugas in words for the list of rights", () => {
+    expect(ACTION_TITLES.set_counsellor_duty).toBe(
+      "Konselor yang bertugas: mengatur hari bertugas setiap konselor",
+    );
+    expect(ACTION_TITLES.view_counsellor_duty).toBe(
+      "Konselor yang bertugas: melihat hari bertugas setiap konselor",
+    );
+  });
+
   it("opens Konseling to Konselor, Mahasiswa and Kepala Unit only, not to Direktur, Ketua Program Studi or Pengasuh", () => {
     const openers: RoleId[] = ["counsellor", "student", "head_of_unit"];
     for (const role of ROLE_IDS) {

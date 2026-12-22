@@ -50,7 +50,7 @@ None.
 
 ## Steps
 
-- [ ] 1. The days on duty of each Konselor are stored, with sample data,
+- [x] 1. The days on duty of each Konselor are stored, with sample data,
   and the rights to set and to read them are added for Kepala Unit and
   Konselor.
 - [ ] 2. The tab "Pengaturan" with "Konselor yang bertugas" to read, for
