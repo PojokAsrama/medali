@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   SCHEDULE_KINDS,
   type ScheduleKind,
@@ -7,6 +8,9 @@ import { ListPager } from "@/ui/list-pager";
 import { NumberCard, NumberCards, WordsCard } from "@/ui/number-cards";
 import styles from "./counselling.module.css";
 import { CounsellorScheduleItem } from "./counsellor-schedule-item";
+import calendarStyles from "./month-calendar.module.css";
+import { SCHEDULES_PLACE } from "./month-calendar-address";
+import { ALONE_WORDS, WHOLE_LIST_WORDS } from "./month-calendar-words";
 import {
   SCHEDULES_PAGE_SIZE,
   type ScheduleFilter,
@@ -15,7 +19,18 @@ import {
 import { ScheduleFilterRow } from "./schedule-filter";
 import { ScheduleNotice, ScheduleNoticeMessage } from "./schedule-notice";
 import { ScheduleSessionPart } from "./schedule-session-part";
-import type { ScheduleBoard, ScheduleCounts } from "./schedule-view";
+import type {
+  CounsellorScheduleCard,
+  ScheduleBoard,
+  ScheduleCounts,
+} from "./schedule-view";
+
+/** One request shown alone, and the address of the whole list again. */
+export interface AloneSchedule {
+  card: CounsellorScheduleCard;
+  back: string;
+}
+
 import { KIND_WORDS } from "./schedule-words";
 
 /** The active ones per Jenis, such as Sukarela 4 · Penugasan 2 · Pemanggilan 1. */
@@ -35,15 +50,19 @@ export function SchedulePanel({
   filter,
   kind = null,
   mayKeepSessions = false,
+  alone = null,
 }: {
   board: ScheduleBoard;
   filter: ScheduleFilter;
   kind?: ScheduleKind | null;
   mayKeepSessions?: boolean;
+  /** The one request a mark of "Kalender konseling" asked for, if any. */
+  alone?: AloneSchedule | null;
 }) {
-  const { counts, cards } = board;
+  const { counts } = board;
+  const cards = alone === null ? board.cards : [alone.card];
   return (
-    <section className={`${shared.panel} ${styles.stack}`}>
+    <section className={`${shared.panel} ${styles.stack}`} id={SCHEDULES_PLACE}>
       <h2 className={shared.heading}>Jadwal konseling</h2>
       <NumberCards>
         <NumberCard
@@ -81,7 +100,15 @@ export function SchedulePanel({
             ))}
           </ul>
         )}
-        {board.matching > 0 && (
+        {alone !== null && (
+          <p className={calendarStyles.alone}>
+            {ALONE_WORDS}
+            <Link href={alone.back} className={shared.quiet}>
+              {WHOLE_LIST_WORDS}
+            </Link>
+          </p>
+        )}
+        {alone === null && board.matching > 0 && (
           <ListPager
             page={board.page}
             matching={board.matching}

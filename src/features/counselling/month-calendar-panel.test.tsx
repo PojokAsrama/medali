@@ -61,13 +61,13 @@ describe("Kalender konseling", () => {
     const html = panelOf();
 
     expect(html).toMatch(
-      /class="[^"]*waiting[^"]*" title="Diajukan">08:30 Adit/,
+      /class="[^"]*waiting[^"]*"[^>]*title="Diajukan">08:30 Adit/,
     );
     expect(html).toMatch(
-      /class="[^"]*agreed[^"]*" title="Dijadwalkan">13:00 Bayu/,
+      /class="[^"]*agreed[^"]*"[^>]*title="Dijadwalkan">13:00 Bayu/,
     );
     expect(html).toMatch(
-      /class="[^"]*waiting[^"]*" title="Usulan jadwal lain">10:00 Citra/,
+      /class="[^"]*waiting[^"]*"[^>]*title="Usulan jadwal lain">10:00 Citra/,
     );
     expect(html).toContain(", Diajukan</span>");
   });
@@ -99,5 +99,13 @@ describe("Kalender konseling", () => {
 
     expect(html).toContain("Februari 2027");
     expect(html).not.toContain("Adit");
+  });
+});
+
+describe("a mark of Kalender konseling", () => {
+  it("leads to its request alone in Jadwal konseling, with the month kept", () => {
+    expect(panelOf()).toContain(
+      `href="/konseling/kalender?bulan=2026-12&amp;jadwal=${ID("01")}#jadwal-konseling"`,
+    );
   });
 });

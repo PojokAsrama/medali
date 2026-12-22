@@ -130,3 +130,13 @@
   width: var(--space-lg);
   height: var(--space-md);
 }
+
+/* Above the one request a mark leads to, with the way back to the list. */
+.alone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+}

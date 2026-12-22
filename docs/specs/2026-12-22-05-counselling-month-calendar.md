@@ -35,7 +35,7 @@ A mark leads to that request in "Jadwal konseling".
   opening the tab without it shows the running month again.
 - When a mark is pressed, then "Jadwal konseling" shows only that
   request, scrolled into view, with "Tampilkan semua jadwal" to return
-  to the list as it was.
+  to the whole list, the month kept.
 - A day with many requests grows taller; no mark is hidden.
 - When opened on a phone, then the month becomes a list of the days that
   have requests, each with its marks, with the same colours and
@@ -61,5 +61,5 @@ None.
   for Konselor only, through a right of its own.
 - [x] 2. "Kalender konseling" with the month, the colours, the legend
   and the month buttons, kept in the address.
-- [ ] 3. A mark leads to that request alone in "Jadwal konseling".
+- [x] 3. A mark leads to that request alone in "Jadwal konseling".
 - [ ] 4. The month as a list of days on a phone.

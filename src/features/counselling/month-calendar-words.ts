@@ -20,3 +20,7 @@ export const THIS_MONTH = "Bulan ini";
 export function markStatusWords(status: CalendarStatus): string {
   return SCHEDULE_STATUS_WORDS[status];
 }
+
+/** Above the one request a mark leads to, in "Jadwal konseling". */
+export const ALONE_WORDS = "Menampilkan satu jadwal dari kalender.";
+export const WHOLE_LIST_WORDS = "Tampilkan semua jadwal";

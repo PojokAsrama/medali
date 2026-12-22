@@ -328,3 +328,52 @@ describe("Untuk on Jadwal konseling", () => {
     expect(page).not.toContain(">Untuk<");
   });
 });
+
+describe("Jadwal konseling with one request a mark of the calendar asked for", () => {
+  const OTHER: CounsellorScheduleCard = {
+    ...CARD,
+    id: "00000000-0000-4000-8000-0000000c0552",
+    name: "Mahasiswa Uji Lain",
+  };
+
+  function alonePage(): string {
+    return renderToStaticMarkup(
+      <CalendarTab
+        tabs={counsellorTabs()}
+        referrals={null}
+        schedules={{
+          board: boardOf([OTHER], 40),
+          filter: "needs_action",
+          kind: null,
+          alone: {
+            card: CARD,
+            back: "/konseling/kalender?bulan=2026-10#jadwal-konseling",
+          },
+        }}
+        mayFollowUp={true}
+        mayKeepSessions={false}
+      />,
+    );
+  }
+
+  it("shows only that request, without the pages of the list", () => {
+    const page = alonePage();
+
+    expect(page).toContain("Mahasiswa Uji Layar");
+    expect(page).not.toContain("Mahasiswa Uji Lain");
+    expect(page).not.toContain("40 permintaan");
+  });
+
+  it("says so, with the way back to the whole list and the month kept", () => {
+    const page = alonePage();
+
+    expect(page).toContain("Menampilkan satu jadwal dari kalender.");
+    expect(page).toMatch(
+      /href="\/konseling\/kalender\?bulan=2026-10#jadwal-konseling"[^>]*>Tampilkan semua jadwal</,
+    );
+  });
+
+  it("is the place a mark scrolls to", () => {
+    expect(alonePage()).toContain('id="jadwal-konseling"');
+  });
+});

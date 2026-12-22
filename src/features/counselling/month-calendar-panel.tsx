@@ -1,7 +1,7 @@
 import Link from "next/link";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./month-calendar.module.css";
-import { calendarMonthAddress } from "./month-calendar-address";
+import { calendarMonthAddress, markAddress } from "./month-calendar-address";
 import {
   type CalendarMark,
   type CalendarMonth,
@@ -37,26 +37,30 @@ function lookOf(waiting: boolean, more = ""): string {
 
 /**
  * One request on its day: the hour and the student, in the colour of its
- * status. The status is also in words, for a screen reader and when the
+ * status, leading to that request alone in "Jadwal konseling". The status is also in words, for a screen reader and when the
  * pointer rests on it, so the colour is never the only sign.
  */
-function Mark({ mark }: { mark: CalendarMark }) {
+function Mark({ mark, month }: { mark: CalendarMark; month: string }) {
   const status = markStatusWords(mark.status);
   return (
-    <span className={lookOf(isWaiting(mark.status))} title={status}>
+    <Link
+      href={markAddress(month, mark.id)}
+      className={lookOf(isWaiting(mark.status))}
+      title={status}
+    >
       {mark.hour} {mark.name}
       <span className={shared.hidden}>, {status}</span>
-    </span>
+    </Link>
   );
 }
 
-function MarkList({ marks }: { marks: CalendarMark[] }) {
+function MarkList({ marks, month }: { marks: CalendarMark[]; month: string }) {
   if (marks.length === 0) return null;
   return (
     <ul className={styles.marks}>
       {marks.map((mark) => (
         <li key={mark.id}>
-          <Mark mark={mark} />
+          <Mark mark={mark} month={month} />
         </li>
       ))}
     </ul>
@@ -131,7 +135,7 @@ function MonthGrid({
                 <span className={shared.hidden}>{WEEKDAY_WORDS[column]}, </span>
                 {Number(day.slice(8))}
               </span>
-              <MarkList marks={byDay.get(day) ?? []} />
+              <MarkList marks={byDay.get(day) ?? []} month={calendar.month} />
             </div>
           ),
         ),
