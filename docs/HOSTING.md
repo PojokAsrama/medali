@@ -280,6 +280,15 @@ start: while it is empty, nothing more shows. It is set in the Vercel
 dashboard for a preview, and in the settings file of the package on the
 campus server.
 
+## The reading by the BAM web
+
+`BAM_READ_KEY` is the key the BAM web reads approved leave and the dorm
+health status with. It is optional and empty at the start: while it is
+empty, the reading is off. At Render it is added by hand on the page of
+the app `medali`, under "Environment", and on the campus server in the
+settings file of the package. `docs/BAM-READING.md` says how to make it,
+when it may be set, and what is read.
+
 ## Render
 
 The app also runs at Render, in Singapore, at `medali.site`. It is the

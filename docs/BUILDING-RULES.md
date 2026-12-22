@@ -103,8 +103,9 @@ while building.
   with its removal mark, how a marked file leaves the file storage, and
   the log of removed proof files, read by every area that removes proof
   files.
-- `src/auth/`: sign-in, the one list of what each role may do, and which
-  students an account may see by it.
+- `src/auth/`: sign-in, the one list of what each role may do, which
+  students an account may see by it, and what an app outside MEDALI may
+  read, with the check of its key.
 - `src/campus/`: what the campus server package checks and does when it
   starts.
 - `src/ui/`: screen parts shared by more than one area.
