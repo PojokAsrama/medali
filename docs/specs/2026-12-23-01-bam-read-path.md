@@ -78,6 +78,6 @@ Each is confirmed by a check, unless it says otherwise.
   "Hak akses".
 - [x] 2. The key: its setting, and the check of it.
 - [x] 3. The leave and the health status as the answer gives them.
-- [ ] 4. The address, with "nothing changed", the limit and the log line.
+- [x] 4. The address, with "nothing changed", the limit and the log line.
 - [ ] 5. The contract in `docs/BAM-READING.md`, and the setting in
   `docs/HOSTING.md`.

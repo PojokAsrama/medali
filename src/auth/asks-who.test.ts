@@ -29,6 +29,8 @@ const NEEDS_NO_SIGN_IN: Record<string, string> = {
     "Where Google sends a person back to: the sign-in is not finished yet.",
   "src/app/keluar/route.ts":
     '"Keluar": it only ends a sign-in, and must also work once that has ended.',
+  "src/app/data/bam/route.ts":
+    "Where the BAM web reads: an app with a key of its own, which is checked before anything is read.",
   "src/app/not-found.tsx":
     '"Halaman tidak ditemukan" outside the menu: it shows no data.',
   "src/app/(app)/not-found.tsx":
