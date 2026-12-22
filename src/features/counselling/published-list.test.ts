@@ -68,7 +68,7 @@ describe("Daftar Mahasiswa yang Dipublikasikan", () => {
     });
   });
 
-  it("leaves out a sharing not yet published, and one withdrawn", async () => {
+  it("leaves out a sharing not yet published, and one Konselor withdrew", async () => {
     await inTestDatabase(async (db) => {
       const approved = await addSharingStudent(
         db,
@@ -95,7 +95,7 @@ describe("Daftar Mahasiswa yang Dipublikasikan", () => {
         db,
         withdrawn.counsellor,
         withdrawn.studentId,
-        "withdraw",
+        "cancel",
         sharing.id,
         sharing.version,
         LATER,

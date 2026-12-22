@@ -9,6 +9,8 @@ import { EMERGENCY_TEXT } from "./counselling-screen";
 import { CounsellorFollowUp } from "./counsellor-follow-up";
 import type { EvaluationRecap } from "./evaluation-recap";
 import { EvaluationRecapPanel } from "./evaluation-recap-panel";
+import { PublishedPanel } from "./published-panel";
+import type { PublishedList } from "./published-view";
 import { ReferralPanel } from "./referral-panel";
 import type { ReferralList } from "./referral-view";
 import type { ScheduleFilter } from "./schedule-address";
@@ -124,6 +126,21 @@ export function StudentsTab({
         students={students}
         asked={asked}
       />
+    </CounsellingTab>
+  );
+}
+
+/** The tab "Publikasi Kesehatan Mental": "Daftar Mahasiswa yang Dipublikasikan". */
+export function PublishedTab({
+  tabs,
+  list,
+}: {
+  tabs: TabLinksProps;
+  list: PublishedList | null;
+}) {
+  return (
+    <CounsellingTab tabs={tabs} lede={TAB_LEDES.published}>
+      {list && <PublishedPanel list={list} />}
     </CounsellingTab>
   );
 }
