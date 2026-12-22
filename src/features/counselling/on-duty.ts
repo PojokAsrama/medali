@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { weekdayOf } from "@/academic-periods/weekdays";
 import type { Database } from "@/db/connect";
 import { accountRoles, accounts, counsellorDuties } from "@/db/schema";
-import { weekdayNumberOf } from "./duty-days";
 
 /**
  * Whether the account holds the role Konselor now and is on duty on the
@@ -27,7 +27,7 @@ export async function isOnDuty(
       and(
         eq(accounts.id, accountId),
         isNull(accounts.deletedAt),
-        sql`${weekdayNumberOf(day)}::smallint = any(${counsellorDuties.days})`,
+        sql`${weekdayOf(day)}::smallint = any(${counsellorDuties.days})`,
       ),
     );
   return found !== undefined;

@@ -43,7 +43,7 @@ export interface OwnRegistration {
   /** The first day a request may be for: tomorrow on campus. */
   tomorrow: string;
   /** The Konselor on duty on some weekday, to pick when registering. */
-  counsellors?: DutyChoice[];
+  counsellors: DutyChoice[];
 }
 
 function OwnPart({ own }: { own: OwnCounselling }) {
@@ -58,7 +58,7 @@ function OwnPart({ own }: { own: OwnCounselling }) {
         <ScheduleNotice clearOn={String(own.registration.history.shown)}>
           <RegisterForm
             tomorrow={own.registration.tomorrow}
-            counsellors={own.registration.counsellors ?? []}
+            counsellors={own.registration.counsellors}
           />
           <OwnScheduleList
             schedules={own.registration.schedules}

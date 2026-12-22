@@ -102,15 +102,17 @@ export function checkStudentDay(sent: unknown, today: string): Parsed<string> {
   return { ok: true, value: sent };
 }
 
-/**
- * "Daftar konseling": the day first, then the WhatsApp number, then the
- * screening, then the tick. `today` is today on campus.
- */
 /** The Konselor picked: null for none, false for anything but an id. */
 function chosenCounsellorOf(sent: unknown): string | null | false {
   if (sent === undefined || sent === null || sent === "") return null;
   return typeof sent === "string" && isUuid(sent) ? sent : false;
 }
+
+/**
+ * "Daftar konseling": the day first, then the WhatsApp number, then the
+ * screening, then the tick, then the Konselor picked, whose duty is
+ * checked apart. `today` is today on campus.
+ */
 
 export function checkRegistration(
   sent: SentRegistration,

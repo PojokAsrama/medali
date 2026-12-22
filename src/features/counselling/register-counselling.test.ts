@@ -5,6 +5,7 @@ import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
   accountRoles,
+  accounts,
   counsellingConsentChanges,
   counsellingScheduleChanges,
   counsellingSchedules,
@@ -23,6 +24,7 @@ import {
 import {
   FILL_SRQ_NOTE,
   FILL_WHATSAPP,
+  PICK_FROM_LIST,
   PICK_FROM_TOMORROW,
   REGISTERED,
   STILL_ACTIVE,
@@ -399,6 +401,20 @@ describe("Daftar konseling with a Konselor picked", () => {
             eq(accountRoles.role, "counsellor"),
           ),
         );
+      await db
+        .update(accounts)
+        .set({ deletedAt: EARLIER })
+        .where(eq(accounts.id, people.counsellor.id));
+      const removed = await registerCounselling(
+        db,
+        studentOf(people),
+        sent,
+        NOW,
+      );
+      await db
+        .update(accounts)
+        .set({ deletedAt: null })
+        .where(eq(accounts.id, people.counsellor.id));
       const noRole = await registerCounselling(
         db,
         studentOf(people),
@@ -406,7 +422,7 @@ describe("Daftar konseling with a Konselor picked", () => {
         NOW,
       );
 
-      for (const answer of [neverSet, offDuty, noRole]) {
+      for (const answer of [neverSet, offDuty, removed, noRole]) {
         expect(answer).toEqual({ kind: "refused", error: CHOSEN_NOT_ON_DUTY });
       }
       expect(await schedulesOf(db)).toEqual([]);
@@ -423,7 +439,7 @@ describe("Daftar konseling with a Konselor picked", () => {
           { ...SENT, counsellor },
           NOW,
         );
-        expect(answer.kind).toBe("refused");
+        expect(answer).toEqual({ kind: "refused", error: PICK_FROM_LIST });
       }
       expect(await schedulesOf(db)).toEqual([]);
     });

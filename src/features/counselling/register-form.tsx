@@ -12,7 +12,7 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { useSaveState } from "@/ui/use-save-state";
 import { CONSENT_TEXT } from "./consent-words";
 import styles from "./counselling.module.css";
-import { CounsellorField, onDutyOn } from "./counsellor-field";
+import { CounsellorField, pickOnDay } from "./counsellor-field";
 import type { DutyChoice } from "./duty-view";
 import { registerCounsellingAction } from "./own-schedule-actions";
 import { useScheduleNotice } from "./schedule-notice";
@@ -35,11 +35,11 @@ const START: FormState = { error: null, done: null };
  */
 export function RegisterForm({
   tomorrow,
-  counsellors = [],
+  counsellors,
 }: {
   tomorrow: string;
   /** The Konselor on duty on some weekday, to pick from. */
-  counsellors?: readonly DutyChoice[];
+  counsellors: readonly DutyChoice[];
 }) {
   const [state, save, pending] = useSaveState(registerCounsellingAction, START);
   const [day, setDay] = useState(tomorrow);
@@ -48,9 +48,7 @@ export function RegisterForm({
   // A Konselor not on duty on the new day is unpicked.
   function pickDay(next: string) {
     setDay(next);
-    if (!onDutyOn(counsellors, next).some((each) => each.id === chosen)) {
-      setChosen("");
-    }
+    setChosen(pickOnDay(counsellors, next, chosen));
   }
   const announce = useScheduleNotice();
 

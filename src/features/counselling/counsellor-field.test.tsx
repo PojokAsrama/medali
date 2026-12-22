@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CounsellorField, onDutyOn } from "./counsellor-field";
+import { CounsellorField, onDutyOn, pickOnDay } from "./counsellor-field";
 import type { DutyChoice } from "./duty-view";
 import { ANY_COUNSELLOR, NO_COUNSELLOR_ON_DAY } from "./duty-words";
 import { RegisterForm } from "./register-form";
@@ -85,5 +85,19 @@ describe("Konselor on Daftar konseling sukarela", () => {
       html.indexOf('name="way"'),
     );
     expect(html).toContain(`value="${YUSUF.id}"`);
+  });
+});
+
+describe("changing Tanggal yang diinginkan", () => {
+  it("keeps the Konselor picked while on duty on the new day, and unpicks them otherwise", () => {
+    expect(pickOnDay([INDAH, YUSUF], KAMIS, YUSUF.id)).toBe(YUSUF.id);
+    expect(pickOnDay([INDAH, YUSUF], RABU, YUSUF.id)).toBe("");
+    expect(pickOnDay([INDAH, YUSUF], RABU, INDAH.id)).toBe(INDAH.id);
+    expect(pickOnDay([INDAH, YUSUF], "", INDAH.id)).toBe("");
+    expect(pickOnDay([INDAH, YUSUF], RABU, "")).toBe("");
+  });
+
+  it("shows no line about the day while the date is cleared", () => {
+    expect(fieldOf("")).not.toContain(NO_COUNSELLOR_ON_DAY);
   });
 });

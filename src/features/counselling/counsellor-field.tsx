@@ -1,8 +1,8 @@
 "use client";
 
+import { weekdayOf } from "@/academic-periods/weekdays";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./counselling.module.css";
-import { weekdayNumberOf } from "./duty-days";
 import type { DutyChoice } from "./duty-view";
 import { ANY_COUNSELLOR, NO_COUNSELLOR_ON_DAY } from "./duty-words";
 
@@ -11,10 +11,25 @@ export function onDutyOn(
   counsellors: readonly DutyChoice[],
   day: string,
 ): DutyChoice[] {
-  const weekday = weekdayNumberOf(day);
+  const weekday = weekdayOf(day);
   return counsellors.filter((each) =>
     each.days.some((duty) => duty === weekday),
   );
+}
+
+/**
+ * The Konselor still picked once the day changes: the same one while on
+ * duty on the new day, otherwise "Siapa saja yang tersedia", as empty.
+ */
+export function pickOnDay(
+  counsellors: readonly DutyChoice[],
+  day: string,
+  chosen: string,
+): string {
+  if (day === "") return "";
+  return onDutyOn(counsellors, day).some((each) => each.id === chosen)
+    ? chosen
+    : "";
 }
 
 /**
@@ -52,7 +67,7 @@ export function CounsellorField({
           </option>
         ))}
       </select>
-      {offered.length === 0 && (
+      {day !== "" && offered.length === 0 && (
         <span className={styles.sub}>{NO_COUNSELLOR_ON_DAY}</span>
       )}
     </label>

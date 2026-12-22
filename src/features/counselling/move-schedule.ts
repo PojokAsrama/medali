@@ -20,6 +20,7 @@ import {
   chosenCounsellor,
   OF_CHOSEN,
 } from "./chosen-counsellor";
+import { withTitle } from "./duty-list";
 import { onlyChosenMay } from "./duty-words";
 import { readScheduleCard } from "./schedule-board";
 import {
@@ -135,6 +136,7 @@ async function lockSchedule(
       changedAt: counsellingSchedules.changedAt,
       chosenId: counsellingSchedules.chosenCounsellorId,
       chosenName: chosenCounsellor.name,
+      chosenTitle: chosenCounsellor.title,
       holds: CHOSEN_HOLDS_ROLE,
     })
     .from(counsellingSchedules)
@@ -143,10 +145,10 @@ async function lockSchedule(
     .where(and(eq(counsellingSchedules.id, id), allowed))
     .for("update", { of: counsellingSchedules });
   if (!kept) return null;
-  const { chosenId, chosenName, holds, ...rest } = kept;
+  const { chosenId, chosenName, chosenTitle, holds, ...rest } = kept;
   const reservedFor =
     chosenId !== null && chosenName !== null && holds
-      ? { id: chosenId, name: chosenName }
+      ? { id: chosenId, name: withTitle(chosenName, chosenTitle) }
       : null;
   return { ...rest, reservedFor };
 }

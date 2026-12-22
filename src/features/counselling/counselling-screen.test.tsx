@@ -51,7 +51,12 @@ function studentPage(
     <CounsellingScreen
       own={{
         consent,
-        registration: { schedules, history, tomorrow: "2026-10-17" },
+        registration: {
+          schedules,
+          history,
+          tomorrow: "2026-10-17",
+          counsellors: [],
+        },
       }}
     />,
   );

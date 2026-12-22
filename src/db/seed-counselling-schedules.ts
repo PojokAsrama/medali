@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { daysAfter } from "@/academic-periods/days-after";
-import { weekdayFrom } from "@/academic-periods/weekdays";
-import { weekdayNumberOf } from "@/features/counselling/duty-days";
+import { weekdayFrom, weekdayOf } from "@/academic-periods/weekdays";
 import type { AssignmentKind } from "@/mental-health/schedule-ids";
 import type { Database } from "./connect";
 import {
@@ -105,7 +104,7 @@ function nextDutyDay(day: string, name: string): string {
   if (!duty) throw new Error(`The sample Konselor ${name} has no duty.`);
   for (let ahead = 0; ahead < 7; ahead += 1) {
     const next = daysAfter(day, ahead);
-    if (duty.days.some((each) => each === weekdayNumberOf(next))) return next;
+    if (duty.days.some((each) => each === weekdayOf(next))) return next;
   }
   throw new Error(`The sample Konselor ${name} is never on duty.`);
 }

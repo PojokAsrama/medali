@@ -8,9 +8,9 @@ import { ACTIVE_STATUSES } from "@/mental-health/schedule-ids";
 import { withTitle } from "./duty-list";
 import { topicOf } from "./schedule-rules";
 
-const chosen = alias(accounts, "chosen");
-
 import type { OwnScheduleView } from "./schedule-view";
+
+const chosen = alias(accounts, "chosen");
 
 /**
  * The active requests and assignments of the signed-in student, the

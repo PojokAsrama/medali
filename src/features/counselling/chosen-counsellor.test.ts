@@ -5,6 +5,7 @@ import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accountRoles, accounts, counsellingSchedules } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { markScheduleDone, rescheduleSchedule } from "./change-schedule";
 import { onlyChosenMay } from "./duty-words";
 import { approveSchedule, proposeSchedule } from "./move-schedule";
 import { readScheduleBoard } from "./schedule-board";
@@ -90,7 +91,7 @@ describe("a request for the Konselor picked", () => {
       const { other, id } = await setUp(db, true);
       const refusal = {
         kind: "refused",
-        error: onlyChosenMay("Ayu Uji Pilihan"),
+        error: onlyChosenMay("Ayu Uji Pilihan, M.Psi."),
       };
 
       expect(await approve(db, other, id)).toEqual(refusal);
@@ -163,6 +164,35 @@ describe("a request for the Konselor picked", () => {
         forName: "Ayu Uji Pilihan, M.Psi.",
         isForOther: false,
       });
+    });
+  });
+});
+
+describe("a request for the Konselor picked, once a time is agreed", () => {
+  it("may be moved and marked Selesai by another Konselor, as today", async () => {
+    await inTestDatabase(async (db) => {
+      const { chosen, other, id } = await setUp(db, true);
+      const approved = await approve(db, chosen, id);
+      if (approved.kind !== "kept") throw new Error("Not approved.");
+
+      const moved = await rescheduleSchedule(
+        db,
+        other,
+        id,
+        approved.card.version,
+        PROPOSAL,
+        NOW,
+      );
+      if (moved.kind !== "kept") throw new Error("Not moved.");
+      const done = await markScheduleDone(
+        db,
+        other,
+        id,
+        moved.card.version,
+        new Date("2026-10-24T03:00:00Z"),
+      );
+
+      expect(done.kind).toBe("kept");
     });
   });
 });
