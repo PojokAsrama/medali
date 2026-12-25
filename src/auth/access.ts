@@ -1,7 +1,7 @@
 import { RELIGIONS, type Religion } from "@/religions";
 import { PAGES, type Page, type PageId, type TabDefinition } from "./pages";
 import type { RoleId } from "./role-ids";
-import { type Action, ROLES } from "./roles";
+import { type Action, ROLES, type Role, SHORT_MENU_ON } from "./roles";
 
 export interface AccountForAccess {
   id: string;
@@ -20,8 +20,22 @@ export type RowLimit =
       studentIds: string[];
     };
 
+/** The actions a role allows: all of them, less those paused while the short menu is on. */
+export function actionsOf(
+  role: Pick<Role, "actions" | "pausedActions">,
+  shortMenuOn: boolean = SHORT_MENU_ON,
+): readonly Action[] {
+  const { actions, pausedActions } = role;
+  if (!shortMenuOn || pausedActions === undefined) return actions;
+  return actions.filter((action) => !pausedActions.includes(action));
+}
+
+function allows(role: RoleId, action: Action): boolean {
+  return actionsOf(ROLES[role]).includes(action);
+}
+
 export function may(roles: readonly RoleId[], action: Action): boolean {
-  return roles.some((role) => ROLES[role].actions.includes(action));
+  return roles.some((role) => allows(role, action));
 }
 
 /**
@@ -39,7 +53,7 @@ export function dormReachForAction(
   roles: readonly RoleId[],
   action: Action,
 ): DormReach {
-  const allowing = roles.filter((role) => ROLES[role].actions.includes(action));
+  const allowing = roles.filter((role) => allows(role, action));
   if (allowing.length === 0) return "none";
   if (allowing.every((role) => limitsToOwnDorm(role, action))) {
     return "own_dorm";
@@ -167,9 +181,7 @@ export function rowLimitForAction(
   account: AccountForAccess,
   action: Action,
 ): RowLimit {
-  const allowing = account.roles.filter((role) =>
-    ROLES[role].actions.includes(action),
-  );
+  const allowing = account.roles.filter((role) => allows(role, action));
   return rowLimitOf(account, allowing);
 }
 

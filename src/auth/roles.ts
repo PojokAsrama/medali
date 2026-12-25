@@ -417,6 +417,28 @@ export type RowRule = "all" | "own_program" | "own_mentees" | "self";
 
 type RoleTabs = { [P in TabbedPageId]?: readonly TabId<P>[] };
 
+/**
+ * The switch of the short menu: while on, an account whose every role has
+ * a `shortMenu` sees it, and each role's `pausedActions` are refused. Off
+ * brings back the full menu and every action, with nothing removed.
+ */
+export const SHORT_MENU_ON = true;
+
+/** A page, or one of its tabs, in a short menu; titled as the page or tab when no title is given. */
+export interface ShortMenuLink {
+  page: PageId;
+  tab?: string;
+  title?: string;
+}
+
+/** Links under one heading of a short menu. */
+export interface ShortMenuGroup {
+  title: string;
+  links: readonly ShortMenuLink[];
+}
+
+export type ShortMenuEntry = ShortMenuLink | ShortMenuGroup;
+
 export interface Role {
   title: string;
   initials: string;
@@ -437,6 +459,10 @@ export interface Role {
    * of, for a role that may; every resident when left out.
    */
   worshipReligions?: readonly Religion[];
+  /** The menu shown in place of the pages while the short menu is on. */
+  shortMenu?: readonly ShortMenuEntry[];
+  /** Those of its actions refused while the short menu is on. */
+  pausedActions?: readonly Action[];
   rows: RowRule;
 }
 
@@ -805,6 +831,29 @@ export const ROLES: Record<RoleId, Role> = {
       "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
+      "view_running_announcements",
+    ],
+    // Attendance is taken on the BAM web for now, so its parts here wait.
+    shortMenu: [
+      { page: "dorm", tab: "violations", title: "Data pelanggaran" },
+      { page: "dorm", tab: "activities", title: "Presensi" },
+      { page: "dorm", tab: "leave", title: "Perizinan" },
+      { page: "counselling", title: "Kesehatan" },
+      {
+        title: "Lain-lain",
+        links: [
+          { page: "profile" },
+          { page: "activities" },
+          { page: "assessment", tab: "siku" },
+          { page: "dorm", tab: "cleaning" },
+        ],
+      },
+    ],
+    pausedActions: [
+      "view_own_dorm_attendance",
+      "ask_dorm_clarification",
+      "fill_floor_attendance",
+      "see_own_floor_reasons",
       "view_running_announcements",
     ],
     rows: "self",
