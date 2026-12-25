@@ -23,7 +23,7 @@ const inTestDatabase = withTestDatabase();
 // 10:00 on campus on 12 October 3171.
 const NOW = new Date("3171-10-12T03:00:00Z");
 
-const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan";
+const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut";
 
 function setUp(db: Database) {
   return addViolationSetting(db, 3171, "Prodi Uji Simpan Berkas", [
@@ -47,9 +47,9 @@ function fileOf(...lines: string[]) {
 }
 
 const DAILY = fileOf(
-  "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00",
-  "L-2,9982150004,s_tamu,3171-10-10,3171-10-10 19:30",
-  "L-3,9982150005,r_apel,3171-10-12,3171-10-12 21:00",
+  "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
+  "L-2,9982150004,s_tamu,3171-10-10,3171-10-10 19:30,15,UPK",
+  "L-3,9982150005,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
 );
 
 function uploaded(db: Database, uploadId: string) {
@@ -123,8 +123,8 @@ describe("saveViolationFile", () => {
       const actor = await ki(db);
       await saveViolationFile(db, actor, crypto.randomUUID(), DAILY, NOW);
       const weekly = fileOf(
-        "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00",
-        "L-4,9982150002,t_apel,3171-10-11,3171-10-11 21:00",
+        "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
+        "L-4,9982150002,t_apel,3171-10-11,3171-10-11 21:00,1,Binsik",
       );
       const key = crypto.randomUUID();
 
@@ -187,7 +187,7 @@ describe("saveViolationFile", () => {
       const key = crypto.randomUUID();
       await saveViolationFile(db, actor, key, DAILY, NOW);
       const another = fileOf(
-        "L-9,9982150002,r_apel,3171-10-12,3171-10-12 21:00",
+        "L-9,9982150002,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
       );
 
       expect(await saveViolationFile(db, actor, key, another, NOW)).toEqual(
@@ -210,7 +210,7 @@ describe("saveViolationFile", () => {
         db,
         actor,
         key,
-        fileOf("L-1,9982150099,r_apel,3171-10-12,3171-10-12 21:00"),
+        fileOf("L-1,9982150099,r_apel,3171-10-12,3171-10-12 21:00,5,TKS"),
         NOW,
       );
 

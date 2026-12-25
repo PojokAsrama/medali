@@ -15,7 +15,7 @@ describe("Unggah berkas of Pelanggaran", () => {
 
   it("names the columns, with a note on them and the limits", () => {
     expect(html).toContain(
-      "Kolom: <b>id_bam</b>, <b>nim</b>, <b>kode_jenis</b>, <b>tanggal</b>, <b>diumumkan</b>.",
+      "Kolom: <b>id_bam</b>, <b>nim</b>, <b>kode_jenis</b>, <b>tanggal</b>, <b>diumumkan</b>, <b>poin</b>, <b>tindak_lanjut</b>.",
     );
     expect(html).toContain("kode_jenis: Kode pada Jenis pelanggaran.");
     expect(html).toContain("Satu berkas paling banyak 1.000 baris dan 1 MB.");
@@ -48,8 +48,8 @@ describe("ViolationInputPanel", () => {
 describe("violationTemplateCsv", () => {
   it("holds the column titles and one made-up violation", () => {
     expect(violationTemplateCsv().split("\n")).toEqual([
-      "id_bam,nim,kode_jenis,tanggal,diumumkan",
-      "L-20261228-0001,4121239999,r_apel,2026-12-28,2026-12-28 19:30",
+      "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut",
+      "L-20261228-0001,4121239999,r_apel,2026-12-28,2026-12-28 19:30,5,TKS",
       "",
     ]);
   });

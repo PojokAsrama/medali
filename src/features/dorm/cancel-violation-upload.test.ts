@@ -38,14 +38,17 @@ function fileOf(...lines: string[]) {
   return {
     name: "pelanggaran.csv",
     bytes: new TextEncoder().encode(
-      ["id_bam,nim,kode_jenis,tanggal,diumumkan", ...lines].join("\n"),
+      [
+        "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut",
+        ...lines,
+      ].join("\n"),
     ),
   };
 }
 
 const FILE = fileOf(
-  "L-1,9982160001,r_apel,3172-10-12,3172-10-12 21:00",
-  "L-2,9982160002,r_apel,3172-10-12,3172-10-13 21:00",
+  "L-1,9982160001,r_apel,3172-10-12,3172-10-12 21:00,5,TKS",
+  "L-2,9982160002,r_apel,3172-10-12,3172-10-13 21:00,5,TKS",
 );
 
 async function uploadOf(
@@ -138,7 +141,7 @@ describe("cancelViolationUpload", () => {
         db,
         actor,
         crypto.randomUUID(),
-        fileOf("L-1,9982160001,r_apel,3172-10-12,3172-10-12 21:00"),
+        fileOf("L-1,9982160001,r_apel,3172-10-12,3172-10-12 21:00,5,TKS"),
         NOW,
       );
 

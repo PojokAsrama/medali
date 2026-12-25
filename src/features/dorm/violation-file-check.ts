@@ -33,8 +33,6 @@ async function readTypesByCode(db: Database): Promise<Map<string, FileType>> {
       id: dormViolationTypes.id,
       code: dormViolationTypes.code,
       name: dormViolationTypes.name,
-      points: dormViolationTypes.points,
-      followUp: dormViolationTypes.followUp,
     })
     .from(dormViolationTypes)
     .where(eq(dormViolationTypes.active, true));
