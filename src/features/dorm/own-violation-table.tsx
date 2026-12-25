@@ -15,7 +15,11 @@ import type { OwnAppeal, OwnViolation } from "./own-violations";
 import { appealProofAddress } from "./violation-address";
 import { PointsCell, StatusBadge } from "./violation-lists";
 import { appealEndOf } from "./violation-status";
-import { punishmentText, shownHour } from "./violation-words";
+import {
+  APPEAL_THROUGH_BAM,
+  punishmentText,
+  shownHour,
+} from "./violation-words";
 
 const TITLES = [
   "Tanggal",
@@ -102,7 +106,8 @@ function RowCells({
             Ajukan advokasi
           </button>
         )}
-        {row.ownAppeal === null && standing !== "open" && "-"}
+        {standing === "through_bam" && APPEAL_THROUGH_BAM}
+        {(standing === "over" || standing === "not_appealable") && "-"}
       </td>
     </>
   );
@@ -111,7 +116,7 @@ function RowCells({
 /**
  * "Rekam jejak pelanggaran saya": the resident's own announced
  * violations, each with its appeal, or "Ajukan advokasi" while its
- * appeal time lasts. Under a row its form, when open, and the last
+ * appeal time lasts, or that its appeals go through BAM. Under a row its form, when open, and the last
  * answer to it. One form is open at a time. A table, and cards on a
  * phone.
  */

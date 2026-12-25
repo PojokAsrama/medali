@@ -77,4 +77,4 @@ Binsik → Penindakan langsung, TKS → TKS, UPK → Hukuman lainnya
 2. [x] Save the points and the hukuman of the file.
 3. [x] No Masa advokasi for uploaded violations, everywhere a status or
        a count is shown.
-4. [ ] No "Ajukan advokasi" on them, on the screen and on the server.
+4. [x] No "Ajukan advokasi" on them, on the screen and on the server.
