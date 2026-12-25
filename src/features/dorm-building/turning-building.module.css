@@ -1,13 +1,13 @@
 /*
  * The picture holds one whole turn of the 3D building in 8 rows of 12.
- * One movement goes along a row, a slower one from row to row.
+ * One movement goes along a row, a slower one from row to row. It floats,
+ * so a long description under a title keeps clear of it.
  */
 .turning {
-  position: absolute;
-  top: var(--turning-building-lift);
-  right: 0;
+  float: right;
   width: var(--turning-building-size);
   height: var(--turning-building-size);
+  margin: var(--turning-building-lift) 0 0 var(--space-md);
   padding: 0;
   border: 0;
   background: url("./turning-building.webp") 0 0 / 1200% 800% no-repeat;

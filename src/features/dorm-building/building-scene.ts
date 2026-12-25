@@ -134,13 +134,17 @@ export class BuildingScene {
       antialias: true,
       alpha: true,
     });
-    host.append(this.canvas);
     this.controls = this.madeControls();
     this.scene.add(...lights(), ...ground(), this.effect.group);
     for (const { group } of this.floors) this.scene.add(group);
     for (const event of ["pointerdown", "pointermove", "wheel", "touchmove"]) {
       this.canvas.addEventListener(event, this.wake, { passive: true });
     }
+    // The canvas keeps a turn that is let go outside it: without this, the
+    // box around it would take that for a press outside, and close.
+    this.canvas.addEventListener("pointerdown", (event) =>
+      this.canvas.setPointerCapture(event.pointerId),
+    );
     this.sizes = new ResizeObserver(() => this.fit());
     this.sizes.observe(host);
     this.inView = new IntersectionObserver(
@@ -163,6 +167,8 @@ export class BuildingScene {
       return;
     }
     this.outside = outside;
+    // Only now, so the picture behind it shows until the building is there.
+    this.host.append(this.canvas);
     this.showOpening();
     this.sayWhatShows();
     this.wake();
@@ -325,7 +331,8 @@ export class BuildingScene {
 
   private readonly wake = () => {
     this.still = 0;
-    if (!this.isVisible || this.frame !== 0 || this.isClosed) return;
+    const mayDraw = this.isVisible && this.outside !== null && !this.isClosed;
+    if (!mayDraw || this.frame !== 0) return;
     this.lastDrawn = performance.now();
     this.frame = requestAnimationFrame(this.draw);
   };
