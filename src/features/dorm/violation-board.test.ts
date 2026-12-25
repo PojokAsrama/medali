@@ -115,6 +115,7 @@ async function addFromFile(db: Database, bea: string, announceTime: string) {
   await addTestViolation(db, bea, ki.id, "3157-02-03", {
     uploadId,
     bamId: `L-${announceTime}`,
+    typeId: await startingTypeId(db),
     points: 15,
     announcedAt: new Date(`3157-02-03T${announceTime}:00+07:00`),
     enteredAt,
