@@ -7,6 +7,26 @@
   list-style: none;
 }
 
+/* The heading of a group of items, such as Lain-lain. */
+.group {
+  display: block;
+  padding: var(--space-md) var(--space-md) var(--space-3xs);
+  color: var(--sidemuted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-brand);
+  text-transform: uppercase;
+}
+
+.groupList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .link {
   display: flex;
   gap: var(--space-sm);
