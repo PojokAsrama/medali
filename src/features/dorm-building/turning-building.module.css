@@ -1,0 +1,55 @@
+/*
+ * The picture holds one whole turn of the 3D building in 8 rows of 12.
+ * One movement goes along a row, a slower one from row to row.
+ */
+.turning {
+  position: absolute;
+  top: var(--turning-building-lift);
+  right: 0;
+  width: var(--turning-building-size);
+  height: var(--turning-building-size);
+  padding: 0;
+  border: 0;
+  background: url("./turning-building.webp") 0 0 / 1200% 800% no-repeat;
+  animation-name: along, down;
+  animation-duration:
+    var(--turning-building-row-time), var(--turning-building-time);
+  animation-timing-function: steps(12, jump-none), steps(8, jump-none);
+  animation-iteration-count: infinite;
+  animation-play-state: var(--turning-building-play);
+  cursor: pointer;
+}
+
+@keyframes along {
+  from {
+    background-position-x: 0%;
+  }
+  to {
+    background-position-x: 100%;
+  }
+}
+
+@keyframes down {
+  from {
+    background-position-y: 0%;
+  }
+  to {
+    background-position-y: 100%;
+  }
+}
+
+.wide {
+  --dialog-width: var(--building-dialog-width);
+}
+
+.title {
+  margin: 0 0 var(--space-lg);
+  color: var(--navy);
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+}
+
+.title + * {
+  clear: both;
+  margin: 0;
+}
