@@ -330,6 +330,40 @@
   --below-tabs: var(--space-xl);
   --below-lede: var(--space-xl);
 
+  /*
+   * The 3D dorm building, in the colours of the BAM profile web. They are
+   * the same in dark mode, as the building stands in daylight there too.
+   */
+  --building-sky: linear-gradient(
+    180deg,
+    #cfe0f5 0%,
+    #e9f1fb 55%,
+    #f3f6fb 100%
+  );
+  --building-ink: #0b2045;
+  --building-blue: #1f50bb;
+  --building-accent: #6fa8ff;
+  --building-glass: rgba(255, 255, 255, 0.86);
+  --building-shadow: 0 8px 20px -10px rgba(10, 31, 68, 0.4);
+  --building-height: clamp(420px, 58vh, 560px);
+  --building-radius: 28px;
+  --building-pill: 999px;
+  --building-inset: var(--space-lg);
+  --building-button-padding: var(--space-sm) var(--space-lg);
+  --building-floors-direction: column;
+  --building-floors-top: 50%;
+  --building-floors-shift: translateY(-50%);
+  --building-floors-left: auto;
+  --building-floor-width: 52px;
+  --building-dialog-width: 1180px;
+  --layer-building-full: 30;
+  /* The small building at the top right of Asrama, and one turn of it. */
+  --turning-building-size: 76px;
+  --turning-building-lift: calc(-1 * var(--space-md));
+  --turning-building-time: 8s;
+  --turning-building-row-time: 1s;
+  --turning-building-play: running;
+
   /* The smallest a part pressed on a phone may be, both ways. */
   --tap-size: 44px;
 
@@ -386,6 +420,17 @@
     --dialog-radius: 0;
     --filter-fold-button-display: inline-block;
     --filter-folded-display: none;
+    --building-height: 380px;
+    --building-radius: var(--radius-lg);
+    --building-inset: var(--space-sm);
+    --building-button-padding: var(--space-sm);
+    --building-floors-direction: row;
+    --building-floors-top: calc(var(--space-3xl) + var(--space-lg));
+    --building-floors-shift: none;
+    --building-floors-left: var(--building-inset);
+    --building-floor-width: var(--tap-size);
+    --turning-building-size: 60px;
+    --turning-building-lift: calc(-1 * var(--space-sm));
     --save-bar-position: sticky;
     --save-bar-margin: 0;
     --save-bar-padding: var(--space-md) 0;
@@ -441,5 +486,12 @@
     --badge-warning-ink: #b17d2e;
     --badge-bad-ink: #c66d77;
     --badge-severe-ink: #ffffff;
+  }
+}
+
+/* A device that asks for less movement: nothing turns by itself. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --turning-building-play: paused;
   }
 }

@@ -50,6 +50,6 @@ BAM profile web uses, loaded only where the 3D building shows.
 ## Steps
 
 - [x] 1. The colours of the BAM profile web on Asrama, light and dark.
-- [ ] 2. The 3D building on Dashboard asrama, with its buttons.
+- [x] 2. The 3D building on Dashboard asrama, with its buttons.
 - [ ] 3. The small turning building on every tab, opening the large one.
 - [ ] 4. The phone, less movement, and a device without 3D.

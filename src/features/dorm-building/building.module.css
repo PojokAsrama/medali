@@ -1,0 +1,169 @@
+.building {
+  position: relative;
+  height: var(--building-height);
+  margin: 0 0 var(--space-xl);
+  overflow: hidden;
+  border-radius: var(--building-radius);
+  background: var(--building-sky);
+  color: var(--building-ink);
+}
+
+/* The browser's own full screen, or the whole page where it has none. */
+.full {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-building-full);
+  height: auto;
+  margin: 0;
+  border-radius: 0;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+}
+
+/* A picture of the building, seen as the 3D starts, until that is ready. */
+.picture {
+  background: url("./building.webp") center / auto 100% no-repeat;
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.stage canvas:active {
+  cursor: grabbing;
+}
+
+.bar {
+  position: absolute;
+  top: var(--building-inset);
+  left: var(--building-inset);
+  right: var(--building-inset);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  pointer-events: none;
+}
+
+.bar > * {
+  pointer-events: auto;
+}
+
+.modes {
+  display: inline-flex;
+  padding: var(--space-2xs);
+  border-radius: var(--building-pill);
+  background: var(--building-glass);
+  box-shadow: var(--building-shadow);
+}
+
+.mode,
+.room,
+.floor,
+.fullButton {
+  min-width: var(--tap-least);
+  min-height: var(--tap-least);
+  border: 0;
+  font: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mode {
+  padding: var(--building-button-padding);
+  border-radius: var(--building-pill);
+  background: none;
+  color: var(--building-blue);
+}
+
+.mode[aria-pressed="true"] {
+  background: var(--building-ink);
+  color: var(--sidestrong);
+}
+
+.room {
+  padding: var(--building-button-padding);
+  border-radius: var(--building-pill);
+  background: var(--building-accent);
+  color: var(--building-ink);
+  box-shadow: var(--building-shadow);
+}
+
+.floors {
+  position: absolute;
+  top: var(--building-floors-top);
+  right: var(--building-inset);
+  left: var(--building-floors-left);
+  display: flex;
+  flex-direction: var(--building-floors-direction);
+  gap: var(--space-2xs);
+  overflow-x: auto;
+  scrollbar-width: none;
+  transform: var(--building-floors-shift);
+}
+
+.floor {
+  flex: none;
+  width: var(--building-floor-width);
+  padding: var(--space-xs) 0;
+  border-radius: var(--radius-md);
+  background: var(--building-glass);
+  color: var(--building-blue);
+}
+
+.floor[aria-pressed="true"] {
+  background: var(--building-blue);
+  color: var(--sidestrong);
+}
+
+.foot {
+  position: absolute;
+  right: var(--building-inset);
+  bottom: var(--space-md);
+  left: var(--building-inset);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  pointer-events: none;
+}
+
+.words {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--building-glass);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.fullButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border-radius: var(--radius-lg);
+  background: var(--building-glass);
+  color: var(--building-ink);
+  box-shadow: var(--building-shadow);
+  pointer-events: auto;
+}
+
+.icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
