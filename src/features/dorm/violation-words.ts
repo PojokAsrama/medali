@@ -30,6 +30,9 @@ export const STATUS_WORDS: Record<ViolationStatus, string> = {
 /** What a violation recorded before "Jenis pelanggaran" existed shows until its type is picked. */
 export const UNTYPED_WORDS = "Belum berjenis";
 
+/** Said of a violation from a violation file, where one of the form shows its appeal time. */
+export const APPEAL_THROUGH_BAM = "Advokasi lewat BAM";
+
 /** The punishment as a list shows it: what Hukuman lainnya is, when it is that. */
 export function punishmentText(
   punishment: Punishment,

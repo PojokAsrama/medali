@@ -31,6 +31,7 @@ import {
 } from "./appeal-messages";
 import { appealStanding, keptReason, reasonFault } from "./appeal-rules";
 import { readStudentDorm } from "./student-dorm";
+import { FROM_FILE } from "./violation-conditions";
 
 /** An appeal as the form sends it: nothing in it is trusted. */
 export interface SentAppeal {
@@ -71,6 +72,7 @@ async function refusalOf(
     .select({
       punishment: dormViolations.punishment,
       announcedAt: dormViolations.announcedAt,
+      fromFile: FROM_FILE,
       appealId: dormViolationAppeals.id,
     })
     .from(dormViolations)
@@ -92,6 +94,7 @@ async function refusalOf(
     found.appealId !== null,
     at,
     found.punishment,
+    found.fromFile,
   );
   if (standing === "not_announced") return APPEAL_VIOLATION_NOT_FOUND;
   if (standing === "not_appealable") return NOT_APPEALABLE;

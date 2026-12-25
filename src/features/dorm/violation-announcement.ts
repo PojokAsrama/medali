@@ -4,7 +4,7 @@ import { dormViolationAppeals, dormViolations, students } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
 import type { AppealStatus } from "./appeal-ids";
-import { announcedBy, NOT_REDUCED } from "./violation-conditions";
+import { announcedBy, FROM_FILE, NOT_REDUCED } from "./violation-conditions";
 import {
   BAM_CLARIFICATION,
   type Punishment,
@@ -28,6 +28,8 @@ export interface AnnouncedViolation {
   punishment: Punishment;
   otherPunishment: string;
   announcedAt: Date;
+  /** Whether it came from a violation file of BAM, so its appeals go through BAM. */
+  fromFile: boolean;
   /** Only the result of its appeal, or null without one: never its reason. */
   appeal: AppealStatus | null;
   /** Only whether Pengelola Asrama reduced it: residents never see who or when. */
@@ -78,6 +80,7 @@ export const ANNOUNCED_FIELDS = {
   punishment: dormViolations.punishment,
   otherPunishment: dormViolations.otherPunishment,
   announcedAt: dormViolations.announcedAt,
+  fromFile: FROM_FILE,
   appeal: dormViolationAppeals.status,
   reduced: sql<boolean>`${dormViolations.reducedAt} is not null`,
   reductionReason: dormViolations.reductionReason,

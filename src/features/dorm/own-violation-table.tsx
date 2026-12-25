@@ -77,6 +77,7 @@ function RowCells({
     row.ownAppeal !== null,
     now,
     row.punishment,
+    row.fromFile,
   );
   return (
     <>

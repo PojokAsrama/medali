@@ -32,10 +32,11 @@ export function appealStanding(
   hasAppeal: boolean,
   now: Date,
   punishment: Punishment,
+  fromFile: boolean,
 ): AppealStanding {
   if (punishment === BAM_CLARIFICATION) return "not_appealable";
   if (hasAppeal) return "appealed";
-  const status = violationStatus(announcedAt, null, now);
+  const status = violationStatus(announcedAt, null, now, fromFile);
   if (status === "scheduled") return "not_announced";
   if (status === "appeal") return "open";
   return "over";

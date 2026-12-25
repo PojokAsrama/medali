@@ -2,7 +2,7 @@
 // Sample NIMs of this file: 9982070000 to 9982070099.
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { academicPeriods } from "@/db/schema";
+import { academicPeriods, dormViolationUploads } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { cancelViolation } from "./cancel-violation";
 import { saveViolations } from "./save-violations";
@@ -99,6 +99,49 @@ async function setUp(db: Database): Promise<Setting> {
   if (!undone.ok) throw new Error(undone.error);
   return { ani, bea, cici };
 }
+
+/** A violation of Bea of 15 points from a violation file, on 3 February. */
+async function addFromFile(db: Database, bea: string, announceTime: string) {
+  const ki = await addViolationActor(db, "KI Uji Berkas", ["bam_compliance"]);
+  const enteredAt = new Date("3157-02-03T20:00:00+07:00");
+  const uploadId = crypto.randomUUID();
+  await db.insert(dormViolationUploads).values({
+    id: uploadId,
+    fileName: "pelanggaran.csv",
+    fingerprint: "a".repeat(64),
+    enteredBy: ki.id,
+    enteredAt,
+  });
+  await addTestViolation(db, bea, ki.id, "3157-02-03", {
+    uploadId,
+    bamId: `L-${announceTime}`,
+    points: 15,
+    announcedAt: new Date(`3157-02-03T${announceTime}:00+07:00`),
+    enteredAt,
+  });
+}
+
+describe("a violation from a violation file", () => {
+  it("counts as gone up from its announcement, never in Masa advokasi", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      await addFromFile(db, bea, "21:59");
+      await addFromFile(db, bea, "23:00");
+
+      expect(await readViolationNumbers(db, EVERYONE, NOW, EVEN)).toEqual({
+        announcedToday: 3,
+        inAppeal: 2,
+        escalated: 2,
+      });
+      const even = await readViolationRekap(db, EVERYONE, NOW, EVEN, "", 1);
+      expect(even.rows.find((row) => row.name.startsWith("Bea"))).toMatchObject(
+        { escalated: 1, points: 15, inAppeal: 0 },
+      );
+      const announced = await readAnnouncement(db, EVERYONE, NOW, null, 1);
+      expect(announced.rows.filter((row) => row.fromFile)).toHaveLength(1);
+    });
+  });
+});
 
 describe("readViolationNumbers", () => {
   it("counts today's announcements, those in Masa advokasi, and those of the semester gone up, never a cancelled or waiting one", async () => {
@@ -401,7 +444,7 @@ describe("the numbers and lists with appeals", () => {
       const old = await readAnnouncement(db, EVERYONE, NOW, "3157-01-30", 1);
       const statuses = [...announced.rows, ...old.rows].map((row) => [
         row.name,
-        violationStatus(row.announcedAt, row.appeal, NOW),
+        violationStatus(row.announcedAt, row.appeal, NOW, row.fromFile),
       ]);
 
       expect(statuses).toEqual([

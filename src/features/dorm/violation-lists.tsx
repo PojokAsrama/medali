@@ -32,7 +32,12 @@ const STATUS_TONES: Record<ViolationStatus, BadgeTone | null> = {
 /** What the status of a violation is drawn from. */
 export type StatusOf = Pick<
   AnnouncedViolation,
-  "announcedAt" | "appeal" | "reduced" | "reductionReason" | "punishment"
+  | "announcedAt"
+  | "fromFile"
+  | "appeal"
+  | "reduced"
+  | "reductionReason"
+  | "punishment"
 >;
 
 /**
@@ -50,6 +55,7 @@ export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
     row.reduced,
     now,
     row.punishment,
+    row.fromFile,
   );
   return (
     <>

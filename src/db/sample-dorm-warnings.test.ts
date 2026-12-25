@@ -32,7 +32,7 @@ describe("sampleDormWarnings", () => {
       expect(violation.resident).toBeGreaterThanOrEqual(
         SAMPLE_VIOLATION_RESIDENTS,
       );
-      expect(violationStatus(violation.announcedAt, null, NOW)).toBe(
+      expect(violationStatus(violation.announcedAt, null, NOW, false)).toBe(
         "escalated",
       );
       expect(violation.day >= PERIOD_START).toBe(true);
@@ -88,7 +88,7 @@ describe("sampleDormWarnings", () => {
     expect(reduced).toEqual([latestOf(firstLetter), latestOf(secondLetter)]);
     for (const violation of reduced) {
       const at = violation.reduction?.at ?? NOW;
-      expect(violationStatus(violation.announcedAt, null, at)).toBe(
+      expect(violationStatus(violation.announcedAt, null, at, false)).toBe(
         "escalated",
       );
       expect(at.getTime()).toBeLessThan(NOW.getTime());
@@ -104,7 +104,12 @@ describe("sampleDormWarnings", () => {
     for (const violation of early.violations) {
       if (violation.reduction === null) continue;
       expect(
-        violationStatus(violation.announcedAt, null, violation.reduction.at),
+        violationStatus(
+          violation.announcedAt,
+          null,
+          violation.reduction.at,
+          false,
+        ),
       ).toBe("escalated");
     }
   });

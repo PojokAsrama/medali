@@ -25,6 +25,7 @@ const ROW: OwnViolation = {
   punishment: "warning",
   otherPunishment: "",
   announcedAt: new Date("2026-10-09T14:00:00Z"),
+  fromFile: false,
   appeal: null,
   reduced: false,
   reductionReason: "",
