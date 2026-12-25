@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { actionsOf } from "./access";
+import { describe, expect, it, vi } from "vitest";
+import { actionsOf, usesShortMenu } from "./access";
 import { ROLE_IDS } from "./role-ids";
 import { ROLES } from "./roles";
-import { shortMenuItems, shortTabTitle, usesShortMenu } from "./short-menu";
+import { shortMenuItems, shortTabTitle } from "./short-menu";
 
 describe("the short student menu", () => {
   it("is shown to an account holding Mahasiswa only, while the switch is on", () => {
@@ -93,5 +93,22 @@ describe("the checks themselves", () => {
   it("run with the short menu off, so the rest of the suite proves it changes nothing then", () => {
     expect(usesShortMenu(["student"])).toBe(false);
     expect(shortTabTitle(["student"], "dorm", "activities")).toBeNull();
+  });
+});
+
+describe("the server with the switch as it is set", () => {
+  it("refuses the paused actions to a student only, never to one who also holds another role", async () => {
+    vi.doUnmock("@/auth/roles");
+    vi.resetModules();
+    const { may } = await import("./access");
+    const { SHORT_MENU_ON } = await import("./roles");
+
+    expect(may(["student"], "view_own_dorm_attendance")).toBe(!SHORT_MENU_ON);
+    expect(may(["student"], "fill_floor_attendance")).toBe(!SHORT_MENU_ON);
+    expect(may(["student"], "ask_dorm_leave")).toBe(true);
+    expect(may(["student", "bam_kordum"], "view_own_dorm_attendance")).toBe(
+      true,
+    );
+    expect(may(["student", "bam_kordum"], "fill_floor_attendance")).toBe(true);
   });
 });

@@ -1,4 +1,9 @@
-import { mayOpenPage, mayOpenTab, needsDormResident } from "./access";
+import {
+  mayOpenPage,
+  mayOpenTab,
+  needsDormResident,
+  usesShortMenu,
+} from "./access";
 import { PAGES, type PageId } from "./pages";
 import type { RoleId } from "./role-ids";
 import {
@@ -13,15 +18,6 @@ export interface ShortMenuItem {
   path: string;
   title: string;
   group?: string;
-}
-
-/** Whether an account sees the short menu: the switch is on and every role of it has one. */
-export function usesShortMenu(
-  roles: readonly RoleId[],
-  shortMenuOn: boolean = SHORT_MENU_ON,
-): boolean {
-  if (!shortMenuOn || roles.length === 0) return false;
-  return roles.every((role) => ROLES[role].shortMenu !== undefined);
 }
 
 function linksOf(entry: ShortMenuEntry): readonly ShortMenuLink[] {

@@ -1,8 +1,7 @@
 import { forbidden } from "next/navigation";
-import { may, rowLimitForAction } from "@/auth/access";
+import { may, rowLimitForAction, usesShortMenu } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
-import { usesShortMenu } from "@/auth/short-menu";
 import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { ActivitiesScreen } from "@/features/dorm/activities-screen";

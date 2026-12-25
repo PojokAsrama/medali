@@ -30,12 +30,30 @@ export function actionsOf(
   return actions.filter((action) => !pausedActions.includes(action));
 }
 
-function allows(role: RoleId, action: Action): boolean {
-  return actionsOf(ROLES[role]).includes(action);
+/** Whether an account sees the short menu: the switch is on and every role of it has one. */
+export function usesShortMenu(
+  roles: readonly RoleId[],
+  shortMenuOn: boolean = SHORT_MENU_ON,
+): boolean {
+  if (!shortMenuOn || roles.length === 0) return false;
+  return roles.every((role) => ROLES[role].shortMenu !== undefined);
+}
+
+/**
+ * Whether a role of an account allows an action. Its paused actions are
+ * refused only to an account that sees the short menu: one that also
+ * holds another role keeps the full menu, and all its actions with it.
+ */
+function allows(
+  role: RoleId,
+  action: Action,
+  roles: readonly RoleId[],
+): boolean {
+  return actionsOf(ROLES[role], usesShortMenu(roles)).includes(action);
 }
 
 export function may(roles: readonly RoleId[], action: Action): boolean {
-  return roles.some((role) => allows(role, action));
+  return roles.some((role) => allows(role, action, roles));
 }
 
 /**
@@ -53,7 +71,7 @@ export function dormReachForAction(
   roles: readonly RoleId[],
   action: Action,
 ): DormReach {
-  const allowing = roles.filter((role) => allows(role, action));
+  const allowing = roles.filter((role) => allows(role, action, roles));
   if (allowing.length === 0) return "none";
   if (allowing.every((role) => limitsToOwnDorm(role, action))) {
     return "own_dorm";
@@ -181,7 +199,9 @@ export function rowLimitForAction(
   account: AccountForAccess,
   action: Action,
 ): RowLimit {
-  const allowing = account.roles.filter((role) => allows(role, action));
+  const allowing = account.roles.filter((role) =>
+    allows(role, action, account.roles),
+  );
   return rowLimitOf(account, allowing);
 }
 

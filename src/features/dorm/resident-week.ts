@@ -1,6 +1,6 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import { WEEKDAY_WORDS } from "@/academic-periods/weekday-words";
-import { heldOn, takingPlaceOn } from "./activity-days";
+import { heldOn, takingPlaceOn, weekdayOf } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { hoursWords, ORGANISER_WORDS, religionsWords } from "./activity-words";
 
@@ -24,8 +24,7 @@ const DAYS_IN_WEEK = 7;
 
 /** The Senin of the week a day is in; Minggu ends a week. */
 export function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  return daysAfter(day, -((weekday + 6) % 7));
+  return daysAfter(day, -((weekdayOf(day) + 6) % 7));
 }
 
 /** What "Jadwal harian" says under the name of an activity. */
@@ -67,7 +66,7 @@ export function weekOf(rows: ActivityRow[], today: string): WeekDay[] {
     const held = takingPlaceOn(rows, day).map((row) => heldOn(row, day));
     week.push({
       day,
-      weekday: WEEKDAY_WORDS[new Date(`${day}T00:00:00Z`).getUTCDay()] ?? "",
+      weekday: WEEKDAY_WORDS[weekdayOf(day)] ?? "",
       lines: held.map(lineOf),
     });
   }

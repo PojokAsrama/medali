@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { mayOpenPage, pagesForAccount } from "@/auth/access";
+import { mayOpenPage, pagesForAccount, usesShortMenu } from "@/auth/access";
 import { accountSwitcherOn } from "@/auth/account-switcher";
 import { currentSignIn } from "@/auth/current-account";
-import { shortMenuItems, usesShortMenu } from "@/auth/short-menu";
+import { shortMenuItems } from "@/auth/short-menu";
 import { signedInAs } from "@/auth/signed-in-as";
 import { database } from "@/db/database";
 import { currentDorm } from "@/features/dorm/current-dorm";
