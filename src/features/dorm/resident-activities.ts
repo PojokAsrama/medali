@@ -15,6 +15,7 @@ import {
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
 import { readResident, takenPartIn } from "./resident-reach";
+import { mondayOf, type WeekDay, weekOf } from "./resident-week";
 import { readStudentDorm } from "./student-dorm";
 
 /** How many of the next activities "Akan datang" shows. */
@@ -27,6 +28,8 @@ export interface ResidentActivities {
   now: CampusMoment;
   today: ActivityRow[];
   coming: Occurrence<ActivityRow>[];
+  /** "Jadwal harian": the days from Senin to Minggu of this week. */
+  week: WeekDay[];
 }
 
 export type ResidentAnswer =
@@ -50,7 +53,7 @@ function stillFrom(day: string): SQL | undefined {
 
 /**
  * Kegiatan asrama for a student who lives in a dorm: the activities of
- * today, and the next six after today, of those they take part in by
+ * today, the next six after today and those of this week, of those they take part in by
  * their dorm, their Agama and their study program. The dorm is the one
  * they live in today, by the rule of who lives in which dorm. Refused for an account without the right, and for
  * a student who lives in no dorm.
@@ -71,7 +74,7 @@ export async function readResidentActivities(
   const resident = await readResident(db, account.studentId, dorm);
   const rows = await readVersions(
     db,
-    and(takenPartIn(resident), stillFrom(now.day)),
+    and(takenPartIn(resident), stillFrom(mondayOf(now.day))),
   );
   return {
     kind: "shown",
@@ -80,6 +83,7 @@ export async function readResidentActivities(
       now,
       today: takingPlaceOn(rows, now.day).map((row) => heldOn(row, now.day)),
       coming: nextOccurrences(rows, now.day, COMING_SHOWN),
+      week: weekOf(rows, now.day),
     },
   };
 }

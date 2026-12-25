@@ -375,3 +375,58 @@
   padding-top: var(--space-sm);
   border-top: var(--line-width) solid var(--line2);
 }
+
+/* "Jadwal harian": the days of the week as buttons, wrapping on a phone. */
+.weekDays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.weekDay {
+  min-height: var(--tap-least);
+  padding: var(--space-2xs) var(--space-md);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--field-text);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.weekDayOn {
+  border-color: var(--navy);
+  color: var(--navy);
+  font-weight: var(--weight-heavy);
+}
+
+.weekList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The hours in a column of their own, the name and its note beside them. */
+.weekLine {
+  display: grid;
+  grid-template-columns: var(--week-hours-width) 1fr;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: var(--line-width) solid var(--line2);
+  overflow-wrap: anywhere;
+}
+
+.weekLine:last-child {
+  border-bottom: 0;
+}
+
+.weekHours {
+  color: var(--navy3);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
