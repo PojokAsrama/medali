@@ -40,6 +40,7 @@
 
 .wide {
   --dialog-width: var(--building-dialog-width);
+  --building-height: var(--building-dialog-height);
 }
 
 .title {
