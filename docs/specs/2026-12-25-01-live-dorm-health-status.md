@@ -55,6 +55,6 @@ is set to Sembuh or removed.
 
 ## Steps
 
-- [ ] 1. A live Status keeps the resident on the list, in its numbers and
+- [x] 1. A live Status keeps the resident on the list, in its numbers and
   within reach of Sembuh and Hapus, with checks.
 - [ ] 2. The line under the list's title names them.

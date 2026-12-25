@@ -21,7 +21,11 @@ import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import type { DormHealthParams } from "./dorm-health-address";
 import { type HealthCounts, healthCounts } from "./dorm-health-counts";
 import type { DormHealthStatus } from "./dorm-health-status-ids";
-import { readStatusesOf, statusFilterSql } from "./dorm-health-statuses";
+import {
+  inCareSql,
+  readStatusesOf,
+  statusFilterSql,
+} from "./dorm-health-statuses";
 import type { MentalHealthMark } from "./mental-health-mark-ids";
 import {
   type MarkCounts,
@@ -53,14 +57,23 @@ export interface DormHealthList {
   removesNotes: boolean;
 }
 
-/** The parts of a read of residents on a day: none live in the dorm while no period runs. */
+/** The list's parts with the students `also` lets through listed too. */
+function withAlso(parts: SickParts, also: SQL): SickParts {
+  return { ...parts, listed: sql`(${parts.listed} or ${also})` };
+}
+
+/**
+ * The parts of a read of residents on a day: none live in the dorm while
+ * no period runs. A resident whose status is not yet Sembuh is listed
+ * whatever their notes and test say, so the status can still be ended.
+ */
 export async function residentParts(
   db: Database,
   limits: FitnessLimits,
   today: string,
 ): Promise<SickParts> {
   const cohorts = await readDormDay(db, today);
-  return sickParts(db, limits, cohorts);
+  return withAlso(sickParts(db, limits, cohorts), inCareSql());
 }
 
 /** The Aktif residents a row limit lets through. */
@@ -119,17 +132,13 @@ function shownMarks(markReach: SQL): SQL {
   return sql`(${markedSql()} and ${markReach})`;
 }
 
-/** The list's parts with the residents a shown mark lists too. */
-function withMarked(parts: SickParts, shown: SQL): SickParts {
-  return { ...parts, listed: sql`(${parts.listed} or ${shown})` };
-}
-
 /**
  * The name of a resident "Mahasiswa asrama yang sakit" holds for an
  * account by the rows of `reach`, as the account's list holds them: an
  * Aktif resident with an illness history, a note with a category of its
- * own, Perlu tindak lanjut medis, or a mark the account may read. Null
- * for any other student. The caller checks the account's right.
+ * own, Perlu tindak lanjut medis, a status not yet Sembuh, or a mark the
+ * account may read. Null for any other student. The caller checks the
+ * account's right.
  */
 export async function listedResidentName(
   db: Database,
@@ -142,7 +151,7 @@ export async function listedResidentName(
   const unmarked = await residentParts(db, limits, today);
   const markReach = markReachOf(actor);
   const parts =
-    markReach === null ? unmarked : withMarked(unmarked, shownMarks(markReach));
+    markReach === null ? unmarked : withAlso(unmarked, shownMarks(markReach));
   const [found] = await db
     .select({ name: students.name })
     .from(students)
@@ -190,7 +199,7 @@ async function readMarkedList(
   limits: FitnessLimits,
 ): Promise<ListRead> {
   const shown = shownMarks(markReach);
-  const parts = withMarked(unmarked, shown);
+  const parts = withAlso(unmarked, shown);
   const seen = residentsIn(parts, reach);
   const narrowed = and(
     narrowedBy(parts, params),
@@ -212,13 +221,13 @@ async function readMarkedList(
  * "Mahasiswa asrama yang sakit", for an account with the right to read
  * it: the four numbers of the Aktif residents it may see by that right,
  * Pengasuh their own mentees only, and one page of those with an illness
- * history, a note with a category of its own, or Perlu tindak lanjut
- * medis, that match the search and the filters. For an account that may
- * read marks, also those with a mark it may read, Pengasuh their own
- * mentees' only, with the number of marks and each mark. Each row's
- * "Status", whether the account may change it, and whether it may
- * remove a resident's notes. Null, with nothing read, for any other
- * account.
+ * history, a note with a category of its own, Perlu tindak lanjut medis,
+ * or a status not yet Sembuh, that match the search and the filters.
+ * For an account that may read marks, also those with a mark it may read,
+ * Pengasuh their own mentees' only, with the number of marks and each
+ * mark. Each row's "Status", whether the account may change it, and
+ * whether it may remove a resident's notes. Null, with nothing read, for
+ * any other account.
  */
 export async function readDormHealthList(
   db: Database,
