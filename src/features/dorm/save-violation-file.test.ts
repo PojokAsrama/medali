@@ -4,7 +4,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { dormViolations, dormViolationUploads } from "@/db/schema";
+import {
+  dormViolations,
+  dormViolationTypes,
+  dormViolationUploads,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   FILE_ALREADY_SENT,
@@ -116,6 +120,27 @@ describe("saveViolationFile", () => {
       });
     },
   );
+
+  it("keeps the points and the hukuman of the file, not those of the type, also once the type changes", async () => {
+    await inTestDatabase(async (db) => {
+      await setUp(db);
+      const actor = await ki(db);
+      const key = crypto.randomUUID();
+      const file = fileOf(
+        "L-1,9982150001,r_apel,3171-10-12,3171-10-12 09:00,7,Binsik",
+      );
+
+      await saveViolationFile(db, actor, key, file, NOW);
+      await db
+        .update(dormViolationTypes)
+        .set({ points: 30, followUp: "upk" })
+        .where(eq(dormViolationTypes.code, "r_apel"));
+
+      expect(await uploaded(db, key)).toMatchObject([
+        { points: 7, punishment: "direct_action", otherPunishment: "" },
+      ]);
+    });
+  });
 
   it("skips an id_bam saved before and saves the rest, as a weekly file over a daily one does", async () => {
     await inTestDatabase(async (db) => {

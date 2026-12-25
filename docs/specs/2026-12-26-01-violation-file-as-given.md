@@ -74,7 +74,7 @@ Binsik → Penindakan langsung, TKS → TKS, UPK → Hukuman lainnya
 
 1. [x] Read poin and tindak_lanjut from the file, with the template, the
        note and the preview.
-2. [ ] Save the points and the hukuman of the file.
+2. [x] Save the points and the hukuman of the file.
 3. [ ] No Masa advokasi for uploaded violations, everywhere a status or
        a count is shown.
 4. [ ] No "Ajukan advokasi" on them, on the screen and on the server.
