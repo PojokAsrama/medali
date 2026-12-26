@@ -35,8 +35,8 @@ const NOW = new Date("3712-10-20T03:00:00Z");
 const REASON = "Terbukti sedang izin resmi pada jam itu.";
 
 /**
- * Ani has 7 counted violations of 8 points, 56 in all, so she is called
- * for SP 1; Bea has 8, 64 in all.
+ * Ani has 7 counted violations of 5 points, 35 in all, so she is called
+ * for SP 1; Bea has 8, 40 in all.
  */
 async function setUp(db: Database) {
   const setting = await addViolationSetting(db, 3712, "Prodi Uji Kurangi", [
@@ -84,7 +84,7 @@ describe("reduceViolations", () => {
         ok: true,
         value: {
           days: ["3712-10-01"],
-          standing: { counted: 6, points: 48, level: null },
+          standing: { counted: 6, points: 30, level: null },
         },
       });
 
@@ -191,7 +191,7 @@ describe("reduceViolations", () => {
 
       expect(reduced).toMatchObject({
         ok: true,
-        value: { standing: { counted: 7, points: 56, level: 1 } },
+        value: { standing: { counted: 7, points: 35, level: 1 } },
       });
     });
   });

@@ -9,19 +9,22 @@ export const WARNING_LEVELS = [1, 2] as const;
 
 export type WarningLevel = (typeof WARNING_LEVELS)[number];
 
-/**
- * How many points of counted violations of a semester call a resident
- * for SP 1, and how many in all for SP 2 after SP 1: 50, then 100.
- */
-export const SP1_POINTS = 50;
-export const SP2_POINTS = 100;
+/** A level as the database keeps it, which holds only these. */
+export function warningLevelOf(kept: number): WarningLevel {
+  const level = WARNING_LEVELS.find((each) => each === kept);
+  if (level === undefined) throw new Error(`There is no SP ${kept}.`);
+  return level;
+}
 
 /**
- * How many rejected clarifications of a semester call a resident for SP
- * 1, and how many in all for SP 2: one, then another.
+ * How many points of counted violations of a semester in all call a
+ * resident for each SP, by the BAM handbook of 2026/2027: where the zone
+ * of that SP starts.
  */
-export const SP1_REJECTIONS = 1;
-export const SP2_REJECTIONS = 2;
+export const SP_POINTS: Record<WarningLevel, number> = { 1: 31, 2: 46 };
+
+/** How many rejected clarifications of a semester in all call a resident for each SP. */
+export const SP_REJECTIONS: Record<WarningLevel, number> = { 1: 1, 2: 2 };
 
 /** When and where a resident is called to explain. */
 export interface CallSchedule {

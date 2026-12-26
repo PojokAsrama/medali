@@ -68,7 +68,7 @@ the handbook already gives SP 1.
 ## Steps
 
 1. [x] The zones of the handbook, with their meaning.
-2. [ ] SP 1 at 31 points and SP 2 at 46.
+2. [x] SP 1 at 31 points and SP 2 at 46.
 3. [ ] SP 3 at 61 points or a third rejected clarification.
 4. [ ] The discipline proposal comes from SP 3.
 5. [ ] SP 3 for the resident, in the recap and in the sample data.

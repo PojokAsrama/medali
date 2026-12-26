@@ -9,8 +9,7 @@ import {
 import styles from "./violations.module.css";
 import type { WarningCall, WarningCalls } from "./warning-calls";
 import {
-  SP1_POINTS,
-  SP2_POINTS,
+  SP_POINTS,
   WARNINGS_PAGE_SIZE,
   type WarningLevel,
 } from "./warning-ids";
@@ -152,9 +151,9 @@ export function WarningCallsPanel({
       </h2>
       <p className={styles.sub}>
         SP 1 ditetapkan bila dalam satu semester poin pelanggaran mencapai{" "}
-        {SP1_POINTS} atau klarifikasi kehadiran kegiatan asrama ditolak. SP 2
+        {SP_POINTS[1]} atau klarifikasi kehadiran kegiatan asrama ditolak. SP 2
         beserta pengajuan hukuman disiplin ke Kepala UPK ditetapkan bila setelah
-        SP 1 poin pelanggaran mencapai {SP2_POINTS} atau klarifikasi kehadiran
+        SP 1 poin pelanggaran mencapai {SP_POINTS[2]} atau klarifikasi kehadiran
         ditolak lagi.
       </p>
       <CallTable calls={calls.calls} processAddress={processAddress} />

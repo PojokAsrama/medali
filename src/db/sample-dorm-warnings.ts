@@ -8,8 +8,7 @@ import {
 import {
   DEFAULT_CALL_PLACE,
   DEFAULT_CALL_TIME,
-  SP1_POINTS,
-  SP2_POINTS,
+  SP_POINTS,
   type WarningLevel,
 } from "@/features/dorm/warning-ids";
 import { SAMPLE_VIOLATION_RESIDENTS } from "./sample-dorm-violations";
@@ -43,9 +42,9 @@ export const SAMPLE_WARNING_TYPE_NAMES = [
 /** The points each of those types has in the starting list. */
 export const SAMPLE_WARNING_POINTS = 10;
 
-/** How many of them reach SP 1, and SP 2 in all: 5 and 10. */
-const TO_FIRST = SP1_POINTS / SAMPLE_WARNING_POINTS;
-const TO_SECOND = SP2_POINTS / SAMPLE_WARNING_POINTS;
+/** How many of them reach SP 1, and SP 2 in all: 4 and 5. */
+const TO_FIRST = Math.ceil(SP_POINTS[1] / SAMPLE_WARNING_POINTS);
+const TO_SECOND = Math.ceil(SP_POINTS[2] / SAMPLE_WARNING_POINTS);
 
 /** A reduction by Pengelola Asrama of a sample violation. */
 export interface SampleReduction {
@@ -202,11 +201,11 @@ function reduceLatest(
 
 /**
  * Four residents past the ones the other sample violations are spread
- * over, each violation of 10 points: one with 5 counted violations, 50
- * points, called for tomorrow at 16:00; one with 6, given SP 1 ten days
- * ago; one with 10, 100 points, given SP 1 fourteen days ago and SP 2
+ * over, each violation of 10 points: one with 4 counted violations, 40
+ * points, called for tomorrow at 16:00; one with 5, given SP 1 ten days
+ * ago; one with 5, 50 points, given SP 1 fourteen days ago and SP 2
  * three days ago, with its proposal to Kepala Unit still Diajukan; and
- * one with 10, given SP 1 eighteen days ago and SP 2 seven
+ * one with 5, given SP 1 eighteen days ago and SP 2 seven
  * days ago, its proposal Diproses five days ago. Their violations fall
  * on the days of the running period before that. The latest violation
  * of the second was reduced five days ago, and the latest of the third

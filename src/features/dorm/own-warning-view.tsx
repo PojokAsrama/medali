@@ -3,8 +3,8 @@ import { NumberCard } from "@/ui/number-cards";
 import type { OwnWarning } from "./own-warning";
 import { RejectedTable } from "./rejected-table";
 import { VIOLATIONS_ADDRESS } from "./violation-address";
-import { SP2_REJECTIONS } from "./warning-ids";
-import { letterMark, progressOf } from "./warning-rule";
+import { SP_REJECTIONS, type WarningLevel } from "./warning-ids";
+import { nextLevel, progressOf, type WarningStanding } from "./warning-rule";
 import { callWords, causeWords, receivedWords } from "./warning-words";
 import styles from "./warnings.module.css";
 
@@ -12,18 +12,14 @@ import styles from "./warnings.module.css";
  * The warning on Kegiatan asrama of a resident with a rejected
  * clarification or an SP in the running semester, as in the prototype:
  * how many were rejected, the SP they are called for, their SP, and
- * after SP 1 that one more rejection leads to SP 2, only when it would.
- * Nothing for others.
+ * after an SP that one more rejection leads to the next, only when it
+ * would. Nothing for others.
  */
 export function ActivitiesWarning({ warning }: { warning: OwnWarning }) {
   const { standing } = warning;
-  const mark = letterMark(standing);
+  const mark = standing.issued;
   if (standing.rejected === 0 && mark === null) return null;
-  const isOneFromSecond =
-    standing.hasFirst &&
-    !standing.hasSecond &&
-    standing.level === null &&
-    standing.rejected === SP2_REJECTIONS - 1;
+  const after = levelAfterOneMore(warning.standing);
   return (
     <p className={styles.callBox}>
       {standing.rejected > 0 && (
@@ -42,16 +38,31 @@ export function ActivitiesWarning({ warning }: { warning: OwnWarning }) {
           Status saat ini: <b>SP {mark}</b>.{" "}
         </>
       )}
-      {isOneFromSecond && <>{ONE_MORE_REJECTION} </>}
+      {after !== null && <>{oneMoreRejection(after)} </>}
       <Link href={VIOLATIONS_ADDRESS}>Lihat di menu Pelanggaran asrama</Link>
     </p>
   );
 }
 
-const ONE_MORE_REJECTION =
-  "Satu kali lagi klarifikasi kehadiran ditolak akan memicu SP 2 dan pengajuan hukuman disiplin.";
+/**
+ * The SP one more rejected clarification calls for, of a resident with
+ * an SP and not called now; null when it would call for none.
+ */
+function levelAfterOneMore(
+  standing: WarningStanding & { level: WarningLevel | null },
+): WarningLevel | null {
+  if (standing.issued === null || standing.level !== null) return null;
+  const next = nextLevel(standing.issued);
+  if (next === null) return null;
+  return standing.rejected === SP_REJECTIONS[next] - 1 ? next : null;
+}
 
-/** "Menuju panggilan SP 1" or "Menuju SP 2", with the count, among the resident's numbers. */
+function oneMoreRejection(level: WarningLevel): string {
+  const proposal = level === 2 ? " dan pengajuan hukuman disiplin" : "";
+  return `Satu kali lagi klarifikasi kehadiran ditolak akan memicu SP ${level}${proposal}.`;
+}
+
+/** "Menuju panggilan SP 1" or "Menuju" the SP after it, with the count, among the resident's numbers. */
 export function WarningProgressCard({ warning }: { warning: OwnWarning }) {
   const progress = progressOf(warning.standing);
   return (

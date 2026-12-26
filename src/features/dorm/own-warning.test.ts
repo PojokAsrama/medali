@@ -73,12 +73,12 @@ describe("readOwnWarning", () => {
       expect(own).toMatchObject({
         standing: {
           counted: 12,
-          points: 108,
+          points: 48,
           rejected: 1,
-          hasFirst: true,
+          issued: 1,
           level: 2,
         },
-        causes: ["108 poin pelanggaran"],
+        causes: ["48 poin pelanggaran"],
         schedule: {
           day: "3295-10-21",
           time: "16:00",
@@ -147,7 +147,7 @@ describe("readOwnWarning", () => {
           counted: 0,
           points: 0,
           rejected: 0,
-          hasFirst: false,
+          issued: null,
           level: null,
         },
         causes: [],
