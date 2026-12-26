@@ -294,6 +294,7 @@ async function StaffScreen({
       ownRecord={await ownRecordOf(account, params, now)}
       types={await typesOf(account, params)}
       removableIds={await removableIdsOf(account, board.announcement, now)}
+      closes={may(account.roles, "close_dorm_follow_ups")}
     />
   );
 }

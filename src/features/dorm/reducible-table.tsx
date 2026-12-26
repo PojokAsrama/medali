@@ -3,6 +3,7 @@
 import { Fragment, useReducer } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
+import type { FollowUpCloser } from "./follow-up-note";
 import { historyAfter, NO_ROW_OPEN } from "./history-state";
 import { ReduceOneForm } from "./reduce-one-form";
 import type { AnnouncedViolation } from "./violation-announcement";
@@ -35,11 +36,14 @@ export function ReducibleTable({
   studentId,
   name,
   now,
+  closer = null,
 }: {
   rows: AnnouncedViolation[];
   studentId: string;
   name: string;
   now: Date;
+  /** The account as one that closes follow-ups, or null when it does not. */
+  closer?: FollowUpCloser | null;
 }) {
   const [state, tell] = useReducer(historyAfter, NO_ROW_OPEN);
   const { openKey, answer } = state;
@@ -64,6 +68,7 @@ export function ReducibleTable({
                     now={now}
                     reader="staff"
                     withStudent={false}
+                    closer={closer}
                   />
                   <td data-title="Pengurangan">
                     {reducible ? (

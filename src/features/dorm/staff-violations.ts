@@ -10,7 +10,10 @@ import type { SemesterChoice } from "./rekap-filters";
 import { type RemovalList, readRemovalList } from "./removal-list";
 import { readStudentLetters, type ShownLetter } from "./student-letters";
 import type { StaffViolationParams } from "./violation-address";
-import { type Announcement, readAnnouncement } from "./violation-announcement";
+import {
+  readStaffAnnouncement,
+  type StaffAnnouncement,
+} from "./violation-announcement";
 import {
   type Rekap,
   readStudentViolations,
@@ -27,7 +30,7 @@ import type { WarningLevel } from "./warning-ids";
 /** What the staff screen of Pelanggaran shows, but Jadwal publikasi. */
 export interface StaffViolations {
   numbers: ViolationNumbers;
-  announcement: Announcement;
+  announcement: StaffAnnouncement;
   rekap: Rekap;
   semesters: SemesterChoice[];
   /** The semester shown, or null while no period is stored. */
@@ -92,7 +95,13 @@ export async function readStaffViolations(
   // Read side by side: none of them waits for another.
   const [announcement, numbers, rekap, student, reductions, removals] =
     await Promise.all([
-      readAnnouncement(db, visible, now, params.day, params.announcementPage),
+      readStaffAnnouncement(
+        db,
+        visible,
+        now,
+        params.day,
+        params.announcementPage,
+      ),
       readViolationNumbers(db, visible, now, days),
       days === null
         ? NO_REKAP

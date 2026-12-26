@@ -29,6 +29,7 @@ const ROW: OwnViolation = {
   appeal: null,
   reduced: false,
   reductionReason: "",
+  followUp: null,
   ownAppeal: null,
 };
 
@@ -50,6 +51,17 @@ describe("Rekam jejak pelanggaran saya", () => {
     expect(shown).toContain(">Dikurangi</span>");
     expect(shown).toContain("Terbukti sedang izin resmi.");
     expect(shown).not.toContain("Naik ke Pengelola");
+  });
+
+  it("says which follow-up was not carried out and the day it was held, with nothing to press", () => {
+    const followUp = { heldDay: "2026-10-11", closedAt: null };
+    const row = { ...ROW, punishment: "direct_action" as const, followUp };
+    const shown = renderToStaticMarkup(
+      <OwnViolationTable rows={[row]} now={NOW} />,
+    );
+
+    expect(shown).toContain("Binsik belum dilaksanakan · Minggu, 11 Okt 2026");
+    expect(shown).not.toContain("Sudah dilaksanakan");
   });
 
   it("shows a violation that still counts as Naik ke Pengelola", () => {

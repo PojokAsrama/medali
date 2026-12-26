@@ -9,6 +9,7 @@ import { ReductionsPanel } from "./reductions-panel";
 import { RemovalsPanel } from "./removals-panel";
 import type { StaffViolations } from "./staff-violations";
 import {
+  OPEN_FOLLOW_UPS,
   type StaffViolationParams,
   staffViolationsAddress,
 } from "./violation-address";
@@ -155,6 +156,7 @@ export function StaffViolationsScreen({
   ownRecord,
   types,
   removableIds,
+  closes = false,
 }: {
   tabs: TabLinksProps;
   params: StaffViolationParams;
@@ -188,7 +190,10 @@ export function StaffViolationsScreen({
   types: ReactNode;
   /** The announced rows the account may remove, or null for an account that removes none. */
   removableIds: string[] | null;
+  /** Whether the account closes follow-ups not carried out. */
+  closes?: boolean;
 }) {
+  const closer = closes ? { ownStudentId } : null;
   return (
     <>
       <TabbedHead
@@ -251,12 +256,19 @@ export function StaffViolationsScreen({
         now={now}
         reader="staff"
         removableIds={removableIds}
+        closer={closer}
+        open={{
+          count: board.announcement.openFollowUps,
+          isShown: board.announcement.showsOpen,
+        }}
         lede="Seluruh pelanggaran mahasiswa yang sudah diumumkan, per hari"
         keep={keptBesideDay(params)}
         addressOfPage={(page) =>
           staffViolationsAddress({
             ...params,
-            day: board.announcement.day,
+            day: board.announcement.showsOpen
+              ? OPEN_FOLLOW_UPS
+              : board.announcement.day,
             announcementPage: page,
             studentId: null,
           })
@@ -273,6 +285,7 @@ export function StaffViolationsScreen({
           semesterTitle={board.semester.title}
           now={now}
           reduces={reduces && board.student.studentId !== ownStudentId}
+          closer={closer}
         />
       )}
     </>

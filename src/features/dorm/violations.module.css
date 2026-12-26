@@ -132,3 +132,12 @@
   min-width: 0;
   max-width: 100%;
 }
+
+/* The follow-up not carried out, under the Hukuman of its violation. */
+.followUp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin-top: var(--space-xs);
+}

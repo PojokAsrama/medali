@@ -3277,8 +3277,20 @@ describe("may", () => {
       expect(may([role], "upload_dorm_violation_files")).toBe(false);
     }
     expect(ACTION_TITLES.upload_dorm_violation_files).toBe(
-      "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari",
+      "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari, dan mengunggah berkas tindak lanjut mingguannya",
     );
+  });
+
+  it("lets only BAM - KI, BAM - Kabid Sisfo and Pengelola Asrama close a follow-up not carried out", () => {
+    const closers = ROLE_IDS.filter((role) =>
+      may([role], "close_dorm_follow_ups"),
+    );
+
+    expect([...closers].sort()).toEqual([
+      "bam_compliance",
+      "bam_kabid_sisfo",
+      "dorm_manager",
+    ]);
   });
 
   const dashboardReaders: RoleId[] = [
