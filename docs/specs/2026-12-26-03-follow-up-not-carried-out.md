@@ -79,4 +79,4 @@ At most 1,000 rows and 1 MB, as the daily file.
 2. [x] Save the marks, with who uploaded them and when.
 3. [x] Show the mark in Daftar pelanggaran, with its filter.
 4. [x] "Sudah dilaksanakan", on the screen and on the server.
-5. [ ] Show the mark to the student on their own violations.
+5. [x] Show the mark to the student on their own violations.
