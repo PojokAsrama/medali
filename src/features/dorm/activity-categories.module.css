@@ -45,6 +45,10 @@
 
 .label {
   composes: badge from "../../ui/data-screen.module.css";
+}
+
+/* Two classes, so its colours win whichever style file loads last. */
+.label.label {
   background: var(--kind-fill);
   color: var(--kind-ink);
 }
