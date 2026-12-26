@@ -10,6 +10,7 @@ import { type ActivityState, activityState } from "./activity-state";
 import type { WeekDay, WeekLine } from "./activity-week";
 import { hoursWords } from "./activity-words";
 import { CategoryLabel } from "./category-label";
+import { NowAndNext } from "./now-and-next";
 import { stateLook } from "./state-look";
 
 /** The date in its month of a day, such as 21 for 2026-12-21. */
@@ -97,7 +98,10 @@ export function ResidentWeekView({
         {day === undefined || day.lines.length === 0 ? (
           <p className={shared.empty}>Tidak ada kegiatan pada hari ini.</p>
         ) : (
-          <ResidentDay day={day} now={now} />
+          <>
+            <NowAndNext lines={day.lines} day={day.day} now={now} />
+            <ResidentDay day={day} now={now} />
+          </>
         )}
       </div>
     </section>

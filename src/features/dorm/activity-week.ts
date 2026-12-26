@@ -54,7 +54,8 @@ export function noteOf(
   return parts.join(" · ");
 }
 
-function lineOf(activity: ActivityRow): WeekLine {
+/** An activity with the hours of its day, as a line of that day. */
+export function lineOf(activity: ActivityRow): WeekLine {
   return {
     id: activity.id,
     startTime: activity.startTime,

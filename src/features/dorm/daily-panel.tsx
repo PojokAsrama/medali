@@ -3,13 +3,19 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import type { ResidentGroup } from "./activity-audience";
+import { heldOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
+import { lineOf } from "./activity-week";
 import { dayWords } from "./activity-words";
 import type { DayAttendance } from "./announced-attendance";
 import { DailyTable } from "./daily-table";
 import { DaySwitch } from "./day-switch";
+import { NowAndNext } from "./now-and-next";
 
-/** Jadwal harian: the day with the steps around it, and its activities. */
+/**
+ * Jadwal harian: the day with the steps around it, today what goes on
+ * now and comes next, and its activities.
+ */
 export function DailyPanel({
   day,
   activities,
@@ -48,6 +54,11 @@ export function DailyPanel({
           leaveQuestion={leaveQuestion}
         />
       </div>
+      <NowAndNext
+        lines={activities.map((row) => lineOf(heldOn(row, day)))}
+        day={day}
+        now={now}
+      />
       {activities.length === 0 ? (
         <p className={shared.empty}>Tidak ada kegiatan pada tanggal ini.</p>
       ) : (

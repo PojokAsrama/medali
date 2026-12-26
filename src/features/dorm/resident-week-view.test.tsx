@@ -38,6 +38,15 @@ describe("Jadwal harian of a resident", () => {
     );
   });
 
+  it("names above it what goes on now and what comes next, with the hours and the place", () => {
+    const html = shown([TEST_ROW, NOON, EVENING]);
+
+    expect(html).toMatch(
+      /Sedang berlangsung<\/h3>.*Ibadah uji.*11:45–12:15 · Lapangan uji.*Berikutnya<\/h3>.*Olahraga uji.*16:00–17:00 · Lapangan uji.*Pagi<\/h3>/,
+    );
+    expect(shown([TEST_ROW])).not.toMatch(/Sedang berlangsung|Berikutnya/);
+  });
+
   it("says so when the day has no activity", () => {
     expect(shown([])).toContain("Tidak ada kegiatan pada hari ini.");
   });

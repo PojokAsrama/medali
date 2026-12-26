@@ -447,3 +447,18 @@
 .running {
   background: var(--running-fill);
 }
+
+/* "Sedang berlangsung" and "Berikutnya", side by side where there is room. */
+.nowBoxes {
+  composes: cards;
+  margin-bottom: var(--space-md);
+}
+
+.nowList {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}

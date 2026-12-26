@@ -115,6 +115,18 @@ describe("Jadwal harian", () => {
     expect(shown).not.toContain("Siang</span>");
   });
 
+  it("names today what goes on and what comes next, and neither on another day", () => {
+    const running = { ...TEST_ROW, startTime: "17:30", endTime: "18:30" };
+    const activities = [running, TEST_ONE_OFF];
+    const today = board({ ...DAILY, activities });
+    const tomorrow = board({ ...DAILY, day: "2026-10-15", activities });
+
+    expect(today).toMatch(
+      /Sedang berlangsung<\/h3>.*17:30–18:30.*Berikutnya<\/h3>/,
+    );
+    expect(tomorrow).not.toMatch(/Sedang berlangsung|Berikutnya/);
+  });
+
   it("dims an activity that is over, and marks the one going on", () => {
     const running = { ...TEST_ROW, startTime: "17:30", endTime: "18:30" };
     const over = board({ ...DAILY, activities: [TEST_ROW] });

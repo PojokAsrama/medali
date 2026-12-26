@@ -68,6 +68,6 @@ side by side like the official schedule.
 2. [x] Show the day by Pagi, Siang, Sore dan malam for staff, with all
        they have today.
 3. [x] Show the same look to students on Presensi.
-4. [ ] Add "Sedang berlangsung" and "Berikutnya" for both.
+4. [x] Add "Sedang berlangsung" and "Berikutnya" for both.
 5. [ ] Add Mingguan for staff, with ‹ and ›.
 6. [ ] Add Mingguan for students.
