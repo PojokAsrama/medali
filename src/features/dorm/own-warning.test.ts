@@ -73,12 +73,12 @@ describe("readOwnWarning", () => {
       expect(own).toMatchObject({
         standing: {
           counted: 12,
-          points: 108,
+          points: 48,
           rejected: 1,
-          hasFirst: true,
+          issued: 1,
           level: 2,
         },
-        causes: ["108 poin pelanggaran"],
+        causes: ["48 poin pelanggaran"],
         schedule: {
           day: "3295-10-21",
           time: "16:00",
@@ -97,7 +97,7 @@ describe("readOwnWarning", () => {
     });
   });
 
-  it("tells the resident whether the proposal of their SP 2 is Diajukan or Diproses, without the notes", async () => {
+  it("tells the resident whether the proposal of their SP 3 is Diajukan or Diproses, without the notes", async () => {
     await inTestDatabase(async (db) => {
       const { ani, manager, aniAccount, periodId } = await setUp(db);
       await addTestLetter(db, {
@@ -109,7 +109,7 @@ describe("readOwnWarning", () => {
       const second = await addTestLetter(db, {
         studentId: ani,
         periodId,
-        level: 2,
+        level: 3,
         ...issuedBy(manager.id, ISSUED_AT),
         proposalNote: "Pelanggaran berulang setelah SP 1.",
       });
@@ -147,7 +147,7 @@ describe("readOwnWarning", () => {
           counted: 0,
           points: 0,
           rejected: 0,
-          hasFirst: false,
+          issued: null,
           level: null,
         },
         causes: [],

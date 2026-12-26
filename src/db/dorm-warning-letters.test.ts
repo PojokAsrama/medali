@@ -87,9 +87,10 @@ function addLetter(
     .returning();
 }
 
-function issued(of: Records, level: 1 | 2 = 1) {
+function issued(of: Records, level: 1 | 2 | 3 = 1) {
   return {
     level,
+    hasProposal: level === 3,
     result: "Mahasiswa mengakui pelanggaran dan berjanji memperbaiki.",
     issuedBy: of.accountId,
     issuedAt: ISSUED,
@@ -133,11 +134,11 @@ describe("a call and its warning letter", () => {
     });
   });
 
-  it("is SP 1 or SP 2 only", async () => {
+  it("is SP 1, SP 2 or SP 3 only", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
 
-      for (const level of [0, 3]) {
+      for (const level of [0, 4]) {
         await expect(
           inOwnStep(db, (tx) => addLetter(tx, records, { level })),
         ).rejects.toThrow();
@@ -191,7 +192,7 @@ describe("a call and its warning letter", () => {
     });
   });
 
-  it("holds the note of a proposal only on an issued SP 2", async () => {
+  it("holds the note of a proposal only on an SP with one", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       const proposalNote = "Pelanggaran berulang setelah SP 1.";
@@ -203,19 +204,41 @@ describe("a call and its warning letter", () => {
       ).rejects.toThrow();
       await expect(
         inOwnStep(db, (tx) =>
-          addLetter(tx, records, { level: 2, proposalNote }),
+          addLetter(tx, records, { level: 3, proposalNote }),
         ),
       ).rejects.toThrow();
       await expect(
         inOwnStep(db, (tx) =>
           addLetter(tx, records, {
-            ...issued(records, 2),
+            ...issued(records, 3),
             proposalNote: "a".repeat(1001),
           }),
         ),
       ).rejects.toThrow();
       await expect(
-        addLetter(db, records, { ...issued(records, 2), proposalNote }),
+        addLetter(db, records, { ...issued(records, 3), proposalNote }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("comes with a proposal at every issued SP 3, may with an SP 2, and never at SP 1 or before it is issued", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      for (const part of [
+        { ...issued(records, 3), hasProposal: false },
+        { ...issued(records, 1), hasProposal: true },
+        { level: 3, hasProposal: true },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) => addLetter(tx, records, part)),
+        ).rejects.toThrow();
+      }
+      await expect(
+        addLetter(db, records, { ...issued(records, 2), hasProposal: true }),
+      ).resolves.toHaveLength(1);
+      await expect(
+        addLetter(db, records, issued(records, 3)),
       ).resolves.toHaveLength(1);
     });
   });
@@ -293,11 +316,11 @@ function handle(
     .where(eq(dormWarningLetters.id, letterId));
 }
 
-describe("the handling of the proposal of an SP 2", () => {
-  it("is set once on an issued SP 2, and then cannot change", async () => {
+describe("the handling of the proposal of an SP", () => {
+  it("is set once on an SP with one, and then cannot change", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
-      const [letter] = await addLetter(db, records, issued(records, 2));
+      const [letter] = await addLetter(db, records, issued(records, 3));
       if (!letter) throw new Error("The letter was not added.");
 
       await handle(db, letter.id, handling(records));
@@ -315,14 +338,14 @@ describe("the handling of the proposal of an SP 2", () => {
     });
   });
 
-  it("cannot be set by the same change that issues the SP 2", async () => {
+  it("cannot be set by the same change that issues the SP", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
-      const [letter] = await addLetter(db, records, { level: 2 });
+      const [letter] = await addLetter(db, records, { level: 3 });
       if (!letter) throw new Error("The letter was not added.");
 
       await expect(
-        handle(db, letter.id, { ...issued(records, 2), ...handling(records) }),
+        handle(db, letter.id, { ...issued(records, 3), ...handling(records) }),
       ).rejects.toThrow();
     });
   });
@@ -330,7 +353,7 @@ describe("the handling of the proposal of an SP 2", () => {
   it("cannot come with any other change of the SP", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
-      const [letter] = await addLetter(db, records, issued(records, 2));
+      const [letter] = await addLetter(db, records, issued(records, 3));
       if (!letter) throw new Error("The letter was not added.");
 
       await expect(
@@ -342,7 +365,7 @@ describe("the handling of the proposal of an SP 2", () => {
     });
   });
 
-  it("is only on an issued SP 2", async () => {
+  it("is only on an SP with one", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
 
@@ -356,7 +379,15 @@ describe("the handling of the proposal of an SP 2", () => {
       ).rejects.toThrow();
       await expect(
         inOwnStep(db, (tx) =>
-          addLetter(tx, records, { level: 2, ...handling(records) }),
+          addLetter(tx, records, {
+            ...issued(records, 2),
+            ...handling(records),
+          }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        inOwnStep(db, (tx) =>
+          addLetter(tx, records, { level: 3, ...handling(records) }),
         ),
       ).rejects.toThrow();
     });
@@ -365,7 +396,7 @@ describe("the handling of the proposal of an SP 2", () => {
   it("has a note of 5 to 1,000 letters, who and when together", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
-      const whole = { ...issued(records, 2), ...handling(records) };
+      const whole = { ...issued(records, 3), ...handling(records) };
 
       for (const part of [
         { ...whole, handledBy: null },

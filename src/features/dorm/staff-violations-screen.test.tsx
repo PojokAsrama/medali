@@ -165,7 +165,7 @@ describe("the resident's own screen", () => {
 
     expect(shown).toContain("Poin pelanggaran");
     expect(shown).toContain(">52<");
-    expect(shown).toContain("zona Oranye");
+    expect(shown).toContain("zona Oranye (SP 2)");
   });
 
   it("shows the room status in the tab's content, under the tab bar", () => {
@@ -244,7 +244,7 @@ describe("the staff screen", () => {
     });
 
     expect(shown).toContain(">Status</th>");
-    expect(shown).toContain("45 poin · Kuning");
+    expect(shown).toContain("45 poin · Kuning (SP 1)");
     expect(shown).toContain(">SP 2</span>");
     expect(shown).not.toContain(">SP 1</span>");
   });

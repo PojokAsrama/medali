@@ -1,0 +1,2 @@
+ALTER TABLE "dorm_warning_letters" DROP CONSTRAINT "dorm_warning_letters_level_1_or_2";--> statement-breakpoint
+ALTER TABLE "dorm_warning_letters" ADD CONSTRAINT "dorm_warning_letters_level_1_to_3" CHECK ("dorm_warning_letters"."level" in (1, 2, 3));

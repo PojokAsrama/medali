@@ -2441,12 +2441,12 @@ export const dormViolationAppeals = pgTable(
 /**
  * The call (panggilan klarifikasi) of a resident to explain, and the
  * warning letter (Surat Peringatan) Pengelola Asrama issues after it: SP
- * 1, or SP 2 with a proposal of a discipline punishment to Kepala Unit,
- * in a semester. A resident has one of each level per semester at most.
+ * 1, SP 2, or SP 3 with a proposal of a discipline punishment to Kepala
+ * Unit, in a semester. A resident has one of each level per semester at most.
  * The schedule is set by "Kirim panggilan" and may change until the SP
  * is issued; an SP may be issued without a call. Once issued, with who,
  * when and Hasil klarifikasi, the row cannot change, except that Kepala
- * Unit sets the handling of the proposal of an SP 2 once; the database
+ * Unit sets the handling of its proposal once; the database
  * refuses anything else. Every schedule, issue and handling has its
  * line in the log.
  */
@@ -2467,15 +2467,20 @@ export const dormWarningLetters = pgTable(
     /** Hasil klarifikasi; empty until the SP is issued. */
     result: text().notNull().default(""),
     /**
-     * Catatan pengajuan hukuman disiplin ke Kepala UPK, of an issued SP 2;
-     * empty when nothing was noted, and for SP 1.
+     * Whether a proposal of a discipline punishment went to Kepala Unit
+     * with it: every issued SP 3, and an SP 2 issued before there was one.
+     */
+    hasProposal: boolean().notNull().default(false),
+    /**
+     * Catatan pengajuan hukuman disiplin ke Kepala UPK; empty when nothing
+     * was noted, and for an SP without a proposal.
      */
     proposalNote: text().notNull().default(""),
     issuedBy: uuid().references(() => accounts.id),
     issuedAt: timestamp({ withTimezone: true }),
     /**
      * Catatan tindak lanjut of Kepala Unit, who and when, set together
-     * once on an issued SP 2: the proposal is Diproses then, and
+     * once on an SP with a proposal: it is Diproses then, and
      * Diajukan while they are empty.
      */
     handlingNote: text(),
@@ -2489,7 +2494,10 @@ export const dormWarningLetters = pgTable(
       table.level,
     ),
     index("dorm_warning_letters_period").on(table.periodId),
-    check("dorm_warning_letters_level_1_or_2", sql`${table.level} in (1, 2)`),
+    check(
+      "dorm_warning_letters_level_1_to_3",
+      sql`${table.level} in (1, 2, 3)`,
+    ),
     check(
       "dorm_warning_letters_call_is_whole",
       sql`(${table.callDay} is null) = (${table.callTime} is null) and (${table.callDay} is null) = (${table.callPlace} is null)`,
@@ -2507,8 +2515,16 @@ export const dormWarningLetters = pgTable(
       sql`${table.result} = '' or char_length(${table.result}) between ${sql.raw(String(RESULT_MIN_LENGTH))} and ${sql.raw(String(RESULT_MAX_LENGTH))}`,
     ),
     check(
-      "dorm_warning_letters_proposal_only_on_issued_sp2",
-      sql`${table.proposalNote} = '' or (${table.level} = 2 and ${table.issuedAt} is not null)`,
+      "dorm_warning_letters_proposal_only_on_issued_sp2_or_sp3",
+      sql`not ${table.hasProposal} or (${table.level} in (2, 3) and ${table.issuedAt} is not null)`,
+    ),
+    check(
+      "dorm_warning_letters_proposal_on_every_issued_sp3",
+      sql`${table.level} <> 3 or ${table.issuedAt} is null or ${table.hasProposal}`,
+    ),
+    check(
+      "dorm_warning_letters_proposal_note_only_with_proposal",
+      sql`${table.proposalNote} = '' or ${table.hasProposal}`,
     ),
     check(
       "dorm_warning_letters_proposal_note_length",
@@ -2519,8 +2535,8 @@ export const dormWarningLetters = pgTable(
       sql`(${table.handledAt} is null) = (${table.handledBy} is null) and (${table.handledAt} is null) = (${table.handlingNote} is null)`,
     ),
     check(
-      "dorm_warning_letters_handling_only_on_issued_sp2",
-      sql`${table.handledAt} is null or (${table.level} = 2 and ${table.issuedAt} is not null)`,
+      "dorm_warning_letters_handling_only_with_proposal",
+      sql`${table.handledAt} is null or ${table.hasProposal}`,
     ),
     check(
       "dorm_warning_letters_handling_note_length",

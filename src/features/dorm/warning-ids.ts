@@ -4,24 +4,41 @@
  * in the browser, so nothing here may take from the database code.
  */
 
-/** SP 1, and SP 2 with its proposal of a discipline punishment. */
-export const WARNING_LEVELS = [1, 2] as const;
+/** SP 1, SP 2 and SP 3, which come one after the other in a semester. */
+export const WARNING_LEVELS = [1, 2, 3] as const;
 
 export type WarningLevel = (typeof WARNING_LEVELS)[number];
 
 /**
- * How many points of counted violations of a semester call a resident
- * for SP 1, and how many in all for SP 2 after SP 1: 50, then 100.
+ * The SP that comes with the proposal of a discipline punishment. An
+ * SP 2 issued before there was an SP 3 came with one too, and keeps it.
  */
-export const SP1_POINTS = 50;
-export const SP2_POINTS = 100;
+export const PROPOSAL_LEVEL: WarningLevel = 3;
+
+/** A level as the database keeps it, which holds only these. */
+export function warningLevelOf(kept: number): WarningLevel {
+  const level = WARNING_LEVELS.find((each) => each === kept);
+  if (level === undefined) throw new Error(`There is no SP ${kept}.`);
+  return level;
+}
 
 /**
- * How many rejected clarifications of a semester call a resident for SP
- * 1, and how many in all for SP 2: one, then another.
+ * How many points of counted violations of a semester in all call a
+ * resident for each SP, by the BAM handbook of 2026/2027: where the zone
+ * of that SP starts.
  */
-export const SP1_REJECTIONS = 1;
-export const SP2_REJECTIONS = 2;
+export const SP_POINTS: Record<WarningLevel, number> = {
+  1: 31,
+  2: 46,
+  3: 61,
+};
+
+/** How many rejected clarifications of a semester in all call a resident for each SP. */
+export const SP_REJECTIONS: Record<WarningLevel, number> = {
+  1: 1,
+  2: 2,
+  3: 3,
+};
 
 /** When and where a resident is called to explain. */
 export interface CallSchedule {
@@ -33,7 +50,7 @@ export interface CallSchedule {
 
 /**
  * What a line of the log of a call and its SP records; "handled" is
- * Kepala Unit marking the proposal of an SP 2 Diproses.
+ * Kepala Unit marking the proposal of an SP Diproses.
  */
 export const WARNING_CHANGE_ACTIONS = [
   "scheduled",
@@ -55,7 +72,7 @@ export const RESULT_MAX_LENGTH = 1000;
 export const PROPOSAL_NOTE_MAX_LENGTH = 1000;
 
 /**
- * Where the proposal of an SP 2 stands: Diajukan to Kepala Unit, or
+ * Where the proposal of an SP stands: Diajukan to Kepala Unit, or
  * Diproses once Kepala Unit handled it.
  */
 export type ProposalStatus = "proposed" | "handled";

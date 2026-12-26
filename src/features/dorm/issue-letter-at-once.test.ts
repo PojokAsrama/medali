@@ -5,7 +5,7 @@ import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { issueWarningLetter } from "./issue-letter";
 import { addViolationActor, addViolationSetting } from "./test-violations";
 import { addTestViolations, letterLinesOf, lettersOf } from "./test-warnings";
-import { ALREADY_ISSUED, SP1_ISSUED } from "./warning-messages";
+import { ALREADY_ISSUED, spIssued } from "./warning-messages";
 
 /*
  * Two presses at the same moment need two connections that both see the
@@ -43,7 +43,7 @@ describe("Terbitkan SP pressed twice at the same moment", () => {
       (db) => issueWarningLetter(db, manager, sent, NOW),
     );
 
-    expect(both.sooner).toEqual({ ok: true, value: SP1_ISSUED });
+    expect(both.sooner).toEqual({ ok: true, value: spIssued(1) });
     expect(both.later).toEqual(ALREADY_ISSUED);
     const letters = await lettersOf(own.db, ani);
     expect(letters).toHaveLength(1);

@@ -3,7 +3,12 @@ import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { dormWarningLetters, students } from "@/db/schema";
 import { readSchedules } from "./warning-calls";
-import type { CallSchedule, ProposalStatus, WarningLevel } from "./warning-ids";
+import {
+  type CallSchedule,
+  type ProposalStatus,
+  type WarningLevel,
+  warningLevelOf,
+} from "./warning-ids";
 import { type RejectedClarification, readRejected } from "./warning-process";
 import { causesOf } from "./warning-rule";
 import {
@@ -19,17 +24,17 @@ export interface OwnLetter {
   /** Hasil klarifikasi. */
   result: string;
   /**
-   * Where the proposal of an SP 2 stands, without its notes, which the
-   * resident does not read; null for SP 1.
+   * Where its proposal stands, without its notes, which the
+   * resident does not read; null for an SP without one.
    */
   proposal: ProposalStatus | null;
 }
 
 function proposalOf(
-  level: WarningLevel,
+  hasProposal: boolean,
   handledAt: Date | null,
 ): ProposalStatus | null {
-  if (level === 1) return null;
+  if (!hasProposal) return null;
   if (handledAt === null) return "proposed";
   return "handled";
 }
@@ -58,6 +63,7 @@ async function readLetters(
       level: dormWarningLetters.level,
       issuedAt: dormWarningLetters.issuedAt,
       result: dormWarningLetters.result,
+      hasProposal: dormWarningLetters.hasProposal,
       handledAt: dormWarningLetters.handledAt,
     })
     .from(dormWarningLetters)
@@ -72,12 +78,12 @@ async function readLetters(
   const letters: OwnLetter[] = [];
   for (const row of rows) {
     if (row.issuedAt === null) continue;
-    const level = row.level === 2 ? 2 : 1;
+    const level = warningLevelOf(row.level);
     letters.push({
       level,
       issuedAt: row.issuedAt,
       result: row.result,
-      proposal: proposalOf(level, row.handledAt),
+      proposal: proposalOf(row.hasProposal, row.handledAt),
     });
   }
   return letters;

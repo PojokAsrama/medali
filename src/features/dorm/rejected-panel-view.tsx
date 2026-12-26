@@ -51,9 +51,9 @@ export function RejectedWarningPanel({
           </h2>
           <p className={styles.sub}>
             Klarifikasi kehadiran yang ditolak langsung masuk penetapan SP 1.
-            Bila ditolak lagi setelah SP 1, masuk SP 2 dan pengajuan hukuman
-            disiplin. Penetapan dilakukan Pengelola Asrama di tab Pelanggaran
-            asrama.
+            Bila ditolak lagi setelah SP terbit, masuk SP 2, lalu SP 3 dan
+            pengajuan hukuman disiplin. Penetapan dilakukan Pengelola Asrama di
+            tab Pelanggaran asrama.
           </p>
         </div>
         <Link href={VIOLATIONS_ADDRESS} className={shared.quiet}>

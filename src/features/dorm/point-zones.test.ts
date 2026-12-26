@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { ZONE_WORDS, zoneOf } from "./point-zones";
+import { zoneOf, zoneWords } from "./point-zones";
 
 describe("zoneOf", () => {
   it.each([
-    [0, "Putih"],
-    [29, "Putih"],
-    [30, "Hijau"],
-    [39, "Hijau"],
-    [40, "Kuning"],
-    [49, "Kuning"],
-    [50, "Oranye"],
-    [69, "Oranye"],
-    [70, "Coklat"],
-    [89, "Coklat"],
-    [90, "Merah"],
-    [99, "Merah"],
-    [100, "Hitam"],
-    [450, "Hitam"],
+    [0, "Putih (Zona aman)"],
+    [15, "Putih (Zona aman)"],
+    [16, "Hijau (Teguran BAM)"],
+    [30, "Hijau (Teguran BAM)"],
+    [31, "Kuning (SP 1)"],
+    [45, "Kuning (SP 1)"],
+    [46, "Oranye (SP 2)"],
+    [60, "Oranye (SP 2)"],
+    [61, "Ungu (SP 3)"],
+    [75, "Ungu (SP 3)"],
+    [76, "Merah (Teguran UPK)"],
+    [99, "Merah (Teguran UPK)"],
+    [100, "Hitam (Teguran Komdis)"],
+    [450, "Hitam (Teguran Komdis)"],
   ])("puts %i points in %s", (points, words) => {
-    expect(ZONE_WORDS[zoneOf(points)]).toBe(words);
+    expect(zoneWords(zoneOf(points))).toBe(words);
   });
 });

@@ -56,7 +56,7 @@ describe("readWarningProcess", () => {
 
       const process = await readWarningProcess(db, EVERYONE, ani, NOW);
 
-      expect(process?.call).toMatchObject({ level: 1, counted: 3, points: 24 });
+      expect(process?.call).toMatchObject({ level: 1, counted: 3, points: 15 });
       expect(process?.counted.map((row) => row.day)).toEqual([
         "3293-10-03",
         "3293-10-02",

@@ -1,5 +1,10 @@
 import { DAY, shownDay } from "@/ui/day";
-import type { CallSchedule, ProposalStatus, WarningLevel } from "./warning-ids";
+import {
+  type CallSchedule,
+  PROPOSAL_LEVEL,
+  type ProposalStatus,
+  type WarningLevel,
+} from "./warning-ids";
 
 /*
  * How the calls and warning letters of the dorm are said on screen. Read
@@ -43,19 +48,19 @@ export const PROPOSAL_STATUS_WORDS: Record<ProposalStatus, string> = {
 
 /**
  * What follows "Anda menerima Surat Peringatan N": the day it was issued
- * on campus and Hasil klarifikasi, and for SP 2 the proposal with its
- * status.
+ * on campus and Hasil klarifikasi, and the proposal with its status, of
+ * an SP with one.
  */
 export function receivedWords(letter: {
   level: WarningLevel;
   issuedAt: Date;
   result: string;
-  /** Of SP 2 only; null for SP 1. */
+  /** Null for an SP without one. */
   proposal: ProposalStatus | null;
 }): string {
   const result = letter.result.replace(TRAILING_STOPS, "");
   const said = `pada ${DAY.format(letter.issuedAt)}. Hasil klarifikasi: ${result}.`;
-  if (letter.level === 1 || letter.proposal === null) return said;
+  if (letter.proposal === null) return said;
   return `${said} ${PROPOSED} Status pengajuan: ${PROPOSAL_STATUS_WORDS[letter.proposal]}.`;
 }
 
@@ -91,8 +96,9 @@ export function issuedWords(letter: {
 
 /** The button that issues an SP of `level`. */
 export function issueButtonWords(level: WarningLevel): string {
-  if (level === 1) return "Terbitkan SP 1";
-  return "Terbitkan SP 2 dan ajukan hukuman disiplin";
+  const issue = `Terbitkan SP ${level}`;
+  if (level !== PROPOSAL_LEVEL) return issue;
+  return `${issue} dan ajukan hukuman disiplin`;
 }
 
 const CANNOT_BE_UNDONE =
@@ -105,6 +111,7 @@ export function handleQuestion(name: string): string {
 
 /** What is asked before an SP is issued, as it cannot be undone. */
 export function issueQuestion(name: string, level: WarningLevel): string {
-  if (level === 1) return `Terbitkan SP 1 untuk ${name}? ${CANNOT_BE_UNDONE}`;
-  return `Terbitkan SP 2 untuk ${name} dan ajukan hukuman disiplin ke Kepala UPK? ${CANNOT_BE_UNDONE}`;
+  const issue = `Terbitkan SP ${level} untuk ${name}`;
+  if (level !== PROPOSAL_LEVEL) return `${issue}? ${CANNOT_BE_UNDONE}`;
+  return `${issue} dan ajukan hukuman disiplin ke Kepala UPK? ${CANNOT_BE_UNDONE}`;
 }

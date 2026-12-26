@@ -100,7 +100,7 @@ describe("parseCallSchedule", () => {
 describe("parseIssue", () => {
   const RESULT = "  Mahasiswa hadir dan mengakui pelanggarannya. ";
 
-  function issue(result: unknown, proposalNote: unknown, level: 1 | 2 = 1) {
+  function issue(result: unknown, proposalNote: unknown, level: 1 | 3 = 1) {
     return parseIssue({ result, proposalNote }, level);
   }
 
@@ -128,18 +128,18 @@ describe("parseIssue", () => {
     });
   });
 
-  it("keeps the proposal note of SP 2 only, which may be empty, up to 1,000 letters", () => {
-    expect(issue(RESULT, " Perlu ", 2)).toMatchObject({
+  it("keeps the proposal note of SP 3 only, which may be empty, up to 1,000 letters", () => {
+    expect(issue(RESULT, " Perlu ", 3)).toMatchObject({
       value: { proposalNote: "Perlu" },
     });
-    expect(issue(RESULT, null, 2)).toMatchObject({
+    expect(issue(RESULT, null, 3)).toMatchObject({
       value: { proposalNote: "" },
     });
     expect(issue(RESULT, "Perlu", 1)).toMatchObject({
       value: { proposalNote: "" },
     });
-    expect(issue(RESULT, "a".repeat(1000), 2).ok).toBe(true);
-    expect(issue(RESULT, "a".repeat(1001), 2)).toEqual({
+    expect(issue(RESULT, "a".repeat(1000), 3).ok).toBe(true);
+    expect(issue(RESULT, "a".repeat(1001), 3)).toEqual({
       ok: false,
       error: PROPOSAL_NOTE_TOO_LONG,
     });

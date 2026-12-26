@@ -47,7 +47,7 @@ describe("callWords", () => {
 });
 
 describe("receivedWords", () => {
-  it("says the SP, its day on campus and the result, and for SP 2 the proposal", () => {
+  it("says the SP, its day on campus and the result, and for SP 3 the proposal", () => {
     expect(
       receivedWords({
         level: 1,
@@ -60,7 +60,7 @@ describe("receivedWords", () => {
     );
     expect(
       receivedWords({
-        level: 2,
+        level: 3,
         issuedAt: new Date("2026-10-10T03:00:00Z"),
         result: "Tidak hadir pada panggilan.",
         proposal: "proposed",
@@ -73,7 +73,7 @@ describe("receivedWords", () => {
   it("says Diproses once Kepala Unit processed the proposal", () => {
     expect(
       receivedWords({
-        level: 2,
+        level: 3,
         issuedAt: new Date("2026-10-10T03:00:00Z"),
         result: "Tidak hadir pada panggilan.",
         proposal: "handled",
@@ -91,23 +91,23 @@ describe("issuedWords", () => {
     ).toBe("Surat Peringatan 1 terbit pada 10 Okt 2026.");
     expect(
       issuedWords({
-        level: 2,
+        level: 3,
         issuedAt: AT,
         result: "Tidak hadir pada panggilan.",
         proposalNote: "Pelanggaran berulang.",
       }),
     ).toBe(
-      "Surat Peringatan 2 terbit pada 10 Okt 2026. Hasil klarifikasi: Tidak hadir pada panggilan. Catatan pengajuan hukuman disiplin ke Kepala UPK: Pelanggaran berulang.",
+      "Surat Peringatan 3 terbit pada 10 Okt 2026. Hasil klarifikasi: Tidak hadir pada panggilan. Catatan pengajuan hukuman disiplin ke Kepala UPK: Pelanggaran berulang.",
     );
     expect(
       issuedWords({
-        level: 2,
+        level: 3,
         issuedAt: AT,
         result: "Hadir.",
         proposalNote: "",
       }),
     ).toBe(
-      "Surat Peringatan 2 terbit pada 10 Okt 2026. Hasil klarifikasi: Hadir.",
+      "Surat Peringatan 3 terbit pada 10 Okt 2026. Hasil klarifikasi: Hadir.",
     );
   });
 });
@@ -115,8 +115,8 @@ describe("issuedWords", () => {
 describe("issuing words", () => {
   it("names the button as the prototype does", () => {
     expect(issueButtonWords(1)).toBe("Terbitkan SP 1");
-    expect(issueButtonWords(2)).toBe(
-      "Terbitkan SP 2 dan ajukan hukuman disiplin",
+    expect(issueButtonWords(3)).toBe(
+      "Terbitkan SP 3 dan ajukan hukuman disiplin",
     );
   });
 
@@ -124,8 +124,8 @@ describe("issuing words", () => {
     expect(issueQuestion("Ani", 1)).toBe(
       "Terbitkan SP 1 untuk Ani? SP yang sudah terbit tidak dapat diubah atau ditarik.",
     );
-    expect(issueQuestion("Ani", 2)).toBe(
-      "Terbitkan SP 2 untuk Ani dan ajukan hukuman disiplin ke Kepala UPK? SP yang sudah terbit tidak dapat diubah atau ditarik.",
+    expect(issueQuestion("Ani", 3)).toBe(
+      "Terbitkan SP 3 untuk Ani dan ajukan hukuman disiplin ke Kepala UPK? SP yang sudah terbit tidak dapat diubah atau ditarik.",
     );
   });
 });
