@@ -24,6 +24,7 @@ vi.mock("./reduction-actions", () => ({
 vi.mock("./removal-actions", () => ({
   removeViolationAction: vi.fn(),
 }));
+vi.mock("./follow-up-actions", () => ({ closeFollowUpAction: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   unstable_rethrow: vi.fn(),
@@ -107,6 +108,7 @@ function screen(
   reduces = false,
   search = "",
   removableIds: string[] | null = null,
+  closes = false,
 ): string {
   const params = { ...readStaffViolationParams({}), query: search };
   return renderToStaticMarkup(
@@ -128,6 +130,7 @@ function screen(
       callProcess={null}
       types={null}
       removableIds={removableIds}
+      closes={closes}
       ownRecord={
         <OwnRecord
           own={OWN}
@@ -488,6 +491,29 @@ describe("follow-ups not carried out on Pengumuman pelanggaran", () => {
     expect(screen(withOpen(true))).toContain(
       '<option value="belum" selected="">Belum dilaksanakan · 1 pelanggaran</option>',
     );
+  });
+
+  it("has Sudah dilaksanakan only for an account that closes them, on rows of others and while open", () => {
+    const button = ">Sudah dilaksanakan</button>";
+    const board = withOpen(true);
+    const rowsWith = (more: Partial<AnnouncedViolation>) => ({
+      ...board,
+      announcement: {
+        ...board.announcement,
+        rows: board.announcement.rows.map((row) => ({ ...row, ...more })),
+      },
+    });
+    const closedAt = new Date("2026-10-12T03:00:00Z");
+
+    expect(screen(board, false, "", null, true)).toContain(button);
+    expect(screen(board, false, "", [], true)).toContain(button);
+    expect(screen(board)).not.toContain(button);
+    const own = rowsWith({ studentId: OWN_STUDENT });
+    expect(screen(own, false, "", null, true)).not.toContain(button);
+    const closed = rowsWith({ followUp: { ...open, closedAt } });
+    const shown = screen(closed, false, "", null, true);
+    expect(shown).not.toContain(button);
+    expect(shown).toContain("TKS sudah dilaksanakan · Senin, 12 Okt 2026");
   });
 
   it("does not offer them when there is none", () => {

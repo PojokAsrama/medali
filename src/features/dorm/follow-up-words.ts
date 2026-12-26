@@ -36,3 +36,8 @@ export function followUpWords(
   }
   return `${name} sudah dilaksanakan · ${shownWeekday(campusDay(mark.closedAt))}`;
 }
+
+/** What "Sudah dilaksanakan" asks before it closes the mark. */
+export function closeQuestion(punishment: Punishment, name: string): string {
+  return `Tandai ${followUpName(punishment)} ${name} sudah dilaksanakan? Tanda ini tidak dapat dibatalkan.`;
+}

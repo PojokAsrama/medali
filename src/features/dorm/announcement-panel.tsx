@@ -2,6 +2,7 @@ import { AutoSubmitForm } from "@/ui/auto-submit-form";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
 import { ListPager } from "@/ui/list-pager";
+import type { FollowUpCloser } from "./follow-up-note";
 import { RemovableTable } from "./removable-table";
 import { OPEN_FOLLOW_UPS, VIOLATIONS_ADDRESS } from "./violation-address";
 import type { Announcement } from "./violation-announcement";
@@ -81,6 +82,7 @@ export function AnnouncementPanel({
   addressOfPage,
   removableIds = null,
   open = null,
+  closer = null,
 }: {
   announcement: Announcement;
   now: Date;
@@ -92,6 +94,8 @@ export function AnnouncementPanel({
   removableIds?: string[] | null;
   /** The follow-ups not carried out, or null for a reader who does not see them. */
   open?: OpenFollowUps | null;
+  /** The account as one that closes follow-ups, or null when it does not. */
+  closer?: FollowUpCloser | null;
 }) {
   const empty = open?.isShown ? NOTHING_OPEN : NOTHING_ANNOUNCED;
   return (
@@ -109,6 +113,7 @@ export function AnnouncementPanel({
           removableIds={removableIds}
           now={now}
           empty={empty}
+          closer={closer}
         />
       ) : announcement.rows.length === 0 ? (
         <p className={shared.empty}>{empty}</p>
@@ -118,6 +123,7 @@ export function AnnouncementPanel({
           now={now}
           reader={reader}
           withStudent
+          closer={closer}
         />
       )}
       {announcement.matching > 0 && (

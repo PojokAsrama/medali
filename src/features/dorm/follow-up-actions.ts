@@ -8,6 +8,8 @@ import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
 import { sentCsvFile } from "@/files/sent-csv-file";
 import type { Parsed } from "@/parsed";
+import type { FormState } from "@/ui/form-message";
+import { closeFollowUp } from "./close-follow-up";
 import type { FollowUpFilePreview } from "./follow-up-file";
 import { previewFollowUpFile } from "./follow-up-file-check";
 import { saveFollowUpFile } from "./save-follow-up-file";
@@ -47,4 +49,25 @@ export async function saveFollowUpFileAction(
     ok: true,
     value: `${saved.value.toLocaleString("id-ID")} pelanggaran ditandai belum dilaksanakan.`,
   };
+}
+
+/**
+ * "Sudah dilaksanakan" on a violation, once confirmed. Who closed it is
+ * the signed-in account, never a field. Every page is read again
+ * whatever the answer: a refusal often means the row is out of date.
+ */
+export async function closeFollowUpAction(
+  violationId: string,
+): Promise<FormState> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "close_dorm_follow_ups")) forbidden();
+  const closed = await closeFollowUp(
+    database(),
+    account,
+    violationId,
+    new Date(),
+  );
+  revalidatePath("/", "layout");
+  if (!closed.ok) return { error: closed.error, done: null };
+  return { error: null, done: "Ditandai sudah dilaksanakan." };
 }

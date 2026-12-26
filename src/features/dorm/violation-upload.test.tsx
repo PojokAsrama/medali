@@ -14,6 +14,7 @@ vi.mock("./violation-file-actions", () => ({
 vi.mock("./follow-up-actions", () => ({
   previewFollowUpFileAction: vi.fn(),
   saveFollowUpFileAction: vi.fn(),
+  closeFollowUpAction: vi.fn(),
 }));
 
 describe("Unggah tindak lanjut mingguan", () => {
