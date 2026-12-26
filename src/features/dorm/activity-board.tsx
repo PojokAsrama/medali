@@ -31,7 +31,7 @@ import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
 import { OneOffPanel } from "./one-off-panel";
-import { RoutinePanel } from "./routine-panel";
+import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
 import { WeeklyPanel } from "./weekly-panel";
 
@@ -99,7 +99,16 @@ function OpenList({
   leaveQuestion: string | null;
 }) {
   if (view.view === "rutin") {
-    return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
+    return (
+      <RoutineView
+        routines={view.routines}
+        actionsOf={actionsOf}
+        uploads={view.uploads}
+        uploadsAddress={(page) =>
+          activitiesAddress({ ...params, page }, now.day)
+        }
+      />
+    );
   }
   if (view.view === "komandan") {
     return (

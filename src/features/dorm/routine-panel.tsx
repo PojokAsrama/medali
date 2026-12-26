@@ -74,9 +74,12 @@ function RoutineRow({
 export function RoutinePanel({
   routines,
   actionsOf,
+  children,
 }: {
   routines: ActivityRow[];
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
+  /** What stands beside the heading, such as a button. */
+  children?: ReactNode;
 }) {
   return (
     <section className={shared.panel}>
@@ -91,6 +94,7 @@ export function RoutinePanel({
             kegiatan.
           </p>
         </div>
+        {children}
       </div>
       {routines.length === 0 ? (
         <p className={shared.empty}>Belum ada kegiatan rutin.</p>
