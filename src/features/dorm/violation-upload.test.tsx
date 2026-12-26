@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { FollowUpUpload } from "./follow-up-upload";
 import { violationTemplateCsv } from "./violation-file-columns";
 import { ViolationInputPanel } from "./violation-input-panel";
 import { ViolationUpload } from "./violation-upload";
@@ -9,6 +10,23 @@ vi.mock("./violation-file-actions", () => ({
   saveViolationFileAction: vi.fn(),
   cancelViolationUploadAction: vi.fn(),
 }));
+
+vi.mock("./follow-up-actions", () => ({
+  previewFollowUpFileAction: vi.fn(),
+  saveFollowUpFileAction: vi.fn(),
+}));
+
+describe("Unggah tindak lanjut mingguan", () => {
+  it("names its columns, with its own template", () => {
+    const html = renderToStaticMarkup(<FollowUpUpload />);
+
+    expect(html).toContain("Unggah tindak lanjut mingguan");
+    expect(html).toContain(
+      "Kolom: <b>id_bam</b>, <b>nim</b>, <b>tindak_lanjut</b>, <b>tanggal_laksana</b>, <b>status</b>.",
+    );
+    expect(html).toContain('download="templat-tindak-lanjut-mingguan.csv"');
+  });
+});
 
 describe("Unggah berkas of Pelanggaran", () => {
   const html = renderToStaticMarkup(<ViolationUpload />);

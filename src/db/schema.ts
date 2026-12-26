@@ -2380,6 +2380,50 @@ export const dormViolationChanges = pgTable(
 );
 
 /**
+ * The mark of a violation whose Binsik or TKS was not carried out, from
+ * the weekly file of BAM vercel: the day it was held, and who uploaded
+ * it and when. It is closed once, by "Sudah dilaksanakan", with who and
+ * when. A violation has one at most. The mark changes nothing of the
+ * violation, and its making and closing each have their line in the log
+ * of violations.
+ */
+export const dormFollowUpMarks = pgTable(
+  "dorm_follow_up_marks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    violationId: uuid()
+      .notNull()
+      .unique()
+      .references(() => dormViolations.id),
+    /** Tanggal laksana: the day the follow-up was held. */
+    heldDay: date().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+    closedBy: uuid().references(() => accounts.id),
+    closedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    index("dorm_follow_up_marks_open")
+      .on(table.heldDay)
+      .where(sql`${table.closedAt} is null`),
+    check(
+      "dorm_follow_up_marks_close_is_whole",
+      sql`(${table.closedBy} is null) = (${table.closedAt} is null)`,
+    ),
+    check(
+      "dorm_follow_up_marks_entered_from_its_day",
+      sql`(${table.enteredAt} at time zone 'Asia/Jakarta')::date >= ${table.heldDay}`,
+    ),
+    check(
+      "dorm_follow_up_marks_closed_after_entered",
+      sql`${table.closedAt} is null or ${table.closedAt} >= ${table.enteredAt}`,
+    ),
+  ],
+);
+
+/**
  * The appeal (advokasi) of a resident on their own announced violation,
  * sent within its appeal time, with its reason, the proof file when one
  * came with it, and the decision of BAM. A violation has one appeal at
