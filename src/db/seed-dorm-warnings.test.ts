@@ -15,7 +15,7 @@ const inTestDatabase = withTestDatabase();
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("the sample calls and warning letters", { timeout: 20_000 }, () => {
-  it("call one resident, give one SP 1 and two SP 1 and SP 2, by the sample Pengelola Asrama, each logged", async () => {
+  it("call one resident, give one SP 1, one SP 1 and SP 2 and two all three, by the sample Pengelola Asrama, each logged", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -34,12 +34,17 @@ describe("the sample calls and warning letters", { timeout: 20_000 }, () => {
         "1:true",
         "1:true",
         "1:true",
+        "1:true",
         "2:true",
         "2:true",
+        "2:true",
+        "3:true",
+        "3:true",
       ]);
-      expect(new Set(letters.map((letter) => letter.studentId)).size).toBe(4);
-      for (const second of letters.filter((letter) => letter.level === 2)) {
-        expect(second.proposalNote).not.toBe("");
+      expect(new Set(letters.map((letter) => letter.studentId)).size).toBe(5);
+      for (const letter of letters) {
+        expect(letter.hasProposal).toBe(letter.level === 3);
+        expect(letter.proposalNote !== "").toBe(letter.level === 3);
       }
       for (const letter of letters) {
         const ofIt = lines.filter(
@@ -67,7 +72,7 @@ describe("the sample calls and warning letters", { timeout: 20_000 }, () => {
         .filter((each) => each.role === "head_of_unit")
         .map((each) => each.accountId);
 
-      const proposals = letters.filter((letter) => letter.level === 2);
+      const proposals = letters.filter((letter) => letter.hasProposal);
       const handled = proposals.filter((letter) => letter.handledAt !== null);
       expect(proposals).toHaveLength(2);
       expect(handled).toHaveLength(1);

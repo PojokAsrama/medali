@@ -230,7 +230,7 @@ async function addSampleFirstYears(
  * duties around today, the residents' dorm violations around now,
  * waiting, in Masa advokasi and gone up to Pengelola Asrama, with their
  * appeals waiting, accepted and rejected, a resident called to explain
- * and residents given SP 1 and SP 2, and the
+ * and residents given SP 1, SP 2 and SP 3, and the
  * kelompok pengasuhan of
  * every sample student but those of the new angkatan and a few of each
  * older one, whose groups are still to be formed, with a few evaluations of their mentors, one
