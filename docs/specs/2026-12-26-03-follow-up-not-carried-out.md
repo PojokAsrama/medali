@@ -75,7 +75,7 @@ At most 1,000 rows and 1 MB, as the daily file.
 
 ## Steps
 
-1. [ ] Read and check the weekly file, with its template and preview.
+1. [x] Read and check the weekly file, with its template and preview.
 2. [ ] Save the marks, with who uploaded them and when.
 3. [ ] Show the mark in Daftar pelanggaran, with its filter.
 4. [ ] "Sudah dilaksanakan", on the screen and on the server.
