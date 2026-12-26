@@ -26,7 +26,7 @@ export function TabbedHead({
   if (!showsTabBar(tabs.tabs)) {
     return (
       <>
-        <PageHead title={title}>{lede}</PageHead>
+        <PageHead title={tabs.tabs[0]?.heading ?? title}>{lede}</PageHead>
         {notes}
       </>
     );

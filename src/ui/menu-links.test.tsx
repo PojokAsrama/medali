@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { MenuLinks } from "./menu-links";
+import { MenuLinks, menuRuns } from "./menu-links";
 import { OpeningPage } from "./page-opening";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/tugas" }));
@@ -42,5 +42,43 @@ describe("the menu", () => {
     const marked = html.match(/<a [^>]*aria-current="page"[^>]*>/g) ?? [];
     expect(marked).toHaveLength(1);
     expect(marked[0]).toContain('href="/asrama"');
+  });
+});
+
+describe("a menu with a heading", () => {
+  it("shows the heading once, over the items that share it", () => {
+    const html = renderToStaticMarkup(
+      <MenuLinks
+        menu={[
+          { path: "konseling", title: "Kesehatan" },
+          { path: "saya", title: "Profil saya", group: "Lain-lain" },
+          { path: "kegiatan", title: "Kegiatan karakter", group: "Lain-lain" },
+        ]}
+      />,
+    );
+
+    expect(html.match(/Lain-lain/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /Lain-lain<\/span><ul[^>]*><li><a[^>]*href="\/saya"[^>]*>Profil saya<\/a><\/li><li><a[^>]*href="\/kegiatan"/,
+    );
+  });
+
+  it("keeps an item without a heading on its own", () => {
+    expect(
+      menuRuns([
+        { path: "a", title: "A" },
+        { path: "b", title: "B", group: "G" },
+        { path: "c", title: "C", group: "G" },
+      ]),
+    ).toEqual([
+      { group: undefined, items: [{ path: "a", title: "A" }] },
+      {
+        group: "G",
+        items: [
+          { path: "b", title: "B", group: "G" },
+          { path: "c", title: "C", group: "G" },
+        ],
+      },
+    ]);
   });
 });

@@ -1,3 +1,4 @@
+import { actionsOf, usesShortMenu } from "@/auth/access";
 import { PAGES } from "@/auth/pages";
 import { ROLE_IDS, type RoleId } from "@/auth/role-ids";
 import { ACTION_TITLES, type Action, ROLES } from "@/auth/roles";
@@ -20,7 +21,7 @@ function rightTitle(role: RoleId, action: Action): string {
 }
 
 function Rights({ role }: { role: RoleId }) {
-  const { actions } = ROLES[role];
+  const actions = actionsOf(ROLES[role], usesShortMenu([role]));
   if (actions.length === 0) return "-";
   const last = actions.length - 1;
   return (

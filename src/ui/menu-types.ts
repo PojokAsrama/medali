@@ -3,6 +3,8 @@ export interface MenuItem {
   title: string;
   /** How many items wait on the page for this account, shown beside its title. */
   count?: number;
+  /** The heading this item stands under, with the items next to it that share it. */
+  group?: string;
 }
 
 /** The account shown under "Masuk sebagai". */

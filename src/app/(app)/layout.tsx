@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { mayOpenPage, pagesForAccount } from "@/auth/access";
+import { mayOpenPage, pagesForAccount, usesShortMenu } from "@/auth/access";
 import { accountSwitcherOn } from "@/auth/account-switcher";
 import { currentSignIn } from "@/auth/current-account";
+import { shortMenuItems } from "@/auth/short-menu";
 import { signedInAs } from "@/auth/signed-in-as";
 import { database } from "@/db/database";
 import { currentDorm } from "@/features/dorm/current-dorm";
@@ -31,10 +32,12 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       : 0,
     readOpenCoachingCount(database(), account),
   ]);
-  const menu = withMenuCounts(pagesForAccount(account.roles, dorm !== null), {
-    tasks: waiting,
-    guidance: coaching,
-  });
+  const menu = usesShortMenu(account.roles)
+    ? shortMenuItems(account.roles, dorm !== null)
+    : withMenuCounts(pagesForAccount(account.roles, dorm !== null), {
+        tasks: waiting,
+        guidance: coaching,
+      });
   return (
     <AppShell menu={menu} signedInAs={signedInAs(signedIn, switcherOn)}>
       {children}

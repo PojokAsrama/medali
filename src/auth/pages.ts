@@ -130,6 +130,8 @@ export interface TabDefinition {
   id: string;
   path: string;
   title: string;
+  /** The title its page carries instead of its own, as the short menu names the tab. */
+  heading?: string;
 }
 
 export interface PageDefinition {

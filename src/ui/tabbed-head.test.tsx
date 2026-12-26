@@ -98,3 +98,29 @@ describe("the spaces of the head", () => {
     );
   });
 });
+
+describe("the head of a tab named by the short menu", () => {
+  it("carries the name of its menu item in place of the page's title, with no tab bar", () => {
+    const named = {
+      pagePath: "asrama",
+      tabs: [{ ...kesehatan, heading: "Presensi" }],
+      open: "kesehatan",
+    };
+
+    const html = renderToStaticMarkup(
+      <TabbedHead title="Asrama" tabs={named} />,
+    );
+
+    expect(html).toMatch(/<h1[^>]*>Presensi<\/h1>/);
+    expect(html).not.toContain("Asrama");
+    expect(html).not.toContain('aria-label="Bagian halaman"');
+  });
+
+  it("keeps the page's title for a lone tab without such a name", () => {
+    const html = renderToStaticMarkup(
+      <TabbedHead title="Asrama" tabs={oneTab} />,
+    );
+
+    expect(html).toMatch(/<h1[^>]*>Asrama<\/h1>/);
+  });
+});

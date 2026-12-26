@@ -7,6 +7,6 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     globalSetup: ["src/db/test-setup.ts"],
-    setupFiles: ["src/db/test-settings.ts"],
+    setupFiles: ["src/db/test-settings.ts", "src/auth/short-menu-off.ts"],
   },
 });

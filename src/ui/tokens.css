@@ -189,6 +189,8 @@
   --screen-height: 100dvh;
   --content-max-width: 1440px;
   --side-width: 248px;
+  /* The column of the hours in "Jadwal harian", such as 05:00–06:00. */
+  --week-hours-width: 96px;
   --shell-columns: var(--side-width) 1fr;
   --main-column: 2;
   --side-position: sticky;

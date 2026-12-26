@@ -1,7 +1,7 @@
 import { RELIGIONS, type Religion } from "@/religions";
 import { PAGES, type Page, type PageId, type TabDefinition } from "./pages";
 import type { RoleId } from "./role-ids";
-import { type Action, ROLES } from "./roles";
+import { type Action, ROLES, type Role, SHORT_MENU_ON } from "./roles";
 
 export interface AccountForAccess {
   id: string;
@@ -20,8 +20,40 @@ export type RowLimit =
       studentIds: string[];
     };
 
+/** The actions a role allows: all of them, less those paused while the short menu is on. */
+export function actionsOf(
+  role: Pick<Role, "actions" | "pausedActions">,
+  shortMenuOn: boolean = SHORT_MENU_ON,
+): readonly Action[] {
+  const { actions, pausedActions } = role;
+  if (!shortMenuOn || pausedActions === undefined) return actions;
+  return actions.filter((action) => !pausedActions.includes(action));
+}
+
+/** Whether an account sees the short menu: the switch is on and every role of it has one. */
+export function usesShortMenu(
+  roles: readonly RoleId[],
+  shortMenuOn: boolean = SHORT_MENU_ON,
+): boolean {
+  if (!shortMenuOn || roles.length === 0) return false;
+  return roles.every((role) => ROLES[role].shortMenu !== undefined);
+}
+
+/**
+ * Whether a role of an account allows an action. Its paused actions are
+ * refused only to an account that sees the short menu: one that also
+ * holds another role keeps the full menu, and all its actions with it.
+ */
+function allows(
+  role: RoleId,
+  action: Action,
+  roles: readonly RoleId[],
+): boolean {
+  return actionsOf(ROLES[role], usesShortMenu(roles)).includes(action);
+}
+
 export function may(roles: readonly RoleId[], action: Action): boolean {
-  return roles.some((role) => ROLES[role].actions.includes(action));
+  return roles.some((role) => allows(role, action, roles));
 }
 
 /**
@@ -39,7 +71,7 @@ export function dormReachForAction(
   roles: readonly RoleId[],
   action: Action,
 ): DormReach {
-  const allowing = roles.filter((role) => ROLES[role].actions.includes(action));
+  const allowing = roles.filter((role) => allows(role, action, roles));
   if (allowing.length === 0) return "none";
   if (allowing.every((role) => limitsToOwnDorm(role, action))) {
     return "own_dorm";
@@ -168,7 +200,7 @@ export function rowLimitForAction(
   action: Action,
 ): RowLimit {
   const allowing = account.roles.filter((role) =>
-    ROLES[role].actions.includes(action),
+    allows(role, action, account.roles),
   );
   return rowLimitOf(account, allowing);
 }

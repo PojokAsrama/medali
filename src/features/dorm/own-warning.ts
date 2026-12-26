@@ -87,7 +87,7 @@ async function readLetters(
  * The resident's own standing toward an SP in the running semester, at
  * `now` by the server's clock: their counts, the SP they are called for
  * with why and its call, the SPs they received with Hasil klarifikasi,
- * and their rejected clarifications. The student is the account's own,
+ * and their rejected clarifications, only while they may ask one. The student is the account's own,
  * never one the address names. Null for an account without the right to
  * see its own violations or without a student, and while no period is
  * stored.
@@ -106,7 +106,9 @@ export async function readOwnWarning(
   const [standing, letters, rejected, schedules] = await Promise.all([
     readStandingOf(db, semester, own, studentId, now),
     readLetters(db, semester.id, studentId),
-    readRejected(db, semester, own),
+    may(account.roles, "ask_dorm_clarification")
+      ? readRejected(db, semester, own)
+      : [],
     readSchedules(db, semester.id, [studentId]),
   ]);
   if (standing === null) return null;

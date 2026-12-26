@@ -5,6 +5,7 @@ import type { Account } from "./accounts";
 import { askToSignIn } from "./ask-to-sign-in";
 import { currentAccount } from "./current-account";
 import { type Page, pageAt, type TabDefinition } from "./pages";
+import { shortTabTitle } from "./short-menu";
 
 export interface OpenedPage {
   account: Account;
@@ -45,5 +46,9 @@ export async function openPage(
   const tab = pageTabs.find((candidate) => candidate.path === tabPath);
   if (!tab) notFound();
   if (!mayOpenTab(account.roles, page.id, tab.id)) forbidden();
+  const heading = shortTabTitle(account.roles, page.id, tab.id);
+  if (heading !== null) {
+    return { account, page, tab, tabs: [{ ...tab, heading }] };
+  }
   return { account, page, tab, tabs };
 }

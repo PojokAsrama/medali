@@ -2,7 +2,7 @@ import { TabRow } from "./tab-row";
 
 export interface TabLinksProps {
   pagePath: string;
-  tabs: { path: string; title: string }[];
+  tabs: { path: string; title: string; heading?: string }[];
   /** The path of the tab that is open. */
   open: string;
 }
