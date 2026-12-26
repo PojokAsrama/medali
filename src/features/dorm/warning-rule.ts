@@ -65,7 +65,7 @@ export function causesOf(
 
 /** How far a resident's points are from their next SP, as a number card says it. */
 export interface WarningProgress {
-  /** "Menuju panggilan SP 1", or "Menuju SP 2" after it. */
+  /** "Menuju panggilan SP 1", then "Menuju SP 2" and "Menuju SP 3". */
   label: string;
   /** As 20/31. */
   amount: string;

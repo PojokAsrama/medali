@@ -97,7 +97,7 @@ describe("readOwnWarning", () => {
     });
   });
 
-  it("tells the resident whether the proposal of their SP 2 is Diajukan or Diproses, without the notes", async () => {
+  it("tells the resident whether the proposal of their SP 3 is Diajukan or Diproses, without the notes", async () => {
     await inTestDatabase(async (db) => {
       const { ani, manager, aniAccount, periodId } = await setUp(db);
       await addTestLetter(db, {
@@ -109,7 +109,7 @@ describe("readOwnWarning", () => {
       const second = await addTestLetter(db, {
         studentId: ani,
         periodId,
-        level: 2,
+        level: 3,
         ...issuedBy(manager.id, ISSUED_AT),
         proposalNote: "Pelanggaran berulang setelah SP 1.",
       });

@@ -89,7 +89,10 @@ export async function addTestRejection(
   return { countId, clarificationId };
 }
 
-/** A call, issued as SP when `more` says so. Gives back its key. */
+/**
+ * A call, issued as SP when `letter` says so, with a proposal at SP 3
+ * unless told otherwise. Gives back its key.
+ */
 export async function addTestLetter(
   db: Database,
   letter: Pick<
@@ -100,7 +103,10 @@ export async function addTestLetter(
 ): Promise<string> {
   const [added] = await db
     .insert(dormWarningLetters)
-    .values(letter)
+    .values({
+      hasProposal: letter.level === 3 && letter.issuedAt !== undefined,
+      ...letter,
+    })
     .returning({ id: dormWarningLetters.id });
   if (!added) throw new Error("The letter was not added.");
   return added.id;

@@ -36,7 +36,7 @@ export const PROPOSAL_NOT_ALLOWED = refusal(
   "Anda tidak berhak menindaklanjuti pengajuan hukuman disiplin. Pengajuan ditindaklanjuti oleh Kepala Unit.",
 );
 
-/** A proposal that is not there, not seen, or not of an issued SP 2. */
+/** A proposal that is not there, not seen, or not of an issued SP with one. */
 export const NO_PROPOSAL = refusal(
   "Pengajuan hukuman disiplin ini tidak ditemukan. Muat ulang halaman.",
 );

@@ -64,9 +64,24 @@ describe("the resident's warning on Kegiatan asrama", () => {
 
     expect(shown).toContain("Status saat ini: <b>SP 1</b>.");
     expect(shown).toContain(
-      "Satu kali lagi klarifikasi kehadiran ditolak akan memicu SP 2 dan pengajuan hukuman disiplin.",
+      "Satu kali lagi klarifikasi kehadiran ditolak akan memicu SP 2.",
     );
     expect(shown).not.toContain("penetapan SP");
+  });
+
+  it("after SP 2, says that one more rejection leads to SP 3 with its proposal", () => {
+    const shown = renderToStaticMarkup(
+      <ActivitiesWarning
+        warning={{
+          ...NONE,
+          standing: { ...NONE.standing, rejected: 2, issued: 2 },
+        }}
+      />,
+    );
+
+    expect(shown).toContain(
+      "Satu kali lagi klarifikasi kehadiran ditolak akan memicu SP 3 dan pengajuan hukuman disiplin.",
+    );
   });
 
   it("after SP 1 from violations alone, says the SP but promises no SP 2 from one more rejection", () => {
@@ -142,20 +157,20 @@ describe("the resident's warning on Pelanggaran", () => {
     expect(shown).toContain("46/46");
   });
 
-  it("tells the resident after SP 2 that a discipline punishment was proposed to Kepala Unit, and whether it is Diajukan or Diproses", () => {
-    const secondLetter = (proposal: "proposed" | "handled") =>
+  it("tells the resident after SP 3 that a discipline punishment was proposed to Kepala Unit, and whether it is Diajukan or Diproses", () => {
+    const thirdLetter = (proposal: "proposed" | "handled") =>
       boxes({
         ...NONE,
         standing: {
           counted: 12,
-          points: 46,
+          points: 61,
           rejected: 0,
-          issued: 2,
+          issued: 3,
           level: null,
         },
         letters: [
           {
-            level: 2,
+            level: 3,
             issuedAt: new Date("2026-10-17T09:30:00Z"),
             result: "Mahasiswa hadir dan mengakui pelanggarannya.",
             proposal,
@@ -167,7 +182,7 @@ describe("the resident's warning on Pelanggaran", () => {
       ["proposed", "Diajukan"],
       ["handled", "Diproses"],
     ] as const) {
-      const shown = secondLetter(proposal);
+      const shown = thirdLetter(proposal);
       expect(shown).toContain(
         "Pengelola Asrama mengajukan proses hukuman disiplin ke Kepala Unit Pembangunan Karakter.",
       );

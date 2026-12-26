@@ -5,6 +5,7 @@ import { dormWarningLetterChanges, dormWarningLetters } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import { callToChange } from "./schedule-call";
+import { PROPOSAL_LEVEL } from "./warning-ids";
 import { type IssueText, parseIssue } from "./warning-input";
 import {
   ALREADY_ISSUED,
@@ -35,7 +36,12 @@ function save(
   text: IssueText,
   at: Date,
 ): Promise<Parsed<string>> {
-  const issued = { ...text, issuedBy: actorId, issuedAt: at };
+  const issued = {
+    ...text,
+    hasProposal: call.level === PROPOSAL_LEVEL,
+    issuedBy: actorId,
+    issuedAt: at,
+  };
   return db.transaction(async (tx) => {
     const [letter] = await tx
       .insert(dormWarningLetters)

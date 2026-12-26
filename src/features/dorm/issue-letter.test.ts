@@ -37,7 +37,7 @@ const NOW = new Date("3294-10-20T03:00:00Z");
 const RESULT = "Mahasiswa hadir dan mengakui pelanggarannya.";
 const NOTE = "Pelanggaran berulang setelah SP 1.";
 
-/** Ani is called for SP 1 by 7 violations; Bea has SP 1 and is called for SP 2 by 12. */
+/** Ani is called for SP 1 by 7 violations; Bea has SP 1 and is called for SP 2 by 12; Dodi has SP 1 and SP 2 and is called for SP 3 by 62 points. */
 async function setUp(db: Database) {
   const setting = await addViolationSetting(db, 3294, "Prodi Uji Terbit SP", [
     "9986104001",
@@ -47,6 +47,7 @@ async function setUp(db: Database) {
     "9986104005",
   ]);
   const [ani = "", bea = "", cici = ""] = setting.residents;
+  const dodi = setting.otherDorm;
   const bam = await addViolationActor(db, "BAM Uji Terbit", ["bam_bphk"]);
   const manager = await addViolationActor(db, "Pengelola Uji Terbit", [
     "dorm_manager",
@@ -60,7 +61,16 @@ async function setUp(db: Database) {
     ...issuedBy(manager.id),
   });
   await addTestViolations(db, bea, bam.id, 12, "3294-09-01", EACH_POINTS_SP2);
-  return { ani, bea, cici, bam, manager, periodId };
+  for (const level of [1, 2]) {
+    await addTestLetter(db, {
+      studentId: dodi,
+      periodId,
+      level,
+      ...issuedBy(manager.id),
+    });
+  }
+  await addTestViolations(db, dodi, bam.id, 2, "3294-09-01", 31);
+  return { ani, bea, cici, dodi, bam, manager, periodId };
 }
 
 function issue(
@@ -116,7 +126,7 @@ describe("issueWarningLetter", () => {
       ]);
       expect(await calledIds(db)).not.toContain(ani);
       const all = await readWarningCalls(db, EVERYONE, NOW, 1);
-      expect(all.withLetter).toBe(2);
+      expect(all.withLetter).toBe(3);
     });
   });
 
@@ -136,7 +146,7 @@ describe("issueWarningLetter", () => {
     });
   });
 
-  it("issues SP 2 with the proposal note for Kepala Unit", async () => {
+  it("issues SP 2 without a proposal, also when a note is sent by hand", async () => {
     await inTestDatabase(async (db) => {
       const { bea, manager } = await setUp(db);
 
@@ -145,14 +155,48 @@ describe("issueWarningLetter", () => {
         value: spIssued(2),
       });
 
-      const letters = await lettersOf(db, bea);
-      expect(
-        letters.map((letter) => [letter.level, letter.proposalNote]),
-      ).toEqual([
-        [1, ""],
-        [2, NOTE],
-      ]);
+      const [, second] = await lettersOf(db, bea);
+      expect(second).toMatchObject({
+        level: 2,
+        hasProposal: false,
+        proposalNote: "",
+      });
       expect(await calledIds(db)).not.toContain(bea);
+    });
+  });
+
+  it("issues SP 3 with the proposal and its note for Kepala Unit, once", async () => {
+    await inTestDatabase(async (db) => {
+      const { dodi, manager } = await setUp(db);
+
+      expect(await issue(db, manager, dodi, 3, { proposalNote: NOTE })).toEqual(
+        { ok: true, value: spIssued(3) },
+      );
+      expect(await issue(db, manager, dodi, 3)).toEqual(NOT_CALLED);
+
+      const letters = await lettersOf(db, dodi);
+      expect(
+        letters.map((letter) => [
+          letter.level,
+          letter.hasProposal,
+          letter.proposalNote,
+        ]),
+      ).toEqual([
+        [1, false, ""],
+        [2, false, ""],
+        [3, true, NOTE],
+      ]);
+      expect(await calledIds(db)).not.toContain(dodi);
+    });
+  });
+
+  it("refuses SP 3 before SP 2, and SP 3 of any role but Pengelola Asrama", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea, dodi, bam, manager } = await setUp(db);
+
+      expect(await issue(db, manager, bea, 3)).toEqual(CALL_CHANGED);
+      expect(await issue(db, bam, dodi, 3)).toEqual(WARNING_NOT_ALLOWED);
+      expect(await lettersOf(db, dodi)).toHaveLength(2);
     });
   });
 

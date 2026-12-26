@@ -48,7 +48,7 @@ export async function scheduleWarningCallAction(
 }
 
 /**
- * "Terbitkan SP 1" or "Terbitkan SP 2 dan ajukan hukuman disiplin" in
+ * "Terbitkan SP 1" or "Terbitkan SP 3 dan ajukan hukuman disiplin" in
  * "Proses", once confirmed. Pelanggaran, Tugas saya and the number
  * beside Tugas saya in the menu of every page are read again whatever
  * the answer.

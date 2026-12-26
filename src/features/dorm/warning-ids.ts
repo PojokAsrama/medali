@@ -9,8 +9,11 @@ export const WARNING_LEVELS = [1, 2, 3] as const;
 
 export type WarningLevel = (typeof WARNING_LEVELS)[number];
 
-/** The SP that comes with the proposal of a discipline punishment. */
-export const PROPOSAL_LEVEL: WarningLevel = 2;
+/**
+ * The SP that comes with the proposal of a discipline punishment. An
+ * SP 2 issued before there was an SP 3 came with one too, and keeps it.
+ */
+export const PROPOSAL_LEVEL: WarningLevel = 3;
 
 /** A level as the database keeps it, which holds only these. */
 export function warningLevelOf(kept: number): WarningLevel {
@@ -47,7 +50,7 @@ export interface CallSchedule {
 
 /**
  * What a line of the log of a call and its SP records; "handled" is
- * Kepala Unit marking the proposal of an SP 2 Diproses.
+ * Kepala Unit marking the proposal of an SP Diproses.
  */
 export const WARNING_CHANGE_ACTIONS = [
   "scheduled",
@@ -69,7 +72,7 @@ export const RESULT_MAX_LENGTH = 1000;
 export const PROPOSAL_NOTE_MAX_LENGTH = 1000;
 
 /**
- * Where the proposal of an SP 2 stands: Diajukan to Kepala Unit, or
+ * Where the proposal of an SP stands: Diajukan to Kepala Unit, or
  * Diproses once Kepala Unit handled it.
  */
 export type ProposalStatus = "proposed" | "handled";

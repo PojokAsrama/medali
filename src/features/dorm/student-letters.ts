@@ -9,7 +9,7 @@ export interface ShownLetter {
   issuedAt: Date;
   /** Hasil klarifikasi, or null for an account that may not read it. */
   result: string | null;
-  /** The note of the proposal of SP 2, or null for an account that may not read it. */
+  /** The note of the proposal, or null for an account that may not read it. */
   proposalNote: string | null;
 }
 

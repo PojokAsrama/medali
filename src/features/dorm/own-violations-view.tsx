@@ -65,7 +65,7 @@ function PeriodChoice({
 
 /**
  * The resident's own record: their call and SPs, "Pelanggaran
- * tercatat", "Menuju panggilan SP 1" or "Menuju SP 2", "Dalam masa
+ * tercatat", "Menuju panggilan SP 1" or "Menuju SP 2" or "Menuju SP 3", "Dalam masa
  * advokasi" and "Advokasi diterima", and "Rekam jejak pelanggaran saya"
  * with its period and "Ajukan advokasi". `keep` holds the other parts of
  * the address, which a new period keeps; `addressOfPage` gives the

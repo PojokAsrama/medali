@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { periodTitle } from "@/academic-periods/period-labels";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
@@ -14,7 +14,11 @@ import {
 import { pageWithin } from "@/ui/list-pages";
 import { escalatedBy, inPeriodDays } from "./violation-conditions";
 import { periodDays } from "./violation-periods";
-import { WARNINGS_PAGE_SIZE } from "./warning-ids";
+import {
+  WARNINGS_PAGE_SIZE,
+  type WarningLevel,
+  warningLevelOf,
+} from "./warning-ids";
 
 /** What Kepala Unit wrote when marking a proposal Diproses. */
 export interface ProposalHandling {
@@ -27,22 +31,24 @@ export interface ProposalHandling {
 
 /** One row of "Pengajuan hukuman disiplin dari Pengelola Asrama". */
 export interface DisciplineProposal {
-  /** The key of the SP 2 the proposal came with. */
+  /** The key of the SP the proposal came with. */
   letterId: string;
+  /** That SP: SP 3, or SP 2 of before there was one. */
+  level: WarningLevel;
   studentId: string;
   name: string;
   nim: string;
-  /** The semester of the SP 2, as the screens name it. */
+  /** The semester of the SP, as the screens name it. */
   semesterTitle: string;
   /** Violations of that semester gone up to Pengelola Asrama that still count. */
   counted: number;
-  /** The day of the SP 2 clarification: of its call, or of the SP without one. */
+  /** The day of the clarification of that SP: of its call, or of the SP without one. */
   clarifiedOn: string;
-  /** Hasil klarifikasi of the SP 2. */
+  /** Hasil klarifikasi of that SP. */
   result: string;
   /** Catatan pengajuan hukuman disiplin ke Kepala UPK; may be empty. */
   proposalNote: string;
-  /** When the SP 2 was issued, and so the proposal sent. */
+  /** When that SP was issued, and so the proposal sent. */
   proposedAt: Date;
   /** Null while it is Diajukan. */
   handling: ProposalHandling | null;
@@ -55,10 +61,7 @@ export interface DisciplineProposals {
   page: number;
 }
 
-const IS_PROPOSAL = and(
-  eq(dormWarningLetters.level, 2),
-  isNotNull(dormWarningLetters.issuedAt),
-);
+const IS_PROPOSAL = eq(dormWarningLetters.hasProposal, true);
 
 function readPage(
   db: Database,
@@ -68,6 +71,7 @@ function readPage(
   return db
     .select({
       letterId: dormWarningLetters.id,
+      level: dormWarningLetters.level,
       studentId: students.id,
       name: students.name,
       nim: students.nim,
@@ -156,8 +160,8 @@ function handlingOf(row: {
 }
 
 /**
- * "Pengajuan hukuman disiplin dari Pengelola Asrama": every SP 2 of every
- * semester with its proposal, of the students the account sees, the
+ * "Pengajuan hukuman disiplin dari Pengelola Asrama": every SP of every
+ * semester that came with a proposal, of the students the account sees, the
  * latest first, 20 a page, with the counted violations of its semester
  * at `now` by the server's clock and how Kepala Unit handled it. Null
  * for an account without the right to read Hasil klarifikasi and the
@@ -193,6 +197,7 @@ export async function readDisciplineProposals(
     const period = periods.find((each) => each.id === row.periodId);
     proposals.push({
       letterId: row.letterId,
+      level: warningLevelOf(row.level),
       studentId: row.studentId,
       name: row.name,
       nim: row.nim,

@@ -91,14 +91,14 @@ export const PROPOSAL_NOTE_TOO_LONG = `Catatan pengajuan hukuman disiplin paling
 /** Hasil klarifikasi and the proposal note of an SP, as they are kept. */
 export interface IssueText {
   result: string;
-  /** Of SP 2 only; empty for SP 1, or when nothing was noted. */
+  /** Of SP 3 only; empty for any other, or when nothing was noted. */
   proposalNote: string;
 }
 
 /**
  * What "Terbitkan SP" sends for an SP of `level`. Nothing sent is
  * trusted: Hasil klarifikasi is needed, 10 to 1,000 letters; the note
- * of SP 2 may be empty, up to 1,000 letters, and SP 1 keeps none.
+ * of SP 3 may be empty, up to 1,000 letters, and no other SP keeps one.
  */
 export function parseIssue(
   sent: { result: unknown; proposalNote: unknown },

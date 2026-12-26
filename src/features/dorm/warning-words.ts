@@ -48,14 +48,14 @@ export const PROPOSAL_STATUS_WORDS: Record<ProposalStatus, string> = {
 
 /**
  * What follows "Anda menerima Surat Peringatan N": the day it was issued
- * on campus and Hasil klarifikasi, and for SP 2 the proposal with its
- * status.
+ * on campus and Hasil klarifikasi, and the proposal with its status, of
+ * an SP with one.
  */
 export function receivedWords(letter: {
   level: WarningLevel;
   issuedAt: Date;
   result: string;
-  /** Of SP 2 only; null for SP 1. */
+  /** Null for an SP without one. */
   proposal: ProposalStatus | null;
 }): string {
   const result = letter.result.replace(TRAILING_STOPS, "");

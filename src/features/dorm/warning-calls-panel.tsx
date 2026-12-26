@@ -18,7 +18,7 @@ import { ZoneBadge } from "./zone-badge";
 
 export const NO_CALLS = "Tidak ada panggilan klarifikasi aktif.";
 
-/** The mark of an SP already issued, as "SP 1" or "SP 2". */
+/** The mark of an SP already issued, such as "SP 1". */
 export function LetterMark({ level }: { level: WarningLevel | null }) {
   if (level === null) return null;
   return <span className={toneBadge("bad")}>SP {level}</span>;
@@ -150,11 +150,10 @@ export function WarningCallsPanel({
         Panggilan klarifikasi dan surat peringatan
       </h2>
       <p className={styles.sub}>
-        SP 1 ditetapkan bila dalam satu semester poin pelanggaran mencapai{" "}
-        {SP_POINTS[1]} atau klarifikasi kehadiran kegiatan asrama ditolak. SP 2
-        beserta pengajuan hukuman disiplin ke Kepala UPK ditetapkan bila setelah
-        SP 1 poin pelanggaran mencapai {SP_POINTS[2]} atau klarifikasi kehadiran
-        ditolak lagi.
+        SP 1, SP 2, dan SP 3 ditetapkan berurutan bila dalam satu semester poin
+        pelanggaran mencapai {SP_POINTS[1]}, {SP_POINTS[2]}, dan {SP_POINTS[3]},
+        atau klarifikasi kehadiran kegiatan asrama ditolak satu, dua, dan tiga
+        kali. SP 3 terbit beserta pengajuan hukuman disiplin ke Kepala UPK.
       </p>
       <CallTable calls={calls.calls} processAddress={processAddress} />
       {calls.active > 0 && (
