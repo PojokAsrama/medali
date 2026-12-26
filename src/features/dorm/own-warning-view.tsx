@@ -3,7 +3,11 @@ import { NumberCard } from "@/ui/number-cards";
 import type { OwnWarning } from "./own-warning";
 import { RejectedTable } from "./rejected-table";
 import { VIOLATIONS_ADDRESS } from "./violation-address";
-import { SP_REJECTIONS, type WarningLevel } from "./warning-ids";
+import {
+  PROPOSAL_LEVEL,
+  SP_REJECTIONS,
+  type WarningLevel,
+} from "./warning-ids";
 import { nextLevel, progressOf, type WarningStanding } from "./warning-rule";
 import { callWords, causeWords, receivedWords } from "./warning-words";
 import styles from "./warnings.module.css";
@@ -58,7 +62,8 @@ function levelAfterOneMore(
 }
 
 function oneMoreRejection(level: WarningLevel): string {
-  const proposal = level === 2 ? " dan pengajuan hukuman disiplin" : "";
+  const proposal =
+    level === PROPOSAL_LEVEL ? " dan pengajuan hukuman disiplin" : "";
   return `Satu kali lagi klarifikasi kehadiran ditolak akan memicu SP ${level}${proposal}.`;
 }
 

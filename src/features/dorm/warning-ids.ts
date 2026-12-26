@@ -4,10 +4,13 @@
  * in the browser, so nothing here may take from the database code.
  */
 
-/** SP 1, and SP 2 with its proposal of a discipline punishment. */
-export const WARNING_LEVELS = [1, 2] as const;
+/** SP 1, SP 2 and SP 3, which come one after the other in a semester. */
+export const WARNING_LEVELS = [1, 2, 3] as const;
 
 export type WarningLevel = (typeof WARNING_LEVELS)[number];
+
+/** The SP that comes with the proposal of a discipline punishment. */
+export const PROPOSAL_LEVEL: WarningLevel = 2;
 
 /** A level as the database keeps it, which holds only these. */
 export function warningLevelOf(kept: number): WarningLevel {
@@ -21,10 +24,18 @@ export function warningLevelOf(kept: number): WarningLevel {
  * resident for each SP, by the BAM handbook of 2026/2027: where the zone
  * of that SP starts.
  */
-export const SP_POINTS: Record<WarningLevel, number> = { 1: 31, 2: 46 };
+export const SP_POINTS: Record<WarningLevel, number> = {
+  1: 31,
+  2: 46,
+  3: 61,
+};
 
 /** How many rejected clarifications of a semester in all call a resident for each SP. */
-export const SP_REJECTIONS: Record<WarningLevel, number> = { 1: 1, 2: 2 };
+export const SP_REJECTIONS: Record<WarningLevel, number> = {
+  1: 1,
+  2: 2,
+  3: 3,
+};
 
 /** When and where a resident is called to explain. */
 export interface CallSchedule {

@@ -87,7 +87,7 @@ function addLetter(
     .returning();
 }
 
-function issued(of: Records, level: 1 | 2 = 1) {
+function issued(of: Records, level: 1 | 2 | 3 = 1) {
   return {
     level,
     result: "Mahasiswa mengakui pelanggaran dan berjanji memperbaiki.",
@@ -133,11 +133,11 @@ describe("a call and its warning letter", () => {
     });
   });
 
-  it("is SP 1 or SP 2 only", async () => {
+  it("is SP 1, SP 2 or SP 3 only", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
 
-      for (const level of [0, 3]) {
+      for (const level of [0, 4]) {
         await expect(
           inOwnStep(db, (tx) => addLetter(tx, records, { level })),
         ).rejects.toThrow();

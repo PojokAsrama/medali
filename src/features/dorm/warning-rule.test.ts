@@ -24,6 +24,7 @@ describe("neededLevel", () => {
   it("calls for one SP at a time, however many points", () => {
     expect(neededLevel(standing({ points: 90, rejected: 3 }))).toBe(1);
     expect(neededLevel(standing({ issued: 1, points: 90 }))).toBe(2);
+    expect(neededLevel(standing({ issued: 2, points: 90 }))).toBe(3);
   });
 
   it("after SP 1, calls for SP 2 at 46 points in all or a second rejected clarification", () => {
@@ -33,9 +34,16 @@ describe("neededLevel", () => {
     expect(neededLevel(standing({ issued: 1, rejected: 2 }))).toBe(2);
   });
 
-  it("calls for nothing more once the last SP is issued", () => {
+  it("after SP 2, calls for SP 3 at 61 points in all or a third rejected clarification", () => {
+    expect(neededLevel(standing({ issued: 2, points: 60 }))).toBeNull();
+    expect(neededLevel(standing({ issued: 2, rejected: 2 }))).toBeNull();
+    expect(neededLevel(standing({ issued: 2, points: 61 }))).toBe(3);
+    expect(neededLevel(standing({ issued: 2, rejected: 3 }))).toBe(3);
+  });
+
+  it("calls for nothing more once SP 3 is issued", () => {
     expect(
-      neededLevel(standing({ issued: 2, points: 300, rejected: 5 })),
+      neededLevel(standing({ issued: 3, points: 300, rejected: 5 })),
     ).toBeNull();
   });
 });
@@ -91,11 +99,16 @@ describe("progressOf", () => {
     });
   });
 
-  it("says when the last SP is issued", () => {
-    expect(progressOf(standing({ issued: 2, points: 130 }))).toEqual({
-      label: "Menuju SP 2",
-      amount: "46/46",
-      note: "SP 2 sudah terbit",
+  it("after SP 2, counts toward SP 3 out of 61 in all, and says when SP 3 is issued", () => {
+    expect(progressOf(standing({ issued: 2, points: 50 }))).toEqual({
+      label: "Menuju SP 3",
+      amount: "50/61",
+      note: "11 poin lagi",
+    });
+    expect(progressOf(standing({ issued: 3, points: 130 }))).toEqual({
+      label: "Menuju SP 3",
+      amount: "61/61",
+      note: "SP 3 sudah terbit",
     });
   });
 });

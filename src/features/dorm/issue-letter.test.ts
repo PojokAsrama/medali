@@ -26,8 +26,7 @@ import {
   CALL_CHANGED,
   NOT_CALLED,
   OWN_CALL,
-  SP1_ISSUED,
-  SP2_ISSUED,
+  spIssued,
   WARNING_NOT_ALLOWED,
 } from "./warning-messages";
 
@@ -98,7 +97,7 @@ describe("issueWarningLetter", () => {
 
       expect(await issue(db, manager, ani, 1)).toEqual({
         ok: true,
-        value: SP1_ISSUED,
+        value: spIssued(1),
       });
 
       const [letter] = await lettersOf(db, ani);
@@ -127,7 +126,7 @@ describe("issueWarningLetter", () => {
 
       expect(await issue(db, manager, ani, 1)).toEqual({
         ok: true,
-        value: SP1_ISSUED,
+        value: spIssued(1),
       });
 
       const [letter] = await lettersOf(db, ani);
@@ -143,7 +142,7 @@ describe("issueWarningLetter", () => {
 
       expect(await issue(db, manager, bea, 2, { proposalNote: NOTE })).toEqual({
         ok: true,
-        value: SP2_ISSUED,
+        value: spIssued(2),
       });
 
       const letters = await lettersOf(db, bea);
@@ -241,7 +240,7 @@ describe("issueWarningLetter", () => {
 
       expect(await issue(db, manager, ani.toUpperCase(), 1)).toEqual({
         ok: true,
-        value: SP1_ISSUED,
+        value: spIssued(1),
       });
       expect(await lettersOf(db, ani)).toMatchObject([{ level: 1 }]);
     });

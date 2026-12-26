@@ -1,7 +1,7 @@
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormWarningLetters } from "@/db/schema";
-import type { WarningLevel } from "./warning-ids";
+import { type WarningLevel, warningLevelOf } from "./warning-ids";
 
 /** An SP issued to a student, as staff see it. */
 export interface ShownLetter {
@@ -46,7 +46,7 @@ export async function readStudentLetters(
   for (const row of rows) {
     if (row.issuedAt === null) continue;
     letters.push({
-      level: row.level === 2 ? 2 : 1,
+      level: warningLevelOf(row.level),
       issuedAt: row.issuedAt,
       result: withResults ? row.result : null,
       proposalNote: withResults ? row.proposalNote : null,

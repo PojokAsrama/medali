@@ -7,6 +7,7 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import styles from "./violations.module.css";
 import { issueWarningLetterAction } from "./warning-actions";
 import {
+  PROPOSAL_LEVEL,
   PROPOSAL_NOTE_MAX_LENGTH,
   RESULT_MAX_LENGTH,
   type WarningLevel,
@@ -83,7 +84,7 @@ export function IssueLetterForm({
           onChange={(event) => setResult(event.target.value)}
         />
       </label>
-      {level === 2 && (
+      {level === PROPOSAL_LEVEL && (
         <label className={`${shared.field} ${styles.field} ${styles.full}`}>
           Catatan pengajuan hukuman disiplin ke Kepala UPK
           <textarea

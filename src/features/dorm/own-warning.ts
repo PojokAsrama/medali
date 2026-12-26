@@ -3,7 +3,13 @@ import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { dormWarningLetters, students } from "@/db/schema";
 import { readSchedules } from "./warning-calls";
-import type { CallSchedule, ProposalStatus, WarningLevel } from "./warning-ids";
+import {
+  type CallSchedule,
+  PROPOSAL_LEVEL,
+  type ProposalStatus,
+  type WarningLevel,
+  warningLevelOf,
+} from "./warning-ids";
 import { type RejectedClarification, readRejected } from "./warning-process";
 import { causesOf } from "./warning-rule";
 import {
@@ -29,7 +35,7 @@ function proposalOf(
   level: WarningLevel,
   handledAt: Date | null,
 ): ProposalStatus | null {
-  if (level === 1) return null;
+  if (level !== PROPOSAL_LEVEL) return null;
   if (handledAt === null) return "proposed";
   return "handled";
 }
@@ -72,7 +78,7 @@ async function readLetters(
   const letters: OwnLetter[] = [];
   for (const row of rows) {
     if (row.issuedAt === null) continue;
-    const level = row.level === 2 ? 2 : 1;
+    const level = warningLevelOf(row.level);
     letters.push({
       level,
       issuedAt: row.issuedAt,

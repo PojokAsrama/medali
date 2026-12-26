@@ -2489,7 +2489,10 @@ export const dormWarningLetters = pgTable(
       table.level,
     ),
     index("dorm_warning_letters_period").on(table.periodId),
-    check("dorm_warning_letters_level_1_or_2", sql`${table.level} in (1, 2)`),
+    check(
+      "dorm_warning_letters_level_1_to_3",
+      sql`${table.level} in (1, 2, 3)`,
+    ),
     check(
       "dorm_warning_letters_call_is_whole",
       sql`(${table.callDay} is null) = (${table.callTime} is null) and (${table.callDay} is null) = (${table.callPlace} is null)`,

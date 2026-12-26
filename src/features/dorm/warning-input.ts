@@ -7,6 +7,7 @@ import {
   type CallSchedule,
   PLACE_MAX_LENGTH,
   PLACE_MIN_LENGTH,
+  PROPOSAL_LEVEL,
   PROPOSAL_NOTE_MAX_LENGTH,
   RESULT_MAX_LENGTH,
   RESULT_MIN_LENGTH,
@@ -109,7 +110,8 @@ export function parseIssue(
   if (letters < RESULT_MIN_LENGTH || letters > RESULT_MAX_LENGTH) {
     return refused(RESULT_LENGTH);
   }
-  const proposalNote = level === 2 ? keptText(sent.proposalNote) : "";
+  const proposalNote =
+    level === PROPOSAL_LEVEL ? keptText(sent.proposalNote) : "";
   if (lettersIn(proposalNote) > PROPOSAL_NOTE_MAX_LENGTH) {
     return refused(PROPOSAL_NOTE_TOO_LONG);
   }
