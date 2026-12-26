@@ -14,7 +14,6 @@ import { ActivityDetail } from "./activity-detail";
 import { type ActivityRow, isRoutine } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
 import {
-  CATEGORY_WORDS,
   hoursWords,
   pesertaWords,
   placeWords,
@@ -25,18 +24,16 @@ import type {
   DayAttendance,
 } from "./announced-attendance";
 import { attendanceRate, rateWords } from "./attendance-rate";
+import { CategoryLabel } from "./category-label";
 
 /** The cells of a row, and the one with its buttons, count as columns. */
 const COLUMNS = 6;
 /** Hadir and Kehadiran, for an account that may see the attendance. */
 const ATTENDANCE_COLUMNS = 2;
 
-/** The pattern of a repeating one, the Kategori, the place, and "tidak wajib". */
+/** The pattern of a repeating one, the place, and "tidak wajib". */
 function kindDetail(activity: ActivityRow): string {
-  const parts = [
-    CATEGORY_WORDS[activity.category],
-    placeWords(activity.location),
-  ];
+  const parts = [placeWords(activity.location)];
   if (isRoutine(activity)) parts.unshift(repeatWords(activity));
   if (!activity.isRequired) parts.push("tidak wajib");
   return parts.join(" · ");
@@ -97,7 +94,8 @@ function ActivityCells({
     <>
       <td data-title="Waktu">{hoursWords(startTime, endTime)}</td>
       <td data-title="Kegiatan">
-        <b>{activity.name}</b> <KindBadge isRoutine={isRoutine(activity)} />
+        <b>{activity.name}</b> <CategoryLabel category={activity.category} />{" "}
+        <KindBadge isRoutine={isRoutine(activity)} />
         {activity.byFloorCommanders && (
           <>
             {" "}

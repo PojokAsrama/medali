@@ -64,7 +64,7 @@ side by side like the official schedule.
 
 ## Steps
 
-1. [ ] Give each Kategori a colour and show it as a label in Harian.
+1. [x] Give each Kategori a colour and show it as a label in Harian.
 2. [ ] Show the day by Pagi, Siang, Sore dan malam for staff, with all
        they have today.
 3. [ ] Show the same look to students on Presensi.

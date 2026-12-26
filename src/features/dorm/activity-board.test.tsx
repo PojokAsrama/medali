@@ -99,7 +99,8 @@ describe("Jadwal harian", () => {
     expect(shown).toContain("05:30–06:15");
     expect(shown).toContain("Rutin</span>");
     expect(shown).toContain("Non rutin</span>");
-    expect(shown).toContain("Setiap hari · Apel · Lapangan uji");
+    expect(shown).toContain("Apel</span>");
+    expect(shown).toContain("Setiap hari · Lapangan uji");
     expect(shown).toContain("Pelatih</span>");
     expect(shown).toContain("Semua penghuni (68)");
     expect(shown).toContain("Penghuni putri (45)");
