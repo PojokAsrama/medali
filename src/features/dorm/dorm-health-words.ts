@@ -32,7 +32,7 @@ export const TOO_FEW_LINE =
 
 /** What the list holds. */
 export const SICK_LIST_SUB =
-  "Penghuni yang memiliki riwayat penyakit, catatan kesehatan dengan pertimbangan kategori, atau berkategori perlu tindak lanjut medis.";
+  "Penghuni yang memiliki riwayat penyakit, catatan kesehatan dengan pertimbangan kategori, berkategori perlu tindak lanjut medis, atau status perawatan yang belum Sembuh.";
 
 /** What the list says when nobody matches. */
 export const NOBODY_SICK =

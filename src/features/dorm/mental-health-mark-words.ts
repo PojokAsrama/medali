@@ -61,4 +61,4 @@ export function markLine(matching: number, noun: string): string {
 
 /** What the list holds, for an account that reads marks. */
 export const MARKED_LIST_SUB =
-  "Penghuni yang memiliki riwayat penyakit, catatan kesehatan dengan pertimbangan kategori, berkategori perlu tindak lanjut medis, atau penanda potensi kesehatan mental.";
+  "Penghuni yang memiliki riwayat penyakit, catatan kesehatan dengan pertimbangan kategori, berkategori perlu tindak lanjut medis, status perawatan yang belum Sembuh, atau penanda potensi kesehatan mental.";
