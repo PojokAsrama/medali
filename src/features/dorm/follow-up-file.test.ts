@@ -1,3 +1,4 @@
+// Sample NIMs of this file: 9982150400 to 9982150499.
 import { describe, expect, it } from "vitest";
 import {
   BAD_FOLLOW_UP_STATUS,
@@ -25,7 +26,7 @@ const NOW = new Date("2026-12-27T17:30:00Z");
 const VIOLATION: NamedViolation = {
   id: "v-1",
   studentId: "s-1",
-  nim: "9900000001",
+  nim: "9982150401",
   name: "Ani Uji",
   reason: "Terlambat apel",
   day: "2026-12-24",
@@ -42,7 +43,7 @@ function factsWith(more: Partial<NamedViolation> = {}): FollowUpFacts {
   };
 }
 
-const GOOD = "L-1,9900000001,TKS,2026-12-26,belum";
+const GOOD = "L-1,9982150401,TKS,2026-12-26,belum";
 
 function rowsOf(text: string, facts = factsWith()) {
   const lines = readFollowUpFile(text);
@@ -62,7 +63,7 @@ describe("a weekly follow-up file", () => {
           row: 1,
           idBam: "L-1",
           violationId: "v-1",
-          nim: "9900000001",
+          nim: "9982150401",
           name: "Ani Uji",
           reason: "Terlambat apel",
           day: "2026-12-24",
@@ -76,7 +77,7 @@ describe("a weekly follow-up file", () => {
 
   it("follows the titles in any order, and takes tindak_lanjut and status in capitals or not", () => {
     const rows = rowsOf(
-      "status,nim,id_bam,tanggal_laksana,tindak_lanjut\nBelum,9900000001,L-1,2026-12-27,binsik",
+      "status,nim,id_bam,tanggal_laksana,tindak_lanjut\nBelum,9982150401,L-1,2026-12-27,binsik",
       factsWith({ punishment: "direct_action" }),
     );
 
@@ -87,23 +88,23 @@ describe("a weekly follow-up file", () => {
   });
 
   it.each([
-    ["L-9,9900000001,TKS,2026-12-26,belum", UNKNOWN_VIOLATION],
-    [",9900000001,TKS,2026-12-26,belum", UNKNOWN_VIOLATION],
-    ["L-1,9900000002,TKS,2026-12-26,belum", OTHER_STUDENT],
-    ["L-1,9900000001,UPK,2026-12-26,belum", UNKNOWN_HELD_FOLLOW_UP],
-    ["L-1,9900000001,Binsik,2026-12-26,belum", OTHER_FOLLOW_UP],
-    ["L-1,9900000001,TKS,2026-12-23,belum", BAD_HELD_DAY],
-    ["L-1,9900000001,TKS,2026-12-29,belum", BAD_HELD_DAY],
-    ["L-1,9900000001,TKS,26/12/2026,belum", BAD_HELD_DAY],
-    ["L-1,9900000001,TKS,2026-12-26,sudah", BAD_FOLLOW_UP_STATUS],
-    ["L-1,9900000001,TKS,2026-12-26,", BAD_FOLLOW_UP_STATUS],
+    ["L-9,9982150401,TKS,2026-12-26,belum", UNKNOWN_VIOLATION],
+    [",9982150401,TKS,2026-12-26,belum", UNKNOWN_VIOLATION],
+    ["L-1,9982150402,TKS,2026-12-26,belum", OTHER_STUDENT],
+    ["L-1,9982150401,UPK,2026-12-26,belum", UNKNOWN_HELD_FOLLOW_UP],
+    ["L-1,9982150401,Binsik,2026-12-26,belum", OTHER_FOLLOW_UP],
+    ["L-1,9982150401,TKS,2026-12-23,belum", BAD_HELD_DAY],
+    ["L-1,9982150401,TKS,2026-12-29,belum", BAD_HELD_DAY],
+    ["L-1,9982150401,TKS,26/12/2026,belum", BAD_HELD_DAY],
+    ["L-1,9982150401,TKS,2026-12-26,sudah", BAD_FOLLOW_UP_STATUS],
+    ["L-1,9982150401,TKS,2026-12-26,", BAD_FOLLOW_UP_STATUS],
   ])("skips %s with its reason", (line, reason) => {
     expect(reasonOf(line)).toBe(reason);
   });
 
   it("takes the day of the violation and today as the day held", () => {
     for (const day of ["2026-12-24", "2026-12-28"]) {
-      const line = `L-1,9900000001,TKS,${day},belum`;
+      const line = `L-1,9982150401,TKS,${day},belum`;
       expect(rowsOf(line).ready).toHaveLength(1);
     }
   });
@@ -123,17 +124,17 @@ describe("a weekly follow-up file", () => {
 
     expect(rows.ready).toHaveLength(1);
     expect(rows.skipped).toEqual([
-      { row: 2, nim: "9900000001", reason: REPEATED_IN_FILE },
+      { row: 2, nim: "9982150401", reason: REPEATED_IN_FILE },
     ]);
   });
 
   it("refuses a file without one of its columns", () => {
-    expect(readFollowUpFile("id_bam,nim\nL-1,9900000001").ok).toBe(false);
+    expect(readFollowUpFile("id_bam,nim\nL-1,9982150401").ok).toBe(false);
   });
 
   it("looks each id_bam up once, without an empty one or one too long", () => {
     const lines = readFollowUpFile(
-      `${GOOD}\n${GOOD}\n,9900000001,TKS,2026-12-26,belum\n${"x".repeat(65)},9900000001,TKS,2026-12-26,belum`,
+      `${GOOD}\n${GOOD}\n,9982150401,TKS,2026-12-26,belum\n${"x".repeat(65)},9982150401,TKS,2026-12-26,belum`,
     );
 
     expect(lines.ok && followUpIdBams(lines.value)).toEqual(["L-1"]);
@@ -146,7 +147,7 @@ describe("followUpPreviewOf", () => {
       row: place + 1,
       idBam: `L-${place}`,
       violationId: `v-${place}`,
-      nim: "9900000001",
+      nim: "9982150401",
       name: "Ani Uji",
       reason: "Terlambat apel",
       day: "2026-12-24",

@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { type AccountForAccess, may } from "@/auth/access";
+import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { dormFollowUpMarks, dormViolations, students } from "@/db/schema";
 import { checkFileShape, readFileText } from "@/files/csv-file";
@@ -19,7 +20,8 @@ import { NOT_ALLOWED_TO_UPLOAD } from "./violation-file-check";
 
 /**
  * The violations in force, neither removed nor cancelled, that have an
- * id_bam a file names.
+ * id_bam a file names. Those of a removed student are not known, as
+ * nobody sees them.
  */
 async function readNamedViolations(
   db: Database,
@@ -45,6 +47,7 @@ async function readNamedViolations(
     .leftJoin(dormFollowUpMarks, FOLLOW_UP_OF_VIOLATION)
     .where(
       and(
+        NOT_REMOVED,
         inArray(dormViolations.bamId, idBams),
         isNull(dormViolations.removedAt),
         isNull(dormViolations.cancelledAt),

@@ -25,6 +25,13 @@ async function uploader(): Promise<Account> {
   return account;
 }
 
+/** The signed-in account when it may close a follow-up not carried out. */
+async function closer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "close_dorm_follow_ups")) forbidden();
+  return account;
+}
+
 /** "Unggah tindak lanjut mingguan": what a picked file would do. Saves nothing. */
 export async function previewFollowUpFileAction(
   form: FormData,
@@ -59,11 +66,10 @@ export async function saveFollowUpFileAction(
 export async function closeFollowUpAction(
   violationId: string,
 ): Promise<FormState> {
-  const account = await currentAccount();
-  if (!account || !may(account.roles, "close_dorm_follow_ups")) forbidden();
+  const actor = await closer();
   const closed = await closeFollowUp(
     database(),
-    account,
+    actor,
     violationId,
     new Date(),
   );

@@ -1,8 +1,10 @@
 // Sample Tahun akademik of this file: 3175 to 3175.
 // Sample NIMs of this file: 9982150100 to 9982150199.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
+import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { MARKED_BEFORE, UNKNOWN_VIOLATION } from "./follow-up-file";
 import { previewFollowUpFile } from "./follow-up-file-check";
@@ -121,6 +123,21 @@ describe("saveFollowUpFile", () => {
         removalReason: "Salah memilih mahasiswa",
       });
       const file = fileOf("T-3,9982150101,TKS,3175-10-11,belum");
+
+      expect(await previewFollowUpFile(db, actor, file, NOW)).toMatchObject({
+        value: { firstSkipped: [{ reason: UNKNOWN_VIOLATION }] },
+      });
+    });
+  });
+
+  it("does not know a violation of a removed student", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, actor } = await setUp(db);
+      await db
+        .update(students)
+        .set({ deletedAt: NOW })
+        .where(eq(students.id, ani));
+      const file = fileOf("T-1,9982150101,TKS,3175-10-11,belum");
 
       expect(await previewFollowUpFile(db, actor, file, NOW)).toMatchObject({
         value: { firstSkipped: [{ reason: UNKNOWN_VIOLATION }] },
