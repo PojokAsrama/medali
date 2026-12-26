@@ -49,6 +49,12 @@ const NEEDS_NO_SIGN_IN: Record<string, string> = {
     'The pick on "Ganti peran": refused where "Ganti peran" is off.',
   "src/app/(app)/page.tsx":
     "The first address: no page of the list, it only sends each account on to its first page, or to the sign-in page.",
+  "src/app/(app)/asrama/error.tsx":
+    "Shows the message of the screens' own error file and reads nothing.",
+  "src/app/(app)/asrama/forbidden.tsx":
+    "Shows the message of the screens' own refusal file and reads nothing.",
+  "src/app/(app)/asrama/layout.tsx":
+    "Sets the colours and the turning building around each tab of Asrama and reads nothing; each tab asks.",
   "src/app/layout.tsx":
     "The frame around the whole app, also around the sign-in page: it shows no data.",
   "src/app/(app)/layout.tsx":
