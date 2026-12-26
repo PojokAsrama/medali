@@ -10,6 +10,7 @@ import { dayWords } from "./activity-words";
 import type { DayAttendance } from "./announced-attendance";
 import { DailyTable } from "./daily-table";
 import { DaySwitch } from "./day-switch";
+import { LookSwitch } from "./look-switch";
 import { NowAndNext } from "./now-and-next";
 
 /**
@@ -47,6 +48,7 @@ export function DailyPanel({
           </h2>
           <p className={styles.quietLine}>{dayWords(day)}</p>
         </div>
+        <LookSwitch view="harian" day={day} from={null} today={now.day} />
         <DaySwitch
           view="harian"
           day={day}

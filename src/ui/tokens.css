@@ -213,6 +213,9 @@
   --side-width: 248px;
   /* The column of the hours in "Jadwal harian", such as 05:00–06:00. */
   --week-hours-width: 96px;
+  /* "Mingguan": a column for each day, and on a phone one for all. */
+  --week-columns: repeat(7, minmax(0, 1fr));
+  --week-min-width: var(--wide-table-min-width);
   --shell-columns: var(--side-width) 1fr;
   --main-column: 2;
   --side-position: sticky;
@@ -409,6 +412,8 @@
 @media (max-width: 860px) {
   :root {
     --side-width: 264px;
+    --week-columns: minmax(0, 1fr);
+    --week-min-width: 0;
     --shell-columns: 1fr;
     --main-column: 1;
     --side-position: fixed;

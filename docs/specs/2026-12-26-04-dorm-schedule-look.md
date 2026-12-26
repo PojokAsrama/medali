@@ -69,5 +69,5 @@ side by side like the official schedule.
        they have today.
 3. [x] Show the same look to students on Presensi.
 4. [x] Add "Sedang berlangsung" and "Berikutnya" for both.
-5. [ ] Add Mingguan for staff, with ‹ and ›.
+5. [x] Add Mingguan for staff, with ‹ and ›.
 6. [ ] Add Mingguan for students.

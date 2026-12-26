@@ -26,7 +26,7 @@ export interface WeekDay {
   lines: WeekLine[];
 }
 
-const DAYS_IN_WEEK = 7;
+export const DAYS_IN_WEEK = 7;
 
 /** The Senin of the week a day is in; Minggu ends a week. */
 export function mondayOf(day: string): string {

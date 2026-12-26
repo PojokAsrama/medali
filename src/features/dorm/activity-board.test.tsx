@@ -7,6 +7,7 @@ import type { ActivitiesView } from "./activities-view";
 import type { ResidentGroup } from "./activity-audience";
 import { ActivityBoard, eraseOf, type FormParts } from "./activity-board";
 import { ActivityDetail } from "./activity-detail";
+import { weekOf } from "./activity-week";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -205,7 +206,9 @@ describe("Jadwal harian", () => {
     expect(shown).toContain(
       'href="/asrama/kegiatan?lihat=rutin">Kegiatan rutin</a>',
     );
-    expect(shown.match(/aria-current="true"/g)).toHaveLength(1);
+    // The list, and the look of it that is open.
+    expect(shown.match(/aria-current="true"[^>]*>[^<]*/g)).toHaveLength(2);
+    expect(shown).toMatch(/aria-current="true"[^>]*>Harian</);
   });
 });
 
@@ -488,5 +491,57 @@ describe("Hapus beserta riwayat in Rincian of Jadwal harian", () => {
 
   it("is not offered to an account that may not change the activities", () => {
     expect(eraseOf(null, vi.fn())).toBeNull();
+  });
+});
+
+describe("Mingguan", () => {
+  function weekly(day: string, from?: string): string {
+    const week = weekOf([TEST_ROW, TEST_ONE_OFF], day);
+    return renderToStaticMarkup(
+      <ActivityBoard
+        params={{ ...params("mingguan"), day, ...(from ? { from } : {}) }}
+        views={viewsFor(false)}
+        view={{ view: "mingguan", day, week }}
+        now={NOW}
+        form={FORM}
+        ownStudentId={null}
+      />,
+    );
+  }
+
+  it("shows the seven days, today marked, each activity with its first hour, its name and its Kategori", () => {
+    const shown = weekly(NOW.day);
+
+    expect(shown).toContain("12 Okt 2026 sampai 18 Okt 2026");
+    expect(shown.match(/Apel pagi uji/g)).toHaveLength(7);
+    expect(shown.match(/aria-current="date"/g)).toHaveLength(1);
+    expect(shown).toMatch(/aria-current="date".*Rabu 14.*Hari ini.*19:00/);
+    expect(shown).toContain("(Kesenian dan budaya)");
+  });
+
+  it("opens a day of it in Harian, and steps a week while Harian keeps the day it came from", () => {
+    const shown = weekly(NOW.day);
+
+    expect(shown).toContain('href="/asrama/kegiatan?tgl=2026-10-16"');
+    expect(shown).toContain(
+      'href="/asrama/kegiatan?lihat=mingguan&amp;tgl=2026-10-21&amp;dari=2026-10-14"',
+    );
+    const later = weekly("2026-10-20", "2026-10-13");
+    expect(later).toMatch(/href="\/asrama\/kegiatan\?tgl=2026-10-13">Harian</);
+    expect(later).not.toContain('aria-current="date"');
+  });
+
+  it("says which day has no activity", () => {
+    const week = weekOf([], NOW.day);
+    const shown = board({ view: "mingguan", day: NOW.day, week });
+
+    expect(shown.match(/Tidak ada kegiatan\./g)).toHaveLength(7);
+  });
+
+  it("is a look of Jadwal harian, beside Harian, and not one more list", () => {
+    const shown = board(DAILY);
+
+    expect(shown).toMatch(/aria-label="Tampilan jadwal".*Mingguan<\/a>/);
+    expect(shown.match(/>Mingguan<\/a>/g)).toHaveLength(1);
   });
 });

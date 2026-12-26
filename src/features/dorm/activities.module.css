@@ -462,3 +462,58 @@
   list-style: none;
   overflow-wrap: anywhere;
 }
+
+/*
+ * Mingguan: a column for each day. Where seven do not fit, the grid
+ * scrolls inside its own box; on a phone the days are under each other.
+ */
+.weekGrid {
+  display: grid;
+  grid-template-columns: var(--week-columns);
+  gap: var(--space-sm);
+  min-width: var(--week-min-width);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-sm);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+.weekToday {
+  border-color: var(--navy);
+  background: var(--surface2);
+}
+
+.weekEntries {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekEntry {
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--kind-fill);
+  color: var(--kind-ink);
+  font-size: var(--text-md);
+}
+
+.weekEntryHour {
+  font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekLegend {
+  margin: var(--space-md) 0 0;
+}

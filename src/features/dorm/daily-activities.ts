@@ -1,31 +1,33 @@
 import { and, eq, gt, gte, isNull, lte, or, type SQL } from "drizzle-orm";
+import { daysAfter } from "@/academic-periods/days-after";
 import type { Database } from "@/db/connect";
 import { dormActivities, dormActivityVersions } from "@/db/schema";
 import { heldOn, takingPlaceOn } from "./activity-days";
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
+import { DAYS_IN_WEEK, mondayOf } from "./activity-week";
 
-/** The versions shown for a day: the day is within their first and last. */
-function shownOn(day: string): SQL | undefined {
+/** The versions shown for a day from `first` to `last`. */
+function shownIn(first: string, last: string): SQL | undefined {
   return and(
     or(
       isNull(dormActivityVersions.shownFrom),
-      lte(dormActivityVersions.shownFrom, day),
+      lte(dormActivityVersions.shownFrom, last),
     ),
     or(
       isNull(dormActivityVersions.shownUntil),
-      gte(dormActivityVersions.shownUntil, day),
+      gte(dormActivityVersions.shownUntil, first),
     ),
   );
 }
 
-/** The versions whose Berlaku mulai and Berlaku sampai hold the day. */
-function validOn(day: string): SQL | undefined {
+/** The versions whose Berlaku mulai and Berlaku sampai hold such a day. */
+function validIn(first: string, last: string): SQL | undefined {
   return and(
-    lte(dormActivityVersions.startsOn, day),
+    lte(dormActivityVersions.startsOn, last),
     or(
       isNull(dormActivityVersions.endsOn),
-      gte(dormActivityVersions.endsOn, day),
+      gte(dormActivityVersions.endsOn, first),
     ),
   );
 }
@@ -51,9 +53,26 @@ export async function readDailyActivities(
 ): Promise<ActivityRow[]> {
   const rows = await readVersions(
     db,
-    and(shownOn(day), validOn(day), keptOn(day)),
+    and(shownIn(day, day), validIn(day, day), keptOn(day)),
   );
   return takingPlaceOn(rows, day);
+}
+
+/**
+ * The versions that can take place in the week of a day, Senin to
+ * Minggu: Mingguan. Which day each does is decided by the rule of
+ * `takesPlaceOn`, as for one day.
+ */
+export async function readWeekActivities(
+  db: Database,
+  day: string,
+): Promise<ActivityRow[]> {
+  const monday = mondayOf(day);
+  const sunday = daysAfter(monday, DAYS_IN_WEEK - 1);
+  return readVersions(
+    db,
+    and(shownIn(monday, sunday), validIn(monday, sunday), keptOn(monday)),
+  );
 }
 
 /**
@@ -69,8 +88,8 @@ export async function readActivityOn(
     db,
     and(
       eq(dormActivityVersions.activityId, activityId),
-      shownOn(day),
-      validOn(day),
+      shownIn(day, day),
+      validIn(day, day),
       keptOn(day),
     ),
   );
