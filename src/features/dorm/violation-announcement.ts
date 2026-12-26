@@ -1,9 +1,26 @@
-import { and, asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { dormViolationAppeals, dormViolations, students } from "@/db/schema";
+import {
+  dormFollowUpMarks,
+  dormViolationAppeals,
+  dormViolations,
+  students,
+} from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
 import type { AppealStatus } from "./appeal-ids";
+import type { FollowUpMark } from "./follow-up-words";
+import { OPEN_FOLLOW_UPS } from "./violation-address";
 import { announcedBy, FROM_FILE, NOT_REDUCED } from "./violation-conditions";
 import {
   BAM_CLARIFICATION,
@@ -36,6 +53,12 @@ export interface AnnouncedViolation {
   reduced: boolean;
   /** Dasar pengurangan; empty while it is not reduced. */
   reductionReason: string;
+  /**
+   * Its Binsik or TKS that was not carried out, or null for none. Never
+   * in the announcement a resident reads: only staff and the resident it
+   * is about see it.
+   */
+  followUp: FollowUpMark | null;
 }
 
 /** A violation day with announced violations, and how many. */
@@ -56,15 +79,30 @@ export interface Announcement {
   page: number;
 }
 
+/** "Pengumuman pelanggaran" for staff, who also see the follow-ups not carried out. */
+export interface StaffAnnouncement extends Announcement {
+  /** How many follow-ups are open, of any day. */
+  openFollowUps: number;
+  /** Whether the rows are those instead of one day's, so `day` is null. */
+  showsOpen: boolean;
+}
+
 /** The appeal of a violation, for the lists, which read only its status. */
 export const APPEAL_OF_VIOLATION = eq(
   dormViolationAppeals.violationId,
   dormViolations.id,
 );
 
+/** The mark of a violation, for the lists: it has one at most. */
+export const FOLLOW_UP_OF_VIOLATION = eq(
+  dormFollowUpMarks.violationId,
+  dormViolations.id,
+);
+
 /**
  * What a list of announced violations reads of each. Its read joins the
- * students, and the appeals by `APPEAL_OF_VIOLATION` with a left join.
+ * students, and with a left join the appeals by `APPEAL_OF_VIOLATION`
+ * and the marks by `FOLLOW_UP_OF_VIOLATION`.
  */
 export const ANNOUNCED_FIELDS = {
   id: dormViolations.id,
@@ -84,6 +122,10 @@ export const ANNOUNCED_FIELDS = {
   appeal: dormViolationAppeals.status,
   reduced: sql<boolean>`${dormViolations.reducedAt} is not null`,
   reductionReason: dormViolations.reductionReason,
+  followUp: {
+    heldDay: dormFollowUpMarks.heldDay,
+    closedAt: dormFollowUpMarks.closedAt,
+  },
 };
 
 /** The days with announced violations, the latest first. */
@@ -100,12 +142,60 @@ async function readDays(
     .orderBy(desc(dormViolations.day));
 }
 
+/** One page of announced violations with their marks, in `order`. */
+function readRows(
+  db: Database,
+  where: SQL | undefined,
+  order: SQL[],
+  page: number,
+): Promise<AnnouncedViolation[]> {
+  return db
+    .select(ANNOUNCED_FIELDS)
+    .from(dormViolations)
+    .innerJoin(students, eq(students.id, dormViolations.studentId))
+    .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
+    .leftJoin(dormFollowUpMarks, FOLLOW_UP_OF_VIOLATION)
+    .where(where)
+    .orderBy(...order)
+    .limit(VIOLATIONS_PAGE_SIZE)
+    .offset((page - 1) * VIOLATIONS_PAGE_SIZE);
+}
+
+/** One violation day of the `announced` violations, with their marks. */
+async function readDay(
+  db: Database,
+  announced: SQL | undefined,
+  askedDay: string | null,
+  page: number,
+): Promise<Announcement> {
+  const days = await readDays(db, announced);
+  const chosen = days.find((each) => each.day === askedDay) ?? days[0];
+  if (!chosen) return { days, day: null, rows: [], matching: 0, page: 1 };
+  const shown = pageWithin(page, chosen.count, VIOLATIONS_PAGE_SIZE);
+  const rows = await readRows(
+    db,
+    and(announced, eq(dormViolations.day, chosen.day)),
+    [
+      asc(dormViolations.announcedAt),
+      asc(students.name),
+      asc(dormViolations.id),
+    ],
+    shown,
+  );
+  return { days, day: chosen.day, rows, matching: chosen.count, page: shown };
+}
+
+function announcedIn(scope: SQL | undefined, now: Date): SQL | undefined {
+  return and(announcedBy(now), NOT_REDUCED, scope);
+}
+
 /**
  * "Pengumuman pelanggaran": the violations announced at `now`, by the
  * server's clock, of the students `scope` holds, for one violation day:
  * the day asked for when it has any, or else the latest. Nothing shows
  * before its hour, and a cancelled or reduced one never. The earliest
- * announced first, then by name, 20 a page.
+ * announced first, then by name, 20 a page. Without the follow-ups not
+ * carried out, which a whole dorm does not see.
  */
 export async function readAnnouncement(
   db: Database,
@@ -114,23 +204,59 @@ export async function readAnnouncement(
   askedDay: string | null,
   page: number,
 ): Promise<Announcement> {
-  const announced = and(announcedBy(now), NOT_REDUCED, scope);
-  const days = await readDays(db, announced);
-  const chosen = days.find((each) => each.day === askedDay) ?? days[0];
-  if (!chosen) return { days, day: null, rows: [], matching: 0, page: 1 };
-  const shown = pageWithin(page, chosen.count, VIOLATIONS_PAGE_SIZE);
-  const rows = await db
-    .select(ANNOUNCED_FIELDS)
+  const shown = await readDay(db, announcedIn(scope, now), askedDay, page);
+  const rows = shown.rows.map((row) => ({ ...row, followUp: null }));
+  return { ...shown, rows };
+}
+
+/**
+ * The same for staff, each violation with its follow-up not carried out;
+ * or, when `OPEN_FOLLOW_UPS` is asked for in place of a day, every
+ * announced violation of any day whose follow-up is still open, the
+ * latest held first.
+ */
+export async function readStaffAnnouncement(
+  db: Database,
+  scope: SQL | undefined,
+  now: Date,
+  asked: string | null,
+  page: number,
+): Promise<StaffAnnouncement> {
+  const announced = announcedIn(scope, now);
+  const open = and(
+    announced,
+    isNotNull(dormFollowUpMarks.id),
+    isNull(dormFollowUpMarks.closedAt),
+  );
+  const [counted] = await db
+    .select({ amount: count() })
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
-    .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
-    .where(and(announced, eq(dormViolations.day, chosen.day)))
-    .orderBy(
-      asc(dormViolations.announcedAt),
+    .innerJoin(dormFollowUpMarks, FOLLOW_UP_OF_VIOLATION)
+    .where(open);
+  const openFollowUps = counted?.amount ?? 0;
+  if (asked !== OPEN_FOLLOW_UPS) {
+    const shown = await readDay(db, announced, asked, page);
+    return { ...shown, openFollowUps, showsOpen: false };
+  }
+  const shown = pageWithin(page, openFollowUps, VIOLATIONS_PAGE_SIZE);
+  const rows = await readRows(
+    db,
+    open,
+    [
+      desc(dormFollowUpMarks.heldDay),
       asc(students.name),
       asc(dormViolations.id),
-    )
-    .limit(VIOLATIONS_PAGE_SIZE)
-    .offset((shown - 1) * VIOLATIONS_PAGE_SIZE);
-  return { days, day: chosen.day, rows, matching: chosen.count, page: shown };
+    ],
+    shown,
+  );
+  return {
+    days: await readDays(db, announced),
+    day: null,
+    rows,
+    matching: openFollowUps,
+    page: shown,
+    openFollowUps,
+    showsOpen: true,
+  };
 }

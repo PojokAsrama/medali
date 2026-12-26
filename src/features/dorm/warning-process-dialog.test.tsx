@@ -88,6 +88,7 @@ function counted(day: string): AnnouncedViolation {
     appeal: null,
     reduced: false,
     reductionReason: "",
+    followUp: null,
   };
 }
 

@@ -34,7 +34,15 @@ const NOW = new Date("2026-10-12T15:00:00Z");
 
 const BOARD: StaffViolations = {
   numbers: { announcedToday: 1, inAppeal: 1, escalated: 0 },
-  announcement: { days: [], day: null, rows: [], matching: 0, page: 1 },
+  announcement: {
+    days: [],
+    day: null,
+    rows: [],
+    matching: 0,
+    page: 1,
+    openFollowUps: 0,
+    showsOpen: false,
+  },
   rekap: { rows: [], matching: 0, page: 1 },
   semesters: [],
   semester: null,
@@ -74,6 +82,7 @@ const OWN: OwnRecordData = {
         appeal: null,
         reduced: false,
         reductionReason: "",
+        followUp: null,
         ownAppeal: null,
       },
     ],
@@ -282,6 +291,7 @@ function boxRow(day: string, more: Partial<AnnouncedViolation> = {}) {
     appeal: null,
     reduced: false,
     reductionReason: "",
+    followUp: null,
     ...more,
   } satisfies AnnouncedViolation;
 }
@@ -419,6 +429,7 @@ function withAnnouncement(): StaffViolations {
   return {
     ...BOARD,
     announcement: {
+      ...BOARD.announcement,
       days: [{ day: "2026-10-11", count: 2 }],
       day: "2026-10-11",
       rows,
@@ -443,6 +454,44 @@ describe("Hapus (salah input) on Pengumuman pelanggaran", () => {
     expect(shown).toContain("Penghuni Uji Kurangi");
     expect(shown).not.toContain("Hapus (salah input)");
     expect(shown).not.toContain(">Penghapusan</th>");
+  });
+});
+
+describe("follow-ups not carried out on Pengumuman pelanggaran", () => {
+  const open = { heldDay: "2026-10-11", closedAt: null };
+
+  function withOpen(showsOpen: boolean): StaffViolations {
+    const board = withAnnouncement();
+    return {
+      ...board,
+      announcement: {
+        ...board.announcement,
+        rows: [boxRow("2026-10-09", { punishment: "tks", followUp: open })],
+        matching: 1,
+        day: showsOpen ? null : "2026-10-11",
+        openFollowUps: 1,
+        showsOpen,
+      },
+    };
+  }
+
+  it("says on the violation which follow-up is open and the day it was held", () => {
+    expect(screen(withOpen(false))).toContain(
+      "TKS belum dilaksanakan · Minggu, 11 Okt 2026",
+    );
+  });
+
+  it("offers them in place of a day, and shows them chosen", () => {
+    expect(screen(withOpen(false))).toContain(
+      '<option value="belum">Belum dilaksanakan · 1 pelanggaran</option>',
+    );
+    expect(screen(withOpen(true))).toContain(
+      '<option value="belum" selected="">Belum dilaksanakan · 1 pelanggaran</option>',
+    );
+  });
+
+  it("does not offer them when there is none", () => {
+    expect(screen(withAnnouncement())).not.toContain("Belum dilaksanakan");
   });
 });
 

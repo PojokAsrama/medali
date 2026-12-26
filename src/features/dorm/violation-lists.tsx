@@ -3,6 +3,7 @@ import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
 import { toneBadge } from "@/ui/tone-badge";
+import { FollowUpNote } from "./follow-up-note";
 import type { AnnouncedViolation } from "./violation-announcement";
 import {
   appealEndOf,
@@ -123,7 +124,8 @@ export const ONE_STUDENT_TITLES = [
 
 /**
  * The cells of one violation: Tanggal, the student unless the list is of
- * one student, Alasan pelanggaran, Poin, Hukuman, Diumumkan and Status.
+ * one student, Alasan pelanggaran, Poin, Hukuman with its follow-up not
+ * carried out, Diumumkan and Status.
  */
 export function ViolationCells({
   row,
@@ -148,6 +150,7 @@ export function ViolationCells({
         <span className={shared.typed}>
           {punishmentText(row.punishment, row.otherPunishment)}
         </span>
+        <FollowUpNote row={row} />
       </td>
       <td data-title="Diumumkan">{shownHour(row.announcedAt)}</td>
       <td data-title="Status">

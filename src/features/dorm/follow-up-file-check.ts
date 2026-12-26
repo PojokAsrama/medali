@@ -14,13 +14,8 @@ import {
   type NamedViolation,
   readFollowUpFile,
 } from "./follow-up-file";
+import { FOLLOW_UP_OF_VIOLATION } from "./violation-announcement";
 import { NOT_ALLOWED_TO_UPLOAD } from "./violation-file-check";
-
-/** The mark of a violation, joined with a left join: it has one at most. */
-export const FOLLOW_UP_OF_VIOLATION = eq(
-  dormFollowUpMarks.violationId,
-  dormViolations.id,
-);
 
 /**
  * The violations in force, neither removed nor cancelled, that have an

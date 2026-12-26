@@ -29,6 +29,7 @@ const ROW: OwnViolation = {
   appeal: null,
   reduced: false,
   reductionReason: "",
+  followUp: null,
   ownAppeal: null,
 };
 

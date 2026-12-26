@@ -11,13 +11,19 @@ import { searchText } from "@/ui/search-text";
 
 export const VIOLATIONS_ADDRESS = "/asrama/pel";
 
+/**
+ * How the address asks, in place of a day, for every violation whose
+ * Binsik or TKS was not carried out.
+ */
+export const OPEN_FOLLOW_UPS = "belum";
+
 /** What the staff screen of Pelanggaran shows. */
 export interface StaffViolationParams {
   /** The page of "Advokasi masuk", counted from 1. */
   appealPage: number;
   /** The page of Jadwal publikasi, counted from 1. */
   schedulePage: number;
-  /** The violation day of "Pengumuman pelanggaran", or null for the latest. */
+  /** The violation day of "Pengumuman pelanggaran", `OPEN_FOLLOW_UPS`, or null for the latest day. */
   day: string | null;
   /** The page of "Pengumuman pelanggaran", counted from 1. */
   announcementPage: number;
@@ -75,6 +81,11 @@ function dayOf(sent: string): string | null {
   return isDay(sent) ? sent : null;
 }
 
+/** What the staff screen asks "Pengumuman pelanggaran" for. */
+function staffDayOf(sent: string): string | null {
+  return sent === OPEN_FOLLOW_UPS ? OPEN_FOLLOW_UPS : dayOf(sent);
+}
+
 /**
  * A key of the address in small letters. The database reads a key in
  * capitals as the same row, so a comparison with the account's own
@@ -104,7 +115,7 @@ export function readStaffViolationParams(
   return {
     appealPage: pageOf(firstParam(params.advokasi)),
     schedulePage: pageOf(firstParam(params.jadwal)),
-    day: dayOf(firstParam(params.tgl)),
+    day: staffDayOf(firstParam(params.tgl)),
     announcementPage: pageOf(firstParam(params.umum)),
     periodId: keyOf(firstParam(params.sem)),
     query: searchText(firstParam(params.cari)) ?? "",

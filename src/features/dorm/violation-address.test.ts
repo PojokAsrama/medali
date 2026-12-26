@@ -10,6 +10,14 @@ import {
 const KEY = "00000000-0000-4000-8000-000000000001";
 
 describe("readStaffViolationParams", () => {
+  it("takes the follow-ups not carried out in place of a day, for staff only", () => {
+    const params = readStaffViolationParams({ tgl: "belum" });
+
+    expect(params.day).toBe("belum");
+    expect(staffViolationsAddress(params)).toBe("/asrama/pel?tgl=belum");
+    expect(readOwnViolationParams({ tgl: "belum" }).day).toBeNull();
+  });
+
   it("starts with nothing chosen and every first page", () => {
     expect(readStaffViolationParams({})).toEqual({
       appealPage: 1,

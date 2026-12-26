@@ -9,6 +9,7 @@ import { ReductionsPanel } from "./reductions-panel";
 import { RemovalsPanel } from "./removals-panel";
 import type { StaffViolations } from "./staff-violations";
 import {
+  OPEN_FOLLOW_UPS,
   type StaffViolationParams,
   staffViolationsAddress,
 } from "./violation-address";
@@ -251,12 +252,18 @@ export function StaffViolationsScreen({
         now={now}
         reader="staff"
         removableIds={removableIds}
+        open={{
+          count: board.announcement.openFollowUps,
+          isShown: board.announcement.showsOpen,
+        }}
         lede="Seluruh pelanggaran mahasiswa yang sudah diumumkan, per hari"
         keep={keptBesideDay(params)}
         addressOfPage={(page) =>
           staffViolationsAddress({
             ...params,
-            day: board.announcement.day,
+            day: board.announcement.showsOpen
+              ? OPEN_FOLLOW_UPS
+              : board.announcement.day,
             announcementPage: page,
             studentId: null,
           })
