@@ -4,6 +4,8 @@ import {
   BAD_DAYS_OFF,
   BAD_WEEKDAYS,
   CODE_TOO_LONG,
+  END_BEFORE_START,
+  EXTRA_CELLS,
   NO_CODE,
   ROWS_DIFFER,
   readScheduleFile,
@@ -44,6 +46,22 @@ function row(cells: Record<string, string> = {}): string {
 }
 
 describe("activitiesOfFile", () => {
+  it("refuses a row with a cell beyond the columns, so no day off is lost", () => {
+    const [extra] = read(`${row({ tanpa_kegiatan: "2027-01-01" })},2027-01-02`);
+
+    expect(extra?.read).toEqual({ ok: false, error: EXTRA_CELLS });
+  });
+
+  it("names the row whose hours are wrong, also when it is not the first", () => {
+    const weekend = { hari: "6", mulai: "09:00", selesai: "08:00" };
+    const [activity] = read(row(), row(weekend));
+
+    expect(activity).toMatchObject({
+      row: 3,
+      read: { ok: false, error: END_BEFORE_START },
+    });
+  });
+
   it("reads a row as an activity of Dana Rakca and Cipta Bakti by BAM, wajib hadir and not by the floor commanders", () => {
     expect(read(row())).toEqual([
       {

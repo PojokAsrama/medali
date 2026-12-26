@@ -132,20 +132,27 @@ describe("compareSchedule", () => {
     ]);
   });
 
-  it("skips a name two activities have, and leaves one of another code or removed out of it", () => {
+  it("skips a name two activities have, and leaves one of another code out of it", () => {
     const first = kept({ bamCode: null });
     const second = kept({ id: "second", bamCode: null });
 
     expect(outcomes([inFile()], first, second)).toEqual([
       { result: "skipped", reason: TWO_WITH_THE_NAME },
     ]);
-    expect(
-      outcomes(
-        [inFile()],
-        kept({ bamCode: "lain" }),
-        kept({ id: "gone", bamCode: null, isRemoved: true }),
-      ),
-    ).toMatchObject([{ result: "new" }]);
+    expect(outcomes([inFile()], kept({ bamCode: "lain" }))).toMatchObject([
+      { result: "new" },
+    ]);
+  });
+
+  it("skips one made by form that was removed, unless one with its name is still there", () => {
+    const gone = kept({ id: "gone", bamCode: null, isRemoved: true });
+
+    expect(outcomes([inFile()], gone)).toEqual([
+      { result: "skipped", reason: REMOVED_IN_MEDALI },
+    ]);
+    expect(outcomes([inFile()], gone, kept({ bamCode: null }))).toMatchObject([
+      { result: "changed", id: "kept" },
+    ]);
   });
 
   it("skips one removed in Medali, one its rows refuse, and one a rule of the form refuses", () => {

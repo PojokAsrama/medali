@@ -196,18 +196,16 @@ function nameKey(name: string): string {
 
 /**
  * Says for each activity of a file whether it is new, changed, the same
- * or skipped. It is the kept one with its code, a removed one among them;
- * or else the one repeating activity made by form with its name, which
- * then takes the code and is taken once.
+ * or skipped. It is the kept one with its code; or else the one repeating
+ * activity made by form with its name, which then takes the code and is
+ * taken once. One that was removed is skipped, by its code or its name.
  */
 export function compareSchedule(
   activities: readonly FileActivity[],
   facts: ScheduleFacts,
 ): ComparedActivity[] {
   const byCode = new Map(facts.kept.map((kept) => [kept.bamCode, kept]));
-  const byForm = facts.kept.filter(
-    (kept) => kept.bamCode === null && !kept.isRemoved,
-  );
+  const byForm = facts.kept.filter((kept) => kept.bamCode === null);
   const taken = new Set<string>();
 
   function outcomeOf({ code, read }: FileActivity): ScheduleOutcome {
@@ -215,14 +213,19 @@ export function compareSchedule(
     const known = byCode.get(code);
     if (known?.isRemoved) return skipped(REMOVED_IN_MEDALI);
     if (known) return compareWith(known, code, read.value, facts);
-    const named = byForm.filter(
-      (kept) =>
-        !taken.has(kept.id) &&
-        nameKey(kept.input.name) === nameKey(read.value.name),
+    const sameName = byForm.filter(
+      (kept) => nameKey(kept.input.name) === nameKey(read.value.name),
+    );
+    const named = sameName.filter(
+      (kept) => !kept.isRemoved && !taken.has(kept.id),
     );
     if (named.length > 1) return skipped(TWO_WITH_THE_NAME);
     const [match] = named;
-    if (match === undefined) return { result: "new", input: read.value };
+    if (match === undefined) {
+      const isRemoved = sameName.some((kept) => kept.isRemoved);
+      if (isRemoved) return skipped(REMOVED_IN_MEDALI);
+      return { result: "new", input: read.value };
+    }
     taken.add(match.id);
     return compareWith(match, code, read.value, facts);
   }

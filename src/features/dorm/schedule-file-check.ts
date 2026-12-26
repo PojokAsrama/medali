@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
@@ -28,7 +28,10 @@ import {
 
 /** Who may upload a schedule file: those who may change and remove activities. */
 export function mayUploadSchedule(actor: Pick<Account, "roles">): boolean {
-  return may(actor.roles, "manage_dorm_activities");
+  return (
+    may(actor.roles, "edit_dorm_activities") &&
+    may(actor.roles, "manage_dorm_activities")
+  );
 }
 
 /** The days off of every activity, by its key, the earliest first. */
@@ -47,8 +50,8 @@ async function readAllDaysOff(db: Database): Promise<Map<string, string[]>> {
 }
 
 /**
- * The repeating activities as they are now, and of the removed ones those
- * with a code of BAM vercel.
+ * The repeating activities, the removed ones among them, each as it is
+ * now or was when it was removed.
  */
 async function readKeptActivities(db: Database): Promise<KeptActivity[]> {
   const rows = await db
@@ -62,7 +65,6 @@ async function readKeptActivities(db: Database): Promise<KeptActivity[]> {
       and(
         isNull(dormActivityVersions.shownUntil),
         ne(dormActivityVersions.pattern, ONE_OFF),
-        or(isNull(dormActivities.deletedAt), isNotNull(dormActivities.bamCode)),
       ),
     );
   const daysOff = await readAllDaysOff(db);

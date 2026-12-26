@@ -17,6 +17,7 @@ import {
   RELIGION_WORDS,
   WEEKDAY_WORDS,
 } from "./activity-words";
+import { HOUR_AND_MINUTE } from "./other-hours-input";
 import {
   BAM_CODE_MAX_LENGTH,
   SCHEDULE_FILE_COLUMNS,
@@ -44,6 +45,11 @@ export const ROWS_DIFFER =
   "Baris dengan kode yang sama hanya boleh berbeda di hari, mulai dan selesai.";
 export const TWO_ROWS_EVERY_DAY =
   "Isi hari pada baris jam lain: hanya satu baris boleh berlaku setiap hari.";
+export const EXTRA_CELLS =
+  "Baris punya isi di luar kolom yang ada. Pisahkan beberapa tanggal dengan titik koma, dan beri tanda kutip pada teks yang berisi koma.";
+export const BAD_START = "Isi jam mulai, misalnya 16:00.";
+export const BAD_END = "Isi jam selesai, misalnya 17:30.";
+export const END_BEFORE_START = "Jam selesai harus setelah jam mulai.";
 
 type ScheduleCells = Record<ScheduleFileColumn, string>;
 
@@ -51,6 +57,8 @@ type ScheduleCells = Record<ScheduleFileColumn, string>;
 export interface ScheduleLine {
   row: number;
   cells: ScheduleCells;
+  /** Whether it fills a cell beyond the columns, as an unquoted comma does. */
+  overflows: boolean;
 }
 
 /** One activity of a schedule file: what it would be as a new one, or why not. */
@@ -100,11 +108,15 @@ function refused(error: string): { ok: false; error: string } {
 export function readScheduleFile(text: string): Parsed<ScheduleLine[]> {
   const rows = readTitledRows(text, SCHEDULE_FILE);
   if (!rows.ok) return rows;
-  const lines = rows.value.map(({ row, cells }) => {
+  const lines = rows.value.map(({ row, cells, overflows }) => {
     const named = SCHEDULE_FILE_COLUMNS.map(
       ({ title }, place) => [title, cells[place] ?? ""] as const,
     );
-    return { row, cells: Object.fromEntries(named) as ScheduleCells };
+    return {
+      row,
+      cells: Object.fromEntries(named) as ScheduleCells,
+      overflows,
+    };
   });
   return { ok: true, value: lines };
 }
@@ -136,6 +148,18 @@ function weekdaysOf(line: ScheduleLine): string[] {
   return severalOf(line.cells.hari);
 }
 
+/** Why a row is wrong by itself, or null. */
+function wrongAlone(line: ScheduleLine): string | null {
+  const { mulai, selesai } = line.cells;
+  if (line.overflows) return EXTRA_CELLS;
+  if (!weekdaysOf(line).every((day) => /^[0-6]$/.test(day))) {
+    return BAD_WEEKDAYS;
+  }
+  if (!HOUR_AND_MINUTE.test(mulai)) return BAD_START;
+  if (!HOUR_AND_MINUTE.test(selesai)) return BAD_END;
+  return selesai > mulai ? null : END_BEFORE_START;
+}
+
 /** The first row that is wrong by itself or beside the first one, and why. */
 function wrongRow(
   lines: readonly ScheduleLine[],
@@ -145,6 +169,8 @@ function wrongRow(
   const seen = new Set<string>();
   for (const line of lines) {
     const { row, cells } = line;
+    const error = wrongAlone(line);
+    if (error) return { row, error };
     const differs = SHARED_COLUMNS.some(
       (title) => cells[title] !== first?.cells[title],
     );
@@ -155,7 +181,6 @@ function wrongRow(
       hasEveryDay = true;
     }
     for (const weekday of weekdays) {
-      if (!/^[0-6]$/.test(weekday)) return { row, error: BAD_WEEKDAYS };
       if (seen.has(weekday)) {
         const words = WEEKDAY_WORDS[Number(weekday)];
         return { row, error: `${words} ada di lebih dari satu baris.` };
