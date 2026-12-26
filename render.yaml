@@ -51,6 +51,9 @@ services:
         sync: false
       - key: CAMPUS_COUNSELLING_CONTACT
         sync: false
+      # Empty turns the reading of the BAM web off.
+      - key: BAM_READ_KEY
+        sync: false
 
   # The one preview: one PR at a time, the one pushed last, with sample
   # data only. It never deploys by itself: a GitHub step has its deploy
