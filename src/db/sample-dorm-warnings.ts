@@ -242,7 +242,7 @@ export function sampleDormWarnings(
     ...violationsToThird(handledLetter, [26, 16, 11], today, periodStart),
     ...violationsOf(called, TO_FIRST, 18, today, periodStart),
     ...violationsOf(firstLetter, TO_FIRST + 1, 20, today, periodStart),
-    ...violationsToThird(thirdLetter, [22, 12, 6], today, periodStart),
+    ...violationsToThird(thirdLetter, [22, 12, 7], today, periodStart),
     ...violationsToThird(secondLetter, [21, 11, 4], today, periodStart),
   ];
   const firstReduced = reduceLatest(

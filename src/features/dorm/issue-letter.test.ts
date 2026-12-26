@@ -306,7 +306,7 @@ describe("issueWarningLetter", () => {
       expect(kept).toMatchObject({ level: 1, result: RESULT });
       const calls = await readWarningCalls(db, EVERYONE, NOW, 1);
       expect(calls.calls.map((call) => call.studentId)).not.toContain(cici);
-      expect(calls.withLetter).toBe(2);
+      expect(calls.withLetter).toBe(3);
       await expect(
         db.insert(dormWarningLetters).values({
           studentId: cici,
