@@ -170,13 +170,21 @@ describe("activitiesAddress", () => {
     );
   });
 
-  it("names only the list for Kegiatan rutin", () => {
-    const address = activitiesAddress(
-      { view: "rutin", day: "2026-10-15", page: 2, counted: null, floor: null },
-      TODAY,
-    );
+  it("names the list for Kegiatan rutin, and the page of the files under it but the first", () => {
+    const rutin = {
+      view: "rutin",
+      day: "2026-10-15",
+      page: 1,
+      counted: null,
+      floor: null,
+    } as const;
 
-    expect(address).toBe("/asrama/kegiatan?lihat=rutin");
+    expect(activitiesAddress(rutin, TODAY)).toBe(
+      "/asrama/kegiatan?lihat=rutin",
+    );
+    expect(activitiesAddress({ ...rutin, page: 2 }, TODAY)).toBe(
+      "/asrama/kegiatan?lihat=rutin&hal=2",
+    );
   });
 
   it("gives an address that reads back as what it was made from", () => {

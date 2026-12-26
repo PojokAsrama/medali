@@ -41,7 +41,7 @@ export interface ActivitiesParams {
    * from, which "Harian" returns to; left out when that is `day`.
    */
   from?: string;
-  /** The page of Kegiatan non rutin, counted from 1. */
+  /** The page of Kegiatan non rutin, or of the files under Kegiatan rutin, from 1. */
   page: number;
   /**
    * The activity "Penghitungan kehadiran" is open on in Jadwal harian, or
@@ -138,7 +138,8 @@ export function activitiesAddress(
   if (view === "harian" && floor !== null) {
     params.set("lantai", `${floor.dorm}-${floor.floor}`);
   }
-  if (view === "nonrutin" && page > 1) params.set("hal", String(page));
+  const hasPages = view === "nonrutin" || view === "rutin";
+  if (hasPages && page > 1) params.set("hal", String(page));
   const text = params.toString();
   return text === "" ? ACTIVITIES_ADDRESS : `${ACTIVITIES_ADDRESS}?${text}`;
 }

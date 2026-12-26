@@ -31,6 +31,7 @@ function formWith(file: File): FormData {
  */
 export function CsvUploadPanel<Preview extends { ready: number }>({
   title,
+  noun = "baris",
   note,
   template,
   previewFile,
@@ -38,6 +39,8 @@ export function CsvUploadPanel<Preview extends { ready: number }>({
   children,
 }: {
   title: string;
+  /** What "Simpan (n) …" counts. */
+  noun?: string;
   note: ReactNode;
   template: { fileName: string; csv: string };
   previewFile: (form: FormData) => Promise<Parsed<Preview>>;
@@ -118,6 +121,7 @@ export function CsvUploadPanel<Preview extends { ready: number }>({
           <FileSaveButtons
             key={checked.id}
             ready={checked.preview.ready}
+            noun={noun}
             warning={null}
             saving={saving}
             onSave={() => save(checked)}
