@@ -212,6 +212,31 @@ describe("saveScheduleFile", () => {
     });
   });
 
+  it("keeps nothing of a file when one of its activities cannot be kept", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await manager(db);
+      // A one-off never has a code, so the save does not expect this one.
+      const oneOff = await addTestActivity(db, actor.id, {
+        versions: [{ pattern: "once", startsOn: TODAY, endsOn: TODAY }],
+      });
+      await db
+        .update(dormActivities)
+        .set({ bamCode: "unggah_senam" })
+        .where(eq(dormActivities.id, oneOff));
+
+      await expect(
+        saveScheduleFile(db, actor, FIRST_KEY, fileOf(APEL, SENAM), NOW),
+      ).rejects.toThrow();
+
+      expect(await namesOn(db, TODAY)).toEqual([]);
+      const kept = await db
+        .select()
+        .from(dormScheduleUploads)
+        .where(eq(dormScheduleUploads.id, FIRST_KEY));
+      expect(kept).toEqual([]);
+    });
+  });
+
   it("answers a second press as the first, and refuses the key for another file or account", async () => {
     await inTestDatabase(async (db) => {
       const actor = await manager(db);
