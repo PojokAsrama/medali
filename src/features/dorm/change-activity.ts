@@ -61,7 +61,7 @@ function wrongForNow(
  * that began today, and a one-off activity, which lies today or later,
  * are changed as they are.
  */
-async function writeVersion(
+export async function writeVersion(
   tx: Database,
   current: StoredVersion,
   input: ActivityInput,

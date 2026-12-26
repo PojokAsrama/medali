@@ -93,5 +93,5 @@ None.
 2. [x] An activity keeps its BAM code, and the comparison says Baru,
   Diubah, Tidak berubah or Dilewati, with checks.
 3. [ ] "Unggah jadwal" with the template and the preview.
-4. [ ] "Simpan (n) kegiatan" saves all or nothing.
+4. [x] "Simpan (n) kegiatan" saves all or nothing.
 5. [ ] "Riwayat unggahan jadwal".
