@@ -1,6 +1,5 @@
 # Dorm schedule file upload
 
-
 ## What we want
 
 Kegiatan rutin gets "Unggah jadwal". Staff upload the CSV file of the
@@ -89,7 +88,7 @@ None.
 
 ## Steps
 
-1. [ ] The rules that read the schedule file, activity by activity,
+1. [x] The rules that read the schedule file, activity by activity,
   with checks.
 2. [ ] An activity keeps its BAM code, and the comparison says Baru,
   Diubah, Tidak berubah or Dilewati, with checks.
