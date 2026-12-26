@@ -134,6 +134,8 @@
   --mark-waiting-ink: #86540a;
   --mark-agreed-fill: #e3f1ea;
   --mark-agreed-ink: #24654b;
+  /* Behind the activity of Jadwal harian that goes on now. */
+  --running-fill: var(--mark-agreed-fill);
   /*
    * The Kategori of a dorm activity, on soft fills with text dark enough
    * to read on them.

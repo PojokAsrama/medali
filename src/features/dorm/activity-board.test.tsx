@@ -108,6 +108,23 @@ describe("Jadwal harian", () => {
     expect(shown).toContain("Hari ini, belum dimulai</span>");
   });
 
+  it("lists the day under Pagi, Siang, and Sore dan malam, and only a part that has an activity", () => {
+    const shown = board(DAILY);
+
+    expect(shown).toMatch(/Pagi<\/span>.*05:30–06:15.*Sore dan malam<\/span>/);
+    expect(shown).not.toContain("Siang</span>");
+  });
+
+  it("dims an activity that is over, and marks the one going on", () => {
+    const running = { ...TEST_ROW, startTime: "17:30", endTime: "18:30" };
+    const over = board({ ...DAILY, activities: [TEST_ROW] });
+    const now = board({ ...DAILY, activities: [running] });
+
+    expect(over).toMatch(/<tr class="[^"]*over/);
+    expect(now).toMatch(/<tr class="[^"]*running/);
+    expect(now).toContain("Berlangsung</span>");
+  });
+
   it("labels an activity with Presensi oleh komandan lantai, and no other", () => {
     const commanders = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const shown = board({ ...DAILY, activities: [TEST_ROW, commanders] });

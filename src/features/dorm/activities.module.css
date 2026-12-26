@@ -430,3 +430,20 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
+
+/* The name of a part of the day, over its activities. */
+.partName {
+  composes: sectionHeading from "../../ui/data-screen.module.css";
+  display: block;
+  margin: var(--space-md) 0 0;
+}
+
+/* An activity that is over steps back, but still reads. */
+.over {
+  color: var(--muted);
+}
+
+/* The activity that goes on now; its status says so in words too. */
+.running {
+  background: var(--running-fill);
+}
