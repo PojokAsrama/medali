@@ -178,7 +178,11 @@ export function DailyTable({
           (part) => (
             <tbody key={part.title}>
               <tr>
-                <th colSpan={columns} scope="rowgroup">
+                <th
+                  colSpan={columns}
+                  scope="rowgroup"
+                  className={styles.partCell}
+                >
                   <span className={styles.partName}>{part.title}</span>
                 </th>
               </tr>

@@ -125,7 +125,7 @@ export function ResidentWeekly({
         opener={(day, words) => (
           <button
             type="button"
-            className={shared.link}
+            className={styles.weekOpen}
             onClick={() => onOpen(day.day)}
           >
             {words}
@@ -166,12 +166,14 @@ export function ResidentWeekView({
   return (
     <section className={styles.part}>
       <h2 className={shared.heading}>Jadwal harian</h2>
-      <ModeSwitch
-        legend="Tampilan jadwal"
-        modes={LOOKS}
-        mode={look}
-        onChoose={show}
-      />
+      <div className={styles.lookSwitch}>
+        <ModeSwitch
+          legend="Tampilan jadwal"
+          modes={LOOKS}
+          mode={look}
+          onChoose={show}
+        />
+      </div>
       {look === "harian" ? (
         <ResidentDaily
           week={week}

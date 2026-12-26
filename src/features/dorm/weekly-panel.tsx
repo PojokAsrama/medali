@@ -75,7 +75,7 @@ export function WeeklyPanel({
               { ...shown, view: "harian", day: opened.day },
               today,
             )}
-            className={shared.link}
+            className={styles.weekOpen}
           >
             {words}
           </Link>

@@ -438,6 +438,11 @@
   margin: var(--space-md) 0 0;
 }
 
+/* Its cell in the table; on a phone its row draws the line under it. */
+tbody th.partCell {
+  border-bottom-width: var(--stacked-cell-line);
+}
+
 /* An activity that is over steps back, but still reads. */
 .over {
   color: var(--muted);
@@ -446,6 +451,11 @@
 /* The activity that goes on now; its status says so in words too. */
 .running {
   background: var(--running-fill);
+}
+
+/* The switch of a resident between Harian and Mingguan. */
+.lookSwitch {
+  margin-bottom: var(--space-md);
 }
 
 /* "Sedang berlangsung" and "Berikutnya", side by side where there is room. */
@@ -486,6 +496,13 @@
   border: var(--line-width) solid var(--line);
   border-radius: var(--radius-md);
   overflow-wrap: anywhere;
+}
+
+/* What opens a day of the week in Harian. */
+.weekOpen {
+  composes: link from "../../ui/data-screen.module.css";
+  align-self: flex-start;
+  text-align: start;
 }
 
 .weekToday {
