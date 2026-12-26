@@ -25,12 +25,14 @@ import {
   APPEAL_SENT,
   APPEAL_TIME_OVER,
   APPEAL_VIOLATION_NOT_FOUND,
+  APPEALED_THROUGH_BAM,
   NO_PROOF_STORAGE,
   NOT_APPEALABLE,
   PROOF_NOT_KEPT,
 } from "./appeal-messages";
 import { appealStanding, keptReason, reasonFault } from "./appeal-rules";
 import { readStudentDorm } from "./student-dorm";
+import { FROM_FILE } from "./violation-conditions";
 
 /** An appeal as the form sends it: nothing in it is trusted. */
 export interface SentAppeal {
@@ -71,6 +73,7 @@ async function refusalOf(
     .select({
       punishment: dormViolations.punishment,
       announcedAt: dormViolations.announcedAt,
+      fromFile: FROM_FILE,
       appealId: dormViolationAppeals.id,
     })
     .from(dormViolations)
@@ -92,10 +95,12 @@ async function refusalOf(
     found.appealId !== null,
     at,
     found.punishment,
+    found.fromFile,
   );
   if (standing === "not_announced") return APPEAL_VIOLATION_NOT_FOUND;
   if (standing === "not_appealable") return NOT_APPEALABLE;
   if (standing === "appealed") return ALREADY_APPEALED;
+  if (standing === "through_bam") return APPEALED_THROUGH_BAM;
   if (standing === "over") return APPEAL_TIME_OVER;
   return null;
 }
@@ -199,7 +204,7 @@ async function residentOf(
  * their own violation, to wait for BAM. Which student is never asked
  * from outside: it is the account's own. The violation must be announced
  * and still within its appeal time at `at`, the moment on the server's
- * clock, and have no appeal yet. The proof, when one came, goes to the
+ * clock, have no appeal yet, and not come from a violation file. The proof, when one came, goes to the
  * file storage first and the appeal is saved after; when that adds
  * nothing the proof is removed again. `store` is null where file keeping
  * is off: an appeal with a proof is refused there, and one without is

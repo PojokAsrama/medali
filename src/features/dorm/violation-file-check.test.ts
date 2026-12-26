@@ -19,7 +19,7 @@ const inTestDatabase = withTestDatabase();
 // 10:00 on campus on 12 October 3170.
 const NOW = new Date("3170-10-12T03:00:00Z");
 
-const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan";
+const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut";
 
 function setUp(db: Database) {
   return addViolationSetting(db, 3170, "Prodi Uji Berkas Pelanggaran", [
@@ -40,7 +40,7 @@ function fileOf(...lines: string[]) {
 
 describe("previewViolationFile", () => {
   it.each(["bam_compliance", "bam_kabid_sisfo"] as RoleId[])(
-    "shows %s the ready rows of residents, in their dorm, with the type's points",
+    "shows %s the ready rows of residents, in their dorm, with the points and the hukuman of the file, not of the type",
     async (role) => {
       await inTestDatabase(async (db) => {
         await setUp(db);
@@ -50,8 +50,8 @@ describe("previewViolationFile", () => {
           db,
           actor,
           fileOf(
-            "L-1,9982140001,s_hewan,3170-10-12,3170-10-12 21:00",
-            "L-2,9982140004,t_apel,3170-10-11,3170-10-11 21:00",
+            "L-1,9982140001,s_hewan,3170-10-12,3170-10-12 21:00,20,UPK",
+            "L-2,9982140004,t_apel,3170-10-11,3170-10-11 21:00,1,Binsik",
           ),
           NOW,
         );
@@ -64,8 +64,9 @@ describe("previewViolationFile", () => {
           nim: "9982140001",
           name: "Ani Uji Pelanggaran",
           typeCode: "s_hewan",
-          points: 15,
-          punishment: "tks",
+          points: 20,
+          punishment: "other",
+          otherPunishment: "Ditindaklanjuti UPK",
         });
       });
     },
@@ -90,10 +91,10 @@ describe("previewViolationFile", () => {
         db,
         actor,
         fileOf(
-          "L-1,9982140099,r_apel,3170-10-12,3170-10-12 21:00",
-          "L-2,9982140005,r_apel,3170-10-12,3170-10-12 21:00",
-          "L-3,9982140002,r_apel,3170-10-12,3170-10-12 21:00",
-          "L-4,9982140001,s_tamu,3170-10-12,3170-10-12 21:00",
+          "L-1,9982140099,r_apel,3170-10-12,3170-10-12 21:00,5,TKS",
+          "L-2,9982140005,r_apel,3170-10-12,3170-10-12 21:00,5,TKS",
+          "L-3,9982140002,r_apel,3170-10-12,3170-10-12 21:00,5,TKS",
+          "L-4,9982140001,s_tamu,3170-10-12,3170-10-12 21:00,15,UPK",
         ),
         NOW,
       );
@@ -140,7 +141,7 @@ describe("previewViolationFile", () => {
         await previewViolationFile(
           db,
           actor,
-          fileOf("L-1,9982140001,r_apel,3170-10-12,3170-10-12 21:00"),
+          fileOf("L-1,9982140001,r_apel,3170-10-12,3170-10-12 21:00,5,TKS"),
           NOW,
         ),
       ).toEqual(NOT_ALLOWED_TO_UPLOAD);

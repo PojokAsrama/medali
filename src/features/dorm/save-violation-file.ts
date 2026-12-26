@@ -168,8 +168,8 @@ async function save(
 /**
  * "Simpan (n) baris": keeps every ready row of a violation file of BAM
  * vercel as a violation of its own, as the form does: in the dorm its
- * resident lives in today, with its type's name as Alasan, its type's
- * points of this moment and the Hukuman its type's follow-up gives,
+ * resident lives in today, with its type's name as Alasan, the points
+ * and the Hukuman of the file whatever its type gives in Medali,
  * announced at the hour of the file, which may have passed. All are tied
  * to one upload, each with its id_bam and a line in the log. The file is
  * read and checked again here: what the screen showed is not trusted. A

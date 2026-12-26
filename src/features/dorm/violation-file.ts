@@ -16,7 +16,11 @@ import {
 } from "./violation-file-columns";
 import type { Punishment } from "./violation-ids";
 import { NOT_FOR_YOURSELF } from "./violation-input";
-import type { ViolationFollowUp } from "./violation-type-ids";
+import {
+  TYPE_POINTS_MAX,
+  TYPE_POINTS_MIN,
+  type ViolationFollowUp,
+} from "./violation-type-ids";
 
 /*
  * The rules that read a violation file of BAM vercel row by row, apart
@@ -33,6 +37,9 @@ export const BAD_DAY =
   "Tanggal tidak valid. Tulis YYYY-MM-DD, paling lambat hari ini.";
 export const BAD_ANNOUNCEMENT =
   "Waktu diumumkan tidak valid. Tulis YYYY-MM-DD HH:MM, tidak sebelum tanggal dan paling lambat 7 hari setelah hari ini.";
+export const BAD_POINTS = `Poin tidak valid. Tulis bilangan bulat dari ${TYPE_POINTS_MIN} sampai ${TYPE_POINTS_MAX.toLocaleString("id-ID")}.`;
+export const UNKNOWN_FOLLOW_UP =
+  "Tindak lanjut tidak dikenali. Tulis Binsik, TKS, atau UPK.";
 export const REPEATED_IN_FILE = "id_bam ini sudah ada di baris sebelumnya.";
 
 /** Why a row whose id_bam is saved already, and not removed, is skipped. */
@@ -40,14 +47,15 @@ export function savedBeforeReason(idBam: string): string {
   return `Sudah pernah diunggah (${shortLine(idBam, SHOWN_LENGTH)}).`;
 }
 
-/** What Hukuman lainnya says for a type followed up by UPK. */
+/** What Hukuman lainnya says for a violation followed up by UPK. */
 export const UPK_PUNISHMENT = "Ditindaklanjuti UPK";
 
 /** How many days after today an announcement may be, as on the form. */
 const ANNOUNCEMENT_DAYS_AHEAD = 7;
 const ANNOUNCED = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/;
+const WHOLE_NUMBER = /^\d{1,4}$/;
 
-/** The Hukuman each follow-up of a type gives. */
+/** The Hukuman each tindak_lanjut of the file gives. */
 const PUNISHMENT_OF: Record<
   ViolationFollowUp,
   { punishment: Punishment; otherPunishment: string }
@@ -64,6 +72,8 @@ export interface ViolationCells {
   code: string;
   day: string;
   announced: string;
+  points: string;
+  followUp: string;
 }
 
 /** A filled row of a violation file. `row` is its number in the file, from 1. */
@@ -84,8 +94,6 @@ export interface FileResident {
 export interface FileType {
   id: string;
   name: string;
-  points: number;
-  followUp: ViolationFollowUp;
 }
 
 /** What the rows are checked against. */
@@ -114,6 +122,7 @@ export interface ReadyViolationRow {
   typeCode: string;
   /** Alasan pelanggaran: the name of the type. */
   reason: string;
+  /** The points BAM gave it, whatever its type gives in Medali. */
   points: number;
   punishment: Punishment;
   otherPunishment: string;
@@ -155,6 +164,8 @@ function cellsOf(row: NumberedRow): ViolationCells {
     code: cell(2),
     day: cell(3),
     announced: cell(4),
+    points: cell(5),
+    followUp: cell(6),
   };
 }
 
@@ -222,6 +233,24 @@ function residentOf(
   return { ok: true, value: { ...student, dorm: student.dorm } };
 }
 
+/** The points of a row: a whole number within the limits of a type, or null. */
+function pointsOf(sent: string): number | null {
+  if (!WHOLE_NUMBER.test(sent)) return null;
+  const points = Number(sent);
+  if (points < TYPE_POINTS_MIN || points > TYPE_POINTS_MAX) return null;
+  return points;
+}
+
+function isFollowUp(text: string): text is ViolationFollowUp {
+  return Object.hasOwn(PUNISHMENT_OF, text);
+}
+
+/** The Hukuman of a tindak_lanjut, in capitals or not, or null. */
+function punishmentOf(sent: string) {
+  const followUp = sent.toLowerCase();
+  return isFollowUp(followUp) ? PUNISHMENT_OF[followUp] : null;
+}
+
 /** Whether a row may be saved, and what it holds, or why it is skipped. */
 function checkLine(
   line: ViolationLine,
@@ -244,6 +273,10 @@ function checkLine(
   if (day === null) return refused(BAD_DAY);
   const announcedAt = announcementOf(cells.announced, day, today);
   if (announcedAt === null) return refused(BAD_ANNOUNCEMENT);
+  const points = pointsOf(cells.points);
+  if (points === null) return refused(BAD_POINTS);
+  const punished = punishmentOf(cells.followUp);
+  if (punished === null) return refused(UNKNOWN_FOLLOW_UP);
   return {
     ok: true,
     value: {
@@ -256,8 +289,8 @@ function checkLine(
       typeId: type.id,
       typeCode: cells.code,
       reason: type.name,
-      points: type.points,
-      ...PUNISHMENT_OF[type.followUp],
+      points,
+      ...punished,
       day,
       announcedAt,
     },

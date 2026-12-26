@@ -17,7 +17,10 @@ function fileOf(name: string, ...lines: string[]) {
   return {
     name,
     bytes: new TextEncoder().encode(
-      ["id_bam,nim,kode_jenis,tanggal,diumumkan", ...lines].join("\n"),
+      [
+        "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut",
+        ...lines,
+      ].join("\n"),
     ),
   };
 }
@@ -43,8 +46,8 @@ describe("readViolationUploads", () => {
         first,
         fileOf(
           "harian.csv",
-          "R-1,9982170001,r_apel,3173-10-11,3173-10-11 21:00",
-          "R-2,9982170002,r_apel,3173-10-11,3173-10-11 21:00",
+          "R-1,9982170001,r_apel,3173-10-11,3173-10-11 21:00,5,TKS",
+          "R-2,9982170002,r_apel,3173-10-11,3173-10-11 21:00,5,TKS",
         ),
         SAVED_AT,
       );
@@ -55,7 +58,7 @@ describe("readViolationUploads", () => {
         second,
         fileOf(
           "mingguan.csv",
-          "R-3,9982170003,r_apel,3173-10-11,3173-10-11 21:00",
+          "R-3,9982170003,r_apel,3173-10-11,3173-10-11 21:00,5,TKS",
         ),
         later,
       );

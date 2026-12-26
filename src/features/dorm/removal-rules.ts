@@ -34,6 +34,9 @@ export function removalReasonFault(sent: string): string | null {
 /** What a violation is to its removal. */
 export interface RemovedViolation {
   announcedAt: Date;
+  enteredAt: Date;
+  /** Whether it came from a violation file, which has no Masa advokasi. */
+  fromFile: boolean;
   /** The account that entered it. */
   enteredBy: string;
   cancelledAt: Date | null;
@@ -53,7 +56,13 @@ export interface RemovedViolation {
 /** What of a violation tells whether an SP issued counted it. */
 export type LetterFacts = Pick<
   RemovedViolation,
-  "announcedAt" | "punishment" | "appeal" | "appealDecidedAt" | "latestLetterAt"
+  | "announcedAt"
+  | "enteredAt"
+  | "fromFile"
+  | "punishment"
+  | "appeal"
+  | "appealDecidedAt"
+  | "latestLetterAt"
 >;
 
 /** What the roles of an account let it remove. */
@@ -84,14 +93,25 @@ function withinRemovalDays(announcedAt: Date, now: Date): boolean {
   return now.getTime() <= announcedAt.getTime() + REMOVAL_DAYS * DAY_MS;
 }
 
+function upWithoutAppealAt({
+  announcedAt,
+  enteredAt,
+  fromFile,
+}: LetterFacts): Date {
+  if (!fromFile) return appealEndOf(announcedAt);
+  return enteredAt > announcedAt ? enteredAt : announcedAt;
+}
+
 /**
  * When a violation went up to Pengelola Asrama: its appeal time over
  * without an appeal, or its appeal rejected; null while it has not, and
- * for Klarifikasi ke BAM, which never goes up.
+ * for Klarifikasi ke BAM, which never goes up. One from a violation file
+ * went up at its announcement, or when the file was saved if that is
+ * later: no SP before that could count it.
  */
 function wentUpAt(violation: LetterFacts): Date | null {
   if (violation.punishment === BAM_CLARIFICATION) return null;
-  if (violation.appeal === null) return appealEndOf(violation.announcedAt);
+  if (violation.appeal === null) return upWithoutAppealAt(violation);
   if (violation.appeal === "rejected") return violation.appealDecidedAt;
   return null;
 }

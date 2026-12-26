@@ -32,6 +32,8 @@ describe("rowCancelStep", () => {
   const NOW = new Date("2026-12-22T12:00:00Z");
   const ROW: CancelledRow = {
     announcedAt: new Date("2026-12-21T14:00:00Z"),
+    enteredAt: new Date("2026-12-21T12:00:00Z"),
+    fromFile: true,
     reducedAt: null,
     punishment: "tks",
     appeal: null,
@@ -58,7 +60,6 @@ describe("rowCancelStep", () => {
       rowCancelStep(
         {
           ...ROW,
-          announcedAt: new Date("2026-12-01T14:00:00Z"),
           latestLetterAt: NOW,
         },
         NOW,

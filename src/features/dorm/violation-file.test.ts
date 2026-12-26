@@ -4,6 +4,7 @@ import {
   BAD_ANNOUNCEMENT,
   BAD_DAY,
   BAD_ID_BAM,
+  BAD_POINTS,
   type FileFacts,
   type FileResident,
   type FileType,
@@ -14,6 +15,7 @@ import {
   readViolationFile,
   savedBeforeReason,
   UNKNOWN_CODE,
+  UNKNOWN_FOLLOW_UP,
   UNKNOWN_NIM,
   type ViolationFileRows,
   violationFileRows,
@@ -21,7 +23,7 @@ import {
 import { violationTemplateCsv } from "./violation-file-columns";
 import { NOT_FOR_YOURSELF } from "./violation-input";
 
-const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan";
+const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut";
 
 /** 2026-12-28 20:00 on campus. */
 const NOW = new Date("2026-12-28T13:00:00Z");
@@ -35,9 +37,9 @@ const RESIDENTS = new Map<string, FileResident>([
 ]);
 
 const TYPES = new Map<string, FileType>([
-  ["r_apel", { id: "apel", name: "Tidak apel", points: 5, followUp: "tks" }],
-  ["t_makan", { id: "makan", name: "Telat", points: 1, followUp: "binsik" }],
-  ["s_tamu", { id: "tamu", name: "Tamu", points: 15, followUp: "upk" }],
+  ["r_apel", { id: "apel", name: "Tidak apel" }],
+  ["t_makan", { id: "makan", name: "Telat" }],
+  ["s_tamu", { id: "tamu", name: "Tamu" }],
 ]);
 
 function facts(more: Partial<FileFacts> = {}): FileFacts {
@@ -89,12 +91,12 @@ describe("readViolationFile and violationFileRows", () => {
     ]);
   });
 
-  it("gives the punishment of the type's follow-up: Binsik, TKS and UPK", () => {
+  it("gives the punishment of the row's tindak_lanjut: Binsik, TKS and UPK, in any letter case", () => {
     const rows = read([
       TITLES,
-      "L-1,4121230001,t_makan,2026-12-27,2026-12-27 21:00",
-      "L-2,4121230001,r_apel,2026-12-27,2026-12-27 21:00",
-      "L-3,4121230002,s_tamu,2026-12-27,2026-12-27 21:00",
+      "L-1,4121230001,t_makan,2026-12-27,2026-12-27 21:00,1,binsik",
+      "L-2,4121230001,r_apel,2026-12-27,2026-12-27 21:00,5,TKS",
+      "L-3,4121230002,s_tamu,2026-12-27,2026-12-27 21:00,15,UPK",
     ]);
 
     expect(rows.skipped).toEqual([]);
@@ -110,14 +112,15 @@ describe("readViolationFile and violationFileRows", () => {
     ]);
   });
 
-  it("keeps the points and the name of the type, and the resident's dorm", () => {
+  it("keeps the points of the row, the name of the type, and the resident's dorm", () => {
     const [row] = read([
       TITLES,
-      "L-3,4121230002,s_tamu,2026-12-27,2026-12-27 21:00",
+      "L-3,4121230002,s_tamu,2026-12-27,2026-12-27 21:00,20,TKS",
     ]).ready;
 
     expect(row).toMatchObject({
-      points: 15,
+      points: 20,
+      punishment: "tks",
       reason: "Tamu",
       dorm: "wismantara_putra",
       studentId: "b",
@@ -127,9 +130,9 @@ describe("readViolationFile and violationFileRows", () => {
   it("takes an announcement in the past, and one 7 days after today", () => {
     const rows = read([
       TITLES,
-      "L-1,4121230001,r_apel,2026-12-01,2026-12-01 21:00",
-      "L-2,4121230001,r_apel,2026-12-28,2027-01-04 23:59",
-      "L-3,4121230001,r_apel,2026-12-28,2026-12-28 00:00",
+      "L-1,4121230001,r_apel,2026-12-01,2026-12-01 21:00,5,TKS",
+      "L-2,4121230001,r_apel,2026-12-28,2027-01-04 23:59,5,TKS",
+      "L-3,4121230001,r_apel,2026-12-28,2026-12-28 00:00,5,TKS",
     ]);
 
     expect(rows.skipped).toEqual([]);
@@ -141,37 +144,37 @@ describe("readViolationFile and violationFileRows", () => {
     ["L".repeat(65), BAD_ID_BAM],
   ])("skips the id_bam %j", (idBam, reason) => {
     expect(
-      reasonFor(`${idBam},4121230001,r_apel,2026-12-28,2026-12-28 21:00`),
+      reasonFor(`${idBam},4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,TKS`),
     ).toBe(reason);
   });
 
   it("skips a NIM that is not in the data, and a student who lives in no dorm", () => {
-    expect(reasonFor("L-1,4121230404,r_apel,2026-12-28,2026-12-28 21:00")).toBe(
-      UNKNOWN_NIM,
-    );
-    expect(reasonFor("L-1,4121230003,r_apel,2026-12-28,2026-12-28 21:00")).toBe(
-      NOT_RESIDENT,
-    );
+    expect(
+      reasonFor("L-1,4121230404,r_apel,2026-12-28,2026-12-28 21:00,5,TKS"),
+    ).toBe(UNKNOWN_NIM);
+    expect(
+      reasonFor("L-1,4121230003,r_apel,2026-12-28,2026-12-28 21:00,5,TKS"),
+    ).toBe(NOT_RESIDENT);
   });
 
   it("skips a violation of the uploader's own student", () => {
-    expect(reasonFor("L-1,4121230009,r_apel,2026-12-28,2026-12-28 21:00")).toBe(
-      NOT_FOR_YOURSELF,
-    );
+    expect(
+      reasonFor("L-1,4121230009,r_apel,2026-12-28,2026-12-28 21:00,5,TKS"),
+    ).toBe(NOT_FOR_YOURSELF);
   });
 
   it.each(["", "R_APEL", "r_tidak_ada"])("skips the kode_jenis %j", (code) => {
     expect(
-      reasonFor(`L-1,4121230001,${code},2026-12-28,2026-12-28 21:00`),
+      reasonFor(`L-1,4121230001,${code},2026-12-28,2026-12-28 21:00,5,TKS`),
     ).toBe(UNKNOWN_CODE);
   });
 
   it.each(["", "28-12-2026", "2026-02-30", "2026-12-29"])(
     "skips the tanggal %j",
     (day) => {
-      expect(reasonFor(`L-1,4121230001,r_apel,${day},2026-12-29 21:00`)).toBe(
-        BAD_DAY,
-      );
+      expect(
+        reasonFor(`L-1,4121230001,r_apel,${day},2026-12-29 21:00,5,TKS`),
+      ).toBe(BAD_DAY);
     },
   );
 
@@ -183,18 +186,49 @@ describe("readViolationFile and violationFileRows", () => {
     "2026-12-27 23:59",
     "2027-01-05 00:00",
   ])("skips the diumumkan %j", (announced) => {
-    expect(reasonFor(`L-1,4121230001,r_apel,2026-12-28,${announced}`)).toBe(
-      BAD_ANNOUNCEMENT,
-    );
+    expect(
+      reasonFor(`L-1,4121230001,r_apel,2026-12-28,${announced},5,TKS`),
+    ).toBe(BAD_ANNOUNCEMENT);
   });
+
+  it.each(["", "0", "-5", "5.5", "5 poin", "1001"])(
+    "skips the poin %j",
+    (points) => {
+      expect(
+        reasonFor(
+          `L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00,${points},TKS`,
+        ),
+      ).toBe(BAD_POINTS);
+    },
+  );
+
+  it.each(["1", "1000"])("takes the poin %j", (points) => {
+    expect(
+      read([
+        TITLES,
+        `L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00,${points},TKS`,
+      ]).ready,
+    ).toMatchObject([{ points: Number(points) }]);
+  });
+
+  it.each(["", "Teguran", "toString"])(
+    "skips the tindak_lanjut %j",
+    (followUp) => {
+      expect(
+        reasonFor(
+          `L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,${followUp}`,
+        ),
+      ).toBe(UNKNOWN_FOLLOW_UP);
+    },
+  );
 
   it("skips an id_bam saved before, and one already in an earlier row of the file", () => {
     const rows = read(
       [
         TITLES,
-        "L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00",
-        "L-2,4121230001,r_apel,2026-12-28,2026-12-28 21:00",
-        "L-2,4121230002,r_apel,2026-12-28,2026-12-28 21:00",
+        "L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
+        "L-2,4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
+        "L-2,4121230002,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
       ],
       { savedIdBams: new Set(["L-1"]) },
     );
@@ -214,6 +248,8 @@ describe("readViolationFile and violationFileRows", () => {
       UNKNOWN_CODE,
       BAD_DAY,
       BAD_ANNOUNCEMENT,
+      BAD_POINTS,
+      UNKNOWN_FOLLOW_UP,
       REPEATED_IN_FILE,
       savedBeforeReason("L-1"),
     ]) {
@@ -224,8 +260,8 @@ describe("readViolationFile and violationFileRows", () => {
 
   it("follows the titles of the first row in any order", () => {
     const rows = read([
-      "diumumkan,tanggal,kode_jenis,nim,id_bam",
-      "2026-12-28 21:00,2026-12-28,r_apel,4121230001,L-1",
+      "tindak_lanjut,poin,diumumkan,tanggal,kode_jenis,nim,id_bam",
+      "TKS,5,2026-12-28 21:00,2026-12-28,r_apel,4121230001,L-1",
     ]);
 
     expect(rows.ready).toMatchObject([{ idBam: "L-1", nim: "4121230001" }]);
@@ -235,9 +271,9 @@ describe("readViolationFile and violationFileRows", () => {
     const result = readViolationFile(
       [
         TITLES,
-        "L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00",
-        "L-2,4121230001,r_apel,2026-12-28,2026-12-28 21:00",
-        "L-2,,r_apel,2026-12-28,2026-12-28 21:00",
+        "L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
+        "L-2,4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
+        "L-2,,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
       ].join("\n"),
     );
     if (!result.ok) throw new Error(result.error);
@@ -246,15 +282,15 @@ describe("readViolationFile and violationFileRows", () => {
     expect(fileIdBams(result.value)).toEqual(["L-1", "L-2"]);
   });
 
-  it("refuses a file whose titles lack a column, and names it", () => {
+  it("refuses a file of the five columns it had before, and names those it lacks", () => {
     const result = readViolationFile(
-      "id_bam,nim,kode_jenis,tanggal\nL-1,4121230001,r_apel,2026-12-28",
+      "id_bam,nim,kode_jenis,tanggal,diumumkan\nL-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00",
     );
 
     expect(result).toEqual({
       ok: false,
       error:
-        "Kolom tidak ditemukan: diumumkan. Samakan judul kolom dengan templat.",
+        "Kolom tidak ditemukan: poin, tindak_lanjut. Samakan judul kolom dengan templat.",
     });
   });
 
@@ -267,7 +303,7 @@ describe("readViolationFile and violationFileRows", () => {
   });
 
   it("reads the most rows allowed, and refuses one row more", () => {
-    const row = "L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00";
+    const row = "L-1,4121230001,r_apel,2026-12-28,2026-12-28 21:00,5,TKS";
     const most = [TITLES, ...Array(MAX_FILE_ROWS).fill(row)].join("\n");
 
     expect(readViolationFile(most).ok).toBe(true);

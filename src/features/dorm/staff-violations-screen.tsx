@@ -199,7 +199,8 @@ export function StaffViolationsScreen({
             Pelanggaran tata tertib asrama yang diumumkan Badan Asrama Mahasiswa
             pada jam yang ditentukan. Setelah diumumkan ada masa advokasi{" "}
             {APPEAL_HOURS} jam; setelah itu pelanggaran naik ke Pengelola
-            Asrama.
+            Asrama. Pelanggaran dari berkas BAM langsung naik, dan advokasinya
+            lewat BAM.
           </>
         }
       >

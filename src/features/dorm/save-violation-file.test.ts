@@ -4,7 +4,11 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { dormViolations, dormViolationUploads } from "@/db/schema";
+import {
+  dormViolations,
+  dormViolationTypes,
+  dormViolationUploads,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   FILE_ALREADY_SENT,
@@ -23,7 +27,7 @@ const inTestDatabase = withTestDatabase();
 // 10:00 on campus on 12 October 3171.
 const NOW = new Date("3171-10-12T03:00:00Z");
 
-const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan";
+const TITLES = "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut";
 
 function setUp(db: Database) {
   return addViolationSetting(db, 3171, "Prodi Uji Simpan Berkas", [
@@ -47,9 +51,9 @@ function fileOf(...lines: string[]) {
 }
 
 const DAILY = fileOf(
-  "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00",
-  "L-2,9982150004,s_tamu,3171-10-10,3171-10-10 19:30",
-  "L-3,9982150005,r_apel,3171-10-12,3171-10-12 21:00",
+  "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
+  "L-2,9982150004,s_tamu,3171-10-10,3171-10-10 19:30,15,UPK",
+  "L-3,9982150005,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
 );
 
 function uploaded(db: Database, uploadId: string) {
@@ -117,14 +121,35 @@ describe("saveViolationFile", () => {
     },
   );
 
+  it("keeps the points and the hukuman of the file, not those of the type, also once the type changes", async () => {
+    await inTestDatabase(async (db) => {
+      await setUp(db);
+      const actor = await ki(db);
+      const key = crypto.randomUUID();
+      const file = fileOf(
+        "L-1,9982150001,r_apel,3171-10-12,3171-10-12 09:00,7,Binsik",
+      );
+
+      await saveViolationFile(db, actor, key, file, NOW);
+      await db
+        .update(dormViolationTypes)
+        .set({ points: 30, followUp: "upk" })
+        .where(eq(dormViolationTypes.code, "r_apel"));
+
+      expect(await uploaded(db, key)).toMatchObject([
+        { points: 7, punishment: "direct_action", otherPunishment: "" },
+      ]);
+    });
+  });
+
   it("skips an id_bam saved before and saves the rest, as a weekly file over a daily one does", async () => {
     await inTestDatabase(async (db) => {
       await setUp(db);
       const actor = await ki(db);
       await saveViolationFile(db, actor, crypto.randomUUID(), DAILY, NOW);
       const weekly = fileOf(
-        "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00",
-        "L-4,9982150002,t_apel,3171-10-11,3171-10-11 21:00",
+        "L-1,9982150001,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
+        "L-4,9982150002,t_apel,3171-10-11,3171-10-11 21:00,1,Binsik",
       );
       const key = crypto.randomUUID();
 
@@ -187,7 +212,7 @@ describe("saveViolationFile", () => {
       const key = crypto.randomUUID();
       await saveViolationFile(db, actor, key, DAILY, NOW);
       const another = fileOf(
-        "L-9,9982150002,r_apel,3171-10-12,3171-10-12 21:00",
+        "L-9,9982150002,r_apel,3171-10-12,3171-10-12 21:00,5,TKS",
       );
 
       expect(await saveViolationFile(db, actor, key, another, NOW)).toEqual(
@@ -210,7 +235,7 @@ describe("saveViolationFile", () => {
         db,
         actor,
         key,
-        fileOf("L-1,9982150099,r_apel,3171-10-12,3171-10-12 21:00"),
+        fileOf("L-1,9982150099,r_apel,3171-10-12,3171-10-12 21:00,5,TKS"),
         NOW,
       );
 

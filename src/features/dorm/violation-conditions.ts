@@ -2,6 +2,7 @@ import {
   and,
   gt,
   gte,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -36,6 +37,12 @@ const NOT_CLARIFICATION = ne(dormViolations.punishment, BAM_CLARIFICATION);
 /** Not reduced by Pengelola Asrama, or its reduction undone. */
 export const NOT_REDUCED = isNull(dormViolations.reducedAt);
 
+/**
+ * Whether a violation came from a violation file of BAM: its appeals go
+ * through BAM, so it has no Masa advokasi and goes up at its announcement.
+ */
+export const FROM_FILE = sql<boolean>`${dormViolations.uploadId} is not null`;
+
 /** The violation has no appeal. A violation has one at most. */
 const NO_APPEAL = sql`not exists (select 1 from ${dormViolationAppeals} where ${dormViolationAppeals.violationId} = ${dormViolations.id})`;
 
@@ -54,12 +61,13 @@ export function announcedBy(now: Date): SQL | undefined {
 
 /**
  * Kept and in Masa advokasi at `now`: announced, within 3
- * hours, no appeal, and not Klarifikasi ke BAM.
+ * hours, no appeal, not from a violation file, and not Klarifikasi ke BAM.
  */
 export function inAppealAt(now: Date): SQL | undefined {
   return and(
     announcedBy(now),
     NOT_CLARIFICATION,
+    isNull(dormViolations.uploadId),
     gt(dormViolations.announcedAt, lastEscalatedAnnouncement(now)),
     NO_APPEAL,
   );
@@ -75,19 +83,23 @@ export const APPEAL_ACCEPTED = and(KEPT, appealIs("accepted"));
 
 /**
  * Kept, not reduced, not Klarifikasi ke BAM, and gone up to
- * Pengelola Asrama at `now`: its appeal time over without an appeal, or
- * its appeal rejected. Only these count.
+ * Pengelola Asrama at `now`: without an appeal, its appeal time over or
+ * announced from a violation file, or its appeal rejected. Only these
+ * count.
  */
 export function escalatedBy(now: Date): SQL | undefined {
-  const timeOver = and(
+  const timeOver = or(
     lte(dormViolations.announcedAt, lastEscalatedAnnouncement(now)),
-    NO_APPEAL,
+    and(
+      isNotNull(dormViolations.uploadId),
+      lte(dormViolations.announcedAt, now),
+    ),
   );
   return and(
     KEPT,
     NOT_REDUCED,
     NOT_CLARIFICATION,
-    or(timeOver, appealIs("rejected")),
+    or(and(timeOver, NO_APPEAL), appealIs("rejected")),
   );
 }
 

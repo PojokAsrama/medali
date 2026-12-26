@@ -19,6 +19,7 @@ export function isReducible(row: AnnouncedViolation, now: Date): boolean {
     row.reduced,
     now,
     row.punishment,
+    row.fromFile,
   );
   return status === "escalated";
 }

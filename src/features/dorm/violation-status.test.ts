@@ -25,75 +25,102 @@ describe("lastEscalatedAnnouncement", () => {
     const at = lastEscalatedAnnouncement(minutesLater(180));
 
     expect(at).toEqual(ANNOUNCED);
-    expect(violationStatus(at, null, minutesLater(180))).toBe("escalated");
+    expect(violationStatus(at, null, minutesLater(180), false)).toBe(
+      "escalated",
+    );
   });
 });
 
 describe("violationStatus", () => {
   it("is Terjadwal before the announcement hour", () => {
-    expect(violationStatus(ANNOUNCED, null, minutesLater(-1))).toBe(
+    expect(violationStatus(ANNOUNCED, null, minutesLater(-1), false)).toBe(
       "scheduled",
     );
   });
 
   it("is Masa advokasi from the announcement hour itself", () => {
-    expect(violationStatus(ANNOUNCED, null, ANNOUNCED)).toBe("appeal");
-    expect(violationStatus(ANNOUNCED, null, minutesLater(179))).toBe("appeal");
+    expect(violationStatus(ANNOUNCED, null, ANNOUNCED, false)).toBe("appeal");
+    expect(violationStatus(ANNOUNCED, null, minutesLater(179), false)).toBe(
+      "appeal",
+    );
   });
 
   it("is Naik ke Pengelola from 3 hours after the announcement", () => {
-    expect(violationStatus(ANNOUNCED, null, minutesLater(180))).toBe(
+    expect(violationStatus(ANNOUNCED, null, minutesLater(180), false)).toBe(
       "escalated",
     );
-    expect(violationStatus(ANNOUNCED, null, minutesLater(60 * 24 * 30))).toBe(
-      "escalated",
-    );
+    expect(
+      violationStatus(ANNOUNCED, null, minutesLater(60 * 24 * 30), false),
+    ).toBe("escalated");
   });
 
   it("is Advokasi diproses while its appeal waits, also long after 3 hours", () => {
-    expect(violationStatus(ANNOUNCED, "waiting", minutesLater(30))).toBe(
+    expect(violationStatus(ANNOUNCED, "waiting", minutesLater(30), false)).toBe(
       "appeal_waiting",
     );
     expect(
-      violationStatus(ANNOUNCED, "waiting", minutesLater(60 * 24 * 30)),
+      violationStatus(ANNOUNCED, "waiting", minutesLater(60 * 24 * 30), false),
     ).toBe("appeal_waiting");
   });
 
   it("is Advokasi diterima once its appeal is accepted, never going up", () => {
-    expect(violationStatus(ANNOUNCED, "accepted", minutesLater(30))).toBe(
-      "appeal_accepted",
-    );
     expect(
-      violationStatus(ANNOUNCED, "accepted", minutesLater(60 * 24 * 30)),
+      violationStatus(ANNOUNCED, "accepted", minutesLater(30), false),
+    ).toBe("appeal_accepted");
+    expect(
+      violationStatus(ANNOUNCED, "accepted", minutesLater(60 * 24 * 30), false),
     ).toBe("appeal_accepted");
   });
 
   it("is Naik ke Pengelola once its appeal is rejected, also within the 3 hours", () => {
-    expect(violationStatus(ANNOUNCED, "rejected", minutesLater(30))).toBe(
-      "escalated",
+    expect(
+      violationStatus(ANNOUNCED, "rejected", minutesLater(30), false),
+    ).toBe("escalated");
+  });
+});
+
+describe("violationStatus of a violation from a file", () => {
+  it("is Terjadwal before its announcement and Naik ke Pengelola from it, with no Masa advokasi", () => {
+    expect(violationStatus(ANNOUNCED, null, minutesLater(-1), true)).toBe(
+      "scheduled",
     );
+    expect(violationStatus(ANNOUNCED, null, ANNOUNCED, true)).toBe("escalated");
   });
 });
 
 describe("recordStatus", () => {
   it("is Dikurangi for a reduced violation, whatever the clock says", () => {
     expect(
-      recordStatus(ANNOUNCED, null, true, minutesLater(300), "warning"),
+      recordStatus(ANNOUNCED, null, true, minutesLater(300), "warning", false),
     ).toBe("reduced");
     expect(
-      recordStatus(ANNOUNCED, "rejected", true, minutesLater(90), "warning"),
+      recordStatus(
+        ANNOUNCED,
+        "rejected",
+        true,
+        minutesLater(90),
+        "warning",
+        false,
+      ),
     ).toBe("reduced");
   });
 
   it("is what violationStatus says for a violation not reduced", () => {
     expect(
-      recordStatus(ANNOUNCED, null, false, minutesLater(30), "warning"),
+      recordStatus(ANNOUNCED, null, false, minutesLater(30), "warning", false),
     ).toBe("appeal");
     expect(
-      recordStatus(ANNOUNCED, null, false, minutesLater(180), "warning"),
+      recordStatus(ANNOUNCED, null, false, minutesLater(180), "warning", false),
     ).toBe("escalated");
     expect(
-      recordStatus(ANNOUNCED, "accepted", false, minutesLater(30), "warning"),
+      recordStatus(
+        ANNOUNCED,
+        "accepted",
+        false,
+        minutesLater(30),
+        "warning",
+        false,
+      ),
     ).toBe("appeal_accepted");
   });
 
@@ -106,6 +133,7 @@ describe("recordStatus", () => {
           false,
           minutesLater(minutes),
           "bam_clarification",
+          false,
         ),
       ).toBe("bam_clarification");
     }

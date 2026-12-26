@@ -2234,7 +2234,7 @@ export const dormViolations = pgTable(
     reason: text().notNull(),
     /** Its type of "Jenis pelanggaran"; none for one recorded before the list, "Belum berjenis". */
     typeId: uuid().references(() => dormViolationTypes.id),
-    /** The points of its type when it was recorded or typed; 0 while it has none. */
+    /** The points of its type when it was recorded or typed, or those of the violation file it came from; 0 while it has no type. */
     points: integer().notNull().default(0),
     punishment: dormViolationPunishment().notNull(),
     /** What Hukuman lainnya is; empty for every other punishment. */

@@ -25,6 +25,7 @@ describe("sampleDormViolations", () => {
           violation.announcedAt,
           violation.appeal?.status ?? null,
           now,
+          false,
         ),
       ),
     );
@@ -136,7 +137,8 @@ describe("sampleDormViolations", () => {
     const open = ofFirst.filter(
       (violation) =>
         violation.appeal === null &&
-        violationStatus(violation.announcedAt, null, MORNING) === "appeal",
+        violationStatus(violation.announcedAt, null, MORNING, false) ===
+          "appeal",
     );
     const statuses = ofFirst.map((violation) => violation.appeal?.status);
 

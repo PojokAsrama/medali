@@ -18,13 +18,14 @@ export const REASON_TOO_LONG = `Alasan advokasi paling banyak ${APPEAL_REASON_MA
 /**
  * Whether a violation may be appealed at a moment: only once it is
  * announced, within its appeal time, and only once. Klarifikasi ke BAM
- * never may.
+ * never may, and one from a violation file is appealed through BAM.
  */
 export type AppealStanding =
   | "open"
   | "not_announced"
   | "over"
   | "appealed"
+  | "through_bam"
   | "not_appealable";
 
 export function appealStanding(
@@ -32,11 +33,13 @@ export function appealStanding(
   hasAppeal: boolean,
   now: Date,
   punishment: Punishment,
+  fromFile: boolean,
 ): AppealStanding {
   if (punishment === BAM_CLARIFICATION) return "not_appealable";
   if (hasAppeal) return "appealed";
-  const status = violationStatus(announcedAt, null, now);
+  const status = violationStatus(announcedAt, null, now, fromFile);
   if (status === "scheduled") return "not_announced";
+  if (fromFile) return "through_bam";
   if (status === "appeal") return "open";
   return "over";
 }

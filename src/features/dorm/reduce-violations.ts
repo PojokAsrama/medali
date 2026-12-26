@@ -27,7 +27,7 @@ import {
 } from "./reduction-rules";
 import type { CallAfter } from "./reduction-words";
 import { APPEAL_OF_VIOLATION } from "./violation-announcement";
-import { NOT_REMOVED } from "./violation-conditions";
+import { FROM_FILE, NOT_REMOVED } from "./violation-conditions";
 import { REDUCTIONS_PER_SEND_MAX } from "./violation-ids";
 import { readStandingOf, readWarningSemester } from "./warning-standing";
 
@@ -112,6 +112,7 @@ function lockPicked(tx: Database, picked: CheckedReduction, visible: SQL) {
       cancelledAt: dormViolations.cancelledAt,
       reducedAt: dormViolations.reducedAt,
       appeal: dormViolationAppeals.status,
+      fromFile: FROM_FILE,
     })
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))

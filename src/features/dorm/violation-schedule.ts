@@ -3,6 +3,7 @@ import type { Database } from "@/db/connect";
 import { accounts, dormViolations, students } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
+import { FROM_FILE } from "./violation-conditions";
 import { type Punishment, VIOLATIONS_PAGE_SIZE } from "./violation-ids";
 
 /** A violation that waits for its announcement, as Jadwal publikasi shows it. */
@@ -10,6 +11,8 @@ export interface ScheduledViolation {
   id: string;
   studentId: string;
   announcedAt: Date;
+  /** Whether it came from a violation file of BAM, so its appeals go through BAM. */
+  fromFile: boolean;
   day: string;
   name: string;
   nim: string;
@@ -60,6 +63,7 @@ export async function readViolationSchedule(
       id: dormViolations.id,
       studentId: dormViolations.studentId,
       announcedAt: dormViolations.announcedAt,
+      fromFile: FROM_FILE,
       day: dormViolations.day,
       name: students.name,
       nim: students.nim,

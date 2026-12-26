@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import { testPaper } from "@/clarifications/test-paper";
 import type { Database } from "@/db/connect";
-import { dormViolationAppeals } from "@/db/schema";
+import { dormViolationAppeals, dormViolationUploads } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore, unreachableStore } from "@/files/memory-store";
 import {
@@ -14,6 +14,7 @@ import {
   APPEAL_SENT,
   APPEAL_TIME_OVER,
   APPEAL_VIOLATION_NOT_FOUND,
+  APPEALED_THROUGH_BAM,
   NO_PROOF_STORAGE,
   PROOF_NOT_KEPT,
 } from "./appeal-messages";
@@ -168,6 +169,38 @@ describe("sendViolationAppeal", () => {
       );
       expect(await send(minutesLater(-1))).toEqual(APPEAL_VIOLATION_NOT_FOUND);
       expect(await appealsOf(db, violationId)).toEqual([]);
+    });
+  });
+
+  it("refuses an appeal of a violation from a BAM file, and keeps nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bam } = await setUp(db);
+      const uploadId = crypto.randomUUID();
+      await db.insert(dormViolationUploads).values({
+        id: uploadId,
+        fileName: "pelanggaran.csv",
+        fingerprint: "a".repeat(64),
+        enteredBy: bam.id,
+        enteredAt: ANNOUNCED,
+      });
+      const fromFile = await addTestViolation(
+        db,
+        ani.studentId ?? "",
+        bam.id,
+        DAY,
+        { uploadId, bamId: "L-1" },
+      );
+
+      expect(
+        await sendViolationAppeal(
+          db,
+          null,
+          ani,
+          sent(fromFile),
+          minutesLater(5),
+        ),
+      ).toEqual(APPEALED_THROUGH_BAM);
+      expect(await appealsOf(db, fromFile)).toHaveLength(0);
     });
   });
 

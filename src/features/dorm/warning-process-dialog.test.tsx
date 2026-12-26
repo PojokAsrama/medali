@@ -84,6 +84,7 @@ function counted(day: string): AnnouncedViolation {
     punishment: "warning",
     otherPunishment: "",
     announcedAt: new Date(`${day}T21:00:00+07:00`),
+    fromFile: false,
     appeal: null,
     reduced: false,
     reductionReason: "",
