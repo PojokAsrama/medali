@@ -204,12 +204,45 @@ describe("viewsFor and openedParams", () => {
   } as const;
 
   it("offers Komandan lantai only to an account that may see the commander rooms", () => {
-    expect(viewsFor(true)).toEqual(["harian", "rutin", "nonrutin", "komandan"]);
-    expect(viewsFor(false)).toEqual(["harian", "rutin", "nonrutin"]);
+    const everyone = ["harian", "mingguan", "rutin", "nonrutin"];
+
+    expect(viewsFor(true)).toEqual([...everyone, "komandan"]);
+    expect(viewsFor(false)).toEqual(everyone);
   });
 
   it("opens Jadwal harian for an account that asks for Komandan lantai without the right", () => {
     expect(openedParams(komandan, viewsFor(false)).view).toBe("harian");
     expect(openedParams(komandan, viewsFor(true))).toEqual(komandan);
+  });
+});
+
+describe("the address of Mingguan", () => {
+  const week = {
+    view: "mingguan",
+    day: "2026-10-21",
+    from: "2026-10-13",
+    page: 1,
+    counted: null,
+    floor: null,
+  } as const;
+
+  it("names a day of the week and the day Harian returns to, and reads both back", () => {
+    const address = activitiesAddress(week, TODAY);
+
+    expect(address).toBe(
+      "/asrama/kegiatan?lihat=mingguan&tgl=2026-10-21&dari=2026-10-13",
+    );
+    const search = Object.fromEntries(
+      new URLSearchParams(address.split("?")[1]),
+    );
+    expect(readActivitiesParams(search, TODAY)).toEqual(week);
+  });
+
+  it("leaves out the day it was opened from in that same week, and one that is no day", () => {
+    expect(activitiesAddress({ ...week, from: week.day }, TODAY)).toBe(
+      "/asrama/kegiatan?lihat=mingguan&tgl=2026-10-21",
+    );
+    const asked = { lihat: "mingguan", dari: "kemarin" };
+    expect(readActivitiesParams(asked, TODAY)).not.toHaveProperty("from");
   });
 });

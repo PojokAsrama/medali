@@ -1,0 +1,54 @@
+/*
+ * The colours of the eight Kategori of dorm activities: each class sets
+ * them for the label or the entry it stands on. The words are always
+ * beside the colour, so nobody has to know it.
+ */
+.roll_call {
+  --kind-fill: var(--kind-roll-call-fill);
+  --kind-ink: var(--kind-roll-call-ink);
+}
+
+.worship {
+  --kind-fill: var(--kind-worship-fill);
+  --kind-ink: var(--kind-worship-ink);
+}
+
+.sport {
+  --kind-fill: var(--kind-sport-fill);
+  --kind-ink: var(--kind-sport-ink);
+}
+
+.cleaning {
+  --kind-fill: var(--kind-cleaning-fill);
+  --kind-ink: var(--kind-cleaning-ink);
+}
+
+.character_building {
+  --kind-fill: var(--kind-character-fill);
+  --kind-ink: var(--kind-character-ink);
+}
+
+.study_together {
+  --kind-fill: var(--kind-study-fill);
+  --kind-ink: var(--kind-study-ink);
+}
+
+.arts_and_culture {
+  --kind-fill: var(--kind-arts-fill);
+  --kind-ink: var(--kind-arts-ink);
+}
+
+.other {
+  --kind-fill: var(--kind-other-fill);
+  --kind-ink: var(--kind-other-ink);
+}
+
+.label {
+  composes: badge from "../../ui/data-screen.module.css";
+}
+
+/* Two classes, so its colours win whichever style file loads last. */
+.label.label {
+  background: var(--kind-fill);
+  color: var(--kind-ink);
+}

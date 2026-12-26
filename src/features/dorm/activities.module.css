@@ -430,3 +430,107 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
+
+/* The name of a part of the day, over its activities. */
+.partName {
+  composes: sectionHeading from "../../ui/data-screen.module.css";
+  display: block;
+  margin: var(--space-md) 0 0;
+}
+
+/* Its cell in the table; on a phone its row draws the line under it. */
+tbody th.partCell {
+  border-bottom-width: var(--stacked-cell-line);
+}
+
+/* An activity that is over steps back, but still reads. */
+.over {
+  color: var(--muted);
+}
+
+/* The activity that goes on now; its status says so in words too. */
+.running {
+  background: var(--running-fill);
+}
+
+/* The switch of a resident between Harian and Mingguan. */
+.lookSwitch {
+  margin-bottom: var(--space-md);
+}
+
+/* "Sedang berlangsung" and "Berikutnya", side by side where there is room. */
+.nowBoxes {
+  composes: cards;
+  margin-bottom: var(--space-md);
+}
+
+.nowList {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Mingguan: a column for each day. Where seven do not fit, the grid
+ * scrolls inside its own box; on a phone the days are under each other.
+ */
+.weekGrid {
+  display: grid;
+  grid-template-columns: var(--week-columns);
+  gap: var(--space-sm);
+  min-width: var(--week-min-width);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  padding: var(--space-sm);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+/* What opens a day of the week in Harian. */
+.weekOpen {
+  composes: link from "../../ui/data-screen.module.css";
+  align-self: flex-start;
+  text-align: start;
+}
+
+.weekToday {
+  border-color: var(--navy);
+  background: var(--surface2);
+}
+
+.weekEntries {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekEntry {
+  padding: var(--space-2xs) var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--kind-fill);
+  color: var(--kind-ink);
+  font-size: var(--text-md);
+}
+
+.weekEntryHour {
+  font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.weekLegend {
+  margin: var(--space-md) 0 0;
+}

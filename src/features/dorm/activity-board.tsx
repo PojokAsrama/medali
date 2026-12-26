@@ -33,6 +33,7 @@ import { DailyPanel } from "./daily-panel";
 import { OneOffPanel } from "./one-off-panel";
 import { RoutinePanel } from "./routine-panel";
 import { ViewSwitch } from "./view-switch";
+import { WeeklyPanel } from "./weekly-panel";
 
 /** What the form needs, for an account that may change the activities. */
 export interface FormParts {
@@ -117,6 +118,16 @@ function OpenList({
         now={now}
         addressOf={(page) => activitiesAddress({ ...params, page }, now.day)}
         actionsOf={actionsOf}
+      />
+    );
+  }
+  if (view.view === "mingguan") {
+    return (
+      <WeeklyPanel
+        day={view.day}
+        from={params.from ?? null}
+        week={view.week}
+        today={now.day}
       />
     );
   }
