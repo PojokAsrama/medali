@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mondayOf, noteOf, weekOf } from "./resident-week";
+import { mondayOf, noteOf, weekOf } from "./activity-week";
 import { TEST_ROW } from "./test-activities";
 
 // 14 October 2026 is a Wednesday.
@@ -78,7 +78,12 @@ describe("weekOf", () => {
       "Apel pagi uji",
       "Sholat uji",
     ]);
-    expect(week[2]?.lines[1]?.hours).toBe("18:10–18:20");
+    expect(week[2]?.lines[1]).toMatchObject({
+      startTime: "18:10",
+      endTime: "18:20",
+      category: "roll_call",
+      location: "Lapangan uji",
+    });
     expect(week[5]?.lines.map((line) => line.name)).toEqual([
       "Apel pagi uji",
       "Olahraga uji",

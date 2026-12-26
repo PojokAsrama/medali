@@ -1,19 +1,25 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import { WEEKDAY_WORDS } from "@/academic-periods/weekday-words";
 import { heldOn, takingPlaceOn, weekdayOf } from "./activity-days";
+import type { ActivityCategory } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
-import { hoursWords, ORGANISER_WORDS, religionsWords } from "./activity-words";
+import { ORGANISER_WORDS, religionsWords } from "./activity-words";
 
-/** One activity of a day in "Jadwal harian", as the screen shows it. */
+/** One activity of a day of a week, as the screens show it. */
 export interface WeekLine {
   id: string;
-  hours: string;
+  /** The hours of the day, such as 05:30. */
+  startTime: string;
+  endTime: string;
   name: string;
+  category: ActivityCategory;
+  /** Its Tempat; empty for none. */
+  location: string;
   /** Its place, its religions if it is for some only, and who leads it. */
   note: string;
 }
 
-/** One day of "Jadwal harian", Senin to Minggu. */
+/** One day of a week, Senin to Minggu. */
 export interface WeekDay {
   day: string;
   weekday: string;
@@ -27,7 +33,7 @@ export function mondayOf(day: string): string {
   return daysAfter(day, -((weekdayOf(day) + 6) % 7));
 }
 
-/** What "Jadwal harian" says under the name of an activity. */
+/** What a resident reads under the name of an activity. */
 export function noteOf(
   activity: Pick<
     ActivityRow,
@@ -51,8 +57,11 @@ export function noteOf(
 function lineOf(activity: ActivityRow): WeekLine {
   return {
     id: activity.id,
-    hours: hoursWords(activity.startTime, activity.endTime),
+    startTime: activity.startTime,
+    endTime: activity.endTime,
     name: activity.name,
+    category: activity.category,
+    location: activity.location,
     note: noteOf(activity),
   };
 }

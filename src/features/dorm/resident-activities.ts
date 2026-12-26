@@ -14,8 +14,8 @@ import {
 } from "./activity-days";
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
+import { mondayOf, type WeekDay, weekOf } from "./activity-week";
 import { readResident, takenPartIn } from "./resident-reach";
-import { mondayOf, type WeekDay, weekOf } from "./resident-week";
 import { readStudentDorm } from "./student-dorm";
 
 /** How many of the next activities "Akan datang" shows. */

@@ -27,6 +27,7 @@ import type {
 } from "./announced-attendance";
 import { attendanceRate, rateWords } from "./attendance-rate";
 import { CategoryLabel } from "./category-label";
+import { stateLook } from "./state-look";
 
 /** The cells of a row, and the one with its buttons, count as columns. */
 const COLUMNS = 6;
@@ -120,13 +121,6 @@ function ActivityCells({
   );
 }
 
-/** The look of a row by how far its activity is; one still to come has none. */
-function rowLook(state: ActivityState): string | undefined {
-  if (state === "over") return styles.over;
-  if (state === "running") return styles.running;
-  return undefined;
-}
-
 /**
  * The activities of one day under Pagi, Siang, and Sore dan malam: a
  * table, and a card each on a phone. One that is over is dimmed and one
@@ -196,7 +190,7 @@ export function DailyTable({
                 const announced = attendance?.[activity.id];
                 return (
                   <Fragment key={activity.id}>
-                    <tr className={rowLook(state)}>
+                    <tr className={stateLook(state)}>
                       <ActivityCells
                         activity={activity}
                         hours={hours}

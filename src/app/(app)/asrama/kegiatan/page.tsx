@@ -33,7 +33,7 @@ async function residentPartOf(account: Account, moment: Date) {
   if (answer.kind === "refused") return null;
   if (usesShortMenu(account.roles)) {
     const { week, now } = answer.activities;
-    return <ResidentWeekView week={week} today={now.day} />;
+    return <ResidentWeekView week={week} now={now} />;
   }
   const [own, warning, floors] = await Promise.all([
     may(account.roles, "view_own_dorm_attendance")
