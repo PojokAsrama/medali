@@ -263,6 +263,24 @@ describe("extendLeave", () => {
     });
   });
 
+  it("is not held up by an earlier leave the resident came back from late", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, compliance, leave } = await addRecords(db);
+      await leave({
+        status: "completed",
+        returnedAt: campusAt("3730-10-13T18:00"),
+      });
+      const next = await addApprovedLeave(db, ani.studentId, manager.id, {
+        startsAt: "3730-10-13T17:30",
+        endsAt: "3730-10-13T20:00",
+      });
+
+      const extended = await extendLeave(db, compliance, next, NEW_END, REASON);
+
+      expect(extended.ok).toBe(true);
+    });
+  });
+
   it("extends leave whose report of a return still waits", async () => {
     await inTestDatabase(async (db) => {
       const { compliance, leave } = await addRecords(db);

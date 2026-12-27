@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import styles from "./leave.module.css";
-import { extendLeaveAction } from "./leave-actions";
+import { extendLeaveAction, extendSickLeaveAction } from "./leave-actions";
 import type { ExtendAnswer, LeaveCard } from "./leave-card";
 import { EXTENSION_REASON_MAX_LENGTH } from "./leave-ids";
 
@@ -20,9 +20,12 @@ function notSent(message: string): ExtendAnswer {
  */
 export function ExtendLeaveForm({
   card,
+  onlySick,
   onAnswer,
 }: {
   card: Pick<LeaveCard, "id" | "end" | "endsAt" | "extendsUntil">;
+  /** Whether the account extends sick leave alone: BAM - Kesehatan, through its own right. */
+  onlySick: boolean;
   onAnswer: (answer: ExtendAnswer) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -35,12 +38,11 @@ export function ExtendLeaveForm({
     setIsOpen(true);
   }
 
+  const extend = onlySick ? extendSickLeaveAction : extendLeaveAction;
+
   function send() {
     startSending(async () => {
-      const answer = await sentOr(
-        () => extendLeaveAction(card.id, time, reason),
-        notSent,
-      );
+      const answer = await sentOr(() => extend(card.id, time, reason), notSent);
       onAnswer(answer);
       if (answer.done === null) return;
       setIsOpen(false);

@@ -67,11 +67,11 @@ async function extend(
   await lockStudent(tx, studentId);
   const leave = await lockLeave(tx, leaveId);
   if (!leave) return LEAVE_NOT_FOUND;
-  const { startsAt, endsAt } = leave;
+  const { endsAt } = leave;
   const fault =
     extensionFault(leave) ?? newEndFault(leave, newEnd, shownMoment(endsAt));
   if (fault !== null) return fault;
-  const added = { start: startsAt, end: newEnd };
+  const added = { start: endsAt, end: newEnd };
   if (await overlapsOwn(tx, studentId, added, leaveId)) {
     return EXTENSION_OVERLAPS;
   }

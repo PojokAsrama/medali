@@ -226,12 +226,18 @@ async function reviewAs(
   return { ...kept, recommendations: read.get(String(id)) ?? [] };
 }
 
-/** The signed-in account when it may give approved leave a later return time. */
+/** The signed-in account when it may give any approved leave a later return time. */
 async function extender(): Promise<Account> {
   const account = await currentAccount();
-  if (account && may(account.roles, "extend_dorm_leave")) return account;
-  if (account && may(account.roles, "extend_sick_dorm_leave")) return account;
-  forbidden();
+  if (!account || !may(account.roles, "extend_dorm_leave")) forbidden();
+  return account;
+}
+
+/** The signed-in account when it may give approved sick leave a later return time. */
+async function sickLeaveExtender(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "extend_sick_dorm_leave")) forbidden();
+  return account;
 }
 
 /** The card of a leave as the account sees it now, or null when it no longer does. */
@@ -242,10 +248,33 @@ async function cardNow(account: Account, leaveId: string) {
   return readLeaveCard(database(), visible, leaveId, new Date(), attachments);
 }
 
+async function extendAs(
+  actor: Account,
+  leaveId: string,
+  newEnd: string,
+  reason: string,
+): Promise<ExtendAnswer> {
+  const extended = await extendLeave(
+    database(),
+    actor,
+    leaveId,
+    newEnd,
+    reason,
+  );
+  if (!extended.ok) return { error: extended.error, done: null, card: null };
+  showDecision();
+  return {
+    error: null,
+    done: `Jam kembali diperpanjang sampai ${extended.value}.`,
+    card: await cardNow(actor, leaveId),
+  };
+}
+
 /**
- * "Perpanjang jam kembali" on a card, with "Jam kembali baru" and
- * "Alasan". Who extended is the signed-in account, never a field. A
- * refusal stays on its card, which a reload would take away.
+ * "Perpanjang jam kembali" of BAM - KI and BAM - Kabid Sisfo on a card,
+ * with "Jam kembali baru" and "Alasan". Who extended is the signed-in
+ * account, never a field. A refusal stays on its card, which a reload
+ * would take away.
  */
 export async function extendLeaveAction(
   leaveId: string,
@@ -253,21 +282,17 @@ export async function extendLeaveAction(
   reason: string,
 ): Promise<ExtendAnswer> {
   const actor = await extender();
-  const id = String(leaveId);
-  const extended = await extendLeave(
-    database(),
-    actor,
-    id,
-    String(newEnd),
-    String(reason),
-  );
-  if (!extended.ok) return { error: extended.error, done: null, card: null };
-  showDecision();
-  return {
-    error: null,
-    done: `Jam kembali diperpanjang sampai ${extended.value}.`,
-    card: await cardNow(actor, id),
-  };
+  return extendAs(actor, String(leaveId), String(newEnd), String(reason));
+}
+
+/** "Perpanjang jam kembali" of BAM - Kesehatan, on sick leave only. */
+export async function extendSickLeaveAction(
+  leaveId: string,
+  newEnd: string,
+  reason: string,
+): Promise<ExtendAnswer> {
+  const actor = await sickLeaveExtender();
+  return extendAs(actor, String(leaveId), String(newEnd), String(reason));
 }
 
 /** The signed-in account when it may verify reports of a return. */

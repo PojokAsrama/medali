@@ -15,6 +15,7 @@ vi.mock("./leave-actions", () => ({
   checkReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
   extendLeaveAction: vi.fn(),
+  extendSickLeaveAction: vi.fn(),
 }));
 
 const REPORT: ReportCard = {

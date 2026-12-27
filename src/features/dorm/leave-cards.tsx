@@ -376,9 +376,14 @@ function LeaveCardItem({
       {!isOwn && offersExtension(rights.extend, shown) && (
         <ExtendLeaveForm
           card={shown}
+          onlySick={rights.extend === "sick"}
           onAnswer={(answer) => {
             setExtendAnswer(answer);
-            if (answer.card !== null) setCard(answer.card);
+            if (answer.card === null) return;
+            // The new card holds what was decided here before, and since.
+            setCard(answer.card);
+            setLeaveAnswer(null);
+            setReportAnswer(null);
           }}
         />
       )}
