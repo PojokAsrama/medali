@@ -33,7 +33,7 @@ const ROOM: CareRoom = {
 const STAY: CareStay = {
   id: "00000000-0000-4000-8000-000000000972",
   name: "Ani Contoh",
-  nim: "9986300161",
+  nim: "9987750261",
   status: "dorm_isolation",
   room: ROOM,
   startedAt: new Date("2026-10-10T02:00:00Z"),
@@ -46,7 +46,7 @@ describe("Sedang ditempati on screen", () => {
     const occupant = {
       studentId: STAY.id,
       name: "Ani Contoh",
-      nim: "9986300161",
+      nim: "9987750261",
       since: STAY.startedAt,
     };
     const html = renderToStaticMarkup(
@@ -60,7 +60,7 @@ describe("Sedang ditempati on screen", () => {
       />,
     );
     expect(html).toContain("Ruang Uji 1 (Difabel)");
-    expect(html).toContain("9986300161 · sejak 10 Okt 2026");
+    expect(html).toContain("9987750261 · sejak 10 Okt 2026");
     expect(html).toContain("<li>Terisi penghuni lain</li>");
     expect(html).toContain("<li>Terisi</li>");
     expect(html).toContain("Kosong");
