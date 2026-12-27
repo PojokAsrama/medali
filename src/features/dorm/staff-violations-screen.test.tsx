@@ -27,6 +27,8 @@ vi.mock("./removal-actions", () => ({
 vi.mock("./clearing-actions", () => ({
   clearViolationAction: vi.fn(),
   undoClearingAction: vi.fn(),
+  previewClearingFileAction: vi.fn(),
+  saveClearingFileAction: vi.fn(),
 }));
 vi.mock("./follow-up-actions", () => ({ closeFollowUpAction: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -625,10 +627,12 @@ describe("Putihkan (advokasi diterima)", () => {
     const clears = screen(history(), false, "", null, false, []);
     expect(clears).toContain("Riwayat pemutihan");
     expect(clears).toContain("Advokasi diterima di BAM.");
+    expect(clears).toContain("Unggah advokasi diterima");
     expect(clears).toContain(">Batalkan</button>");
 
     const reads = screen(history());
     expect(reads).toContain("Petugas Uji");
+    expect(reads).not.toContain("Unggah advokasi diterima");
     expect(reads).not.toContain(">Batalkan</button>");
 
     expect(screen()).not.toContain("Riwayat pemutihan");
