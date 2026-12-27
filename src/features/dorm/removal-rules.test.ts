@@ -41,23 +41,23 @@ function at(ms: number): Date {
 describe("removalStanding of a violation from a file", () => {
   const FROM_FILE = { ...VIOLATION, fromFile: true };
 
-  it("is refused once an SP issued after its announcement counted it, with no Masa advokasi between", () => {
-    const row = { ...FROM_FILE, latestLetterAt: at(HOUR) };
+  it("is refused once an SP issued after its announcement counted it, once Masa advokasi BAM was over", () => {
+    // 21:00 on 12 October counts from 00:00 on 14 October, 27 hours later.
+    const counted = { ...FROM_FILE, latestLetterAt: at(27 * HOUR) };
+    const before = { ...FROM_FILE, latestLetterAt: at(27 * HOUR - 1) };
 
-    expect(removalStanding(row, OTHER, KI, at(2 * HOUR))).toBe("in_letter");
-    expect(
-      removalStanding({ ...row, fromFile: false }, OTHER, KI, at(2 * HOUR)),
-    ).toBe("removable");
+    expect(removalStanding(counted, OTHER, KI, at(2 * DAY))).toBe("in_letter");
+    expect(removalStanding(before, OTHER, KI, at(2 * DAY))).toBe("removable");
   });
 
   it("is allowed when the SP was issued before the file was saved", () => {
     const row = {
       ...FROM_FILE,
-      enteredAt: at(5 * HOUR),
-      latestLetterAt: at(4 * HOUR),
+      enteredAt: at(35 * HOUR),
+      latestLetterAt: at(34 * HOUR),
     };
 
-    expect(removalStanding(row, OTHER, KI, at(6 * HOUR))).toBe("removable");
+    expect(removalStanding(row, OTHER, KI, at(36 * HOUR))).toBe("removable");
   });
 });
 

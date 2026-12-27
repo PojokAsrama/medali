@@ -111,7 +111,7 @@ export function OwnRecord({
         <NumberCard
           label="Dalam masa advokasi"
           amount={own.inAppeal}
-          note={`batas ${APPEAL_HOURS} jam setelah diumumkan`}
+          note={`batas ${APPEAL_HOURS} jam, atau masa advokasi BAM`}
         />
         <NumberCard
           label="Advokasi diterima"

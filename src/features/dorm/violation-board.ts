@@ -20,7 +20,6 @@ import {
   APPEAL_ACCEPTED,
   announcedBy,
   announcedToday,
-  campusDayStart,
   countedPointsAt,
   escalatedBy,
   inAppealOrWaitingAt,
@@ -29,6 +28,7 @@ import {
 } from "./violation-conditions";
 import { VIOLATIONS_PAGE_SIZE } from "./violation-ids";
 import type { PeriodDays } from "./violation-periods";
+import { campusDayStart } from "./violation-status";
 
 /** The three numbers at the top of the staff screen. */
 export interface ViolationNumbers {

@@ -9,7 +9,7 @@ import {
   REMOVAL_REASON_MAX_LENGTH,
   REMOVAL_REASON_MIN_LENGTH,
 } from "./violation-ids";
-import { appealEndOf } from "./violation-status";
+import { appealEndOf, fileCountsFrom } from "./violation-status";
 
 /*
  * The rules of "Hapus (salah input)" of a dorm violation, apart from the
@@ -99,15 +99,16 @@ function upWithoutAppealAt({
   fromFile,
 }: LetterFacts): Date {
   if (!fromFile) return appealEndOf(announcedAt);
-  return enteredAt > announcedAt ? enteredAt : announcedAt;
+  const countsFrom = fileCountsFrom(announcedAt);
+  return enteredAt > countsFrom ? enteredAt : countsFrom;
 }
 
 /**
  * When a violation went up to Pengelola Asrama: its appeal time over
  * without an appeal, or its appeal rejected; null while it has not, and
  * for Klarifikasi ke BAM, which never goes up. One from a violation file
- * went up at its announcement, or when the file was saved if that is
- * later: no SP before that could count it.
+ * went up once Masa advokasi BAM was over, or when the file was saved if
+ * that is later: no SP before that could count it.
  */
 function wentUpAt(violation: LetterFacts): Date | null {
   if (violation.punishment === BAM_CLARIFICATION) return null;

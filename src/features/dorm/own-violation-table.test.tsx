@@ -102,6 +102,7 @@ describe("Rekam jejak pelanggaran saya", () => {
     expect(shownOf(false)).toContain(">Masa advokasi</span>");
     expect(shownOf(true)).not.toContain("Ajukan advokasi");
     expect(shownOf(true)).toContain("Advokasi lewat BAM");
-    expect(shownOf(true)).toContain(">Naik ke Pengelola</span>");
+    expect(shownOf(true)).toContain(">Masa advokasi BAM</span>");
+    expect(shownOf(true)).toContain("poin dihitung mulai");
   });
 });

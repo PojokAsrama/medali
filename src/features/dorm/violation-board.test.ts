@@ -123,7 +123,7 @@ async function addFromFile(db: Database, bea: string, announceTime: string) {
 }
 
 describe("a violation from a violation file", () => {
-  it("counts as gone up from its announcement, never in Masa advokasi", async () => {
+  it("is in Masa advokasi BAM once announced, and goes up at 00:00 two days later", async () => {
     await inTestDatabase(async (db) => {
       const { bea } = await setUp(db);
       await addFromFile(db, bea, "21:59");
@@ -131,13 +131,23 @@ describe("a violation from a violation file", () => {
 
       expect(await readViolationNumbers(db, EVERYONE, NOW, EVEN)).toEqual({
         announcedToday: 3,
-        inAppeal: 2,
-        escalated: 2,
+        inAppeal: 3,
+        escalated: 1,
       });
       const even = await readViolationRekap(db, EVERYONE, NOW, EVEN, "", 1);
       expect(even.rows.find((row) => row.name.startsWith("Bea"))).toMatchObject(
-        { escalated: 1, points: 15, inAppeal: 0 },
+        { escalated: 0, points: 0, inAppeal: 1 },
       );
+      const counts = new Date("3157-02-05T00:00:00+07:00");
+      const before = new Date(counts.getTime() - 1);
+      const numbersAt = (at: Date) =>
+        readViolationNumbers(db, EVERYONE, at, EVEN);
+      const atOnce = await numbersAt(counts);
+      expect((await numbersAt(before)).escalated).toBe(atOnce.escalated - 2);
+      const later = await readViolationRekap(db, EVERYONE, counts, EVEN, "", 1);
+      expect(
+        later.rows.find((row) => row.name.startsWith("Bea")),
+      ).toMatchObject({ points: 30 });
       const announced = await readAnnouncement(db, EVERYONE, NOW, null, 1);
       expect(announced.rows.filter((row) => row.fromFile)).toHaveLength(1);
     });

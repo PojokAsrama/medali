@@ -7,6 +7,7 @@ import { type FollowUpCloser, FollowUpNote } from "./follow-up-note";
 import type { AnnouncedViolation } from "./violation-announcement";
 import {
   appealEndOf,
+  fileCountsFrom,
   recordStatus,
   type ViolationStatus,
 } from "./violation-status";
@@ -24,6 +25,7 @@ const STATUS_TONES: Record<ViolationStatus, BadgeTone | null> = {
   bam_clarification: "bad",
   scheduled: null,
   appeal: "warning",
+  bam_appeal: "warning",
   appeal_waiting: "warning",
   appeal_accepted: "good",
   escalated: "bad",
@@ -43,7 +45,7 @@ export type StatusOf = Pick<
 
 /**
  * Where an announced violation stands at `now`: Masa advokasi with the
- * hour it ends, Advokasi diproses, Advokasi diterima, Naik ke Pengelola,
+ * hour it ends, that of BAM with when it starts to count, Advokasi diproses, Advokasi diterima, Naik ke Pengelola,
  * with "advokasi ditolak" when its appeal was rejected, Dikurangi with
  * Dasar pengurangan, or Klarifikasi ke BAM. Only the result of an appeal, never its
  * reason.
@@ -66,6 +68,11 @@ export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
       {status === "appeal" && (
         <small className={shared.detail}>
           advokasi s.d. {shownHour(appealEndOf(announcedAt))}
+        </small>
+      )}
+      {status === "bam_appeal" && (
+        <small className={shared.detail}>
+          poin dihitung mulai {shownHour(fileCountsFrom(announcedAt))}
         </small>
       )}
       {appeal === "rejected" && (

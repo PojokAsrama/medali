@@ -30,6 +30,8 @@ describe("isUploadCancellable", () => {
 
 describe("rowCancelStep", () => {
   const NOW = new Date("2026-12-22T12:00:00Z");
+  // The row counts from 00:00 on campus on 23 December.
+  const AFTER = new Date("2026-12-22T17:00:00Z");
   const ROW: CancelledRow = {
     announcedAt: new Date("2026-12-21T14:00:00Z"),
     enteredAt: new Date("2026-12-21T12:00:00Z"),
@@ -60,9 +62,9 @@ describe("rowCancelStep", () => {
       rowCancelStep(
         {
           ...ROW,
-          latestLetterAt: NOW,
+          latestLetterAt: AFTER,
         },
-        NOW,
+        AFTER,
       ),
     ).toBe("in_letter");
   });

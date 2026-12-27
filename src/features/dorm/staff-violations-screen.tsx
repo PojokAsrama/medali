@@ -65,11 +65,11 @@ function SchedulePanel({
 /**
  * What "Dalam masa advokasi" says under its number: to those who decide,
  * how many appeals wait for them; to everyone else, how long the appeal
- * time lasts.
+ * time lasts, or that it is the one of BAM.
  */
 function inAppealNote(waitingAppeals: number | null): string {
   if (waitingAppeals === null)
-    return `batas ${APPEAL_HOURS} jam setelah diumumkan`;
+    return `batas ${APPEAL_HOURS} jam, atau masa advokasi BAM`;
   return `${waitingAppeals} advokasi menunggu keputusan`;
 }
 
@@ -204,8 +204,8 @@ export function StaffViolationsScreen({
             Pelanggaran tata tertib asrama yang diumumkan Badan Asrama Mahasiswa
             pada jam yang ditentukan. Setelah diumumkan ada masa advokasi{" "}
             {APPEAL_HOURS} jam; setelah itu pelanggaran naik ke Pengelola
-            Asrama. Pelanggaran dari berkas BAM langsung naik, dan advokasinya
-            lewat BAM.
+            Asrama. Advokasi pelanggaran dari berkas BAM lewat BAM, dan poinnya
+            dihitung mulai lusa pukul 00:00 setelah diumumkan.
           </>
         }
       >

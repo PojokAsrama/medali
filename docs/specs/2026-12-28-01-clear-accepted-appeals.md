@@ -59,7 +59,7 @@ violation is cleared: its points no longer count, and its trace stays.
 
 ## Steps
 
-1. [ ] Points of a file violation count from 00:00 two days after its
+1. [x] Points of a file violation count from 00:00 two days after its
        announcement.
 2. [ ] Clear one violation and undo it.
 3. [ ] Clear many from the CSV, with its preview.
