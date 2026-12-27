@@ -134,6 +134,7 @@ async function statusChanger(): Promise<Account> {
 export async function changeDormHealthStatusAction(
   studentId: string,
   status: string,
+  roomId: string | null,
 ): Promise<FormState> {
   const actor = await statusChanger();
   const db = database();
@@ -145,11 +146,12 @@ export async function changeDormHealthStatusAction(
     String(status),
     limits,
     campusDay(),
+    roomId === null ? null : String(roomId),
   );
   if (!changed.ok) return { error: changed.error, done: null };
   revalidatePath(DORM_HEALTH_ADDRESS);
-  const { name, status: kept } = changed.value;
-  return { error: null, done: dormStatusChangedMessage(name, kept) };
+  const { name, status: kept, room } = changed.value;
+  return { error: null, done: dormStatusChangedMessage(name, kept, room) };
 }
 
 /**

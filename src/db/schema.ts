@@ -81,6 +81,10 @@ import {
   APPEAL_STATUSES,
 } from "@/features/dorm/appeal-ids";
 import {
+  CARE_ROOM_KINDS,
+  CARE_ROOM_NAME_MAX,
+} from "@/features/dorm/care-room-ids";
+import {
   ACCEPTED_AS,
   CLARIFICATION_NOTE_MAX_LENGTH,
   DORM_CLARIFICATION_REASONS,
@@ -5767,13 +5771,51 @@ export const dormHealthStatus = pgEnum(
   DORM_HEALTH_STATUSES,
 );
 
+export const dormCareRoomKind = pgEnum("dorm_care_room_kind", CARE_ROOM_KINDS);
+
+/**
+ * "Ruang perawatan" on Asrama > Kesehatan: the isolation and difabel
+ * rooms staff may give a resident in Isolasi Asrama. A removed room is
+ * marked with who and when: it is no longer offered, and past stays keep
+ * its name. Two rooms on the list never share a name.
+ */
+export const dormCareRooms = pgTable(
+  "dorm_care_rooms",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull(),
+    kind: dormCareRoomKind().notNull(),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_care_rooms_one_name")
+      .on(sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
+    check(
+      "dorm_care_rooms_name_length",
+      sql`char_length(${table.name}) between 1 and ${sql.raw(String(CARE_ROOM_NAME_MAX))}`,
+    ),
+    check(
+      "dorm_care_rooms_removal_is_whole",
+      sql`(${table.removedBy} is null) = (${table.removedAt} is null)`,
+    ),
+  ],
+);
+
 /**
  * Where a dorm resident is cared for now, "Status" on Asrama > Kesehatan,
  * as staff set it last, with who set it and when. A resident without a
  * row has none yet. It belongs to the resident, not to a health note.
  * Removed with the resident's notes, it is marked with who and when and
  * read as none, until a status is set again. Never deleted: every change,
- * a removal among them, is in its log.
+ * a removal among them, is in its log. The room is of Isolasi Asrama
+ * alone; who and when are of the status, so a move to another room keeps
+ * them and is told by the log.
  */
 export const dormHealthStatuses = pgTable(
   "dorm_health_statuses",
@@ -5782,6 +5824,7 @@ export const dormHealthStatuses = pgTable(
       .primaryKey()
       .references(() => students.id),
     status: dormHealthStatus().notNull(),
+    roomId: uuid().references(() => dormCareRooms.id),
     changedBy: uuid()
       .notNull()
       .references(() => accounts.id),
@@ -5794,12 +5837,16 @@ export const dormHealthStatuses = pgTable(
       "dorm_health_statuses_removal_is_whole",
       sql`(${table.removedBy} is null) = (${table.removedAt} is null)`,
     ),
+    check(
+      "dorm_health_statuses_room_is_of_isolation",
+      sql`${table.roomId} is null or ${table.status} = 'dorm_isolation'`,
+    ),
   ],
 );
 
 /**
- * Every change of a dorm health status: who, when, and the status before
- * and after; a resident's first change, or the first after a removal,
+ * Every change of a dorm health status or of its room: who, when, and
+ * the status and the room before and after; a resident's first change, or the first after a removal,
  * has none before it, and a removal has none after it. Rows here cannot
  * be changed or deleted; the database refuses it.
  */
@@ -5812,6 +5859,8 @@ export const dormHealthStatusChanges = pgTable(
       .references(() => students.id),
     statusBefore: dormHealthStatus(),
     statusAfter: dormHealthStatus(),
+    roomBefore: uuid().references(() => dormCareRooms.id),
+    roomAfter: uuid().references(() => dormCareRooms.id),
     changedBy: uuid()
       .notNull()
       .references(() => accounts.id),
@@ -5824,7 +5873,11 @@ export const dormHealthStatusChanges = pgTable(
     ),
     check(
       "dorm_health_status_changes_differs",
-      sql`${table.statusBefore} is distinct from ${table.statusAfter}`,
+      sql`(${table.statusBefore}, ${table.roomBefore}) is distinct from (${table.statusAfter}, ${table.roomAfter})`,
+    ),
+    check(
+      "dorm_health_status_changes_rooms_are_of_isolation",
+      sql`(${table.roomBefore} is null or ${table.statusBefore} is not distinct from 'dorm_isolation') and (${table.roomAfter} is null or ${table.statusAfter} is not distinct from 'dorm_isolation')`,
     ),
   ],
 );

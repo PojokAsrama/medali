@@ -63,6 +63,8 @@ const FOUND: DormHealthList = {
   reach: { kind: "all" },
   marks: null,
   statuses: {},
+  roomOf: {},
+  rooms: [],
   changesStatus: false,
   removesNotes: false,
 };

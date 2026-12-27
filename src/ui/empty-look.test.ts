@@ -71,6 +71,7 @@ const CELLS: Record<string, string[]> = {
   "src/features/counselling/published-panel.tsx": ["NOT_SCREENED"],
   "src/features/counselling/referral-panel.tsx": ["NO_ACTIVE_SCHEDULE"],
   "src/features/counselling/shared-table.tsx": ["NOT_SCREENED"],
+  "src/features/dorm/care-history-panel.tsx": ["NOTE_MISSING"],
   "src/features/dorm/cleaning-schedule-board.tsx": ["Belum ada kamar bertugas"],
   "src/features/fitness/fitness-list-table.tsx": ["NOTE_MISSING", "NO_NOTE"],
   "src/features/skpm/skpm-list-table.tsx": ["NO_DATA"],

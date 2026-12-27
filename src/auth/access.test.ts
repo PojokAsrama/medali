@@ -1530,6 +1530,20 @@ describe("may", () => {
     }
   });
 
+  it("lets Kepala Unit and Pengelola Asrama alone keep the list of care rooms, on Asrama > Kesehatan, where they read the list", () => {
+    expect(ACTION_TITLES.manage_dorm_care_rooms).toBe(
+      "Mengatur daftar ruang perawatan asrama",
+    );
+    const keepers = ROLE_IDS.filter((role) =>
+      may([role], "manage_dorm_care_rooms"),
+    );
+    expect(keepers).toEqual(["head_of_unit", "dorm_manager"]);
+    for (const role of keepers) {
+      expect(may([role], "view_dorm_health_notes")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "health")).toBe(true);
+    }
+  });
+
   const markReaders: RoleId[] = [
     ...dormHealthWriters,
     "dorm_manager",
