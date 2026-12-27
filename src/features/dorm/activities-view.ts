@@ -18,6 +18,8 @@ import { readDailyActivities, readWeekActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
 import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
+import { mayUploadSchedule } from "./schedule-file-check";
+import { readScheduleUploads, type ScheduleUploads } from "./schedule-uploads";
 
 /** What the list that is open shows. Only that list is read. */
 export type ActivitiesView =
@@ -49,7 +51,15 @@ export type ActivitiesView =
       day: string;
       week: WeekDay[];
     }
-  | { view: "rutin"; routines: ActivityRow[] }
+  | {
+      view: "rutin";
+      routines: ActivityRow[];
+      /**
+       * "Riwayat unggahan jadwal", for an account that may upload a
+       * schedule file; null otherwise.
+       */
+      uploads: ScheduleUploads | null;
+    }
   | { view: "nonrutin"; list: OneOffPage }
   | {
       view: "komandan";
@@ -132,7 +142,13 @@ export async function loadActivitiesView(
     };
   }
   if (params.view === "rutin") {
-    return { view: "rutin", routines: await listRoutines(db) };
+    const [routines, uploads] = await Promise.all([
+      listRoutines(db),
+      mayUploadSchedule(reader.actor)
+        ? readScheduleUploads(db, params.page)
+        : null,
+    ]);
+    return { view: "rutin", routines, uploads };
   }
   if (params.view === "nonrutin") {
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };

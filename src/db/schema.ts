@@ -1164,12 +1164,15 @@ export const dormResidentChoiceChanges = pgTable(
  * One dorm activity, repeating (rutin) or one-off (non rutin). What it
  * holds is in its versions. A removed one keeps its row, marked with who
  * removed it, when, and the first day it no longer takes place: the days
- * before that one still show it.
+ * before that one still show it. `bamCode` is the kode_kegiatan of BAM
+ * vercel, by which a schedule file finds it again; empty for one made by
+ * form.
  */
 export const dormActivities = pgTable(
   "dorm_activities",
   {
     id: uuid().primaryKey().defaultRandom(),
+    bamCode: text().unique("dorm_activities_bam_code"),
     changedAt: timestamp({ withTimezone: true }).notNull(),
     changedBy: uuid()
       .notNull()
@@ -1182,6 +1185,39 @@ export const dormActivities = pgTable(
     check(
       "dorm_activities_removal_mark_is_whole",
       sql`(${table.deletedAt} is null) = (${table.deletedBy} is null) and (${table.deletedAt} is null) = (${table.removedFrom} is null)`,
+    ),
+  ],
+);
+
+/**
+ * One schedule file of BAM vercel, saved at once by Pengelola Asrama,
+ * BAM - BPHK or BAM - Kabid Sisfo, with how many activities it added and
+ * changed. The key is made by the screen that showed the file, so a file
+ * sent twice is kept once. The file itself is never kept: only its name
+ * as shown and a SHA-256 fingerprint of its bytes.
+ */
+export const dormScheduleUploads = pgTable(
+  "dorm_schedule_uploads",
+  {
+    id: uuid().primaryKey(),
+    fileName: text().notNull(),
+    fingerprint: text().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+    added: integer().notNull(),
+    changed: integer().notNull(),
+  },
+  (table) => [
+    index("dorm_schedule_uploads_entered").on(table.enteredAt),
+    check(
+      "dorm_schedule_uploads_saved_something",
+      sql`${table.added} >= 0 and ${table.changed} >= 0 and ${table.added} + ${table.changed} > 0`,
+    ),
+    check(
+      "dorm_schedule_uploads_fingerprint_is_sha256",
+      sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,
     ),
   ],
 );

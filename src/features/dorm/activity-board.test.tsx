@@ -17,6 +17,10 @@ vi.mock("./activity-actions", () => ({
   removeActivityAction: vi.fn(),
   restoreActivityAction: vi.fn(),
 }));
+vi.mock("./schedule-file-actions", () => ({
+  previewScheduleFileAction: vi.fn(),
+  saveScheduleFileAction: vi.fn(),
+}));
 vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
 vi.mock("./commander-actions", () => ({ chooseCommanderRoomAction: vi.fn() }));
 
@@ -262,7 +266,11 @@ describe("Kegiatan rutin", () => {
       endsOn: "2026-12-31",
       daysOff: ["2026-10-21"],
     };
-    const shown = board({ view: "rutin", routines: [TEST_ROW, weekly] });
+    const shown = board({
+      view: "rutin",
+      uploads: null,
+      routines: [TEST_ROW, weekly],
+    });
 
     expect(shown).toContain("Harian</span>");
     expect(shown).toContain("Setiap hari");
@@ -274,7 +282,7 @@ describe("Kegiatan rutin", () => {
   });
 
   it("says so when there is none", () => {
-    expect(board({ view: "rutin", routines: [] })).toContain(
+    expect(board({ view: "rutin", uploads: null, routines: [] })).toContain(
       "Belum ada kegiatan rutin.",
     );
   });
@@ -304,7 +312,7 @@ describe("Kegiatan non rutin", () => {
 describe("the board for an account that only reads", () => {
   it.each([
     DAILY,
-    { view: "rutin", routines: [TEST_ROW] },
+    { view: "rutin", uploads: null, routines: [TEST_ROW] },
     {
       view: "nonrutin",
       list: { activities: [TEST_ONE_OFF], matching: 1, page: 1 },
@@ -357,7 +365,11 @@ describe("the board for Pengelola Asrama", () => {
   });
 
   it("offers Ubah on each activity that can still be changed", () => {
-    const routines: ActivitiesView = { view: "rutin", routines: [TEST_ROW] };
+    const routines: ActivitiesView = {
+      view: "rutin",
+      uploads: null,
+      routines: [TEST_ROW],
+    };
 
     expect(board(DAILY, FORM).match(/>Ubah<\/button>/g)).toHaveLength(2);
     expect(board(routines, FORM).match(/>Ubah<\/button>/g)).toHaveLength(1);
@@ -370,7 +382,11 @@ describe("the board for Pengelola Asrama", () => {
   });
 
   it("offers Tiada kegiatan in Jadwal harian only", () => {
-    const routines: ActivitiesView = { view: "rutin", routines: [TEST_ROW] };
+    const routines: ActivitiesView = {
+      view: "rutin",
+      uploads: null,
+      routines: [TEST_ROW],
+    };
 
     expect(board(routines, FORM)).not.toContain("Tiada kegiatan");
   });
@@ -543,5 +559,40 @@ describe("Mingguan", () => {
 
     expect(shown).toMatch(/aria-label="Tampilan jadwal".*Mingguan<\/a>/);
     expect(shown.match(/>Mingguan<\/a>/g)).toHaveLength(1);
+  });
+});
+
+describe("Unggah jadwal in Kegiatan rutin", () => {
+  const upload = {
+    id: "00000000-0000-4000-8000-00000000c001",
+    fileName: "jadwal-uji.csv",
+    enteredBy: "Pengelola Uji",
+    // 10:00 on campus.
+    enteredAt: new Date("2026-10-14T03:00:00Z"),
+    added: 12,
+    changed: 3,
+  };
+
+  it("offers the upload and lists the files saved, with who, when and how many", () => {
+    const uploads = { rows: [upload], matching: 26, page: 1 };
+    const shown = board({ view: "rutin", routines: [TEST_ROW], uploads }, FORM);
+
+    expect(shown).toContain(">Unggah jadwal</button>");
+    expect(shown).toMatch(
+      /Riwayat unggahan jadwal.*14 Okt 2026 10:00.*Pengelola Uji.*jadwal-uji\.csv.*12<\/td>.*3<\/td>/,
+    );
+    expect(shown).toContain('href="/asrama/kegiatan?lihat=rutin&amp;hal=2"');
+  });
+
+  it("says so when no file was saved, and shows neither to an account that may not upload", () => {
+    const none = { rows: [], matching: 0, page: 1 };
+    const view = { view: "rutin", routines: [TEST_ROW] } as const;
+
+    expect(board({ ...view, routines: [TEST_ROW], uploads: none })).toContain(
+      "Belum ada berkas jadwal yang diunggah.",
+    );
+    expect(board({ ...view, routines: [TEST_ROW], uploads: null })).not.toMatch(
+      /Unggah jadwal|Riwayat unggahan jadwal/,
+    );
   });
 });
