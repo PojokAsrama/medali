@@ -65,4 +65,4 @@ violation is cleared: its points no longer count, and its trace stays.
 3. [x] Clear many from the CSV, with its preview.
 4. [x] The history of clearings, the resident's view and the note on an
        SP.
-5. [ ] Sample data.
+5. [x] Sample data.

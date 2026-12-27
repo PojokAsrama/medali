@@ -46,6 +46,7 @@ import { addSampleDisciplinePenalties } from "./seed-discipline-penalties";
 import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
+import { addSampleDormClearings } from "./seed-dorm-clearings";
 import { addSampleDormCounts, addSampleFloorCounts } from "./seed-dorm-counts";
 import { addSampleDormFollowUps } from "./seed-dorm-follow-ups";
 import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
@@ -329,6 +330,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
     await addSampleDormFollowUps(tx);
+    await addSampleDormClearings(tx);
     await addSampleDormClarifications(tx, dormCounts);
     const grouped = [
       ...SAMPLE_STUDENTS,
