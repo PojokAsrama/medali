@@ -262,6 +262,11 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Under its label a field keeps its own height: the row of .decide grows it sideways only. */
+.recordTime input {
+  flex: none;
+}
+
 /* Under a status: the note of a rejected report over its button. */
 .returnState {
   display: flex;
