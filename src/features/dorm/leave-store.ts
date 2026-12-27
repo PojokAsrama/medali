@@ -7,6 +7,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   or,
   type SQL,
   sql,
@@ -63,12 +64,14 @@ export async function lockStudent(
 
 /**
  * Whether a student has a leave that waits or is approved in the span,
- * up to its return for one that is Selesai.
+ * up to its return for one that is Selesai. `exceptId` is a leave of
+ * theirs that is not looked at: the one whose time is being changed.
  */
 export async function overlapsOwn(
   db: Database,
   studentId: string,
   span: LeaveSpan,
+  exceptId?: string,
 ): Promise<boolean> {
   const [found] = await db
     .select({ id: dormLeaves.id })
@@ -79,6 +82,7 @@ export async function overlapsOwn(
         HOLDING,
         lt(dormLeaves.startsAt, span.end),
         coversAfter(span.start),
+        exceptId === undefined ? undefined : ne(dormLeaves.id, exceptId),
       ),
     )
     .limit(1);

@@ -59,7 +59,7 @@ in MEDALI and on the BAM web. The BAM web follows by itself.
 
 ## Steps
 
-- [ ] 1. The right of the three roles, the rules of an extension, and its
+- [x] 1. The right of the three roles, the rules of an extension, and its
   record in a new table, with checks.
 - [ ] 2. "Perpanjang jam kembali" and the extensions on the staff card, and
   the new time in the resident's history.

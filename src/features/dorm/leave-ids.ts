@@ -98,3 +98,10 @@ export const LEAVE_MAX_DAYS = 30;
 
 /** How far ahead a leave may start, in days. */
 export const LEAVE_MAX_DAYS_AHEAD = 366;
+
+/** How many hours after the return time now one extension reaches at most. */
+export const EXTENSION_MAX_HOURS = 24;
+
+/** The fewest letters the reason of an extension holds, and the most. */
+export const EXTENSION_REASON_MIN_LENGTH = 5;
+export const EXTENSION_REASON_MAX_LENGTH = 300;
