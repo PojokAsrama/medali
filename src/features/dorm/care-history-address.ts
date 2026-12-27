@@ -1,6 +1,6 @@
 import { firstParam, type SearchParams } from "@/ui/search-params";
 import { searchText } from "@/ui/search-text";
-import { DORM_HEALTH_ADDRESS } from "./dorm-health-address";
+import { type AddressParts, tabAddress } from "./dorm-health-address";
 import { DORM_HEALTH_STATUS_WORDS } from "./dorm-health-status-ids";
 
 /*
@@ -66,13 +66,22 @@ export function readCareHistoryParams(params: SearchParams): CareHistoryParams {
   };
 }
 
-/** The address of the tab with these choices; what is not chosen is left out. */
-export function careHistoryAddress(params: CareHistoryParams): string {
+/** The parts of the address these choices take; what is not chosen is left out. */
+export function careHistoryParts(params: CareHistoryParams): AddressParts {
   const search = new URLSearchParams();
   if (params.query !== "") search.set("carirawat", params.query);
   if (params.place !== "all") search.set("tempat", PLACE_CHOICES[params.place]);
   if (params.page > 1) search.set("halrawat", String(params.page));
-  const text = search.toString();
-  if (text === "") return DORM_HEALTH_ADDRESS;
-  return `${DORM_HEALTH_ADDRESS}?${text}`;
+  return [...search];
+}
+
+/**
+ * The address of the tab with these choices. `keep` holds the parts of
+ * "Mahasiswa asrama yang sakit" above, which a new choice here keeps.
+ */
+export function careHistoryAddress(
+  params: CareHistoryParams,
+  keep: AddressParts = [],
+): string {
+  return tabAddress([...keep, ...careHistoryParts(params)]);
 }

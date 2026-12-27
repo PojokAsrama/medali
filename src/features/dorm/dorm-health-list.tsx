@@ -26,6 +26,7 @@ import { NumberCard, NumberCards } from "@/ui/number-cards";
 import type { DormHealthList } from "./dorm-health";
 import styles from "./dorm-health.module.css";
 import {
+  type AddressParts,
   DORM_HEALTH_ADDRESS,
   type DormHealthParams,
   dormHealthAddress,
@@ -52,6 +53,7 @@ import {
   reachHint,
   SICK_LIST_SUB,
 } from "./dorm-health-words";
+import { KeptParts } from "./kept-parts";
 import { markColumns } from "./mental-health-mark-badge";
 import {
   MARKED_LIST_SUB,
@@ -232,13 +234,16 @@ function removeButtons(found: DormHealthList): SickButtons | undefined {
 /**
  * "Mahasiswa asrama yang sakit": the search, the filters and one page of
  * the residents the list holds. On a phone each resident is a card.
+ * `keep` holds the parts of the address of "Riwayat perawatan" below.
  */
 export function DormHealthListPanel({
   found,
   params,
+  keep,
 }: {
   found: DormHealthList;
   params: DormHealthParams;
+  keep: AddressParts;
 }) {
   const { list, marks } = found;
   const { illness } = params;
@@ -247,7 +252,11 @@ export function DormHealthListPanel({
     <section className={shared.panel}>
       <h2 className={shared.heading}>Mahasiswa asrama yang sakit</h2>
       <p className={styles.sub}>{marks ? MARKED_LIST_SUB : SICK_LIST_SUB}</p>
-      <AutoSubmitForm action={DORM_HEALTH_ADDRESS}>
+      <AutoSubmitForm
+        key={dormHealthAddress(params)}
+        action={DORM_HEALTH_ADDRESS}
+      >
+        <KeptParts keep={keep} />
         <FilterRow params={params} offersMark={marks !== null} />
       </AutoSubmitForm>
       {markOnly && list.matching > 0 && (
@@ -274,7 +283,7 @@ export function DormHealthListPanel({
               matching={list.matching}
               pageSize={SICK_PAGE_SIZE}
               noun={LISTED_NOUN}
-              addressOf={(page) => dormHealthAddress({ ...params, page })}
+              addressOf={(page) => dormHealthAddress({ ...params, page }, keep)}
             />
           </>
         )}

@@ -6,6 +6,7 @@ import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
 import { addTestNote } from "@/health-notes/test-health";
+import type { Parsed } from "@/parsed";
 import { ROOM_OCCUPIED } from "./care-room-words";
 import { changeDormHealthStatus } from "./change-dorm-health-status";
 import { addCareRoom, removeCareRoom } from "./keep-care-rooms";
@@ -106,7 +107,7 @@ describe("a room given to a resident at the moment it is removed", () => {
     if (!room.ok) throw new Error(room.error);
     const { id } = room.value;
 
-    const both = await own.atOnce(
+    const both = await own.atOnce<Parsed<unknown>>(
       (db) =>
         changeDormHealthStatus(
           db,

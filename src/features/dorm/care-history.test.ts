@@ -14,8 +14,15 @@ import {
   CARE_HISTORY_START,
   type CareHistoryParams,
   careHistoryAddress,
+  careHistoryParts,
   readCareHistoryParams,
 } from "./care-history-address";
+import {
+  DORM_HEALTH_START,
+  dormHealthAddress,
+  dormHealthParts,
+  readDormHealthParams,
+} from "./dorm-health-address";
 import type { DormHealthStatus } from "./dorm-health-status-ids";
 import {
   addHealthActor,
@@ -77,6 +84,7 @@ async function setUp(db: Database) {
     studentId: string,
     examinedOn: string,
     advice: string,
+    savedOn = examinedOn,
   ) {
     await db.insert(healthNotes).values({
       id: crypto.randomUUID(),
@@ -86,7 +94,7 @@ async function setUp(db: Database) {
       medicine: "",
       advice,
       savedBy: kepala.id,
-      savedAt: new Date(`${examinedOn}T05:00:00Z`),
+      savedAt: new Date(`${savedOn}T05:00:00Z`),
     });
   }
 
@@ -195,7 +203,7 @@ describe("Riwayat perawatan", () => {
     });
   });
 
-  it("shows with each stay the last note dated on or before its end, never a removed one", async () => {
+  it("shows with each stay the note saved last of those dated on or before its end, never a removed one", async () => {
     await inTestDatabase(async (db) => {
       const { kepala, add, log, addNote } = await setUp(db);
       const ani = await add("9987750105", "Ani Catatan Uji");
@@ -216,6 +224,14 @@ describe("Riwayat perawatan", () => {
       };
       expect(await advices()).toEqual([
         "Catatan terbaru.",
+        "Catatan hari terakhir di RS.",
+        null,
+      ]);
+
+      // A correction with an earlier Tanggal, as the list shows it too.
+      await addNote(ani, "2026-10-08", "Catatan dikoreksi.", "2026-10-11");
+      expect(await advices()).toEqual([
+        "Catatan dikoreksi.",
         "Catatan hari terakhir di RS.",
         null,
       ]);
@@ -341,6 +357,24 @@ describe("the address of Riwayat perawatan", () => {
     const sent = Object.fromEntries(new URL(address, "http://x").searchParams);
     expect(readCareHistoryParams(sent)).toEqual(params);
     expect(careHistoryAddress(CARE_HISTORY_START)).toBe("/asrama/sehat");
+  });
+
+  it("and that of the list above each keep the other's choices", () => {
+    const care = { ...CARE_HISTORY_START, place: "accessible_room" as const };
+    const list = {
+      ...DORM_HEALTH_START,
+      status: "recovered" as const,
+      page: 2,
+    };
+    const paged = careHistoryAddress(care, dormHealthParts(list));
+    const listed = dormHealthAddress(list, careHistoryParts(care));
+    for (const address of [paged, listed]) {
+      const sent = Object.fromEntries(
+        new URL(address, "http://x").searchParams,
+      );
+      expect(readCareHistoryParams(sent)).toEqual(care);
+      expect(readDormHealthParams(sent)).toEqual(list);
+    }
   });
 
   it("counts what is not understood as not chosen", () => {

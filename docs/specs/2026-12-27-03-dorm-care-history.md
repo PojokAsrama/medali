@@ -42,14 +42,16 @@ until when, beside the illness already in their health notes.
   the next begins. Sembuh ends the last one.
 - When a status is replaced within 10 minutes, then it was a wrong choice
   and does not show.
-- When the note is shown, then it is the last one dated on or before the
-  end of the stay, with its date, or "Belum ada catatan".
+- When the note is shown, then it is the one saved last of those dated on
+  or before the end of the stay, with its date, or "Belum ada catatan". So
+  a corrected note wins here as it does in the list of sick residents.
 - When changes were logged before this work, then they show too, without a
   room.
 - When "Hapus" is confirmed, then the history up to then no longer shows;
   the question says so, and the database keeps it.
 - When the history is searched by name or NIM, or filtered by place, then
-  it follows.
+  it follows, and the search and filters of the list above stay as they
+  are.
 - When the BAM web reads, then its answer is as before: a room, and a move
   between rooms, change nothing in it. Confirmed by a check.
 - When a role without the right sends a request by hand, then the server

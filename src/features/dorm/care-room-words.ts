@@ -44,13 +44,13 @@ export const ROOM_NOT_CHOSEN = {
 } as const;
 
 export function roomAddedMessage(name: string): string {
-  return `Ruang ${name} ditambahkan.`;
+  return `${name} ditambahkan ke daftar ruang.`;
 }
 
 export function removeRoomQuestion(name: string): string {
-  return `Hapus ruang ${name} dari daftar? Riwayat perawatan di ruang ini tetap tersimpan.`;
+  return `Hapus ${name} dari daftar ruang? Riwayat perawatan di ruang ini tetap tersimpan.`;
 }
 
 export function roomRemovedMessage(name: string): string {
-  return `Ruang ${name} dihapus dari daftar.`;
+  return `${name} dihapus dari daftar ruang.`;
 }

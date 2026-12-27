@@ -81,6 +81,19 @@ describe("Riwayat perawatan on screen", () => {
     expect(html).toContain("Belum ada catatan");
   });
 
+  it("sends the choices of the list above along with its own", () => {
+    const html = renderToStaticMarkup(
+      <CareHistoryPanel
+        history={{ rows: [], matching: 0, page: 1 }}
+        params={CARE_HISTORY_START}
+        keep={[["status", "sembuh"]]}
+      />,
+    );
+    expect(html).toContain(
+      '<input type="hidden" name="status" value="sembuh"/>',
+    );
+  });
+
   it("says so when nothing matches", () => {
     const html = renderToStaticMarkup(
       <CareHistoryPanel

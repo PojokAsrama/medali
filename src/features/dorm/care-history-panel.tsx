@@ -21,8 +21,9 @@ import {
   PLACE_CHOICES,
 } from "./care-history-address";
 import styles from "./dorm-health.module.css";
-import { DORM_HEALTH_ADDRESS } from "./dorm-health-address";
+import { type AddressParts, DORM_HEALTH_ADDRESS } from "./dorm-health-address";
 import { dormStatusWords } from "./dorm-health-status-words";
+import { KeptParts } from "./kept-parts";
 
 export const STILL_CARED_FOR = "Masih dirawat";
 export const NO_STAY = "Tidak ada riwayat perawatan pada filter ini.";
@@ -97,14 +98,17 @@ function StayRow({ stay }: { stay: CareStay }) {
 
 /**
  * "Riwayat perawatan": the search, the filter by place and one page of
- * the stays, the newest first. On a phone each stay is a card.
+ * the stays, the newest first. On a phone each stay is a card. `keep`
+ * holds the parts of the address of the list above.
  */
 export function CareHistoryPanel({
   history,
   params,
+  keep = [],
 }: {
   history: CareHistory;
   params: CareHistoryParams;
+  keep?: AddressParts;
 }) {
   return (
     <section className={shared.panel}>
@@ -114,7 +118,12 @@ export function CareHistoryPanel({
         Sembuh. Status yang diganti dalam 10 menit dianggap salah pilih dan
         tidak tampil.
       </p>
-      <AutoSubmitForm action={DORM_HEALTH_ADDRESS} keepsPlace>
+      <AutoSubmitForm
+        key={careHistoryAddress(params)}
+        action={DORM_HEALTH_ADDRESS}
+        keepsPlace
+      >
+        <KeptParts keep={keep} />
         <FilterRow params={params} />
       </AutoSubmitForm>
       {history.matching === 0 ? (
@@ -145,7 +154,7 @@ export function CareHistoryPanel({
             pageSize={CARE_PAGE_SIZE}
             noun="perawatan"
             keepsPlace
-            addressOf={(page) => careHistoryAddress({ ...params, page })}
+            addressOf={(page) => careHistoryAddress({ ...params, page }, keep)}
           />
         </>
       )}

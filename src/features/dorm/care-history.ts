@@ -36,7 +36,7 @@ export interface CareStay {
   startedAt: Date;
   /** Null while the resident is still cared for there. */
   endedAt: Date | null;
-  /** The last note dated on or before the end of the stay, or null. */
+  /** The note saved last of those dated on or before the end, or null. */
   note: HealthNote | null;
 }
 
@@ -62,7 +62,10 @@ function namedLike(query: string): SQL | undefined {
   return or(ilike(students.name, pattern), ilike(students.nim, pattern));
 }
 
-/** The note a stay is shown with: the last one dated on or before its end. */
+/**
+ * The note a stay is shown with: of those dated on or before its end, the
+ * one saved last, so a correction wins here as it does in the list.
+ */
 function noteIdOf(stays: CareStays): SQL<string | null> {
   return sql<string | null>`(
     select ${healthNotes.id} from ${healthNotes}
@@ -71,8 +74,7 @@ function noteIdOf(stays: CareStays): SQL<string | null> {
       and ${healthNotes.examinedOn} <= coalesce(
         (${stays.endedAt} at time zone 'Asia/Jakarta')::date, 'infinity'::date
       )
-    order by ${healthNotes.examinedOn} desc, ${healthNotes.savedAt} desc,
-      ${healthNotes.id} desc
+    order by ${healthNotes.savedAt} desc, ${healthNotes.id} desc
     limit 1
   )`;
 }

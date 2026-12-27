@@ -4,7 +4,10 @@ import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
 import { readCareHistory } from "@/features/dorm/care-history";
-import { readCareHistoryParams } from "@/features/dorm/care-history-address";
+import {
+  careHistoryParts,
+  readCareHistoryParams,
+} from "@/features/dorm/care-history-address";
 import { CareHistoryPanel } from "@/features/dorm/care-history-panel";
 import { readRoomsNow } from "@/features/dorm/care-occupants";
 import { CareRoomPanel } from "@/features/dorm/care-room-panel";
@@ -13,7 +16,10 @@ import {
   readDormHealthList,
   readDormHealthNumbers,
 } from "@/features/dorm/dorm-health";
-import { readDormHealthParams } from "@/features/dorm/dorm-health-address";
+import {
+  dormHealthParts,
+  readDormHealthParams,
+} from "@/features/dorm/dorm-health-address";
 import { DormHealthNoteForm } from "@/features/dorm/dorm-health-note-panel";
 import { DormHealthScreen } from "@/features/dorm/dorm-health-screen";
 import { mayWriteDormNotes } from "@/features/dorm/dorm-health-subject";
@@ -78,11 +84,18 @@ export default async function DormHealthPage(
       tabs={tabs}
       found={found}
       params={params}
+      keep={careHistoryParts(careParams)}
       form={form}
       readOnlyNote={LIST_READER_NOTE}
     >
       {roomsNow && <CareRoomsNow rooms={roomsNow} />}
-      {history && <CareHistoryPanel history={history} params={careParams} />}
+      {history && (
+        <CareHistoryPanel
+          history={history}
+          params={careParams}
+          keep={dormHealthParts(params)}
+        />
+      )}
       {found && may(account.roles, "manage_dorm_care_rooms") && (
         <CareRoomPanel rooms={found.rooms} />
       )}
