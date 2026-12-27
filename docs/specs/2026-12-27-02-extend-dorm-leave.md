@@ -61,7 +61,7 @@ in MEDALI and on the BAM web. The BAM web follows by itself.
 
 - [x] 1. The right of the three roles, the rules of an extension, and its
   record in a new table, with checks.
-- [ ] 2. "Perpanjang jam kembali" and the extensions on the staff card, and
+- [x] 2. "Perpanjang jam kembali" and the extensions on the staff card, and
   the new time in the resident's history.
 - [ ] 3. Attendance excused up to the return time, never past it.
 - [ ] 4. The agreement with the BAM web says so, with checks.

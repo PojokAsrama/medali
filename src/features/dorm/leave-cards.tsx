@@ -4,13 +4,19 @@ import { useState, useTransition } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
+import { ExtendLeaveForm } from "./extend-leave-form";
+import { type ExtensionReach, offersExtension } from "./extension-rules";
 import styles from "./leave.module.css";
 import {
   decideLeaveAction,
   reviewLeaveAction,
   reviewSickLeaveAction,
 } from "./leave-actions";
-import type { LeaveCard, RecommendationWords } from "./leave-card";
+import type {
+  ExtendAnswer,
+  LeaveCard,
+  RecommendationWords,
+} from "./leave-card";
 import { LeaveCardView } from "./leave-card-view";
 import { DECISION_NOTE_MAX_LENGTH, type LeaveReviewer } from "./leave-ids";
 import type { ReviewAnswer } from "./leave-messages";
@@ -41,6 +47,8 @@ export interface LeaveRights {
   photos: boolean;
   /** Who the account reviews requests that wait as: BAM - KI. */
   reviewers: LeaveReviewer[];
+  /** Whose return time the account makes later: every leave for BAM - KI and BAM - Kabid Sisfo, sick leave for BAM - Kesehatan. */
+  extend: ExtensionReach;
 }
 
 /** What a decision or a review made of a request kept on its card here. */
@@ -309,7 +317,7 @@ function seesReportPhotos(card: LeaveCard, rights: LeaveRights): boolean {
 }
 
 function LeaveCardItem({
-  card,
+  card: cardRead,
   rights,
   ownStudentId,
   asOf,
@@ -319,6 +327,9 @@ function LeaveCardItem({
   ownStudentId: string | null;
   asOf: string;
 }) {
+  // An extension answers with the card as it is then, new time and all.
+  const [extendAnswer, setExtendAnswer] = useState<ExtendAnswer | null>(null);
+  const [card, setCard] = useState(cardRead);
   const isOwn = isOwnRecord(ownStudentId, card.studentId);
   const [leaveAnswer, setLeaveAnswer] = useState<Answer<LeaveDone> | null>(
     null,
@@ -362,6 +373,16 @@ function LeaveCardItem({
         />
       )}
       {recordAnswer && <FormMessage state={recordAnswer.state} />}
+      {!isOwn && offersExtension(rights.extend, shown) && (
+        <ExtendLeaveForm
+          card={shown}
+          onAnswer={(answer) => {
+            setExtendAnswer(answer);
+            if (answer.card !== null) setCard(answer.card);
+          }}
+        />
+      )}
+      {extendAnswer && <FormMessage state={extendAnswer} />}
       {shown.report && (
         <ReturnReportView report={shown.report}>
           <ReportChecks
@@ -385,7 +406,8 @@ function LeaveCardItem({
  * that may decide, Catatan, "Rekomendasikan" and "Tolak" to a reviewer
  * until its role recommended it, but not on its own request, approved Izin pesiar and Izin khusus their photos of
  * leaving and of a return side by side, and a report of a return the
- * checks of the account's roles, except on the account's own leave. It
+ * checks of the account's roles, and approved leave "Perpanjang jam
+ * kembali", except on the account's own leave. It
  * is made anew for each address.
  */
 export function LeaveCards({

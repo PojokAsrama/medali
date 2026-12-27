@@ -19,11 +19,13 @@ import {
   notExtendable,
   notLaterThan,
 } from "./extension-rules";
+import { readLeaveCard } from "./leave-list";
 import { LEAVE_NOT_FOUND } from "./leave-messages";
+import { readOwnLeave } from "./own-leave";
 import { OWN_RECORD } from "./own-record";
 import { recordReturn } from "./record-return";
 import { addTestResidents, leaveById } from "./test-leave";
-import { addTestActor } from "./test-records";
+import { addTestActor, EVERYONE } from "./test-records";
 import {
   addApprovedLeave,
   addTestReport,
@@ -290,6 +292,56 @@ describe("extendLeave", () => {
       );
 
       expect(back.ok && back.value).toContain("tepat waktu");
+    });
+  });
+});
+
+describe("an extended leave on the screens", () => {
+  it("shows staff the new time and every extension, and counts late from the new time", async () => {
+    await inTestDatabase(async (db) => {
+      const { compliance, leave } = await addRecords(db);
+      const id = await leave();
+      await extendLeave(db, compliance, id, NEW_END, REASON);
+      await extendLeave(db, compliance, id, "3730-10-13T22:00", "Macet total");
+      const cardAt = (now: string) =>
+        readLeaveCard(db, EVERYONE, id, campusAt(now));
+
+      const card = await cardAt("3730-10-13T21:30");
+
+      expect(card).toMatchObject({
+        end: "13 Okt 3730, 22.00",
+        endsAt: "3730-10-13T22:00",
+        extendsUntil: "3730-10-14T22:00",
+        isOut: true,
+        isLate: false,
+      });
+      expect(card?.extensions).toMatchObject([
+        {
+          from: "13 Okt 3730, 17.00",
+          to: "13 Okt 3730, 21.00",
+          by: "Akun Uji Perpanjang bam_compliance student",
+          reason: REASON,
+        },
+        { to: "13 Okt 3730, 22.00", reason: "Macet total" },
+      ]);
+      expect((await cardAt("3730-10-13T22:30"))?.isLate).toBe(true);
+    });
+  });
+
+  it("shows the resident the new time and the one it was approved with, and no reason", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, compliance, leave } = await addRecords(db);
+      const id = await leave();
+      await extendLeave(db, compliance, id, NEW_END, REASON);
+      await extendLeave(db, compliance, id, "3730-10-13T22:00", "Macet total");
+
+      const own = await readOwnLeave(db, ani, 1, campusAt("3730-10-13T18:00"));
+
+      if (own.kind === "refused") throw new Error("The history was refused.");
+      expect(own.leave.rows).toMatchObject([
+        { end: "13 Okt 3730, 22.00", extendedFrom: "13 Okt 3730, 17.00" },
+      ]);
+      expect(JSON.stringify(own)).not.toContain(REASON);
     });
   });
 });

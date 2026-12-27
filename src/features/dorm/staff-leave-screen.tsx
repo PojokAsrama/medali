@@ -39,7 +39,8 @@ function onlySees(rights: LeaveRights): boolean {
     !rights.verify &&
     !rights.check &&
     !rights.validate &&
-    !rights.record;
+    !rights.record &&
+    rights.extend === "none";
   return changesNothing && rights.reviewers.length === 0;
 }
 
@@ -51,7 +52,8 @@ function onlySees(rights: LeaveRights): boolean {
  * BAM - BPHK verifies reports of a return, BAM - KI approves or rejects
  * them, and Pengelola validates them,
  * and both record a return directly, BAM - KI rejects or recommends a
- * request that waits, BAM - Kesehatan one for "Sakit atau berobat"; every other role only reads.
+ * request that waits, BAM - Kesehatan one for "Sakit atau berobat", and
+ * they and BAM - Kabid Sisfo extend approved leave; every other role only reads.
  * `ownPart` is the resident part of an account that also lives in the
  * dorm, shown above the numbers.
  */
