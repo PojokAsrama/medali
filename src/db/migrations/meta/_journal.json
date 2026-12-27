@@ -981,6 +981,13 @@
       "when": 1798262394250,
       "tag": "0139_dorm-schedule-uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798377629492,
+      "tag": "0140_dorm-care-rooms",
+      "breakpoints": true
     }
   ]
 }
