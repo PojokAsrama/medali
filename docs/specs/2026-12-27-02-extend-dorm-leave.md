@@ -64,4 +64,4 @@ in MEDALI and on the BAM web. The BAM web follows by itself.
 - [x] 2. "Perpanjang jam kembali" and the extensions on the staff card, and
   the new time in the resident's history.
 - [x] 3. Attendance excused up to the return time, never past it.
-- [ ] 4. The agreement with the BAM web says so, with checks.
+- [x] 4. The agreement with the BAM web says so, with checks.

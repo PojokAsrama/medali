@@ -7,9 +7,12 @@ import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import { type BamReading, bamAnswerer } from "./answer-bam";
 import { askLeave } from "./ask-leave";
+import type { BamState } from "./bam-state";
 import { decideLeave } from "./decide-leave";
+import { extendLeave } from "./extend-leave";
 import { addTestResidents, sentOuting } from "./test-leave";
 import { addTestActor } from "./test-records";
+import { addApprovedLeave } from "./test-returns";
 
 const inTestDatabase = withTestDatabase();
 
@@ -158,5 +161,48 @@ describe("the log of the reads", () => {
 describe("the address of the BAM web", () => {
   it("has nothing to send data to", () => {
     expect(Object.keys(route)).toEqual(["GET"]);
+  });
+});
+
+describe("leave whose return time was extended", () => {
+  it("is given with the new time and another fingerprint, and never with the reason or a new field", async () => {
+    await inTestDatabase(async (db) => {
+      const [ani] = await addTestResidents(db, 7992, "Prodi Uji Perpanjang", [
+        NIM,
+      ]);
+      if (!ani) throw new Error("The resident was not added.");
+      const compliance = await addTestActor(db, "KI Uji Jawab BAM", [
+        "bam_compliance",
+      ]);
+      const id = await addApprovedLeave(db, ani.studentId, compliance.id, {
+        startsAt: `${DAY}T09:00`,
+        endsAt: `${DAY}T17:00`,
+      });
+      const { readWithKey } = addressOf({ database: () => db });
+      const leaveIn = async (answer: Response) => {
+        const { izin } = (await answer.json()) as BamState;
+        return izin.find((leave) => leave.nim === NIM);
+      };
+      const before = await readWithKey();
+      const tag = before.headers.get("etag") ?? "";
+      const given = await leaveIn(before);
+
+      const extended = await extendLeave(
+        db,
+        { ...compliance, studyProgramId: null },
+        id,
+        `${DAY}T21:00`,
+        "Antri di rumah sakit",
+      );
+      const after = await readWithKey({ "If-None-Match": tag });
+
+      expect(extended.ok).toBe(true);
+      expect(after.status).toBe(200);
+      expect(after.headers.get("etag")).not.toBe(tag);
+      expect(await leaveIn(after)).toEqual({
+        ...given,
+        selesai: `${DAY}T21:00:00+07:00`,
+      });
+    });
   });
 });
