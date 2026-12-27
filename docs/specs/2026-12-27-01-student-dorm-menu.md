@@ -27,8 +27,8 @@ for students stays paused.
   Asrama is not in it, and its address is refused.
 - When a resident presses Asrama, then the preview of the BAM profile web
   shows, and under it a card for each part: Kegiatan asrama, Perizinan
-  asrama, Pembersihan asrama and Pelanggaran asrama. Nothing else of
-  Dashboard asrama is there.
+  asrama and Pelanggaran asrama. Nothing else of Dashboard asrama is
+  there.
 - When a card is pressed, then that part opens, with the tab bar to the
   other parts. Kegiatan asrama shows Jadwal harian as today.
 - When any page of Asrama opens, for every role, then the logos of PKN
@@ -39,6 +39,10 @@ for students stays paused.
 - When the preview is pressed, then the BAM profile web opens in a new
   tab. It is a picture, not the web itself inside MEDALI: the BAM web
   refuses to be shown inside another web, and that protection stays.
+- When a student looks for Pembersihan asrama, then it has no card and no
+  tab, and its address and sending a proof photo are refused. It is
+  paused with the parts below. Staff, and an account that holds Mahasiswa
+  beside another role, keep it as today.
 - Still paused for a student, on the screen and on the server: the
   attendance numbers and Riwayat, asking a clarification on Kegiatan
   asrama, the floor attendance form, and the posters of Pengumuman.
@@ -63,3 +67,4 @@ None.
        menu, and open Asrama on a first screen with a card for each part.
 2. [x] Show the logos and the preview of the BAM profile web, and take
        the 3D building and its library out.
+3. [x] Pause Pembersihan asrama for students.

@@ -150,8 +150,19 @@ export function pagesForAccount(
   return pagesFor(roles).filter((page) => !needsDormResident(roles, page.id));
 }
 
-function roleHasTab(role: RoleId, page: PageId, tab: string): boolean {
-  const tabs: Partial<Record<PageId, readonly string[]>> = ROLES[role].tabs;
+type TabsByPage = Partial<Record<PageId, readonly string[]>>;
+
+/** Whether a role of an account has a tab; its paused tabs are closed when its paused actions are. */
+function roleHasTab(
+  role: RoleId,
+  page: PageId,
+  tab: string,
+  roles: readonly RoleId[],
+): boolean {
+  const tabs: TabsByPage = ROLES[role].tabs;
+  const pausedTabs: TabsByPage = ROLES[role].pausedTabs ?? {};
+  const isPaused = pausedTabs[page]?.includes(tab) ?? false;
+  if (isPaused && hasPausedActions(roles)) return false;
   return tabs[page]?.includes(tab) ?? false;
 }
 
@@ -163,7 +174,7 @@ export function tabsFor(
   const page = PAGES.find((candidate) => candidate.id === pageId);
   if (!page || !("tabs" in page)) return [];
   return page.tabs.filter((tab) =>
-    roles.some((role) => roleHasTab(role, pageId, tab.id)),
+    roles.some((role) => roleHasTab(role, pageId, tab.id, roles)),
   );
 }
 
@@ -173,7 +184,7 @@ export function mayOpenTab(
   tab: string,
 ): boolean {
   if (!mayOpenPage(roles, page)) return false;
-  return roles.some((role) => roleHasTab(role, page, tab));
+  return roles.some((role) => roleHasTab(role, page, tab, roles));
 }
 
 /** The limits of these roles of an account together. */

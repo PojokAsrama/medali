@@ -421,8 +421,9 @@ export type RowRule = "all" | "own_program" | "own_mentees" | "self";
 type RoleTabs = { [P in TabbedPageId]?: readonly TabId<P>[] };
 
 /**
- * Whether what each role lists as `pausedActions` is refused for now.
- * Turned off, every action is back, with nothing removed.
+ * Whether what each role lists as `pausedActions` is refused for now, and
+ * its `pausedTabs` closed. Turned off, all of it is back, with nothing
+ * removed.
  */
 export const ACTIONS_PAUSED = true;
 
@@ -450,6 +451,8 @@ export interface Role {
   opensDormOnCards?: boolean;
   /** Those of its actions refused while `ACTIONS_PAUSED` is on. */
   pausedActions?: readonly Action[];
+  /** Those of its tabs closed while its actions are paused. */
+  pausedTabs?: RoleTabs;
   rows: RowRule;
 }
 
@@ -822,13 +825,17 @@ export const ROLES: Record<RoleId, Role> = {
     ],
     opensDormOnCards: true,
     // Attendance is taken on the BAM web for now, so its parts here wait.
+    // Pembersihan asrama waits too, until the BAM starts it in MEDALI.
     pausedActions: [
       "view_own_dorm_attendance",
       "ask_dorm_clarification",
       "fill_floor_attendance",
       "see_own_floor_reasons",
       "view_running_announcements",
+      "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
     ],
+    pausedTabs: { dorm: ["cleaning"] },
     rows: "self",
   },
   dorm_manager: {

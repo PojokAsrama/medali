@@ -22,6 +22,8 @@ describe("the actions paused for students", () => {
     "fill_floor_attendance",
     "see_own_floor_reasons",
     "view_running_announcements",
+    "view_own_dorm_cleaning",
+    "send_dorm_cleaning_proof",
   ] as const;
 
   it("are refused to a student while the pause is on", () => {
@@ -65,5 +67,25 @@ describe("the server with the pause as it is set", () => {
       true,
     );
     expect(may(["student", "bam_kordum"], "fill_floor_attendance")).toBe(true);
+  });
+
+  it("closes Pembersihan asrama to a student only, and gives it back with the pause off", async () => {
+    vi.doUnmock("@/auth/roles");
+    vi.resetModules();
+    const { mayOpenTab, tabsFor } = await import("./access");
+    const { ACTIONS_PAUSED } = await import("./roles");
+
+    const cleaning = ACTIONS_PAUSED ? [] : ["cleaning"];
+    expect(tabsFor(["student"], "dorm").map((tab) => tab.id)).toEqual([
+      "activities",
+      "leave",
+      ...cleaning,
+      "violations",
+    ]);
+    expect(mayOpenTab(["student"], "dorm", "cleaning")).toBe(!ACTIONS_PAUSED);
+    expect(mayOpenTab(["dorm_manager"], "dorm", "cleaning")).toBe(true);
+    expect(mayOpenTab(["student", "bam_kordum"], "dorm", "cleaning")).toBe(
+      true,
+    );
   });
 });
