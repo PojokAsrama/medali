@@ -25,7 +25,7 @@ import {
   type ViolationNumbers,
 } from "./violation-board";
 import { NOT_REDUCED } from "./violation-conditions";
-import { periodDays } from "./violation-periods";
+import { type PeriodDays, periodDays } from "./violation-periods";
 import { readLetterMarks } from "./warning-calls";
 import type { WarningLevel } from "./warning-ids";
 
