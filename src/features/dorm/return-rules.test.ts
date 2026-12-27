@@ -212,6 +212,25 @@ describe("recordFault", () => {
   });
 });
 
+describe("a report rejected before leave was extended", () => {
+  const EXTENDED = { ...OUTING, endsAt: on("2026-10-14T21:00") };
+  const NOW = on("2026-10-14T17:00");
+
+  it("leaves the way open for a new one, though the new return time is far", () => {
+    const rejected = report({
+      status: "rejected",
+      rejectionNote: "Foto buram.",
+    });
+
+    expect(reportFault(EXTENDED, NOW, true)).toBeNull();
+    expect(reportFault(EXTENDED, NOW)).not.toBeNull();
+    expect(ownReturnOf(EXTENDED, rejected, true, NOW)).toEqual({
+      kind: "open",
+      rejectionNote: "Foto buram.",
+    });
+  });
+});
+
 describe("ownReturnOf", () => {
   it("says when the report opens, before that", () => {
     expect(ownReturnOf(OUTING, null, true, on("2026-10-14T15:29"))).toEqual({

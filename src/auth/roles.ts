@@ -43,6 +43,8 @@ export const ACTIONS = [
   "decide_dorm_leave",
   "review_dorm_leave",
   "review_sick_dorm_leave",
+  "extend_dorm_leave",
+  "extend_sick_dorm_leave",
   "ask_dorm_leave",
   "report_dorm_return",
   "verify_dorm_return",
@@ -218,6 +220,10 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat izin khusus sakit atau berobat, lalu menolak atau merekomendasikan yang menunggu",
   review_dorm_leave:
     "Memeriksa izin asrama yang menunggu, lalu menolak atau merekomendasikannya",
+  extend_dorm_leave:
+    "Memperpanjang jam kembali izin pesiar dan izin khusus yang disetujui",
+  extend_sick_dorm_leave:
+    "Memperpanjang jam kembali izin khusus sakit atau berobat yang disetujui",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
   report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
@@ -903,6 +909,7 @@ export const ROLES: Record<RoleId, Role> = {
     tabs: { dorm: ALL_DORM },
     actions: [
       ...BPHK_ACTIONS,
+      "extend_dorm_leave",
       "change_floor_commanders",
       "erase_dorm_activities",
       "manage_dorm_violation_types",
@@ -942,6 +949,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_dorm_leave",
+      "extend_dorm_leave",
       "check_dorm_return",
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
@@ -1029,6 +1037,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_sick_dorm_leave",
+      "extend_sick_dorm_leave",
       ...BAM_VIOLATION_ACTIONS,
       "view_dorm_dashboard_physical",
       "view_dorm_dashboard_physical_names",

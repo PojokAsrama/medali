@@ -29,6 +29,7 @@ import { lateMinutes, reportFault } from "./return-rules";
 import {
   hasOpenReport,
   lockLeave,
+  readLatestReports,
   readOwnLeave,
   type StoredLeave,
 } from "./return-store";
@@ -102,7 +103,8 @@ async function answerAfterLoss(
   if (kept !== null) return kept;
   const now = await readOwnLeave(db, leave.studentId, leave.id);
   if (now === undefined) return LEAVE_NOT_FOUND;
-  return reportFault(now, at) ?? REPORT_WAITS;
+  // It was open when this report was sent.
+  return reportFault(now, at, true) ?? REPORT_WAITS;
 }
 
 /**
@@ -112,7 +114,8 @@ async function answerAfterLoss(
  * another answers as one that does not exist. The time of the report is
  * `at`, the moment on the server's clock: what the phone says is not
  * asked. It needs the resident's report of leaving on that leave first.
- * It opens some minutes before the return time; a report after
+ * It opens some minutes before the return time, unless one was sent
+ * before; a report after
  * the return time is late, and says by how many minutes. A report that
  * waits is not replaced, while a new photo may follow a rejected one.
  * `reportId` is the key the form made: a report sent twice is kept once,
@@ -142,7 +145,8 @@ export async function sendReturnReport(
   if (!leave) return LEAVE_NOT_FOUND;
   const before = await answerOfKept(db, reportId, leave);
   if (before !== null) return before;
-  const wrong = reportFault(leave, at);
+  const reports = await readLatestReports(db, [leave.id]);
+  const wrong = reportFault(leave, at, reports.has(leave.id));
   if (wrong !== null) return wrong;
   if (!(await readDeparture(db, leave.id))) return RETURN_NEEDS_DEPARTURE;
   if (await hasOpenReport(db, leave.id)) return REPORT_WAITS;
