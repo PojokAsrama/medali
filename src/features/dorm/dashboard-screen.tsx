@@ -1,6 +1,6 @@
 import { type ReactNode, Suspense } from "react";
 import type { DormId } from "@/dorms/dorms";
-import { BuildingView } from "@/features/dorm-building/building-view";
+import { BamProfilePreview } from "@/features/dorm-look/bam-profile-preview";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import { PartFault } from "@/ui/part-fault";
 import type { TabLinksProps } from "@/ui/tab-links";
@@ -138,7 +138,7 @@ export function DashboardScreen({
   return (
     <>
       <TabbedHead title="Asrama" tabs={tabs} lede={dashboardLede(dorm)} />
-      <BuildingView />
+      <BamProfilePreview />
       <DormChoiceField chosen={dorm} />
       <DashboardPart
         choice={dorm}
