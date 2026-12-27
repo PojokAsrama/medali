@@ -19,8 +19,9 @@ import {
  * counts. Naik ke Pengelola: the appeal time is over without an appeal,
  * its appeal was rejected, or, for one from a violation file, Masa
  * advokasi BAM is over; it counts. Dikurangi: it went up and
- * Pengelola Asrama reduced it, so it no longer counts. Klarifikasi ke
- * BAM: BAM - KI rejected a return report; it stays so and never counts.
+ * Pengelola Asrama reduced it, so it no longer counts. Diputihkan: BAM accepted
+ * the appeal of one from a violation file, so it no longer counts.
+ * Klarifikasi ke BAM: BAM - KI rejected a return report; it stays so and never counts.
  */
 export type ViolationStatus =
   | "bam_clarification"
@@ -30,7 +31,8 @@ export type ViolationStatus =
   | "appeal_waiting"
   | "appeal_accepted"
   | "escalated"
-  | "reduced";
+  | "reduced"
+  | "cleared";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -94,10 +96,10 @@ export function violationStatus(
 }
 
 /**
- * Where a violation stands on a record, with whether it is reduced and
- * its punishment: Klarifikasi ke BAM stays so; only a violation that
+ * Where a violation stands on a record, with whether it is reduced or
+ * cleared and its punishment: Klarifikasi ke BAM stays so; only a violation that
  * went up is reduced, and it stays Dikurangi until the reduction is
- * undone.
+ * undone; one cleared stays Diputihkan the same way.
  */
 export function recordStatus(
   announcedAt: Date,
@@ -106,8 +108,10 @@ export function recordStatus(
   now: Date,
   punishment: Punishment,
   fromFile: boolean,
+  cleared = false,
 ): ViolationStatus {
   if (punishment === BAM_CLARIFICATION) return "bam_clarification";
+  if (cleared) return "cleared";
   if (reduced) return "reduced";
   return violationStatus(announcedAt, appeal, now, fromFile);
 }

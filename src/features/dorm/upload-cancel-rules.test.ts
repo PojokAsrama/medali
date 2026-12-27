@@ -37,6 +37,7 @@ describe("rowCancelStep", () => {
     enteredAt: new Date("2026-12-21T12:00:00Z"),
     fromFile: true,
     reducedAt: null,
+    clearedAt: null,
     punishment: "tks",
     appeal: null,
     appealDecidedAt: null,

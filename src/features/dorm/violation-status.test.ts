@@ -152,6 +152,22 @@ describe("recordStatus", () => {
     ).toBe("appeal_accepted");
   });
 
+  it("is Diputihkan once cleared, before and after its points would count", () => {
+    for (const minutes of [30, 60 * 24 * 30]) {
+      expect(
+        recordStatus(
+          ANNOUNCED,
+          null,
+          false,
+          minutesLater(minutes),
+          "tks",
+          true,
+          true,
+        ),
+      ).toBe("cleared");
+    }
+  });
+
   it("is Klarifikasi ke BAM for that punishment, whatever the clock and the appeal say", () => {
     for (const minutes of [0, 30, 180, 60 * 24 * 30]) {
       expect(

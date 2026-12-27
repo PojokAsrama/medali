@@ -17,6 +17,7 @@ import type { Parsed } from "@/parsed";
 import { isOwnRecord, OWN_RECORD } from "./own-record";
 import {
   ALREADY_REMOVED,
+  CLEARED_NOT_REMOVED,
   COUNTED_IN_LETTER,
   REDUCED_NOT_REMOVED,
   REMOVAL_TOO_LATE,
@@ -59,6 +60,7 @@ const REFUSALS: Record<Exclude<RemovalStanding, "removable">, Parsed<never>> = {
   removed: ALREADY_REMOVED,
   not_announced: REMOVED_NOT_FOUND,
   reduced: REDUCED_NOT_REMOVED,
+  cleared: CLEARED_NOT_REMOVED,
   in_letter: COUNTED_IN_LETTER,
   not_allowed: REMOVE_NOT_ALLOWED,
   too_late: REMOVAL_TOO_LATE,
@@ -93,6 +95,7 @@ export const REMOVAL_FIELDS = {
   enteredBy: dormViolations.enteredBy,
   cancelledAt: dormViolations.cancelledAt,
   reducedAt: dormViolations.reducedAt,
+  clearedAt: dormViolations.clearedAt,
   removedAt: dormViolations.removedAt,
   punishment: dormViolations.punishment,
   appeal: dormViolationAppeals.status,
@@ -163,7 +166,7 @@ function checked(sent: SentRemoval): Parsed<CheckedRemoval> {
  * announcement; BAM - KI and BAM - Kabid Sisfo up to 7 days after its
  * announcement. Refused for any other role before anything is read, for
  * the account's own violation, for one not announced, cancelled,
- * reduced or removed already, for one an SP issued already counted,
+ * reduced, cleared or removed already, for one an SP issued already counted,
  * and after the time allowed, by the server's clock `now`. What was
  * sent comes from outside and is not trusted. Gives back the day of the
  * violation.

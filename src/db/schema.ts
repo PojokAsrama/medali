@@ -2288,7 +2288,10 @@ export const dormViolationUploads = pgTable(
  * undone reduction takes the mark away, and the log keeps both. One
  * removed as a wrong entry after its announcement keeps its row too,
  * marked with the reason, who and when, and is never shown or counted
- * again. The reason of Klarifikasi ke BAM holds the whole note of BAM -
+ * again. One from a violation file whose appeal BAM accepted is cleared:
+ * it keeps its row and its id_bam, marked with the reason, who and when,
+ * and no longer counts; an undone clearing takes the mark away. The
+ * reason of Klarifikasi ke BAM holds the whole note of BAM -
  * KI, so it may be longer than one BAM types.
  */
 export const dormViolations = pgTable(
@@ -2329,6 +2332,10 @@ export const dormViolations = pgTable(
     removedAt: timestamp({ withTimezone: true }),
     /** Alasan of "Hapus (salah input)"; empty unless the violation is removed. */
     removalReason: text().notNull().default(""),
+    clearedBy: uuid().references(() => accounts.id),
+    clearedAt: timestamp({ withTimezone: true }),
+    /** Alasan of "Putihkan (advokasi diterima)"; empty unless the violation is cleared. */
+    clearingReason: text().notNull().default(""),
     /** The violation file it came from; null for the form. */
     uploadId: uuid().references(() => dormViolationUploads.id),
     /**
@@ -2415,14 +2422,26 @@ export const dormViolations = pgTable(
       "dorm_violations_removed_announced_not_cancelled_or_reduced",
       sql`${table.removedAt} is null or (${table.removedAt} >= ${table.announcedAt} and ${table.cancelledAt} is null and ${table.reducedAt} is null)`,
     ),
+    check(
+      "dorm_violations_clearing_is_whole",
+      sql`(${table.clearedBy} is null) = (${table.clearedAt} is null) and (${table.clearedAt} is null) = (${table.clearingReason} = '')`,
+    ),
+    check(
+      "dorm_violations_clearing_reason_length",
+      sql`${table.clearingReason} = '' or char_length(${table.clearingReason}) between ${sql.raw(String(REMOVAL_REASON_MIN_LENGTH))} and ${sql.raw(String(REMOVAL_REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violations_cleared_only_from_file_announced_and_in_force",
+      sql`${table.clearedAt} is null or (${table.uploadId} is not null and ${table.clearedAt} >= ${table.announcedAt} and ${table.cancelledAt} is null and ${table.reducedAt} is null and ${table.removedAt} is null)`,
+    ),
   ],
 );
 
 /**
- * Every entry, cancel, appeal, decision, reduction, undone reduction and
- * removal of a dorm violation: who and when. A violation cannot be changed
+ * Every entry, cancel, appeal, decision, reduction, undone reduction,
+ * removal, clearing and undone clearing of a dorm violation: who and when. A violation cannot be changed
  * otherwise, so what it was before and after is the action, with the
- * reason of the reduction a reduction or its undoing concerns, which an
+ * reason of the reduction or clearing it or its undoing concerns, which an
  * undoing takes off the violation. Rows here cannot be changed or
  * deleted; the database refuses it. A violation is held by its log
  * lines, so it cannot be deleted either.
@@ -2441,6 +2460,8 @@ export const dormViolationChanges = pgTable(
     action: dormViolationChangeAction().notNull(),
     /** Dasar pengurangan of a reduction or its undoing; empty for every other line. */
     reductionReason: text().notNull().default(""),
+    /** Alasan of a clearing or its undoing; empty for every other line. */
+    clearingReason: text().notNull().default(""),
     /** The type picked, with its points, on a line that types an old violation; none on every other line. */
     typeId: uuid().references(() => dormViolationTypes.id),
     points: integer(),

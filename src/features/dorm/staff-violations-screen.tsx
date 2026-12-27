@@ -5,6 +5,7 @@ import { NumberCard, NumberCards } from "@/ui/number-cards";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead, TabNote } from "@/ui/tabbed-head";
 import { AnnouncementPanel } from "./announcement-panel";
+import { ClearingsPanel } from "./clearings-panel";
 import { ReductionsPanel } from "./reductions-panel";
 import { RemovalsPanel } from "./removals-panel";
 import type { StaffViolations } from "./staff-violations";
@@ -133,7 +134,8 @@ function keptBesideDay(params: StaffViolationParams): [string, string][] {
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for those who read
  * it, "Panggilan klarifikasi dan surat peringatan", "Rekap pelanggaran per
  * mahasiswa" with the box of one student, "Riwayat pengurangan
- * pelanggaran" and "Riwayat penghapusan" for those who read them,
+ * pelanggaran", "Riwayat penghapusan" and "Riwayat pemutihan" for those
+ * who read them,
  * "Pengumuman pelanggaran", and "Jenis pelanggaran" for those who
  * manage it.
  */
@@ -156,6 +158,7 @@ export function StaffViolationsScreen({
   ownRecord,
   types,
   removableIds,
+  clearableIds,
   closes = false,
 }: {
   tabs: TabLinksProps;
@@ -190,6 +193,8 @@ export function StaffViolationsScreen({
   types: ReactNode;
   /** The announced rows the account may remove, or null for an account that removes none. */
   removableIds: string[] | null;
+  /** The announced rows the account may clear, or null for an account that clears none. */
+  clearableIds: string[] | null;
   /** Whether the account closes follow-ups not carried out. */
   closes?: boolean;
 }) {
@@ -251,11 +256,20 @@ export function StaffViolationsScreen({
       {board.removals !== null && (
         <RemovalsPanel removals={board.removals} params={params} />
       )}
+      {board.clearings !== null && (
+        <ClearingsPanel
+          clearings={board.clearings}
+          params={params}
+          clears={clearableIds !== null}
+          ownStudentId={ownStudentId}
+        />
+      )}
       <AnnouncementPanel
         announcement={board.announcement}
         now={now}
         reader="staff"
         removableIds={removableIds}
+        clearableIds={clearableIds}
         closer={closer}
         open={{
           count: board.announcement.openFollowUps,

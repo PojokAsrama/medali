@@ -71,7 +71,8 @@ function DayChoice({
  * "Pengumuman pelanggaran": the violations announced on one violation
  * day, chosen from every day that has any, 20 a page. `keep` holds the
  * other parts of the address, which a new day keeps. For staff who may
- * remove violations, "Hapus (salah input)" on the rows of `removableIds`.
+ * remove or clear violations, "Hapus (salah input)" on the rows of
+ * `removableIds` and "Putihkan (advokasi diterima)" on `clearableIds`.
  */
 export function AnnouncementPanel({
   announcement,
@@ -81,6 +82,7 @@ export function AnnouncementPanel({
   keep,
   addressOfPage,
   removableIds = null,
+  clearableIds = null,
   open = null,
   closer = null,
 }: {
@@ -92,6 +94,8 @@ export function AnnouncementPanel({
   addressOfPage: (page: number) => string;
   /** The rows the account may remove, or null for an account that removes none. */
   removableIds?: string[] | null;
+  /** The rows the account may clear, or null for an account that clears none. */
+  clearableIds?: string[] | null;
   /** The follow-ups not carried out, or null for a reader who does not see them. */
   open?: OpenFollowUps | null;
   /** The account as one that closes follow-ups, or null when it does not. */
@@ -107,10 +111,11 @@ export function AnnouncementPanel({
         </div>
         <DayChoice announcement={announcement} open={open} keep={keep} />
       </div>
-      {removableIds !== null ? (
+      {removableIds !== null || clearableIds !== null ? (
         <RemovableTable
           rows={announcement.rows}
-          removableIds={removableIds}
+          removableIds={removableIds ?? []}
+          clearableIds={clearableIds ?? []}
           now={now}
           empty={empty}
           closer={closer}

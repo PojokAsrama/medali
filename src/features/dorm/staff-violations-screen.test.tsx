@@ -24,6 +24,10 @@ vi.mock("./reduction-actions", () => ({
 vi.mock("./removal-actions", () => ({
   removeViolationAction: vi.fn(),
 }));
+vi.mock("./clearing-actions", () => ({
+  clearViolationAction: vi.fn(),
+  undoClearingAction: vi.fn(),
+}));
 vi.mock("./follow-up-actions", () => ({ closeFollowUpAction: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -52,6 +56,7 @@ const BOARD: StaffViolations = {
   letters: [],
   reductions: null,
   removals: null,
+  clearings: null,
 };
 
 /** The own record of a BAM member who lives in the dorm, with one violation still open to appeal. */
@@ -82,6 +87,7 @@ const OWN: OwnRecordData = {
         fromFile: false,
         appeal: null,
         reduced: false,
+        cleared: false,
         reductionReason: "",
         followUp: null,
         ownAppeal: null,
@@ -109,6 +115,7 @@ function screen(
   search = "",
   removableIds: string[] | null = null,
   closes = false,
+  clearableIds: string[] | null = null,
 ): string {
   const params = { ...readStaffViolationParams({}), query: search };
   return renderToStaticMarkup(
@@ -130,6 +137,7 @@ function screen(
       callProcess={null}
       types={null}
       removableIds={removableIds}
+      clearableIds={clearableIds}
       closes={closes}
       ownRecord={
         <OwnRecord
@@ -293,6 +301,7 @@ function boxRow(day: string, more: Partial<AnnouncedViolation> = {}) {
     fromFile: false,
     appeal: null,
     reduced: false,
+    cleared: false,
     reductionReason: "",
     followUp: null,
     ...more,
@@ -447,7 +456,7 @@ describe("Hapus (salah input) on Pengumuman pelanggaran", () => {
     const [first] = withAnnouncement().announcement.rows;
     const shown = screen(withAnnouncement(), false, "", [first?.id ?? ""]);
 
-    expect(shown).toContain(">Penghapusan</th>");
+    expect(shown).toContain(">Tindakan</th>");
     expect(shown.match(/>Hapus \(salah input\)<\/button>/g)).toHaveLength(1);
   });
 
@@ -456,7 +465,7 @@ describe("Hapus (salah input) on Pengumuman pelanggaran", () => {
 
     expect(shown).toContain("Penghuni Uji Kurangi");
     expect(shown).not.toContain("Hapus (salah input)");
-    expect(shown).not.toContain(">Penghapusan</th>");
+    expect(shown).not.toContain(">Tindakan</th>");
   });
 });
 
@@ -563,5 +572,97 @@ describe("Riwayat penghapusan", () => {
 
   it("is not drawn for an account that does not read it", () => {
     expect(screen(BOARD)).not.toContain("Riwayat penghapusan");
+  });
+});
+
+describe("Putihkan (advokasi diterima)", () => {
+  const row = boxRow("2026-10-11", { fromFile: true, points: 9 });
+  const announced: StaffViolations = {
+    ...BOARD,
+    announcement: {
+      ...BOARD.announcement,
+      days: [{ day: row.day, count: 1 }],
+      day: row.day,
+      rows: [row],
+      matching: 1,
+    },
+  };
+
+  it("shows on the rows the account may clear, beside Hapus on those it may remove, one title per column", () => {
+    const both = screen(announced, false, "", [row.id], false, [row.id]);
+    expect(both).toContain("Putihkan (advokasi diterima)");
+    expect(both).toContain("Hapus (salah input)");
+    expect(both).toContain("<th>Poin</th>");
+
+    const clearsOnly = screen(announced, false, "", null, false, [row.id]);
+    expect(clearsOnly).toContain("Putihkan (advokasi diterima)");
+    expect(clearsOnly).not.toContain("Hapus (salah input)");
+
+    expect(screen(announced)).not.toContain("Putihkan (advokasi diterima)");
+    const none = screen(announced, false, "", null, false, []);
+    expect(none).not.toContain("Putihkan (advokasi diterima)");
+  });
+
+  const cleared = {
+    id: "00000000-0000-4000-8000-0000000000c1",
+    studentId: BOX_STUDENT,
+    name: "Penghuni Uji Putih",
+    nim: "9900990503",
+    day: "2026-10-09",
+    reason: "Terlambat apel pagi",
+    punishment: "tks" as const,
+    otherPunishment: "",
+    clearingReason: "Advokasi diterima di BAM.",
+    clearedBy: "Petugas Uji",
+    clearedAt: NOW,
+  };
+  const history = (rows = [cleared]): StaffViolations => ({
+    ...BOARD,
+    clearings: { rows, matching: rows.length, page: 1 },
+  });
+
+  it("gives Riwayat pemutihan with Batalkan and the upload to those who clear, and to Kepala Unit the list alone", () => {
+    const clears = screen(history(), false, "", null, false, []);
+    expect(clears).toContain("Riwayat pemutihan");
+    expect(clears).toContain("Advokasi diterima di BAM.");
+    expect(clears).toContain(">Batalkan</button>");
+
+    const reads = screen(history());
+    expect(reads).toContain("Petugas Uji");
+    expect(reads).not.toContain(">Batalkan</button>");
+
+    expect(screen()).not.toContain("Riwayat pemutihan");
+  });
+
+  it("gives no Batalkan on the clearing of the account's own student", () => {
+    const own = [{ ...cleared, studentId: OWN_STUDENT }];
+    expect(screen(history(own), false, "", null, false, [])).not.toContain(
+      ">Batalkan</button>",
+    );
+  });
+
+  it("shows Diputihkan in the box of the student, and under an SP how many it counted were cleared since", () => {
+    const board: StaffViolations = {
+      ...withBox(),
+      letters: [
+        {
+          level: 1,
+          issuedAt: NOW,
+          result: null,
+          proposalNote: null,
+          clearedAfter: 2,
+        },
+      ],
+    };
+    if (board.student === null) throw new Error("There is no box.");
+    board.student.rows = [{ ...row, cleared: true }];
+    const shown = screen(board, true);
+
+    expect(shown).toContain("Diputihkan");
+    expect(shown).toContain("advokasi diterima BAM");
+    expect(shown).toContain(
+      "2 pelanggaran yang dihitung dalam SP ini diputihkan setelah SP terbit.",
+    );
+    expect(shown).not.toContain(">Kurangi</button>");
   });
 });

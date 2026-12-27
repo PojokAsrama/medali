@@ -28,6 +28,7 @@ const ROW: OwnViolation = {
   fromFile: false,
   appeal: null,
   reduced: false,
+  cleared: false,
   reductionReason: "",
   followUp: null,
   ownAppeal: null,

@@ -21,6 +21,7 @@ const VIOLATION: RemovedViolation = {
   enteredBy: ENTERER,
   cancelledAt: null,
   reducedAt: null,
+  clearedAt: null,
   removedAt: null,
   punishment: "warning",
   appeal: null,

@@ -61,8 +61,8 @@ violation is cleared: its points no longer count, and its trace stays.
 
 1. [x] Points of a file violation count from 00:00 two days after its
        announcement.
-2. [ ] Clear one violation and undo it.
+2. [x] Clear one violation and undo it.
 3. [ ] Clear many from the CSV, with its preview.
-4. [ ] The history of clearings, the resident's view and the note on an
+4. [x] The history of clearings, the resident's view and the note on an
        SP.
 5. [ ] Sample data.

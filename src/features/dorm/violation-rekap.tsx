@@ -4,10 +4,11 @@ import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import { ModalDialog } from "@/ui/modal-dialog";
 import { PressableRow } from "@/ui/pressable-row";
+import { clearedAfterWords } from "./clearing-words";
 import type { FollowUpCloser } from "./follow-up-note";
 import { ReducibleTable } from "./reducible-table";
 import { RekapFilterRow, type SemesterChoice } from "./rekap-filters";
-import type { ShownLetter } from "./student-letters";
+import type { BoxLetter } from "./staff-violations";
 import {
   type StaffViolationParams,
   staffViolationsAddress,
@@ -165,7 +166,7 @@ export function StudentViolationsDialog({
 }: {
   student: StudentViolations;
   /** Their SPs of the semester, with what the account may read of them. */
-  letters: ShownLetter[];
+  letters: BoxLetter[];
   params: StaffViolationParams;
   semesterTitle: string;
   now: Date;
@@ -192,6 +193,8 @@ export function StudentViolationsDialog({
           {letters.map((letter) => (
             <p key={letter.level} className={warnings.box}>
               {issuedWords(letter)}
+              {letter.clearedAfter > 0 &&
+                ` ${clearedAfterWords(letter.clearedAfter)}`}
             </p>
           ))}
         </div>

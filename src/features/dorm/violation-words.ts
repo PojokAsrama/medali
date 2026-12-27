@@ -26,6 +26,7 @@ export const STATUS_WORDS: Record<ViolationStatus, string> = {
   appeal_accepted: "Advokasi diterima",
   escalated: "Naik ke Pengelola",
   reduced: "Dikurangi",
+  cleared: "Diputihkan",
 };
 
 /** What a violation recorded before "Jenis pelanggaran" existed shows until its type is picked. */

@@ -19,6 +19,7 @@ const GONE_UP = {
   announcedAt: ANNOUNCED,
   cancelledAt: null,
   reducedAt: null,
+  clearedAt: null,
   appeal: null,
   fromFile: false,
 };

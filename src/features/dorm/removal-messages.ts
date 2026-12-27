@@ -25,6 +25,10 @@ export const REDUCED_NOT_REMOVED = refusal(
   "Pelanggaran yang sudah dikurangi Pengelola Asrama tidak dapat dihapus.",
 );
 
+export const CLEARED_NOT_REMOVED = refusal(
+  "Pelanggaran yang sudah diputihkan tidak dapat dihapus. Batalkan pemutihannya dulu bila memang salah input.",
+);
+
 export const REMOVAL_TOO_LATE = refusal(
   "Batas waktu menghapus pelanggaran ini sudah lewat. Pencatat dapat menghapus pada hari pengumuman; BAM - KI dan BAM - Kabid Sisfo dalam 7 hari sejak diumumkan.",
 );

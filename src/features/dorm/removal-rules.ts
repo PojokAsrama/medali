@@ -41,6 +41,7 @@ export interface RemovedViolation {
   enteredBy: string;
   cancelledAt: Date | null;
   reducedAt: Date | null;
+  clearedAt: Date | null;
   removedAt: Date | null;
   punishment: Punishment;
   appeal: AppealStatus | null;
@@ -75,7 +76,7 @@ export interface RemovalRights {
 
 /**
  * Whether an account may remove a violation at a moment: only once it is
- * announced and not cancelled, never once reduced, removed or counted
+ * announced and not cancelled, never once reduced, cleared, removed or counted
  * in an SP issued already, and only within the time its rights allow.
  */
 export type RemovalStanding =
@@ -83,6 +84,7 @@ export type RemovalStanding =
   | "removed"
   | "not_announced"
   | "reduced"
+  | "cleared"
   | "in_letter"
   | "not_allowed"
   | "too_late";
@@ -143,6 +145,7 @@ export function removalStanding(
   if (violation.cancelledAt !== null) return "not_announced";
   if (now < violation.announcedAt) return "not_announced";
   if (violation.reducedAt !== null) return "reduced";
+  if (violation.clearedAt !== null) return "cleared";
   if (isCountedInLetter(violation)) return "in_letter";
   const entered = rights.entered && violation.enteredBy === actorId;
   if (rights.any && withinRemovalDays(violation.announcedAt, now)) {

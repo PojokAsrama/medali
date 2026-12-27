@@ -40,6 +40,9 @@ const NOT_CLARIFICATION = ne(dormViolations.punishment, BAM_CLARIFICATION);
 /** Not reduced by Pengelola Asrama, or its reduction undone. */
 export const NOT_REDUCED = isNull(dormViolations.reducedAt);
 
+/** Not cleared because BAM accepted its appeal, or its clearing undone. */
+export const NOT_CLEARED = isNull(dormViolations.clearedAt);
+
 /**
  * Whether a violation came from a violation file of BAM: its appeals go
  * through BAM, so it has Masa advokasi BAM in place of Masa advokasi.
@@ -76,11 +79,12 @@ export function inAppealAt(now: Date): SQL | undefined {
   );
 }
 
-/** Kept and in Masa advokasi BAM at `now`: from a violation file, announced, and not counting yet. */
+/** Kept and in Masa advokasi BAM at `now`: from a violation file, announced, not counting yet and not cleared. */
 function inBamAppealAt(now: Date): SQL | undefined {
   return and(
     announcedBy(now),
     NOT_CLARIFICATION,
+    NOT_CLEARED,
     isNotNull(dormViolations.uploadId),
     gte(dormViolations.announcedAt, fileCountedBefore(now)),
     NO_APPEAL,
@@ -96,11 +100,14 @@ export function inAppealOrWaitingAt(now: Date): SQL | undefined {
   );
 }
 
-/** Advokasi diterima: it never counts. */
-export const APPEAL_ACCEPTED = and(KEPT, appealIs("accepted"));
+/** Advokasi diterima, in Medali or, for one cleared, in BAM: it never counts. */
+export const APPEAL_ACCEPTED = and(
+  KEPT,
+  or(appealIs("accepted"), isNotNull(dormViolations.clearedAt)),
+);
 
 /**
- * Kept, not reduced, not Klarifikasi ke BAM, and gone up to
+ * Kept, not reduced, not cleared, not Klarifikasi ke BAM, and gone up to
  * Pengelola Asrama at `now`: without an appeal, its appeal time over, in
  * Medali or in BAM, or its appeal rejected. Only these count.
  */
@@ -118,6 +125,7 @@ export function escalatedBy(now: Date): SQL | undefined {
   return and(
     KEPT,
     NOT_REDUCED,
+    NOT_CLEARED,
     NOT_CLARIFICATION,
     or(and(timeOver, NO_APPEAL), appealIs("rejected")),
   );
@@ -126,8 +134,8 @@ export function escalatedBy(now: Date): SQL | undefined {
 /**
  * The points of the violations a grouped read holds that count at
  * `now`: those gone up to Pengelola Asrama, as `escalatedBy` tells, with
- * the points each kept. An accepted appeal and a reduction take a
- * violation's points away; one "Belum berjenis" counts 0.
+ * the points each kept. An accepted appeal, a reduction and a
+ * clearing take a violation's points away; one "Belum berjenis" counts 0.
  */
 export function countedPointsAt(now: Date): SQL<number> {
   return sql<number>`(coalesce(sum(${dormViolations.points}) filter (where ${escalatedBy(now)}), 0))::int`;
