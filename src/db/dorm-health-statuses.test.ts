@@ -60,7 +60,12 @@ describe("a dorm health status", () => {
         .select()
         .from(dormHealthStatuses)
         .where(eq(dormHealthStatuses.studentId, studentId));
-      expect(kept).toEqual({ ...status, removedBy: null, removedAt: null });
+      expect(kept).toEqual({
+        ...status,
+        roomId: null,
+        removedBy: null,
+        removedAt: null,
+      });
       const again = inOwnStep(db, (tx) =>
         tx
           .insert(dormHealthStatuses)

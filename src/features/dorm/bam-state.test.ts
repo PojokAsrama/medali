@@ -5,7 +5,10 @@ import type { OutsideRead } from "@/auth/outside-readers";
 import type { Database } from "@/db/connect";
 import { dormHealthStatuses, dormLeaves } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
 import { type BamState, readBamState } from "./bam-state";
+import { changeDormHealthStatus } from "./change-dorm-health-status";
+import { addCareRoom } from "./keep-care-rooms";
 import { makeNonResident } from "./make-non-resident";
 import { addHealthActor } from "./test-health";
 import { addTestResidents, type TestResident } from "./test-leave";
@@ -292,6 +295,45 @@ describe("what the BAM web reads", () => {
           nim: "9990095001",
           status: "sembuh",
           sejak: "7990-10-05T00:00:00+07:00",
+        },
+      ]);
+    });
+  });
+
+  it("gives nothing of a care room, and the same answer after a move between rooms", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, staff, addStatus } = await setUp(db);
+      const actor = { ...staff, roles: ["head_of_unit" as const] };
+      const addRoom = async (name: string, kind: string) => {
+        const added = await addCareRoom(db, actor, { name, kind });
+        if (!added.ok) throw new Error(added.error);
+        return added.value.id;
+      };
+      const isolate = (roomId: string) =>
+        changeDormHealthStatus(
+          db,
+          actor,
+          ani.studentId,
+          "dorm_isolation",
+          STARTING_LIMITS,
+          "7990-10-12",
+          roomId,
+        );
+      await addStatus(ani, {});
+      const before = await readOwn(db);
+      const isolation = await addRoom(`${SECRET} 1`, "isolation");
+      const accessible = await addRoom(`${SECRET} 2`, "accessible");
+
+      expect(await isolate(isolation)).toMatchObject({ ok: true });
+      expect(await readOwn(db)).toEqual(before);
+      expect(await isolate(accessible)).toMatchObject({ ok: true });
+      expect(await readOwn(db)).toEqual(before);
+
+      expect(before.sakit).toEqual([
+        {
+          nim: "9990095001",
+          status: "isolasi_asrama",
+          sejak: "7990-10-10T20:15:00+07:00",
         },
       ]);
     });

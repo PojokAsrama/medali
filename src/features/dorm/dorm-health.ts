@@ -18,6 +18,8 @@ import {
   sickParts,
 } from "@/health-notes/sick-list";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
+import type { CareRoom } from "./care-room-ids";
+import { readCareRooms, readRoomsOf } from "./care-rooms";
 import type { DormHealthParams } from "./dorm-health-address";
 import { type HealthCounts, healthCounts } from "./dorm-health-counts";
 import type { DormHealthStatus } from "./dorm-health-status-ids";
@@ -51,6 +53,10 @@ export interface DormHealthList {
   marks: DormHealthMarks | null;
   /** "Status" of the residents on the page, by student; none yet is left out. */
   statuses: Record<string, DormHealthStatus>;
+  /** The room of the residents on the page in Isolasi Asrama, by student. */
+  roomOf: Record<string, CareRoom>;
+  /** The rooms on the list, offered with "Status". */
+  rooms: CareRoom[];
   /** Whether the account may change a status, and so is offered the choice. */
   changesStatus: boolean;
   /** Whether the account may remove a resident's notes, and so is offered "Hapus". */
@@ -78,7 +84,7 @@ export async function residentParts(
 
 /** The Aktif residents a row limit lets through. */
 export function residentsIn(
-  parts: SickParts,
+  parts: Pick<SickParts, "dorm">,
   reach: RowLimit,
 ): SQL | undefined {
   return and(visibleTo(reach), ACTIVE_MEMBER, sql`${parts.dorm} is not null`);
@@ -98,7 +104,10 @@ function narrowedBy(
 }
 
 /** The list as read, before what the account may change on it is added. */
-type ListRead = Omit<DormHealthList, "changesStatus" | "removesNotes">;
+type ListRead = Omit<
+  DormHealthList,
+  "changesStatus" | "removesNotes" | "roomOf" | "rooms"
+>;
 
 /** The numbers of the residents' health for a numbers-only role. */
 export interface DormHealthNumbersOnly {
@@ -244,7 +253,11 @@ export async function readDormHealthList(
     markReach === null
       ? await readUnmarkedList(db, parts, reach, params, limits)
       : await readMarkedList(db, parts, reach, markReach, params, limits);
+  const [roomOf, rooms] = await Promise.all([
+    readRoomsOf(db, idsOf(found.list)),
+    readCareRooms(db),
+  ]);
   const changesStatus = may(actor.roles, "change_dorm_health_status");
   const removesNotes = may(actor.roles, "remove_dorm_health_notes");
-  return { ...found, changesStatus, removesNotes };
+  return { ...found, roomOf, rooms, changesStatus, removesNotes };
 }

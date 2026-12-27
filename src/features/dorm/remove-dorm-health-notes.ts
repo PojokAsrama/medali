@@ -82,12 +82,16 @@ async function markRemoved(
         isNull(dormHealthStatuses.removedAt),
       ),
     )
-    .returning({ status: dormHealthStatuses.status });
-  for (const { status } of statuses) {
+    .returning({
+      status: dormHealthStatuses.status,
+      roomId: dormHealthStatuses.roomId,
+    });
+  for (const { status, roomId } of statuses) {
     await tx.insert(dormHealthStatusChanges).values({
       studentId,
       statusBefore: status,
       statusAfter: null,
+      roomBefore: roomId,
       changedBy: actorId,
       changedAt: WRITTEN_NOW,
     });

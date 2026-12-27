@@ -193,15 +193,20 @@ function FilterRow({
 
 /** "Status" of each row: the choice for who may change it, plain text for the others. */
 function statusCell(found: DormHealthList): SickStatusCell {
-  const { statuses, changesStatus } = found;
+  const { statuses, roomOf, rooms, changesStatus } = found;
   return (row: RecapRow) => {
     const status = statuses[row.id] ?? null;
-    if (!changesStatus) return <DormHealthStatusLabel status={status} />;
+    const room = roomOf[row.id] ?? null;
+    if (!changesStatus) {
+      return <DormHealthStatusLabel status={status} room={room} />;
+    }
     return (
       <DormHealthStatusChoice
         studentId={row.id}
         name={row.name}
         status={status}
+        room={room}
+        rooms={rooms}
       />
     );
   };

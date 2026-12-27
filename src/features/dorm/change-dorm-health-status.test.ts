@@ -119,7 +119,7 @@ describe("changeDormHealthStatus", () => {
 
         expect(answer).toEqual({
           ok: true,
-          value: { name: "Sari Status", status: "dorm_isolation" },
+          value: { name: "Sari Status", status: "dorm_isolation", room: null },
         });
         expect(await statusOf(db, sari)).toEqual({
           status: "dorm_isolation",

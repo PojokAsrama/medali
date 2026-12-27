@@ -23,6 +23,7 @@ export function DormHealthScreen({
   params,
   form,
   readOnlyNote,
+  children,
 }: {
   tabs: TabLinksProps;
   /** Null for an account without the right to read the list. */
@@ -34,6 +35,8 @@ export function DormHealthScreen({
   form: ReactNode;
   /** What an account without the form is told instead of it. */
   readOnlyNote: string;
+  /** What comes under the list, for an account that reads it. */
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -45,6 +48,7 @@ export function DormHealthScreen({
         {form ?? <p className={styles.readOnly}>{readOnlyNote}</p>}
       </section>
       {found && <DormHealthListPanel found={found} params={params} />}
+      {children}
     </>
   );
 }
