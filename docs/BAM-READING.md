@@ -85,7 +85,11 @@ Made-up data:
 - `jenis`: `pesiar`, `itmk` or `khusus`.
 - `status` of leave: `disetujui`, or `selesai` once the resident is back.
   `itmk` stays `disetujui`, as it needs no return.
-- `kembali`: when the resident was back; null until then.
+- `selesai`: the return time as it stands now. When BAM extends leave, it
+  is the new time, under the same `id`. Who extended it and why are never
+  given.
+- `kembali`: when the resident was back; null until then. It can be later
+  than `selesai`, when they came back late.
 - `sakit`: the last status set for each resident: `rawat_mandiri`,
   `isolasi_asrama`, `isolasi_poliklinik`, `rawat_inap_puskesmas`,
   `rawat_inap_rumah_sakit`, or `sembuh`, which leaves after 7 days.
@@ -97,18 +101,22 @@ Made-up data:
 ## How the reader uses it
 
 1. Each 200 is the whole state, not the changes since the last one.
-2. Leave holds from `mulai` to `kembali`, or to `selesai` while `kembali`
-   is null. MEDALI's own attendance counts the same way.
-3. Leave received before that still touches `rentang` but is no longer in
+2. Leave excuses from `mulai` to `selesai`, or to `kembali` when that is
+   earlier. The hours of a late return count, unless the leave was
+   extended. MEDALI's own attendance counts the same way.
+3. An extension can come after `selesai` has passed. The attendance
+   between the old time and the new one is then excused after all, also of
+   activities already over.
+4. Leave received before that still touches `rentang` but is no longer in
    `izin` does not hold from now on: the attendance still to come is no
    longer filled from it. Attendance of moments already past stays, as the
    resident may only have moved out of the dorm. Leave that no longer
    touches `rentang` is history and stays too.
-4. A resident who is not in `sakit`, or is there as `sembuh`, is not sick.
-5. `pesiar` or `khusus` with `selesai` passed and no `kembali` has not
+5. A resident who is not in `sakit`, or is there as `sembuh`, is not sick.
+6. `pesiar` or `khusus` with `selesai` passed and no `kembali` has not
    reported back yet.
-6. The `ETag` is kept only after the whole answer was worked through.
-7. The BAM web keeps no NIM, only its own hash of it. It hashes the NIM as
+7. The `ETag` is kept only after the whole answer was worked through.
+8. The BAM web keeps no NIM, only its own hash of it. It hashes the NIM as
    it arrives. What it cannot match is counted, never written down.
 
 Reading from Supabase with `pg_net`:

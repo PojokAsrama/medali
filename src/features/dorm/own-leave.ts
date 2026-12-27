@@ -9,6 +9,7 @@ import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { ActivityRow } from "./activity-row";
 import { type OwnDeparture, ownDepartureOf } from "./departure-rules";
 import { readDepartures } from "./departure-store";
+import { readFirstEnds } from "./extension-store";
 import { coveredActivities } from "./leave-cover";
 import { type LeaveRow, rowOfLeave } from "./leave-row";
 import { readActivityRows } from "./leave-store";
@@ -24,6 +25,8 @@ import { readStudentDorm } from "./student-dorm";
 export interface OwnLeaveRow extends LeaveRow {
   departure: OwnDeparture;
   return: OwnReturn;
+  /** The return time it was approved with, once it was extended; null otherwise. */
+  extendedFrom: string | null;
 }
 
 /** One page of "Riwayat izin saya", the latest start first. */
@@ -107,10 +110,11 @@ export async function readOwnLeave(
     .limit(PAGE_SIZE)
     .offset((shownPage - 1) * PAGE_SIZE);
   const ids = stored.map((each) => each.id);
-  const [activityRows, reports, departures] = await Promise.all([
+  const [activityRows, reports, departures, firstEnds] = await Promise.all([
     readRowsFor(db, stored, dorm),
     readLatestReports(db, ids),
     readDepartures(db, ids),
+    readFirstEnds(db, ids),
   ]);
   const rows = stored.map((each) => {
     const covered =
@@ -126,6 +130,7 @@ export async function readOwnLeave(
       ...rowOfLeave(each, covered),
       departure: ownDepartureOf(each, departure, moment),
       return: ownReturnOf(each, report, departure !== null, moment),
+      extendedFrom: firstEnds.get(each.id) ?? null,
     };
   });
   return {

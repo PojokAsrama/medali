@@ -109,6 +109,8 @@ import {
   CONTACT_MAX_LENGTH,
   DECISION_NOTE_MAX_LENGTH,
   DESTINATION_MAX_LENGTH,
+  EXTENSION_REASON_MAX_LENGTH,
+  EXTENSION_REASON_MIN_LENGTH,
   LEAVE_KINDS,
   LEAVE_REVIEWERS,
   LEAVE_STATUSES,
@@ -1722,6 +1724,39 @@ export const dormLeaveRecommendations = pgTable(
     check(
       "dorm_leave_recommendations_note_length",
       sql`char_length(${table.note}) <= ${sql.raw(String(DECISION_NOTE_MAX_LENGTH))}`,
+    ),
+  ],
+);
+
+/**
+ * One "Perpanjang jam kembali" of approved leave: the return time before
+ * and the new one, with who, when and why. The leave itself holds the
+ * latest return time. Lines are only added, never changed or removed.
+ */
+export const dormLeaveExtensions = pgTable(
+  "dorm_leave_extensions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    leaveId: uuid()
+      .notNull()
+      .references(() => dormLeaves.id),
+    previousEndsAt: timestamp({ withTimezone: true }).notNull(),
+    newEndsAt: timestamp({ withTimezone: true }).notNull(),
+    reason: text().notNull(),
+    extendedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    extendedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("dorm_leave_extensions_leave").on(table.leaveId, table.newEndsAt),
+    check(
+      "dorm_leave_extensions_only_later",
+      sql`${table.newEndsAt} > ${table.previousEndsAt}`,
+    ),
+    check(
+      "dorm_leave_extensions_reason_length",
+      sql`char_length(${table.reason}) between ${sql.raw(String(EXTENSION_REASON_MIN_LENGTH))} and ${sql.raw(String(EXTENSION_REASON_MAX_LENGTH))}`,
     ),
   ],
 );

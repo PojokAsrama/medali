@@ -54,7 +54,7 @@ const NEEDS_NO_SIGN_IN: Record<string, string> = {
   "src/app/(app)/asrama/forbidden.tsx":
     "Shows the message of the screens' own refusal file and reads nothing.",
   "src/app/(app)/asrama/layout.tsx":
-    "Sets the colours and the turning building around each tab of Asrama and reads nothing; each tab asks.",
+    "Sets the colours and the logos around each tab of Asrama and reads nothing; each tab asks.",
   "src/app/layout.tsx":
     "The frame around the whole app, also around the sign-in page: it shows no data.",
   "src/app/(app)/layout.tsx":

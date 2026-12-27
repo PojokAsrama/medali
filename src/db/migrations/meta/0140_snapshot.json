@@ -1,5 +1,5 @@
 {
-  "id": "9dc695aa-fc6a-4dc1-84f2-24f68f107c31",
+  "id": "9c91abe0-5eb0-4c97-9be4-5cbc8732b47a",
   "prevId": "a3a73a70-5c21-4ead-abf8-667fa6754d0f",
   "version": "7",
   "dialect": "postgresql",
@@ -5539,117 +5539,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.dorm_care_rooms": {
-      "name": "dorm_care_rooms",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "dorm_care_room_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_by": {
-          "name": "added_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "added_at": {
-          "name": "added_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "removed_by": {
-          "name": "removed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "dorm_care_rooms_one_name": {
-          "name": "dorm_care_rooms_one_name",
-          "columns": [
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"dorm_care_rooms\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dorm_care_rooms_added_by_accounts_id_fk": {
-          "name": "dorm_care_rooms_added_by_accounts_id_fk",
-          "tableFrom": "dorm_care_rooms",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "dorm_care_rooms_removed_by_accounts_id_fk": {
-          "name": "dorm_care_rooms_removed_by_accounts_id_fk",
-          "tableFrom": "dorm_care_rooms",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "removed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dorm_care_rooms_name_length": {
-          "name": "dorm_care_rooms_name_length",
-          "value": "char_length(\"dorm_care_rooms\".\"name\") between 1 and 40"
-        },
-        "dorm_care_rooms_removal_is_whole": {
-          "name": "dorm_care_rooms_removal_is_whole",
-          "value": "(\"dorm_care_rooms\".\"removed_by\" is null) = (\"dorm_care_rooms\".\"removed_at\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.dorm_clarification_changes": {
       "name": "dorm_clarification_changes",
       "schema": "",
@@ -7386,18 +7275,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "room_before": {
-          "name": "room_before",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "room_after": {
-          "name": "room_after",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "changed_by": {
           "name": "changed_by",
           "type": "uuid",
@@ -7448,32 +7325,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "dorm_health_status_changes_room_before_dorm_care_rooms_id_fk": {
-          "name": "dorm_health_status_changes_room_before_dorm_care_rooms_id_fk",
-          "tableFrom": "dorm_health_status_changes",
-          "tableTo": "dorm_care_rooms",
-          "columnsFrom": [
-            "room_before"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "dorm_health_status_changes_room_after_dorm_care_rooms_id_fk": {
-          "name": "dorm_health_status_changes_room_after_dorm_care_rooms_id_fk",
-          "tableFrom": "dorm_health_status_changes",
-          "tableTo": "dorm_care_rooms",
-          "columnsFrom": [
-            "room_after"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "dorm_health_status_changes_changed_by_accounts_id_fk": {
           "name": "dorm_health_status_changes_changed_by_accounts_id_fk",
           "tableFrom": "dorm_health_status_changes",
@@ -7494,11 +7345,7 @@
       "checkConstraints": {
         "dorm_health_status_changes_differs": {
           "name": "dorm_health_status_changes_differs",
-          "value": "(\"dorm_health_status_changes\".\"status_before\", \"dorm_health_status_changes\".\"room_before\") is distinct from (\"dorm_health_status_changes\".\"status_after\", \"dorm_health_status_changes\".\"room_after\")"
-        },
-        "dorm_health_status_changes_rooms_are_of_isolation": {
-          "name": "dorm_health_status_changes_rooms_are_of_isolation",
-          "value": "(\"dorm_health_status_changes\".\"room_before\" is null or \"dorm_health_status_changes\".\"status_before\" is not distinct from 'dorm_isolation') and (\"dorm_health_status_changes\".\"room_after\" is null or \"dorm_health_status_changes\".\"status_after\" is not distinct from 'dorm_isolation')"
+          "value": "\"dorm_health_status_changes\".\"status_before\" is distinct from \"dorm_health_status_changes\".\"status_after\""
         }
       },
       "isRLSEnabled": false
@@ -7519,12 +7366,6 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
-        },
-        "room_id": {
-          "name": "room_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "changed_by": {
           "name": "changed_by",
@@ -7566,19 +7407,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "dorm_health_statuses_room_id_dorm_care_rooms_id_fk": {
-          "name": "dorm_health_statuses_room_id_dorm_care_rooms_id_fk",
-          "tableFrom": "dorm_health_statuses",
-          "tableTo": "dorm_care_rooms",
-          "columnsFrom": [
-            "room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "dorm_health_statuses_changed_by_accounts_id_fk": {
           "name": "dorm_health_statuses_changed_by_accounts_id_fk",
           "tableFrom": "dorm_health_statuses",
@@ -7613,10 +7441,120 @@
         "dorm_health_statuses_removal_is_whole": {
           "name": "dorm_health_statuses_removal_is_whole",
           "value": "(\"dorm_health_statuses\".\"removed_by\" is null) = (\"dorm_health_statuses\".\"removed_at\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dorm_leave_extensions": {
+      "name": "dorm_leave_extensions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
-        "dorm_health_statuses_room_is_of_isolation": {
-          "name": "dorm_health_statuses_room_is_of_isolation",
-          "value": "\"dorm_health_statuses\".\"room_id\" is null or \"dorm_health_statuses\".\"status\" = 'dorm_isolation'"
+        "leave_id": {
+          "name": "leave_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "previous_ends_at": {
+          "name": "previous_ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_ends_at": {
+          "name": "new_ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extended_by": {
+          "name": "extended_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extended_at": {
+          "name": "extended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "dorm_leave_extensions_leave": {
+          "name": "dorm_leave_extensions_leave",
+          "columns": [
+            {
+              "expression": "leave_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "new_ends_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dorm_leave_extensions_leave_id_dorm_leaves_id_fk": {
+          "name": "dorm_leave_extensions_leave_id_dorm_leaves_id_fk",
+          "tableFrom": "dorm_leave_extensions",
+          "tableTo": "dorm_leaves",
+          "columnsFrom": [
+            "leave_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_leave_extensions_extended_by_accounts_id_fk": {
+          "name": "dorm_leave_extensions_extended_by_accounts_id_fk",
+          "tableFrom": "dorm_leave_extensions",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "extended_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_leave_extensions_only_later": {
+          "name": "dorm_leave_extensions_only_later",
+          "value": "\"dorm_leave_extensions\".\"new_ends_at\" > \"dorm_leave_extensions\".\"previous_ends_at\""
+        },
+        "dorm_leave_extensions_reason_length": {
+          "name": "dorm_leave_extensions_reason_length",
+          "value": "char_length(\"dorm_leave_extensions\".\"reason\") between 5 and 300"
         }
       },
       "isRLSEnabled": false
@@ -16973,14 +16911,6 @@
         "daily",
         "weekly",
         "monthly"
-      ]
-    },
-    "public.dorm_care_room_kind": {
-      "name": "dorm_care_room_kind",
-      "schema": "public",
-      "values": [
-        "isolation",
-        "accessible"
       ]
     },
     "public.dorm_clarification_accepted_as": {

@@ -1,7 +1,7 @@
 import { RELIGIONS, type Religion } from "@/religions";
 import { PAGES, type Page, type PageId, type TabDefinition } from "./pages";
 import type { RoleId } from "./role-ids";
-import { type Action, ROLES, type Role, SHORT_MENU_ON } from "./roles";
+import { ACTIONS_PAUSED, type Action, ROLES, type Role } from "./roles";
 
 export interface AccountForAccess {
   id: string;
@@ -20,36 +20,45 @@ export type RowLimit =
       studentIds: string[];
     };
 
-/** The actions a role allows: all of them, less those paused while the short menu is on. */
+/** The actions a role allows: all of them, less its paused ones while they are paused. */
 export function actionsOf(
   role: Pick<Role, "actions" | "pausedActions">,
-  shortMenuOn: boolean = SHORT_MENU_ON,
+  paused: boolean = ACTIONS_PAUSED,
 ): readonly Action[] {
   const { actions, pausedActions } = role;
-  if (!shortMenuOn || pausedActions === undefined) return actions;
+  if (!paused || pausedActions === undefined) return actions;
   return actions.filter((action) => !pausedActions.includes(action));
 }
 
-/** Whether an account sees the short menu: the switch is on and every role of it has one. */
-export function usesShortMenu(
+/** Whether actions are paused for an account: the pause is on and every role of it has some. */
+export function hasPausedActions(
   roles: readonly RoleId[],
-  shortMenuOn: boolean = SHORT_MENU_ON,
+  paused: boolean = ACTIONS_PAUSED,
 ): boolean {
-  if (!shortMenuOn || roles.length === 0) return false;
-  return roles.every((role) => ROLES[role].shortMenu !== undefined);
+  if (!paused || roles.length === 0) return false;
+  return roles.every((role) => ROLES[role].pausedActions !== undefined);
+}
+
+/** Whether a page opens for an account on a first screen of its own, not on its first tab. */
+export function opensOnOwnScreen(
+  roles: readonly RoleId[],
+  page: PageId,
+): boolean {
+  if (page !== "dorm" || !mayOpenPage(roles, page)) return false;
+  return roles.every((role) => ROLES[role].opensDormOnCards === true);
 }
 
 /**
  * Whether a role of an account allows an action. Its paused actions are
- * refused only to an account that sees the short menu: one that also
- * holds another role keeps the full menu, and all its actions with it.
+ * refused only when every role of the account has some: an account that
+ * also holds another role keeps all its actions.
  */
 function allows(
   role: RoleId,
   action: Action,
   roles: readonly RoleId[],
 ): boolean {
-  return actionsOf(ROLES[role], usesShortMenu(roles)).includes(action);
+  return actionsOf(ROLES[role], hasPausedActions(roles)).includes(action);
 }
 
 export function may(roles: readonly RoleId[], action: Action): boolean {
@@ -141,8 +150,19 @@ export function pagesForAccount(
   return pagesFor(roles).filter((page) => !needsDormResident(roles, page.id));
 }
 
-function roleHasTab(role: RoleId, page: PageId, tab: string): boolean {
-  const tabs: Partial<Record<PageId, readonly string[]>> = ROLES[role].tabs;
+type TabsByPage = Partial<Record<PageId, readonly string[]>>;
+
+/** Whether a role of an account has a tab; its paused tabs are closed when its paused actions are. */
+function roleHasTab(
+  role: RoleId,
+  page: PageId,
+  tab: string,
+  roles: readonly RoleId[],
+): boolean {
+  const tabs: TabsByPage = ROLES[role].tabs;
+  const pausedTabs: TabsByPage = ROLES[role].pausedTabs ?? {};
+  const isPaused = pausedTabs[page]?.includes(tab) ?? false;
+  if (isPaused && hasPausedActions(roles)) return false;
   return tabs[page]?.includes(tab) ?? false;
 }
 
@@ -154,7 +174,7 @@ export function tabsFor(
   const page = PAGES.find((candidate) => candidate.id === pageId);
   if (!page || !("tabs" in page)) return [];
   return page.tabs.filter((tab) =>
-    roles.some((role) => roleHasTab(role, pageId, tab.id)),
+    roles.some((role) => roleHasTab(role, pageId, tab.id, roles)),
   );
 }
 
@@ -164,7 +184,7 @@ export function mayOpenTab(
   tab: string,
 ): boolean {
   if (!mayOpenPage(roles, page)) return false;
-  return roles.some((role) => roleHasTab(role, page, tab));
+  return roles.some((role) => roleHasTab(role, page, tab, roles));
 }
 
 /** The limits of these roles of an account together. */

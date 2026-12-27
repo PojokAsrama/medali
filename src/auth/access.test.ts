@@ -923,6 +923,19 @@ describe("may", () => {
     }
   });
 
+  it("lets BAM - KI and BAM - Kabid Sisfo extend dorm leave, and no other role", () => {
+    const extenders: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+    for (const role of ROLE_IDS) {
+      expect(may([role], "extend_dorm_leave")).toBe(extenders.includes(role));
+    }
+  });
+
+  it("lets BAM - Kesehatan extend sick leave alone, and no other role", () => {
+    for (const role of ROLE_IDS) {
+      expect(may([role], "extend_sick_dorm_leave")).toBe(role === "bam_health");
+    }
+  });
+
   it("opens Tugas saya to Pengelola Asrama", () => {
     expect(mayOpenPage(["dorm_manager"], "tasks")).toBe(true);
   });

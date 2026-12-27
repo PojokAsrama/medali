@@ -43,6 +43,8 @@ export const ACTIONS = [
   "decide_dorm_leave",
   "review_dorm_leave",
   "review_sick_dorm_leave",
+  "extend_dorm_leave",
+  "extend_sick_dorm_leave",
   "ask_dorm_leave",
   "report_dorm_return",
   "verify_dorm_return",
@@ -219,6 +221,10 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat izin khusus sakit atau berobat, lalu menolak atau merekomendasikan yang menunggu",
   review_dorm_leave:
     "Memeriksa izin asrama yang menunggu, lalu menolak atau merekomendasikannya",
+  extend_dorm_leave:
+    "Memperpanjang jam kembali izin pesiar dan izin khusus yang disetujui",
+  extend_sick_dorm_leave:
+    "Memperpanjang jam kembali izin khusus sakit atau berobat yang disetujui",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
   report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
@@ -423,26 +429,11 @@ export type RowRule = "all" | "own_program" | "own_mentees" | "self";
 type RoleTabs = { [P in TabbedPageId]?: readonly TabId<P>[] };
 
 /**
- * The switch of the short menu: while on, an account whose every role has
- * a `shortMenu` sees it, and each role's `pausedActions` are refused. Off
- * brings back the full menu and every action, with nothing removed.
+ * Whether what each role lists as `pausedActions` is refused for now, and
+ * its `pausedTabs` closed. Turned off, all of it is back, with nothing
+ * removed.
  */
-export const SHORT_MENU_ON = true;
-
-/** A page, or one of its tabs, in a short menu; titled as the page or tab when no title is given. */
-export interface ShortMenuLink {
-  page: PageId;
-  tab?: string;
-  title?: string;
-}
-
-/** Links under one heading of a short menu. */
-export interface ShortMenuGroup {
-  title: string;
-  links: readonly ShortMenuLink[];
-}
-
-export type ShortMenuEntry = ShortMenuLink | ShortMenuGroup;
+export const ACTIONS_PAUSED = true;
 
 export interface Role {
   title: string;
@@ -464,10 +455,12 @@ export interface Role {
    * of, for a role that may; every resident when left out.
    */
   worshipReligions?: readonly Religion[];
-  /** The menu shown in place of the pages while the short menu is on. */
-  shortMenu?: readonly ShortMenuEntry[];
-  /** Those of its actions refused while the short menu is on. */
+  /** Whether Asrama opens for the role on a first screen with a card for each part, not on its first tab. */
+  opensDormOnCards?: boolean;
+  /** Those of its actions refused while `ACTIONS_PAUSED` is on. */
   pausedActions?: readonly Action[];
+  /** Those of its tabs closed while its actions are paused. */
+  pausedTabs?: RoleTabs;
   rows: RowRule;
 }
 
@@ -839,29 +832,19 @@ export const ROLES: Record<RoleId, Role> = {
       "answer_own_survey",
       "view_running_announcements",
     ],
+    opensDormOnCards: true,
     // Attendance is taken on the BAM web for now, so its parts here wait.
-    shortMenu: [
-      { page: "dorm", tab: "violations", title: "Data pelanggaran" },
-      { page: "dorm", tab: "activities", title: "Presensi" },
-      { page: "dorm", tab: "leave", title: "Perizinan" },
-      { page: "counselling", title: "Kesehatan" },
-      {
-        title: "Lain-lain",
-        links: [
-          { page: "profile" },
-          { page: "activities" },
-          { page: "assessment", tab: "siku" },
-          { page: "dorm", tab: "cleaning" },
-        ],
-      },
-    ],
+    // Pembersihan asrama waits too, until the BAM starts it in MEDALI.
     pausedActions: [
       "view_own_dorm_attendance",
       "ask_dorm_clarification",
       "fill_floor_attendance",
       "see_own_floor_reasons",
       "view_running_announcements",
+      "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
     ],
+    pausedTabs: { dorm: ["cleaning"] },
     rows: "self",
   },
   dorm_manager: {
@@ -930,6 +913,7 @@ export const ROLES: Record<RoleId, Role> = {
     tabs: { dorm: ALL_DORM },
     actions: [
       ...BPHK_ACTIONS,
+      "extend_dorm_leave",
       "change_floor_commanders",
       "erase_dorm_activities",
       "manage_dorm_violation_types",
@@ -969,6 +953,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_dorm_leave",
+      "extend_dorm_leave",
       "check_dorm_return",
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
@@ -1056,6 +1041,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_sick_dorm_leave",
+      "extend_sick_dorm_leave",
       ...BAM_VIOLATION_ACTIONS,
       "view_dorm_dashboard_physical",
       "view_dorm_dashboard_physical_names",
