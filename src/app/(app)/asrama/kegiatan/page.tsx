@@ -1,5 +1,5 @@
 import { forbidden } from "next/navigation";
-import { may, rowLimitForAction, usesShortMenu } from "@/auth/access";
+import { hasPausedActions, may, rowLimitForAction } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
 import { visibleTo } from "@/auth/visible-students";
@@ -22,8 +22,8 @@ import { TabbedHead } from "@/ui/tabbed-head";
  * The resident part: today's and the next activities of the student's
  * group, and their own attendance, with a warning when a clarification
  * of theirs was rejected or they have an SP. A floor commander fills
- * "Presensi lantai" of today's activities that ask for it above. With the
- * short menu, only "Jadwal harian" of this week. Null for
+ * "Presensi lantai" of today's activities that ask for it above. While
+ * these are paused, only "Jadwal harian" of this week. Null for
  * an account whose roles give no resident part, or whose student lives in
  * no dorm today.
  */
@@ -31,7 +31,7 @@ async function residentPartOf(account: Account, moment: Date) {
   if (!activitiesScreensOf(account.roles).own) return null;
   const answer = await readResidentActivities(database(), account, moment);
   if (answer.kind === "refused") return null;
-  if (usesShortMenu(account.roles)) {
+  if (hasPausedActions(account.roles)) {
     const { week, now } = answer.activities;
     return <ResidentWeekView week={week} now={now} />;
   }

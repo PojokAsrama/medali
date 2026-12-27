@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import { TurningBuilding } from "@/features/dorm-building/turning-building";
+import { DormLogos } from "@/features/dorm-look/dorm-logos";
 
 /**
  * Every tab of Asrama: in the colours named in `dorm-colours.css`, with
- * the small turning building at the top right.
+ * the logos at the top.
  */
 export default function DormLayout({ children }: { children: ReactNode }) {
   return (
     <div data-look="dorm">
-      <TurningBuilding />
+      <DormLogos />
       {children}
     </div>
   );
