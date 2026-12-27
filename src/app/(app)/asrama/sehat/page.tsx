@@ -3,6 +3,12 @@ import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
+import { readCareHistory } from "@/features/dorm/care-history";
+import { readCareHistoryParams } from "@/features/dorm/care-history-address";
+import { CareHistoryPanel } from "@/features/dorm/care-history-panel";
+import { readRoomsNow } from "@/features/dorm/care-occupants";
+import { CareRoomPanel } from "@/features/dorm/care-room-panel";
+import { CareRoomsNow } from "@/features/dorm/care-rooms-now";
 import {
   readDormHealthList,
   readDormHealthNumbers,
@@ -37,7 +43,9 @@ export default async function DormHealthPage(
   const counts = may(account.roles, "view_dorm_health_numbers");
   if (!readsList && !counts) forbidden();
   const tabs = { pagePath: "asrama", tabs: opened.tabs, open: "sehat" };
-  const params = readDormHealthParams(await props.searchParams);
+  const asked = await props.searchParams;
+  const params = readDormHealthParams(asked);
+  const careParams = readCareHistoryParams(asked);
   const db = database();
   const { limits } = await readFitnessLimits(db);
   const today = campusDay();
@@ -53,7 +61,11 @@ export default async function DormHealthPage(
       />
     );
   }
-  const found = await readDormHealthList(db, account, params, limits, today);
+  const [found, roomsNow, history] = await Promise.all([
+    readDormHealthList(db, account, params, limits, today),
+    readRoomsNow(db, account, today),
+    readCareHistory(db, account, careParams, today),
+  ]);
   const form = mayWriteDormNotes(account.roles) ? (
     <DormHealthNoteForm
       today={today}
@@ -68,6 +80,12 @@ export default async function DormHealthPage(
       params={params}
       form={form}
       readOnlyNote={LIST_READER_NOTE}
-    />
+    >
+      {roomsNow && <CareRoomsNow rooms={roomsNow} />}
+      {history && <CareHistoryPanel history={history} params={careParams} />}
+      {found && may(account.roles, "manage_dorm_care_rooms") && (
+        <CareRoomPanel rooms={found.rooms} />
+      )}
+    </DormHealthScreen>
   );
 }

@@ -71,8 +71,8 @@ until when, beside the illness already in their health notes.
 
 ## Steps
 
-- [ ] 1. The list of rooms, with its right and its panel.
-- [ ] 2. The room chosen with Status, kept and logged, and the check that
+- [x] 1. The list of rooms, with its right and its panel.
+- [x] 2. The room chosen with Status, kept and logged, and the check that
   the BAM web gets the same answer.
-- [ ] 3. "Sedang ditempati".
-- [ ] 4. "Riwayat perawatan", with its search and filter.
+- [x] 3. "Sedang ditempati".
+- [x] 4. "Riwayat perawatan", with its search and filter.
