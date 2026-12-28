@@ -2,6 +2,7 @@ import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
+import { readClarifiedSchedules } from "./clarification-choices";
 import {
   type ClarificationCounts,
   countClarifications,
@@ -16,12 +17,15 @@ import type {
 } from "./clarification-list-address";
 import { mayDecideClarifications } from "./may-decide-clarifications";
 import { countKeptAcceptedAttachments } from "./remove-accepted-attachments";
+import type { ScheduleChoice } from "./verification-choices";
 
 /** What the tab "Klarifikasi kehadiran" shows. */
 export interface Clarifications {
   /** Every clarification by its status, whatever the filters. */
   counts: ClarificationCounts;
   filters: ClarificationFilters;
+  /** The activities of the chosen tahap that have a clarification. */
+  choices: ScheduleChoice[];
   /**
    * The page of the cards the address asked for. The list may show an
    * earlier one, when the page asked for holds no card any more.
@@ -32,6 +36,15 @@ export interface Clarifications {
   keptAcceptedAttachments: number;
   /** The last day of the running semester, or null while none runs. */
   semesterEndsOn: string | null;
+}
+
+/** The filters, with an activity that is not offered counted as not chosen. */
+function withOfferedSchedule(
+  filters: ClarificationFilters,
+  choices: ScheduleChoice[],
+): ClarificationFilters {
+  const isOffered = choices.some((choice) => choice.id === filters.scheduleId);
+  return isOffered ? filters : { ...filters, scheduleId: null };
 }
 
 export type ClarificationsAnswer =
@@ -52,7 +65,9 @@ export async function readClarifications(
   today: string = campusDay(),
 ): Promise<ClarificationsAnswer> {
   if (!mayDecideClarifications(account)) return { kind: "refused" };
-  const { filters, page } = params;
+  const { page } = params;
+  const choices = await readClarifiedSchedules(db, params.filters.stage);
+  const filters = withOfferedSchedule(params.filters, choices);
   const [counts, list, keptAcceptedAttachments, running] = await Promise.all([
     countClarifications(db),
     readClarificationList(db, filters, page, keepsFiles),
@@ -64,6 +79,7 @@ export async function readClarifications(
     clarifications: {
       counts,
       filters,
+      choices,
       askedPage: page,
       list,
       keptAcceptedAttachments,

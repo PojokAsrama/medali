@@ -23,7 +23,7 @@ export const NO_CLARIFICATION_MATCHES =
 
 /**
  * The tab "Klarifikasi kehadiran": the four numbers, the flow in one
- * sentence, the search and the status choice, and the clarification
+ * sentence, the search and the choices, and the clarification
  * cards, the newest first, with "Hapus semua lampiran diterima (n)"
  * above them.
  */
@@ -54,7 +54,11 @@ export function ClarificationsScreen({
       </p>
       <section className={shared.panel}>
         <h2 className={shared.heading}>Klarifikasi kehadiran</h2>
-        <ClarificationFilterRow filters={filters} />
+        <ClarificationFilterRow
+          filters={filters}
+          page={askedPage}
+          choices={clarifications.choices}
+        />
         <RemoveAllButton
           words={removeAllAttachmentsWords(keptAcceptedAttachments)}
           question={allAttachmentsQuestion(keptAcceptedAttachments)}
