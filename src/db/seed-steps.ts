@@ -8,6 +8,7 @@ import { samplePosterPicturesAdded } from "./seed-announcements";
 import { samplePhotosAdded } from "./seed-attendance-photos";
 import { samplePapersAdded } from "./seed-clarification-papers";
 import { sampleCleaningPhotosAdded } from "./seed-cleaning-photos";
+import { sampleDamagePhotosAdded } from "./seed-damage-photos";
 import { sampleDeparturePhotosAdded } from "./seed-departure-photos";
 import { sampleLeaveAttachmentsAdded } from "./seed-leave-attachments";
 import { checkSeedStage, checkSeedTarget } from "./seed-plan";
@@ -59,6 +60,7 @@ export async function loadSamplePhotos(
   const requests = await sampleRequestPhotosAdded(db, store);
   const leaves = await sampleLeaveAttachmentsAdded(db, store);
   const cleaning = await sampleCleaningPhotosAdded(db, store);
+  const damage = await sampleDamagePhotosAdded(db, store);
   const posters = await samplePosterPicturesAdded(db, store);
-  return `${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}\n${posters}`;
+  return `${photos}\n${papers}\n${returns}\n${departures}\n${requests}\n${leaves}\n${cleaning}\n${damage}\n${posters}`;
 }
