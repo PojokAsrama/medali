@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { may, mayOpenTab } from "./access";
+import { ROLE_IDS, type RoleId } from "./role-ids";
+
+const VIEWERS: RoleId[] = [
+  "student",
+  "bam_asset",
+  "bam_kabid_sisfo",
+  "dorm_manager",
+  "head_of_unit",
+];
+const ALL_DORM_VIEWERS: RoleId[] = [
+  "bam_kabid_sisfo",
+  "dorm_manager",
+  "head_of_unit",
+];
+
+describe("the tab Kerusakan aset", () => {
+  it.each(ROLE_IDS)("opens for %s only when it may see damage", (role) => {
+    const sees = VIEWERS.includes(role);
+    expect(mayOpenTab([role], "dorm", "damage")).toBe(sees);
+    expect(may([role], "view_dorm_damage")).toBe(sees);
+  });
+
+  it.each(ROLE_IDS)("shows %s every dorm only by its right", (role) => {
+    expect(may([role], "view_all_dorm_damage")).toBe(
+      ALL_DORM_VIEWERS.includes(role),
+    );
+  });
+});

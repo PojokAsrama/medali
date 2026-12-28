@@ -995,6 +995,13 @@
       "when": 1798391855026,
       "tag": "0141_dorm-care-rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1798441341188,
+      "tag": "0142_bam-asset-role",
+      "breakpoints": true
     }
   ]
 }

@@ -51,7 +51,7 @@ the same dorm may close a report; Pengelola Asrama and Kepala Unit only view.
 
 ## Steps
 
-- [ ] 1. The new role and the tab.
+- [x] 1. The new role and the tab.
 - [ ] 2. A report with place, asset, level and photo; a second report of the
   same is refused.
 - [ ] 3. The responsible staff and the receiver of an outside report.
