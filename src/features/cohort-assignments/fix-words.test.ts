@@ -23,6 +23,13 @@ describe("cancelQuestion", () => {
 
     expect(question).toContain("Batalkan penetapan tahap Penumbuhan?");
     expect(question).toContain("kembali belum punya kelompok pengasuhan");
+    expect(question).not.toContain("perombakan");
+  });
+
+  it("says that the draft of a regrouping of its groups is emptied", () => {
+    expect(cancelQuestion(2, true)).toContain(
+      "Draf perombakan kelompok-kelompok ini ikut dikosongkan dan harus dibentuk lagi.",
+    );
   });
 });
 

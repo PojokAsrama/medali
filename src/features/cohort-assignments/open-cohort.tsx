@@ -8,6 +8,7 @@ import { DraftSteps } from "./draft-steps";
 import { FormingPanel } from "./forming-panel";
 import { IntakePanel } from "./intake-panel";
 import { intakeSummary } from "./intake-summary";
+import { hasUnfinishedRegrouping } from "./later-regrouping";
 import { OneSaveAtATime } from "./one-save";
 import { ProcessLog } from "./process-log";
 import { readAssignment, type StoredAssignment } from "./stored-assignment";
@@ -50,11 +51,14 @@ export function SavedGroups({
   assignment,
   mayPrepare,
   mayFix,
+  emptiesRegrouping = false,
   openGroupId,
 }: {
   assignment: StoredAssignment;
   mayPrepare: boolean;
   mayFix: boolean;
+  /** Whether cancelling it empties the draft of a regrouping. */
+  emptiesRegrouping?: boolean;
   openGroupId: string | null;
 }) {
   const { stage, round, version, status } = assignment;
@@ -65,7 +69,10 @@ export function SavedGroups({
       openGroupId={mayPrepare ? openGroupId : undefined}
       action={
         mayCancel ? (
-          <CancelButton shown={{ stage, round, version }} />
+          <CancelButton
+            shown={{ stage, round, version }}
+            emptiesRegrouping={emptiesRegrouping}
+          />
         ) : undefined
       }
     >
@@ -108,6 +115,10 @@ export async function OpenCohort({
   const showsSteps = mayPrepare && statusAfter(status, "form") !== null;
   const waiting = showsSteps ? await readWaitingStudents(db, limit, stage) : [];
   const formed = assignment && assignment.groups.length > 0 ? assignment : null;
+  const emptiesRegrouping =
+    mayFix &&
+    status === "fixed" &&
+    (await hasUnfinishedRegrouping(db, assignmentKey));
   return (
     // Made anew for each Tahapan, so nothing said of one shows on another.
     <OneSaveAtATime key={stage}>
@@ -127,6 +138,7 @@ export async function OpenCohort({
       {formed && !showsSteps && (
         <SavedGroups
           assignment={formed}
+          emptiesRegrouping={emptiesRegrouping}
           mayPrepare={mayPrepare}
           mayFix={mayFix}
           openGroupId={openGroupId}

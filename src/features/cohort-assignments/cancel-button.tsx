@@ -16,14 +16,21 @@ import { useOneSave } from "./one-save";
  * fixed regrouping, for an account that may fix.
  * It asks first, and says where the students go back to.
  */
-export function CancelButton({ shown }: { shown: ShownKey }) {
+export function CancelButton({
+  shown,
+  emptiesRegrouping = false,
+}: {
+  shown: ShownKey;
+  /** Whether a regrouping that is not fixed yet ticks its groups. */
+  emptiesRegrouping?: boolean;
+}) {
   const { isSaving, save, announce } = useOneSave();
   const [error, setError] = useState<string | null>(null);
 
   const isRegrouping = shown.round > 0;
   const question = isRegrouping
     ? cancelRegroupingQuestion(shown)
-    : cancelQuestion(shown.stage);
+    : cancelQuestion(shown.stage, emptiesRegrouping);
 
   function cancel() {
     if (!window.confirm(question)) return;

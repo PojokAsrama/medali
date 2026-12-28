@@ -1,8 +1,13 @@
-import { and, eq, inArray, max } from "drizzle-orm";
+import { and, eq, gt, inArray, max, ne } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { cohortAssignmentOldGroups, cohortAssignments } from "@/db/schema";
+import {
+  cohortAssignmentGroups,
+  cohortAssignmentOldGroups,
+  cohortAssignments,
+} from "@/db/schema";
 import type { Parsed } from "@/parsed";
 import type { AssignmentKey } from "./assignment-key";
+import { isAssignmentOf } from "./assignment-writes";
 import { roundTitle } from "./fix-words";
 import { readRegroupRounds, unfinishedRound } from "./regroup-rounds";
 
@@ -51,4 +56,40 @@ export async function otherUnfinished(
     ok: false,
     error: `${roundTitle(other.round)} belum ditetapkan. Buka perombakan itu, hapus semua centang kelompoknya di langkah 1 lalu simpan, dan setelah itu batalkan yang ini.`,
   };
+}
+
+/**
+ * Whether a regrouping of the period that is not fixed yet ticks groups of
+ * the penetapan a key names. Cancelling the penetapan ends them and takes
+ * their members out of that draft.
+ */
+export async function hasUnfinishedRegrouping(
+  db: Database,
+  key: AssignmentKey,
+): Promise<boolean> {
+  const groupsOfPenetapan = db
+    .select({ id: cohortAssignmentGroups.mentorGroupId })
+    .from(cohortAssignmentGroups)
+    .innerJoin(
+      cohortAssignments,
+      eq(cohortAssignments.id, cohortAssignmentGroups.assignmentId),
+    )
+    .where(isAssignmentOf(key));
+  const [found] = await db
+    .select({ round: cohortAssignments.round })
+    .from(cohortAssignmentOldGroups)
+    .innerJoin(
+      cohortAssignments,
+      eq(cohortAssignments.id, cohortAssignmentOldGroups.assignmentId),
+    )
+    .where(
+      and(
+        inArray(cohortAssignmentOldGroups.groupId, groupsOfPenetapan),
+        eq(cohortAssignments.periodId, key.periodId),
+        gt(cohortAssignments.round, 0),
+        ne(cohortAssignments.status, "fixed"),
+      ),
+    )
+    .limit(1);
+  return found !== undefined;
 }

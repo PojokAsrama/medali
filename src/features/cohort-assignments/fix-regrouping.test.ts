@@ -21,6 +21,7 @@ import { listStages } from "./cohort-list";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
 import { NO_OLD_GROUP_LEFT } from "./fix-regrouping";
+import { hasUnfinishedRegrouping } from "./later-regrouping";
 import { ALREADY_FIXED, DRAFT_CHANGED, NO_REGROUPING } from "./refusals";
 import {
   readRegroupRounds,
@@ -455,6 +456,23 @@ describe("cancelAssignment of a regrouping", () => {
       });
     },
   );
+
+  it("tells Batalkan penetapan of a draft that ticks its groups, and only then", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addGroups(db);
+      expect(await hasUnfinishedRegrouping(db, made.key)).toBe(false);
+      const choices = [{ groupId: made.first, lastMeeting: 0 }];
+      await chooseTestGroups(db, made, choices);
+      expect(await hasUnfinishedRegrouping(db, made.key)).toBe(true);
+      await untickAll(db, made, made.regroupKey);
+      expect(await hasUnfinishedRegrouping(db, made.key)).toBe(false);
+      const version = await testVersionOf(db, made.regroupKey);
+      await chooseTestGroups(db, made, choices, version);
+      await formTestRegrouping(db, made, made.regroupKey);
+      await fixFormedRegrouping(db, made, made.regroupKey, DAY);
+      expect(await hasUnfinishedRegrouping(db, made.key)).toBe(false);
+    });
+  });
 
   it("leaves one regrouping to go on with, and the one set aside for after it", async () => {
     await inTestDatabase(async (db) => {
