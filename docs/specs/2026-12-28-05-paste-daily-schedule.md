@@ -69,7 +69,7 @@ None.
 1. [x] The rules that read the message, with checks.
 2. [x] The changes of one date are kept and used by every reader of the
   schedule, with checks.
-3. [ ] "Tempel jarkom": the box with the live reading.
-4. [ ] "Kirim", "Edit", "Batalkan" and the sent bubble.
+3. [x] "Tempel jarkom": the box with the live reading.
+4. [x] "Kirim", "Edit", "Batalkan" and the sent bubble.
 5. [x] The daily schedule shows the times, places, clothes and links, on a
   laptop and a phone.

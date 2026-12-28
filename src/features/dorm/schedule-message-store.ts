@@ -95,5 +95,9 @@ export async function readScheduleMessageContext(
     readActivitiesFrom(db, today),
     readSent(db, today),
   ]);
-  return { activities, sent };
+  // The reading leaves date changes aside, so the browser is not sent them.
+  return {
+    activities: activities.map((row) => ({ ...row, dayChanges: [] })),
+    sent,
+  };
 }
