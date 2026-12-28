@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   cohortAssignmentGroups,
@@ -6,6 +6,7 @@ import {
   mentorGroupMentors,
   mentorGroups,
 } from "@/db/schema";
+import { KEEPS_NUMBER } from "@/mentoring/old-group";
 import type { GroupNumber, GroupToFix } from "./fix-check";
 
 /** A group of a draft that becomes a kelompok pengasuhan. */
@@ -16,7 +17,7 @@ export interface GroupToStart extends GroupToFix {
   name: string | null;
 }
 
-/** The numbers the groups in force of a Tahapan hold. */
+/** The numbers the groups in force of a Tahapan and its "Kelompok lama" hold. */
 export function readLiveNumbers(
   db: Database,
   stage: number,
@@ -28,7 +29,7 @@ export function readLiveNumbers(
       number: mentorGroups.number,
     })
     .from(mentorGroups)
-    .where(and(eq(mentorGroups.stage, stage), isNull(mentorGroups.endedAt)));
+    .where(and(eq(mentorGroups.stage, stage), KEEPS_NUMBER));
 }
 
 /** The Tahapan the groups are of, and the day they start. */

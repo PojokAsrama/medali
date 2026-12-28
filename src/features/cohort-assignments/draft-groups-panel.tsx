@@ -15,11 +15,11 @@ import type { DraftGroup, StoredAssignment } from "./stored-assignment";
 const COLUMNS = 4;
 
 function GroupRow({
-  stage,
+  shown,
   group,
   openGroupId,
 }: {
-  stage: number;
+  shown: Pick<StoredAssignment, "stage" | "round">;
   group: DraftGroup;
   openGroupId: string | null | undefined;
 }) {
@@ -39,7 +39,7 @@ function GroupRow({
         </td>
         {namesMembers && (
           <td>
-            <MembersLink stage={stage} groupId={group.id} isOpen={isOpen} />
+            <MembersLink shown={shown} groupId={group.id} isOpen={isOpen} />
           </td>
         )}
       </tr>
@@ -56,7 +56,13 @@ function GroupRow({
 
 type Shown = Pick<
   StoredAssignment,
-  "stage" | "status" | "groups" | "decreeNumber" | "effectiveOn" | "savedBy"
+  | "stage"
+  | "round"
+  | "status"
+  | "groups"
+  | "decreeNumber"
+  | "effectiveOn"
+  | "savedBy"
 >;
 
 /**
@@ -120,7 +126,7 @@ export function DraftGroupsPanel({
             {groups.map((group) => (
               <GroupRow
                 key={group.id}
-                stage={stage}
+                shown={assignment}
                 group={group}
                 openGroupId={openGroupId}
               />

@@ -75,7 +75,7 @@ None.
 
 ## Steps
 
-1. [ ] Keep a draft of a regrouping: its groups and their last meeting.
+1. [x] Keep a draft of a regrouping: its groups and their last meeting.
 2. [ ] Form its new groups and choose their mentors.
 3. [ ] Show the summary before it is fixed.
 4. [ ] Fix it and cancel it: move everyone at once, keep the old groups.

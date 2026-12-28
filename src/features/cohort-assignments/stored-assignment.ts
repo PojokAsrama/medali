@@ -91,7 +91,11 @@ export interface StoredAssignment {
   id: string;
   /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
   stage: number;
+  /** 0 for the penetapan, and from 1 for each regrouping after it. */
+  round: number;
   status: AssignmentStatus;
+  /** "Alasan perombakan", of a regrouping only. */
+  reason: string | null;
   decreeNumber: string | null;
   effectiveOn: string | null;
   version: number;
@@ -110,7 +114,9 @@ export interface StoredAssignment {
 
 const ASSIGNMENT = {
   id: cohortAssignments.id,
+  round: cohortAssignments.round,
   status: cohortAssignments.status,
+  reason: cohortAssignments.reason,
   decreeNumber: cohortAssignments.decreeNumber,
   effectiveOn: cohortAssignments.effectiveOn,
   version: cohortAssignments.version,

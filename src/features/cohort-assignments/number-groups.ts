@@ -1,6 +1,7 @@
-import { and, eq, isNull, max } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { mentorGroups } from "@/db/schema";
+import { KEEPS_NUMBER } from "@/mentoring/old-group";
 import type { GroupToSave } from "./replace-draft";
 
 /** Where a group stands in its Tahapan: program studi and jalur. */
@@ -40,7 +41,7 @@ export function numberAfterLive<G extends GroupNumber>(
 
 /**
  * The highest number of each program studi and jalur among the groups in
- * force of a Tahapan.
+ * force of a Tahapan and its "Kelompok lama".
  */
 export async function readHighestNumbers(
   db: Database,
@@ -53,7 +54,7 @@ export async function readHighestNumbers(
       highest: max(mentorGroups.number),
     })
     .from(mentorGroups)
-    .where(and(eq(mentorGroups.stage, stage), isNull(mentorGroups.endedAt)))
+    .where(and(eq(mentorGroups.stage, stage), KEEPS_NUMBER))
     .groupBy(mentorGroups.studyProgramId, mentorGroups.entryPath);
   return rows.map((row) => ({ ...row, highest: row.highest ?? 0 }));
 }

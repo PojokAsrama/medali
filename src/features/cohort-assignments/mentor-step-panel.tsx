@@ -62,11 +62,7 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
         </td>
         <td>
           <div className={styles.groupActions}>
-            <MembersLink
-              stage={shown.stage}
-              groupId={group.id}
-              isOpen={isOpen}
-            />
+            <MembersLink shown={shown} groupId={group.id} isOpen={isOpen} />
             <RenameGroupButton
               shown={shown}
               groupId={group.id}
@@ -127,7 +123,7 @@ export function MentorStepPanel({
   outside,
   openGroupId,
 }: {
-  assignment: Pick<StoredAssignment, "stage" | "version" | "groups">;
+  assignment: Pick<StoredAssignment, "stage" | "round" | "version" | "groups">;
   /** What the note under the groups says of the draft. */
   check: DraftCheck;
   pool: PoolMentor[];
@@ -137,8 +133,8 @@ export function MentorStepPanel({
   outside: Pick<DraftMember, "id" | "name" | "nim">[];
   openGroupId: string | null;
 }) {
-  const { stage, version, groups } = assignment;
-  const shown = { stage, version };
+  const { stage, round, version, groups } = assignment;
+  const shown = { stage, round, version };
   const step = { shown, groups, outside, pool, openGroupId };
   return (
     <section className={shared.panel}>

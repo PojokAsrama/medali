@@ -58,7 +58,12 @@ async function readAssignmentFacts(
     .leftJoin(cohortAssignmentGroups, seenGroup)
     .leftJoin(today, eq(today.groupId, cohortAssignmentGroups.id))
     .leftJoin(students, countedMember)
-    .where(eq(cohortAssignments.periodId, periodId))
+    .where(
+      and(
+        eq(cohortAssignments.periodId, periodId),
+        eq(cohortAssignments.round, 0),
+      ),
+    )
     .groupBy(cohortAssignments.id);
   return rows.map(({ stage, ...row }) => {
     if (stage === null)

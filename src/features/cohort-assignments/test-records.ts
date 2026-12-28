@@ -60,7 +60,7 @@ export async function addTestKey(
   periodYear: number,
   stage = 1,
 ): Promise<AssignmentKey> {
-  return { stage, periodId: await addTestPeriod(db, periodYear) };
+  return { stage, periodId: await addTestPeriod(db, periodYear), round: 0 };
 }
 
 /** A study program whose name is also its code. */

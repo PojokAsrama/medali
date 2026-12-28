@@ -9,12 +9,13 @@ import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
 import { sentCsvFile } from "@/files/sent-csv-file";
 import type { Parsed } from "@/parsed";
-import { text } from "@/ui/form-data";
+import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { addDraftGroup } from "./add-draft-group";
 import { addDraftMember } from "./add-draft-member";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
+import { chooseOldGroups } from "./choose-old-groups";
 import { classPreviewOf, type MarkedPreview } from "./class-groups";
 import { deleteDraftGroup } from "./delete-draft-group";
 import {
@@ -30,6 +31,7 @@ import { fillDraftMentors } from "./fill-draft-mentors";
 import { stageOf } from "./forming-input";
 import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
 import { checkSentGroupFile } from "./group-file-check";
+import { parseOldGroups } from "./old-groups-input";
 import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
 import { readSentDraftKey } from "./running-key";
@@ -139,6 +141,18 @@ function changeAnswer(
   revalidatePath(ASSIGNMENT_ADDRESS);
   if (!changed.ok) return { error: changed.error, done: null };
   return { error: null, done };
+}
+
+/** "Simpan pilihan" of "Rombak kelompok": the groups to form anew. */
+export async function chooseOldGroupsAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseOldGroups(await draftKey(form), texts(form, "choices"));
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const chosen = await chooseOldGroups(database(), actor, parsed.value);
+  return changeAnswer(chosen, "Pilihan kelompok disimpan.");
 }
 
 /** The choice of a mentor for one group, saved as soon as it is made. */

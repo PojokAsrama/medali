@@ -14,6 +14,7 @@ const PERIOD = "33333333-3333-4333-8333-333333333333";
 const SENT = {
   stage: "1",
   periodId: PERIOD,
+  round: "0",
   version: "3",
   decreeNumber: "  KEP-12/UJI/2026 ",
   effectiveOn: "2026-09-01",
@@ -26,6 +27,7 @@ describe("parseDecree", () => {
       value: {
         stage: 1,
         periodId: PERIOD,
+        round: 0,
         version: 3,
         decreeNumber: "KEP-12/UJI/2026",
         effectiveOn: "2026-09-01",

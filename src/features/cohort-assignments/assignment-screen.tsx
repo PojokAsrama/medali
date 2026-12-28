@@ -10,11 +10,55 @@ import { listStages } from "./cohort-list";
 import { chosenStage } from "./cohort-rows";
 import { StageTable } from "./cohort-table";
 import { FlowPanel } from "./flow-panel";
+import { readHasGroupsInForce } from "./old-groups";
 import { OpenCohort } from "./open-cohort";
+import { OpenRegroup } from "./open-regroup";
+import { RegroupLinks } from "./regroup-links";
+import { readRegroupRounds, roundToShow } from "./regroup-rounds";
 
 /** What the tab says while no academic period runs. */
 export const NO_PERIOD_WORDS =
   "Belum ada periode akademik berjalan. Penetapan baru bisa dimulai setelah periode akademik ditambahkan.";
+
+/**
+ * The chosen Tahapan in the running period: the regrouping the address
+ * asks for, or else its penetapan with the way to its regroupings.
+ */
+async function OpenStage({
+  stage,
+  periodId,
+  askedRound,
+  openGroupId,
+  ...rights
+}: {
+  stage: number;
+  periodId: string;
+  limit: RowLimit;
+  mayPrepare: boolean;
+  mayFix: boolean;
+  askedRound: number | null;
+  openGroupId: string | null;
+}) {
+  const db = database();
+  const { mayPrepare } = rights;
+  const rounds = await readRegroupRounds(db, { stage, periodId });
+  const round = roundToShow(rounds, askedRound, mayPrepare);
+  if (round !== null) {
+    const assignmentKey = { stage, periodId, round };
+    return <OpenRegroup assignmentKey={assignmentKey} {...rights} />;
+  }
+  const mayStart = mayPrepare && (await readHasGroupsInForce(db, stage));
+  return (
+    <>
+      <RegroupLinks stage={stage} rounds={rounds} mayStart={mayStart} />
+      <OpenCohort
+        assignmentKey={{ stage, periodId, round: 0 }}
+        openGroupId={openGroupId}
+        {...rights}
+      />
+    </>
+  );
+}
 
 /**
  * The tab "Penetapan angkatan baru": the four Tahapan, each with its
@@ -27,6 +71,7 @@ export async function AssignmentScreen({
   mayPrepare,
   mayFix,
   askedStage,
+  askedRound,
   askedGroupId,
 }: {
   tabs: TabLinksProps;
@@ -38,6 +83,8 @@ export async function AssignmentScreen({
   mayFix: boolean;
   /** The Tahapan the address asks for, if any. */
   askedStage: number | null;
+  /** The regrouping the address asks for, if any. */
+  askedRound: number | null;
   /** The group whose members the address asks to show, if any. */
   askedGroupId: string | null;
 }) {
@@ -66,11 +113,13 @@ export async function AssignmentScreen({
         <FlowPanel />
       </div>
       {period && chosen && (
-        <OpenCohort
-          assignmentKey={{ stage: chosen.stage, periodId: period.id }}
+        <OpenStage
+          stage={chosen.stage}
+          periodId={period.id}
           limit={limit}
           mayPrepare={mayPrepare}
           mayFix={mayFix}
+          askedRound={askedRound}
           openGroupId={askedGroupId}
         />
       )}

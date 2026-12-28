@@ -101,14 +101,16 @@ export function SavedGroups({
   mayFix: boolean;
   openGroupId: string | null;
 }) {
-  const { stage, version, status } = assignment;
+  const { stage, round, version, status } = assignment;
   const mayCancel = mayFix && statusAfter(status, "cancel") !== null;
   return (
     <DraftGroupsPanel
       assignment={assignment}
       openGroupId={mayPrepare ? openGroupId : undefined}
       action={
-        mayCancel ? <CancelButton shown={{ stage, version }} /> : undefined
+        mayCancel ? (
+          <CancelButton shown={{ stage, round, version }} />
+        ) : undefined
       }
     >
       {mayPrepare && <ProcessLog log={assignment.log} />}
