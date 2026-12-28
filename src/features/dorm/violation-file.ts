@@ -207,16 +207,22 @@ function dayOf(sent: string, today: string): string | null {
   return sent;
 }
 
+/** A day and an hour written YYYY-MM-DD HH:MM as campus time, or null when it is not one. */
+export function campusMomentOf(sent: string): Date | null {
+  const match = ANNOUNCED.exec(sent);
+  if (!match) return null;
+  const [, day = "", time = ""] = match;
+  return momentOf(`${day}T${time}`);
+}
+
 /**
  * The announcement as campus time: not before the violation's day, and
  * at most 7 days after today. One in the past is taken as it is.
  */
 function announcementOf(sent: string, day: string, today: string) {
-  const match = ANNOUNCED.exec(sent);
-  if (!match) return null;
-  const [, announceDay = "", time = ""] = match;
-  const at = momentOf(`${announceDay}T${time}`);
+  const at = campusMomentOf(sent);
   if (at === null) return null;
+  const announceDay = campusDay(at);
   if (announceDay < day) return null;
   if (announceDay > daysAfter(today, ANNOUNCEMENT_DAYS_AHEAD)) return null;
   return at;

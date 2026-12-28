@@ -21,7 +21,12 @@ import { pageWithin } from "@/ui/list-pages";
 import type { AppealStatus } from "./appeal-ids";
 import type { FollowUpMark } from "./follow-up-words";
 import { OPEN_FOLLOW_UPS } from "./violation-address";
-import { announcedBy, FROM_FILE, NOT_REDUCED } from "./violation-conditions";
+import {
+  announcedBy,
+  FROM_FILE,
+  NOT_CLEARED,
+  NOT_REDUCED,
+} from "./violation-conditions";
 import {
   BAM_CLARIFICATION,
   type Punishment,
@@ -53,6 +58,8 @@ export interface AnnouncedViolation {
   reduced: boolean;
   /** Dasar pengurangan; empty while it is not reduced. */
   reductionReason: string;
+  /** Only whether it was cleared because BAM accepted its appeal: the reason, who and when show in its history alone. */
+  cleared: boolean;
   /**
    * Its Binsik or TKS that was not carried out, or null for none. Never
    * in the announcement a resident reads: only staff and the resident it
@@ -122,6 +129,7 @@ export const ANNOUNCED_FIELDS = {
   appeal: dormViolationAppeals.status,
   reduced: sql<boolean>`${dormViolations.reducedAt} is not null`,
   reductionReason: dormViolations.reductionReason,
+  cleared: sql<boolean>`${dormViolations.clearedAt} is not null`,
   followUp: {
     heldDay: dormFollowUpMarks.heldDay,
     closedAt: dormFollowUpMarks.closedAt,
@@ -186,14 +194,14 @@ async function readDay(
 }
 
 function announcedIn(scope: SQL | undefined, now: Date): SQL | undefined {
-  return and(announcedBy(now), NOT_REDUCED, scope);
+  return and(announcedBy(now), NOT_REDUCED, NOT_CLEARED, scope);
 }
 
 /**
  * "Pengumuman pelanggaran": the violations announced at `now`, by the
  * server's clock, of the students `scope` holds, for one violation day:
  * the day asked for when it has any, or else the latest. Nothing shows
- * before its hour, and a cancelled or reduced one never. The earliest
+ * before its hour, and a cancelled, reduced or cleared one never. The earliest
  * announced first, then by name, 20 a page. Without the follow-ups not
  * carried out, which a whole dorm does not see.
  */

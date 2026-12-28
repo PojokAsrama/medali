@@ -11,6 +11,7 @@ import {
   cancelViolationUpload,
   UPLOAD_ALREADY_CANCELLED,
   UPLOAD_CANCEL_TOO_LATE,
+  UPLOAD_HAS_CLEARED,
   UPLOAD_HAS_OWN_RECORD,
   UPLOAD_HAS_REDUCED,
   UPLOAD_NOT_FOUND,
@@ -226,6 +227,31 @@ describe("cancelViolationUpload", () => {
       ).toEqual(UPLOAD_HAS_OWN_RECORD);
       const rows = await rowsOf(db, uploadId);
       expect(rows.every((row) => row.cancelledAt === null)).toBe(true);
+      expect(rows.every((row) => row.removedAt === null)).toBe(true);
+    });
+  });
+
+  it("refuses an upload with a cleared row, and changes nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const { actor, uploadId } = await uploadOf(db);
+      await db
+        .update(dormViolations)
+        .set({
+          clearedBy: actor.id,
+          clearedAt: NOW,
+          clearingReason: "Advokasi diterima BAM",
+        })
+        .where(eq(dormViolations.bamId, "L-1"));
+
+      expect(
+        await cancelViolationUpload(
+          db,
+          actor,
+          { uploadId, reason: REASON },
+          NOW,
+        ),
+      ).toEqual(UPLOAD_HAS_CLEARED);
+      const rows = await rowsOf(db, uploadId);
       expect(rows.every((row) => row.removedAt === null)).toBe(true);
     });
   });

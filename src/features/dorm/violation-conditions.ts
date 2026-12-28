@@ -15,7 +15,10 @@ import { dormViolationAppeals, dormViolations } from "@/db/schema";
 import type { AppealStatus } from "./appeal-ids";
 import { BAM_CLARIFICATION } from "./violation-ids";
 import type { PeriodDays } from "./violation-periods";
-import { lastEscalatedAnnouncement } from "./violation-status";
+import {
+  fileCountedBefore,
+  lastEscalatedAnnouncement,
+} from "./violation-status";
 
 /*
  * Where a violation stands, for the `where` of a read: the same answer as
@@ -37,9 +40,12 @@ const NOT_CLARIFICATION = ne(dormViolations.punishment, BAM_CLARIFICATION);
 /** Not reduced by Pengelola Asrama, or its reduction undone. */
 export const NOT_REDUCED = isNull(dormViolations.reducedAt);
 
+/** Not cleared because BAM accepted its appeal, or its clearing undone. */
+export const NOT_CLEARED = isNull(dormViolations.clearedAt);
+
 /**
  * Whether a violation came from a violation file of BAM: its appeals go
- * through BAM, so it has no Masa advokasi and goes up at its announcement.
+ * through BAM, so it has Masa advokasi BAM in place of Masa advokasi.
  */
 export const FROM_FILE = sql<boolean>`${dormViolations.uploadId} is not null`;
 
@@ -73,31 +79,53 @@ export function inAppealAt(now: Date): SQL | undefined {
   );
 }
 
-/** "Dalam masa advokasi" at `now`: Masa advokasi or Advokasi diproses. */
-export function inAppealOrWaitingAt(now: Date): SQL | undefined {
-  return or(inAppealAt(now), and(KEPT, appealIs("waiting")));
+/** Kept and in Masa advokasi BAM at `now`: from a violation file, announced, not counting yet and not cleared. */
+function inBamAppealAt(now: Date): SQL | undefined {
+  return and(
+    announcedBy(now),
+    NOT_CLARIFICATION,
+    NOT_CLEARED,
+    isNotNull(dormViolations.uploadId),
+    gte(dormViolations.announcedAt, fileCountedBefore(now)),
+    NO_APPEAL,
+  );
 }
 
-/** Advokasi diterima: it never counts. */
-export const APPEAL_ACCEPTED = and(KEPT, appealIs("accepted"));
+/** "Dalam masa advokasi" at `now`: Masa advokasi, that of BAM, or Advokasi diproses. */
+export function inAppealOrWaitingAt(now: Date): SQL | undefined {
+  return or(
+    inAppealAt(now),
+    inBamAppealAt(now),
+    and(KEPT, appealIs("waiting")),
+  );
+}
+
+/** Advokasi diterima, in Medali or, for one cleared, in BAM: it never counts. */
+export const APPEAL_ACCEPTED = and(
+  KEPT,
+  or(appealIs("accepted"), isNotNull(dormViolations.clearedAt)),
+);
 
 /**
- * Kept, not reduced, not Klarifikasi ke BAM, and gone up to
- * Pengelola Asrama at `now`: without an appeal, its appeal time over or
- * announced from a violation file, or its appeal rejected. Only these
- * count.
+ * Kept, not reduced, not cleared, not Klarifikasi ke BAM, and gone up to
+ * Pengelola Asrama at `now`: without an appeal, its appeal time over, in
+ * Medali or in BAM, or its appeal rejected. Only these count.
  */
 export function escalatedBy(now: Date): SQL | undefined {
   const timeOver = or(
-    lte(dormViolations.announcedAt, lastEscalatedAnnouncement(now)),
+    and(
+      isNull(dormViolations.uploadId),
+      lte(dormViolations.announcedAt, lastEscalatedAnnouncement(now)),
+    ),
     and(
       isNotNull(dormViolations.uploadId),
-      lte(dormViolations.announcedAt, now),
+      lt(dormViolations.announcedAt, fileCountedBefore(now)),
     ),
   );
   return and(
     KEPT,
     NOT_REDUCED,
+    NOT_CLEARED,
     NOT_CLARIFICATION,
     or(and(timeOver, NO_APPEAL), appealIs("rejected")),
   );
@@ -106,8 +134,8 @@ export function escalatedBy(now: Date): SQL | undefined {
 /**
  * The points of the violations a grouped read holds that count at
  * `now`: those gone up to Pengelola Asrama, as `escalatedBy` tells, with
- * the points each kept. An accepted appeal and a reduction take a
- * violation's points away; one "Belum berjenis" counts 0.
+ * the points each kept. An accepted appeal, a reduction and a
+ * clearing take a violation's points away; one "Belum berjenis" counts 0.
  */
 export function countedPointsAt(now: Date): SQL<number> {
   return sql<number>`(coalesce(sum(${dormViolations.points}) filter (where ${escalatedBy(now)}), 0))::int`;
@@ -123,9 +151,4 @@ export function inPeriodDays(days: PeriodDays): SQL | undefined {
   const from = gte(dormViolations.day, days.from);
   if (days.before === null) return from;
   return and(from, lt(dormViolations.day, days.before));
-}
-
-/** The moment a campus day begins, at 00:00 in campus time. */
-export function campusDayStart(day: string): Date {
-  return new Date(`${day}T00:00:00+07:00`);
 }

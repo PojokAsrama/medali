@@ -21,10 +21,12 @@ export const STATUS_WORDS: Record<ViolationStatus, string> = {
   bam_clarification: "Klarifikasi ke BAM",
   scheduled: "Terjadwal",
   appeal: "Masa advokasi",
+  bam_appeal: "Masa advokasi BAM",
   appeal_waiting: "Advokasi diproses",
   appeal_accepted: "Advokasi diterima",
   escalated: "Naik ke Pengelola",
   reduced: "Dikurangi",
+  cleared: "Diputihkan",
 };
 
 /** What a violation recorded before "Jenis pelanggaran" existed shows until its type is picked. */

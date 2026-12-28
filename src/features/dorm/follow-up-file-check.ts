@@ -40,6 +40,7 @@ async function readNamedViolations(
       day: dormViolations.day,
       punishment: dormViolations.punishment,
       isReduced: sql<boolean>`${dormViolations.reducedAt} is not null`,
+      isCleared: sql<boolean>`${dormViolations.clearedAt} is not null`,
       isMarked: sql<boolean>`${dormFollowUpMarks.id} is not null`,
     })
     .from(dormViolations)

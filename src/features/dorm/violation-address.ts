@@ -53,6 +53,8 @@ export interface StaffViolationParams {
   untypedPage: number;
   /** The page of "Riwayat penghapusan", counted from 1. */
   removalPage: number;
+  /** The page of "Riwayat pemutihan", counted from 1. */
+  clearingPage: number;
   /** The page of "Riwayat unggahan", counted from 1. */
   uploadPage: number;
 }
@@ -130,6 +132,7 @@ export function readStaffViolationParams(
     reductionPage: pageOf(firstParam(params.kurang)),
     untypedPage: pageOf(firstParam(params.jenis)),
     removalPage: pageOf(firstParam(params.hapus)),
+    clearingPage: pageOf(firstParam(params.putih)),
     uploadPage: pageOf(firstParam(params.unggah)),
   };
 }
@@ -175,6 +178,7 @@ export function staffViolationsAddress(params: StaffViolationParams): string {
   setPage(search, "kurang", params.reductionPage);
   setPage(search, "jenis", params.untypedPage);
   setPage(search, "hapus", params.removalPage);
+  setPage(search, "putih", params.clearingPage);
   setPage(search, "unggah", params.uploadPage);
   return withSearch(search);
 }

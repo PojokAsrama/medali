@@ -37,6 +37,7 @@ describe("readStaffViolationParams", () => {
       reductionPage: 1,
       untypedPage: 1,
       removalPage: 1,
+      clearingPage: 1,
       uploadPage: 1,
     });
   });
@@ -61,6 +62,7 @@ describe("readStaffViolationParams", () => {
         kurang: "9",
         jenis: "11",
         hapus: "11",
+        putih: "13",
         unggah: "12",
       }),
     ).toEqual({
@@ -81,6 +83,7 @@ describe("readStaffViolationParams", () => {
       reductionPage: 9,
       untypedPage: 11,
       removalPage: 11,
+      clearingPage: 13,
       uploadPage: 12,
     });
   });
@@ -132,6 +135,7 @@ describe("staffViolationsAddress", () => {
       kurang: "4",
       jenis: "5",
       hapus: "5",
+      putih: "7",
       unggah: "6",
     });
     const address = staffViolationsAddress(params);

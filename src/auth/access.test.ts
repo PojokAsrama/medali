@@ -3297,6 +3297,39 @@ describe("may", () => {
     );
   });
 
+  const violationClearers: RoleId[] = [
+    "dorm_manager",
+    "bam_compliance",
+    "bam_kabid_sisfo",
+  ];
+
+  it.each(violationClearers)(
+    "lets %s clear violations whose appeal BAM accepted, undo it, and read Riwayat pemutihan",
+    (role) => {
+      expect(may([role], "clear_dorm_violations")).toBe(true);
+      expect(may([role], "view_dorm_violation_clearings")).toBe(true);
+      expect(may([role], "view_dorm_violations")).toBe(true);
+    },
+  );
+
+  it("lets Kepala Unit read Riwayat pemutihan without clearing, and refuses every other role both", () => {
+    expect(may(["head_of_unit"], "view_dorm_violation_clearings")).toBe(true);
+    expect(may(["head_of_unit"], "clear_dorm_violations")).toBe(false);
+    const others = ROLE_IDS.filter(
+      (role) => role !== "head_of_unit" && !violationClearers.includes(role),
+    );
+    expect(others).toEqual(
+      expect.arrayContaining(["bam_bphk", "bam_spiritual", "student"]),
+    );
+    for (const role of others) {
+      expect(may([role], "clear_dorm_violations")).toBe(false);
+      expect(may([role], "view_dorm_violation_clearings")).toBe(false);
+    }
+    expect(ACTION_TITLES.view_dorm_violation_clearings).toBe(
+      "Melihat riwayat pemutihan pelanggaran asrama",
+    );
+  });
+
   const fileUploaders: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
 
   it.each(fileUploaders)(

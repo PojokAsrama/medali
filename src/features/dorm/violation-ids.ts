@@ -30,8 +30,9 @@ export type Punishment = (typeof PUNISHMENTS)[number];
  * the appeal of its resident and the decision on that appeal, its
  * reduction by Pengelola Asrama and the undoing of that, its removal
  * as a wrong entry, the type picked for a violation recorded before
- * "Jenis pelanggaran" existed, and its Binsik or TKS said not carried
- * out, then carried out.
+ * "Jenis pelanggaran" existed, its Binsik or TKS said not carried
+ * out, then carried out, and its clearing once BAM accepted its appeal
+ * and the undoing of that.
  */
 export const VIOLATION_CHANGE_ACTIONS = [
   "entered",
@@ -45,6 +46,8 @@ export const VIOLATION_CHANGE_ACTIONS = [
   "typed",
   "follow_up_missed",
   "follow_up_done",
+  "cleared",
+  "clearing_undone",
 ] as const;
 
 /** How long the Alasan of "Hapus (salah input)" is, without spaces around it. */

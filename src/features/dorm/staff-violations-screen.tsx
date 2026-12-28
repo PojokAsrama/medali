@@ -5,6 +5,7 @@ import { NumberCard, NumberCards } from "@/ui/number-cards";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead, TabNote } from "@/ui/tabbed-head";
 import { AnnouncementPanel } from "./announcement-panel";
+import { ClearingsPanel } from "./clearings-panel";
 import { ReductionsPanel } from "./reductions-panel";
 import { RemovalsPanel } from "./removals-panel";
 import type { StaffViolations } from "./staff-violations";
@@ -65,11 +66,11 @@ function SchedulePanel({
 /**
  * What "Dalam masa advokasi" says under its number: to those who decide,
  * how many appeals wait for them; to everyone else, how long the appeal
- * time lasts.
+ * time lasts, or that it is the one of BAM.
  */
 function inAppealNote(waitingAppeals: number | null): string {
   if (waitingAppeals === null)
-    return `batas ${APPEAL_HOURS} jam setelah diumumkan`;
+    return `batas ${APPEAL_HOURS} jam, atau masa advokasi BAM`;
   return `${waitingAppeals} advokasi menunggu keputusan`;
 }
 
@@ -133,7 +134,8 @@ function keptBesideDay(params: StaffViolationParams): [string, string][] {
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for those who read
  * it, "Panggilan klarifikasi dan surat peringatan", "Rekap pelanggaran per
  * mahasiswa" with the box of one student, "Riwayat pengurangan
- * pelanggaran" and "Riwayat penghapusan" for those who read them,
+ * pelanggaran", "Riwayat penghapusan" and "Riwayat pemutihan" for those
+ * who read them,
  * "Pengumuman pelanggaran", and "Jenis pelanggaran" for those who
  * manage it.
  */
@@ -156,6 +158,7 @@ export function StaffViolationsScreen({
   ownRecord,
   types,
   removableIds,
+  clearableIds,
   closes = false,
 }: {
   tabs: TabLinksProps;
@@ -190,6 +193,8 @@ export function StaffViolationsScreen({
   types: ReactNode;
   /** The announced rows the account may remove, or null for an account that removes none. */
   removableIds: string[] | null;
+  /** The announced rows the account may clear, or null for an account that clears none. */
+  clearableIds: string[] | null;
   /** Whether the account closes follow-ups not carried out. */
   closes?: boolean;
 }) {
@@ -204,8 +209,8 @@ export function StaffViolationsScreen({
             Pelanggaran tata tertib asrama yang diumumkan Badan Asrama Mahasiswa
             pada jam yang ditentukan. Setelah diumumkan ada masa advokasi{" "}
             {APPEAL_HOURS} jam; setelah itu pelanggaran naik ke Pengelola
-            Asrama. Pelanggaran dari berkas BAM langsung naik, dan advokasinya
-            lewat BAM.
+            Asrama. Advokasi pelanggaran dari berkas BAM lewat BAM, dan poinnya
+            dihitung mulai lusa pukul 00:00 setelah diumumkan.
           </>
         }
       >
@@ -251,11 +256,20 @@ export function StaffViolationsScreen({
       {board.removals !== null && (
         <RemovalsPanel removals={board.removals} params={params} />
       )}
+      {board.clearings !== null && (
+        <ClearingsPanel
+          clearings={board.clearings}
+          params={params}
+          clears={clearableIds !== null}
+          ownStudentId={ownStudentId}
+        />
+      )}
       <AnnouncementPanel
         announcement={board.announcement}
         now={now}
         reader="staff"
         removableIds={removableIds}
+        clearableIds={clearableIds}
         closer={closer}
         open={{
           count: board.announcement.openFollowUps,

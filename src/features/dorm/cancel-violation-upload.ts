@@ -37,6 +37,10 @@ export const UPLOAD_HAS_REDUCED = refusal(
   "Unggahan ini tidak dapat dibatalkan: ada pelanggarannya yang sudah dikurangi Pengelola Asrama.",
 );
 
+export const UPLOAD_HAS_CLEARED = refusal(
+  "Unggahan ini tidak dapat dibatalkan: ada pelanggarannya yang sudah diputihkan karena advokasinya diterima BAM. Batalkan pemutihannya dulu.",
+);
+
 export const UPLOAD_IN_LETTER = refusal(
   "Unggahan ini tidak dapat dibatalkan: ada pelanggarannya yang sudah dihitung dalam SP yang terbit.",
 );
@@ -158,6 +162,7 @@ async function cancel(
   for (const row of rows) {
     const step = rowCancelStep(row, now);
     if (step === "reduced") return UPLOAD_HAS_REDUCED;
+    if (step === "cleared") return UPLOAD_HAS_CLEARED;
     if (step === "in_letter") return UPLOAD_IN_LETTER;
     if (step === "remove") ids.removed.push(row.id);
     if (step === "cancel") ids.cancelled.push(row.id);
@@ -182,7 +187,7 @@ async function cancel(
  * and the upload is marked with the Alasan, who and when. Their id_bam
  * may then be uploaded again. Only BAM - KI and BAM - Kabid Sisfo, within
  * 7 days of the saving, by the server's clock `now`. Refused whole, with
- * nothing changed, when a row is about the one cancelling, was reduced by Pengelola Asrama or counted
+ * nothing changed, when a row is about the one cancelling, was reduced by Pengelola Asrama, cleared or counted
  * in an SP issued already. What was sent comes from outside and is not
  * trusted.
  */

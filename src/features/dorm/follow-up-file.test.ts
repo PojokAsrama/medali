@@ -32,6 +32,7 @@ const VIOLATION: NamedViolation = {
   day: "2026-12-24",
   punishment: "tks",
   isReduced: false,
+  isCleared: false,
   isMarked: false,
 };
 

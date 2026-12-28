@@ -5,6 +5,8 @@ import { periodTitle } from "@/academic-periods/period-labels";
 import { runningPeriodOn } from "@/academic-periods/running-period";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
+import { readClearedAfter } from "./cleared-in-letters";
+import { type ClearingList, readClearingList } from "./clearing-list";
 import { type ReductionList, readReductionList } from "./reduction-list";
 import type { SemesterChoice } from "./rekap-filters";
 import { type RemovalList, readRemovalList } from "./removal-list";
@@ -23,11 +25,17 @@ import {
   type ViolationNumbers,
 } from "./violation-board";
 import { NOT_REDUCED } from "./violation-conditions";
-import { periodDays } from "./violation-periods";
+import { type PeriodDays, periodDays } from "./violation-periods";
 import { readLetterMarks } from "./warning-calls";
 import type { WarningLevel } from "./warning-ids";
 
 /** What the staff screen of Pelanggaran shows, but Jadwal publikasi. */
+/** An SP in the box of a student. */
+export interface BoxLetter extends ShownLetter {
+  /** How many violations it counted were cleared after it was issued. */
+  clearedAfter: number;
+}
+
 export interface StaffViolations {
   numbers: ViolationNumbers;
   announcement: StaffAnnouncement;
@@ -40,7 +48,7 @@ export interface StaffViolations {
   /** The highest SP of the semester of each student of the rekap page who has one. */
   marks: Record<string, WarningLevel>;
   /** The SPs of the semester of the student whose box is open. */
-  letters: ShownLetter[];
+  letters: BoxLetter[];
   /**
    * "Riwayat pengurangan pelanggaran" of the semester, or null for an
    * account that does not read reductions, or while no period is stored.
@@ -51,6 +59,11 @@ export interface StaffViolations {
    * does not read removals, or while no period is stored.
    */
   removals: RemovalList | null;
+  /**
+   * "Riwayat pemutihan" of the semester, or null for an account that does
+   * not read clearings, or while no period is stored.
+   */
+  clearings: ClearingList | null;
 }
 
 const NO_REKAP: Rekap = { rows: [], matching: 0, page: 1 };
@@ -74,7 +87,9 @@ function semesterOf(
  * its reason, and "Riwayat pengurangan pelanggaran" is read, only
  * `withReductions`; to anyone else a reduced violation is gone, as it is
  * from the announcement. "Riwayat penghapusan" is read only
- * `withRemovals`; a removed violation is gone everywhere else.
+ * `withRemovals`; a removed violation is gone everywhere else. A cleared
+ * violation shows as Diputihkan in the box of the student, and "Riwayat
+ * pemutihan" is read only `withClearings`.
  */
 export async function readStaffViolations(
   db: Database,
@@ -84,6 +99,7 @@ export async function readStaffViolations(
   withResults: boolean,
   withReductions: boolean,
   withRemovals = false,
+  withClearings = false,
 ): Promise<StaffViolations> {
   const visible = withReductions
     ? visibleStudents
@@ -93,36 +109,46 @@ export async function readStaffViolations(
   const days = period === null ? null : periodDays(periods, period.id);
   const { studentId } = params;
   // Read side by side: none of them waits for another.
-  const [announcement, numbers, rekap, student, reductions, removals] =
-    await Promise.all([
-      readStaffAnnouncement(
-        db,
-        visible,
-        now,
-        params.day,
-        params.announcementPage,
-      ),
-      readViolationNumbers(db, visible, now, days),
-      days === null
-        ? NO_REKAP
-        : readViolationRekap(db, visible, now, days, params.query, params.page),
-      days === null || studentId === null
-        ? null
-        : readStudentViolations(
-            db,
-            visible,
-            studentId,
-            now,
-            days,
-            params.studentPage,
-          ),
-      days === null || !withReductions
-        ? null
-        : readReductionList(db, visible, days, params.reductionPage),
-      days === null || !withRemovals
-        ? null
-        : readRemovalList(db, visibleStudents, days, params.removalPage),
-    ]);
+  const [
+    announcement,
+    numbers,
+    rekap,
+    student,
+    reductions,
+    removals,
+    clearings,
+  ] = await Promise.all([
+    readStaffAnnouncement(
+      db,
+      visible,
+      now,
+      params.day,
+      params.announcementPage,
+    ),
+    readViolationNumbers(db, visible, now, days),
+    days === null
+      ? NO_REKAP
+      : readViolationRekap(db, visible, now, days, params.query, params.page),
+    days === null || studentId === null
+      ? null
+      : readStudentViolations(
+          db,
+          visible,
+          studentId,
+          now,
+          days,
+          params.studentPage,
+        ),
+    days === null || !withReductions
+      ? null
+      : readReductionList(db, visible, days, params.reductionPage),
+    days === null || !withRemovals
+      ? null
+      : readRemovalList(db, visibleStudents, days, params.removalPage),
+    days === null || !withClearings
+      ? null
+      : readClearingList(db, visibleStudents, days, params.clearingPage),
+  ]);
   const semesters = periods.map((each) => ({
     id: each.id,
     title: periodTitle(each),
@@ -130,9 +156,15 @@ export async function readStaffViolations(
   const semester =
     period === null ? null : { id: period.id, title: periodTitle(period) };
   const { marks, letters } =
-    period === null
+    period === null || days === null
       ? NO_WARNINGS
-      : await readWarningsOf(db, period.id, rekap, student, withResults);
+      : await readWarningsOf(
+          db,
+          { id: period.id, days },
+          rekap,
+          student,
+          withResults,
+        );
   return {
     numbers,
     announcement,
@@ -144,25 +176,52 @@ export async function readStaffViolations(
     letters,
     reductions,
     removals,
+    clearings,
   };
 }
 
 const NO_WARNINGS = { marks: {}, letters: [] };
 
+/** The SPs of a student, each with how many violations it counted were cleared since. */
+async function readBoxLetters(
+  db: Database,
+  semester: { id: string; days: PeriodDays },
+  studentId: string,
+  withResults: boolean,
+): Promise<BoxLetter[]> {
+  const letters = await readStudentLetters(
+    db,
+    semester.id,
+    studentId,
+    withResults,
+  );
+  return Promise.all(
+    letters.map(async (letter) => ({
+      ...letter,
+      clearedAfter: await readClearedAfter(
+        db,
+        semester.days,
+        studentId,
+        letter.issuedAt,
+      ),
+    })),
+  );
+}
+
 /** The SP marks of the rekap page, and the SPs of the student whose box is open. */
 async function readWarningsOf(
   db: Database,
-  periodId: string,
+  semester: { id: string; days: PeriodDays },
   rekap: Rekap,
   student: StudentViolations | null,
   withResults: boolean,
 ) {
   const ids = rekap.rows.map((row) => row.studentId);
   const [marks, letters] = await Promise.all([
-    readLetterMarks(db, periodId, ids),
+    readLetterMarks(db, semester.id, ids),
     student === null
       ? []
-      : readStudentLetters(db, periodId, student.studentId, withResults),
+      : readBoxLetters(db, semester, student.studentId, withResults),
   ]);
   return { marks, letters };
 }

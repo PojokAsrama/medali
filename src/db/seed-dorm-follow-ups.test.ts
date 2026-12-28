@@ -14,7 +14,7 @@ const inTestDatabase = withTestDatabase();
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("the sample follow-ups not carried out", { timeout: 20_000 }, () => {
-  it("are one open and one closed, each logged, with a third violation of the file left to mark", async () => {
+  it("are one open and one closed, each logged, with other violations of a file left to mark", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
       const now = new Date();
@@ -26,7 +26,7 @@ describe("the sample follow-ups not carried out", { timeout: 20_000 }, () => {
       const marks = await db.select().from(dormFollowUpMarks);
       const lines = await db.select().from(dormViolationChanges);
 
-      expect(fromFile).toHaveLength(3);
+      expect(fromFile).toHaveLength(6);
       expect(marks.map((mark) => mark.closedAt !== null).sort()).toEqual([
         false,
         true,

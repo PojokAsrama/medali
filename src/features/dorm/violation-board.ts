@@ -20,15 +20,16 @@ import {
   APPEAL_ACCEPTED,
   announcedBy,
   announcedToday,
-  campusDayStart,
   countedPointsAt,
   escalatedBy,
   inAppealOrWaitingAt,
   inPeriodDays,
+  NOT_CLEARED,
   NOT_REDUCED,
 } from "./violation-conditions";
 import { VIOLATIONS_PAGE_SIZE } from "./violation-ids";
 import type { PeriodDays } from "./violation-periods";
+import { campusDayStart } from "./violation-status";
 
 /** The three numbers at the top of the staff screen. */
 export interface ViolationNumbers {
@@ -88,7 +89,7 @@ async function countWhere(db: Database, where: SQL | undefined) {
  * diproses too, and "Naik ke Pengelola Asrama", of the students
  * `visible` holds, at `now` by the server's clock. The last counts the
  * violation days of the semester only. The first never counts a reduced
- * violation, so it matches the announcement for every reader.
+ * or cleared violation, so it matches the announcement for every reader.
  */
 export async function readViolationNumbers(
   db: Database,
@@ -99,7 +100,10 @@ export async function readViolationNumbers(
   const todayStart = campusDayStart(campusDay(now));
   const ofSemester = semester === null ? sql`false` : inPeriodDays(semester);
   const [today, appeal, escalated] = await Promise.all([
-    countWhere(db, and(visible, announcedToday(now, todayStart), NOT_REDUCED)),
+    countWhere(
+      db,
+      and(visible, announcedToday(now, todayStart), NOT_REDUCED, NOT_CLEARED),
+    ),
     countWhere(db, and(visible, inAppealOrWaitingAt(now))),
     countWhere(db, and(visible, escalatedBy(now), ofSemester)),
   ]);

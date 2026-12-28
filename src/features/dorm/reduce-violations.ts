@@ -111,6 +111,7 @@ function lockPicked(tx: Database, picked: CheckedReduction, visible: SQL) {
       announcedAt: dormViolations.announcedAt,
       cancelledAt: dormViolations.cancelledAt,
       reducedAt: dormViolations.reducedAt,
+      clearedAt: dormViolations.clearedAt,
       appeal: dormViolationAppeals.status,
       fromFile: FROM_FILE,
     })

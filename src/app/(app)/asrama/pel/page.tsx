@@ -7,6 +7,7 @@ import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { readAppealInbox } from "@/features/dorm/appeal-inbox";
 import { AppealInboxPanel } from "@/features/dorm/appeal-inbox-panel";
+import { readClearableIds } from "@/features/dorm/clear-violation";
 import { readDisciplineProposals } from "@/features/dorm/discipline-proposals";
 import {
   readOwnRecord,
@@ -175,6 +176,20 @@ async function removableIdsOf(
 }
 
 /**
+ * The rows of the announcement shown that the account may clear with
+ * "Putihkan (advokasi diterima)", or null for an account that clears none.
+ */
+async function clearableIdsOf(
+  account: Account,
+  announcement: Announcement,
+  now: Date,
+): Promise<string[] | null> {
+  if (!may(account.roles, "clear_dorm_violations")) return null;
+  const ids = announcement.rows.map((row) => row.id);
+  return readClearableIds(database(), account, ids, now);
+}
+
+/**
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for Pengelola Asrama
  * and Kepala Unit, with "Proses" for Kepala Unit and "Catat hukuman
  * disiplin" for an account that records discipline penalties, which
@@ -236,6 +251,7 @@ async function StaffScreen({
       may(account.roles, "view_dorm_warning_results"),
       may(account.roles, "view_dorm_violation_reductions"),
       may(account.roles, "view_dorm_violation_removals"),
+      may(account.roles, "view_dorm_violation_clearings"),
     ),
     readWarningCalls(db, visible, now, params.callPage),
   ]);
@@ -294,6 +310,7 @@ async function StaffScreen({
       ownRecord={await ownRecordOf(account, params, now)}
       types={await typesOf(account, params)}
       removableIds={await removableIdsOf(account, board.announcement, now)}
+      clearableIds={await clearableIdsOf(account, board.announcement, now)}
       closes={may(account.roles, "close_dorm_follow_ups")}
     />
   );

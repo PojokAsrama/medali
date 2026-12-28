@@ -3,10 +3,12 @@ import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
 import { toneBadge } from "@/ui/tone-badge";
+import { CLEARED_NOTE } from "./clearing-words";
 import { type FollowUpCloser, FollowUpNote } from "./follow-up-note";
 import type { AnnouncedViolation } from "./violation-announcement";
 import {
   appealEndOf,
+  fileCountsFrom,
   recordStatus,
   type ViolationStatus,
 } from "./violation-status";
@@ -24,10 +26,12 @@ const STATUS_TONES: Record<ViolationStatus, BadgeTone | null> = {
   bam_clarification: "bad",
   scheduled: null,
   appeal: "warning",
+  bam_appeal: "warning",
   appeal_waiting: "warning",
   appeal_accepted: "good",
   escalated: "bad",
   reduced: "good",
+  cleared: "good",
 };
 
 /** What the status of a violation is drawn from. */
@@ -38,14 +42,15 @@ export type StatusOf = Pick<
   | "appeal"
   | "reduced"
   | "reductionReason"
+  | "cleared"
   | "punishment"
 >;
 
 /**
  * Where an announced violation stands at `now`: Masa advokasi with the
- * hour it ends, Advokasi diproses, Advokasi diterima, Naik ke Pengelola,
+ * hour it ends, that of BAM with when it starts to count, Advokasi diproses, Advokasi diterima, Naik ke Pengelola,
  * with "advokasi ditolak" when its appeal was rejected, Dikurangi with
- * Dasar pengurangan, or Klarifikasi ke BAM. Only the result of an appeal, never its
+ * Dasar pengurangan, Diputihkan without its reason, or Klarifikasi ke BAM. Only the result of an appeal, never its
  * reason.
  */
 export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
@@ -57,6 +62,7 @@ export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
     now,
     row.punishment,
     row.fromFile,
+    row.cleared,
   );
   return (
     <>
@@ -68,8 +74,16 @@ export function StatusBadge({ row, now }: { row: StatusOf; now: Date }) {
           advokasi s.d. {shownHour(appealEndOf(announcedAt))}
         </small>
       )}
+      {status === "bam_appeal" && (
+        <small className={shared.detail}>
+          poin dihitung mulai {shownHour(fileCountsFrom(announcedAt))}
+        </small>
+      )}
       {appeal === "rejected" && (
         <small className={shared.detail}>advokasi ditolak</small>
+      )}
+      {status === "cleared" && (
+        <small className={shared.detail}>{CLEARED_NOTE}</small>
       )}
       {status === "reduced" && (
         <small className={`${shared.detail} ${shared.typed}`}>

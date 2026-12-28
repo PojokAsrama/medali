@@ -9,7 +9,7 @@ import {
   REMOVAL_REASON_MAX_LENGTH,
   REMOVAL_REASON_MIN_LENGTH,
 } from "./violation-ids";
-import { appealEndOf } from "./violation-status";
+import { appealEndOf, fileCountsFrom } from "./violation-status";
 
 /*
  * The rules of "Hapus (salah input)" of a dorm violation, apart from the
@@ -41,6 +41,7 @@ export interface RemovedViolation {
   enteredBy: string;
   cancelledAt: Date | null;
   reducedAt: Date | null;
+  clearedAt: Date | null;
   removedAt: Date | null;
   punishment: Punishment;
   appeal: AppealStatus | null;
@@ -75,7 +76,7 @@ export interface RemovalRights {
 
 /**
  * Whether an account may remove a violation at a moment: only once it is
- * announced and not cancelled, never once reduced, removed or counted
+ * announced and not cancelled, never once reduced, cleared, removed or counted
  * in an SP issued already, and only within the time its rights allow.
  */
 export type RemovalStanding =
@@ -83,6 +84,7 @@ export type RemovalStanding =
   | "removed"
   | "not_announced"
   | "reduced"
+  | "cleared"
   | "in_letter"
   | "not_allowed"
   | "too_late";
@@ -99,15 +101,16 @@ function upWithoutAppealAt({
   fromFile,
 }: LetterFacts): Date {
   if (!fromFile) return appealEndOf(announcedAt);
-  return enteredAt > announcedAt ? enteredAt : announcedAt;
+  const countsFrom = fileCountsFrom(announcedAt);
+  return enteredAt > countsFrom ? enteredAt : countsFrom;
 }
 
 /**
  * When a violation went up to Pengelola Asrama: its appeal time over
  * without an appeal, or its appeal rejected; null while it has not, and
  * for Klarifikasi ke BAM, which never goes up. One from a violation file
- * went up at its announcement, or when the file was saved if that is
- * later: no SP before that could count it.
+ * went up once Masa advokasi BAM was over, or when the file was saved if
+ * that is later: no SP before that could count it.
  */
 function wentUpAt(violation: LetterFacts): Date | null {
   if (violation.punishment === BAM_CLARIFICATION) return null;
@@ -142,6 +145,7 @@ export function removalStanding(
   if (violation.cancelledAt !== null) return "not_announced";
   if (now < violation.announcedAt) return "not_announced";
   if (violation.reducedAt !== null) return "reduced";
+  if (violation.clearedAt !== null) return "cleared";
   if (isCountedInLetter(violation)) return "in_letter";
   const entered = rights.entered && violation.enteredBy === actorId;
   if (rights.any && withinRemovalDays(violation.announcedAt, now)) {

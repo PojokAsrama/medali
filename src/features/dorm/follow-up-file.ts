@@ -43,6 +43,9 @@ export const MARKED_BEFORE = "Sudah pernah ditandai.";
 export const REDUCED_VIOLATION =
   "Pelanggaran ini sudah dikurangi Pengelola Asrama.";
 
+export const CLEARED_VIOLATION =
+  "Pelanggaran ini sudah diputihkan karena advokasinya diterima.";
+
 /** One row of a follow-up file: the text under each column. */
 interface FollowUpCells {
   idBam: string;
@@ -68,6 +71,7 @@ export interface NamedViolation {
   day: string;
   punishment: Punishment;
   isReduced: boolean;
+  isCleared: boolean;
   /** Whether a follow-up file marked it before, closed since or not. */
   isMarked: boolean;
 }
@@ -170,6 +174,7 @@ function violationFault(
   if (violation.nim !== nim) return OTHER_STUDENT;
   if (violation.studentId === ownStudentId) return OWN_FOLLOW_UP;
   if (violation.isReduced) return REDUCED_VIOLATION;
+  if (violation.isCleared) return CLEARED_VIOLATION;
   if (violation.isMarked) return MARKED_BEFORE;
   return null;
 }

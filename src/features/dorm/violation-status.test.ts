@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   appealEndOf,
+  fileCountedBefore,
+  fileCountsFrom,
   lastEscalatedAnnouncement,
   recordStatus,
   violationStatus,
@@ -80,11 +82,37 @@ describe("violationStatus", () => {
 });
 
 describe("violationStatus of a violation from a file", () => {
-  it("is Terjadwal before its announcement and Naik ke Pengelola from it, with no Masa advokasi", () => {
+  // 00:00 on campus on 14 October, two days after the announcement.
+  const COUNTS_FROM = new Date("2026-10-13T17:00:00Z");
+
+  it("counts from 00:00 two days after its announcement, whatever its hour", () => {
+    expect(fileCountsFrom(ANNOUNCED)).toEqual(COUNTS_FROM);
+    expect(fileCountsFrom(new Date("2026-10-11T17:00:00Z"))).toEqual(
+      COUNTS_FROM,
+    );
+    expect(fileCountsFrom(new Date("2026-10-12T16:59:59Z"))).toEqual(
+      COUNTS_FROM,
+    );
+  });
+
+  it("is told the same by the moment it had to be announced before", () => {
+    const last = new Date(COUNTS_FROM.getTime() - 1);
+    expect(ANNOUNCED < fileCountedBefore(COUNTS_FROM)).toBe(true);
+    expect(ANNOUNCED < fileCountedBefore(last)).toBe(false);
+  });
+
+  it("is Terjadwal before its announcement, then Masa advokasi BAM until it counts", () => {
     expect(violationStatus(ANNOUNCED, null, minutesLater(-1), true)).toBe(
       "scheduled",
     );
-    expect(violationStatus(ANNOUNCED, null, ANNOUNCED, true)).toBe("escalated");
+    expect(violationStatus(ANNOUNCED, null, ANNOUNCED, true)).toBe(
+      "bam_appeal",
+    );
+    const last = new Date(COUNTS_FROM.getTime() - 1);
+    expect(violationStatus(ANNOUNCED, null, last, true)).toBe("bam_appeal");
+    expect(violationStatus(ANNOUNCED, null, COUNTS_FROM, true)).toBe(
+      "escalated",
+    );
   });
 });
 
@@ -122,6 +150,22 @@ describe("recordStatus", () => {
         false,
       ),
     ).toBe("appeal_accepted");
+  });
+
+  it("is Diputihkan once cleared, before and after its points would count", () => {
+    for (const minutes of [30, 60 * 24 * 30]) {
+      expect(
+        recordStatus(
+          ANNOUNCED,
+          null,
+          false,
+          minutesLater(minutes),
+          "tks",
+          true,
+          true,
+        ),
+      ).toBe("cleared");
+    }
   });
 
   it("is Klarifikasi ke BAM for that punishment, whatever the clock and the appeal say", () => {
