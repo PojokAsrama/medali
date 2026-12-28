@@ -17,7 +17,8 @@ export function FlowPanel() {
           <b>Bentuk kelompok</b>
           <span>
             Pegawai UPK atau Kepala Unit mengunggah berkas berisi NIM dan nama
-            kelompok, lalu dapat memindahkan anggota antarkelompok.
+            kelompok, atau mengikuti kelas akademik, lalu dapat memindahkan
+            anggota antarkelompok.
           </span>
         </li>
         <li>

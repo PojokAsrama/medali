@@ -15,6 +15,7 @@ import { addDraftGroup } from "./add-draft-group";
 import { addDraftMember } from "./add-draft-member";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
+import { classPreviewOf, type MarkedPreview } from "./class-groups";
 import { deleteDraftGroup } from "./delete-draft-group";
 import {
   parseDraftKey,
@@ -32,6 +33,7 @@ import { checkSentGroupFile } from "./group-file-check";
 import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
 import { readSentDraftKey } from "./running-key";
+import { markOf, readClassSplit, saveClassGroups } from "./save-class-groups";
 import { saveGroupFile } from "./save-group-file";
 
 /**
@@ -79,6 +81,45 @@ export async function saveGroupFileAction(
     saved,
     saved.ok
       ? `${saved.value} kelompok dari berkas disimpan sebagai draf tahap ${stage}.`
+      : null,
+  );
+}
+
+/**
+ * "Lihat pembagian": the groups the classes of the waiting students would
+ * make. Saves nothing, and names no student.
+ */
+export async function previewClassGroupsAction(
+  form: FormData,
+): Promise<Parsed<MarkedPreview>> {
+  const actor = await preparer();
+  const stage = stageOf(text(form, "stage"));
+  if (stage === null) return NOT_UNDERSTOOD;
+  const split = await readClassSplit(database(), actor, stage);
+  if (!split.ok) return split;
+  const preview = classPreviewOf(split.value);
+  return { ok: true, value: { ...preview, mark: markOf(split.value) } };
+}
+
+/** "Simpan" of "Mengikuti kelas akademik": the classes replace the draft shown. */
+export async function saveClassGroupsAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const key = parseDraftKey(await draftKey(form));
+  if (!key.ok) return { error: key.error, done: null };
+  const saved = await saveClassGroups(
+    database(),
+    actor,
+    key.value,
+    text(form, "mark"),
+  );
+  const stage = stageName(key.value.stage);
+  return changeAnswer(
+    saved,
+    saved.ok
+      ? `${saved.value} kelompok menurut kelas akademik disimpan sebagai draf tahap ${stage}.`
       : null,
   );
 }
