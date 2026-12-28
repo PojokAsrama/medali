@@ -1084,8 +1084,12 @@ export const ROLES: Record<RoleId, Role> = {
     title: "BAM - Aset & Logistik",
     initials: "BG",
     pages: ["dorm"],
-    tabs: { dorm: ["damage"] },
-    actions: ["view_dorm_damage", "repair_dorm_damage"],
+    tabs: { dorm: ["overview", "activities", "damage"] },
+    actions: [
+      ...BAM_DORM_ACTIVITY_ACTIONS,
+      "view_dorm_damage",
+      "repair_dorm_damage",
+    ],
     rows: "all",
   },
   upk_staff: {
