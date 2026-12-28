@@ -11,6 +11,7 @@ import {
   addTestManager,
   addTestProgram,
   addTestStudentAccount,
+  BAM_ROLE_MANAGERS,
   roleLogOf,
   type TestStudent,
 } from "./test-records";
@@ -24,7 +25,7 @@ const NOT_ALLOWED = {
   ok: false,
   error: "Anda tidak berhak mengelola pengguna dan peran.",
 };
-const OTHER_ROLES = ROLE_IDS.filter((role) => role !== "head_of_unit");
+const OTHER_ROLES = ROLE_IDS.filter((role) => !BAM_ROLE_MANAGERS.includes(role));
 
 async function addDewi(
   db: Database,
@@ -38,6 +39,25 @@ async function savedRoles(db: Database, accountId: string): Promise<RoleId[]> {
   const roles = await rolesByAccount(db, [accountId]);
   return roles.get(accountId) ?? [];
 }
+
+it("lets Pengelola Asrama change and take away BAM roles, and logs who", async () => {
+  await inTestDatabase(async (db) => {
+    const manager = await addTestManager(db, ["dorm_manager"]);
+    const accountId = await addDewi(db);
+
+    await changeBamRoles(db, manager, { accountId, roles: ["bam_catering"] });
+    expect(await savedRoles(db, accountId)).toEqual([
+      "student",
+      "bam_catering",
+    ]);
+
+    const removed = await removeBamRoles(db, manager, accountId);
+    expect(removed).toEqual({ ok: true, value: DEWI.name });
+    expect(await savedRoles(db, accountId)).toEqual(["student"]);
+    const log = await roleLogOf(db, accountId);
+    expect(log.map((line) => line.changedBy)).toEqual([manager.id, manager.id]);
+  });
+});
 
 describe("changeBamRoles", () => {
   it("replaces the BAM roles, keeps Mahasiswa, and logs who and what", async () => {

@@ -29,7 +29,7 @@ export async function searchActiveStudents(
   manager: Manager,
   query: string,
 ): Promise<FoundStudent[]> {
-  if (!may(manager.roles, "manage_users")) return [];
+  if (!may(manager.roles, "manage_bam_roles")) return [];
   const text = searchText(query);
   if (text === null) return [];
   const pattern = containsPattern(text);

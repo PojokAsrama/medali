@@ -5,7 +5,7 @@ import { forbidden, redirect } from "next/navigation";
 import { may } from "@/auth/access";
 import { type Account, isAccountId } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
-import { ROLES } from "@/auth/roles";
+import { type Action, ROLES } from "@/auth/roles";
 import { database } from "@/db/database";
 import { readCampusEmailEnding } from "@/settings";
 import { text, texts } from "@/ui/form-data";
@@ -19,10 +19,18 @@ import { USERS_ADDRESS } from "./list-address";
 import { addAccount, changeAccount, removeAccount } from "./manage-accounts";
 import { type FoundStudent, searchActiveStudents } from "./search-students";
 
-async function userManager(): Promise<Account> {
+async function accountWith(action: Action): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "manage_users")) forbidden();
+  if (!account || !may(account.roles, action)) forbidden();
   return account;
+}
+
+function userManager(): Promise<Account> {
+  return accountWith("manage_users");
+}
+
+function bamRoleManager(): Promise<Account> {
+  return accountWith("manage_bam_roles");
 }
 
 /** Goes back to the list as it was, and never to an address outside it. */
@@ -131,7 +139,7 @@ export async function handOverHeadOfUnitAction(
 export async function searchStudentsAction(
   query: string,
 ): Promise<FoundStudent[]> {
-  const manager = await userManager();
+  const manager = await bamRoleManager();
   // A hand-made request may send anything in place of the text.
   if (typeof query !== "string") return [];
   return searchActiveStudents(database(), manager, query);
@@ -141,7 +149,7 @@ export async function giveBamRolesAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const manager = await userManager();
+  const manager = await bamRoleManager();
   const parsed = parseBamRoles({
     accountId: text(form, "accountId"),
     roles: texts(form, "roles"),
@@ -159,7 +167,7 @@ export async function changeBamRolesAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const manager = await userManager();
+  const manager = await bamRoleManager();
   const parsed = parseBamRoles({
     accountId: text(form, "accountId"),
     roles: texts(form, "roles"),
@@ -176,7 +184,7 @@ export async function removeBamRolesAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const manager = await userManager();
+  const manager = await bamRoleManager();
   const accountId = text(form, "accountId");
   if (!isAccountId(accountId)) {
     return { error: "Mahasiswa tidak ditemukan.", done: null };

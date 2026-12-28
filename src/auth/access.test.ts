@@ -44,6 +44,11 @@ describe("may", () => {
     }
   });
 
+  it("lets only Kepala Unit and Pengelola Asrama manage BAM roles", () => {
+    const managers = ROLE_IDS.filter((role) => may([role], "manage_bam_roles"));
+    expect(managers).toEqual(["head_of_unit", "dorm_manager"]);
+  });
+
   it("lets only Kepala Unit and Pegawai UPK manage the posters of Pengumuman", () => {
     const managers = ROLE_IDS.filter((role) =>
       may([role], "manage_announcements"),

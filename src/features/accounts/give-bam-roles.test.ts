@@ -10,6 +10,7 @@ import {
   addTestManager,
   addTestProgram,
   addTestStudentAccount,
+  BAM_ROLE_MANAGERS,
   roleLogOf,
   type TestStudent,
 } from "./test-records";
@@ -59,6 +60,27 @@ describe("giveBamRoles", () => {
         rolesAfter: ["student", "bam_bphk", "bam_health"],
       });
       expect(line?.changedAt).toBeInstanceOf(Date);
+    });
+  });
+
+  it("lets Pengelola Asrama give a student BAM roles, and logs who", async () => {
+    await inTestDatabase(async (db) => {
+      const manager = await addTestManager(db, ["dorm_manager"]);
+      const accountId = await addSari(db);
+
+      const given = await giveBamRoles(db, manager, {
+        accountId,
+        roles: ["bam_bphk"],
+      });
+
+      expect(given).toEqual({ ok: true, value: SARI.name });
+      expect(await savedRoles(db, accountId)).toEqual(["student", "bam_bphk"]);
+      const [line] = await roleLogOf(db, accountId);
+      expect(line).toMatchObject({
+        changedBy: manager.id,
+        rolesBefore: ["student"],
+        rolesAfter: ["student", "bam_bphk"],
+      });
     });
   });
 
@@ -131,9 +153,11 @@ describe("giveBamRoles", () => {
     });
   });
 
-  it("refuses an account that is not a student's", async () => {
+  it.each(
+    BAM_ROLE_MANAGERS,
+  )("refuses %s an account that is not a student's", async (role) => {
     await inTestDatabase(async (db) => {
-      const manager = await addTestManager(db);
+      const manager = await addTestManager(db, [role]);
       const staff = await addTestManager(db, ["mentor"]);
 
       const given = await giveBamRoles(db, manager, {
@@ -146,7 +170,7 @@ describe("giveBamRoles", () => {
     });
   });
 
-  it.each(ROLE_IDS.filter((role) => role !== "head_of_unit"))(
+  it.each(ROLE_IDS.filter((role) => !BAM_ROLE_MANAGERS.includes(role)))(
     "refuses a hand-made change sent by %s",
     async (role) => {
       await inTestDatabase(async (db) => {
