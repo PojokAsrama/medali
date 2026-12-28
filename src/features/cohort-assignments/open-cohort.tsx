@@ -116,6 +116,7 @@ export async function OpenCohort({
       )}
       {formed && showsSteps && (
         <DraftSteps
+          assignmentKey={assignmentKey}
           assignment={formed}
           allowed={waiting}
           needed={waiting}

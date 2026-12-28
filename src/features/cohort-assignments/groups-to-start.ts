@@ -34,7 +34,7 @@ export async function readWhatStops(
 ): Promise<string | null> {
   const [{ allowed }, pool, liveNumbers, takenNames] = await Promise.all([
     readPlaceableStudents(tx, EVERY_ROW, key),
-    readMentorPool(tx),
+    readMentorPool(tx, key),
     readLiveNumbers(tx, key.stage),
     readTakenNames(tx, key, []),
   ]);

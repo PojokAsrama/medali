@@ -8,19 +8,8 @@ import {
 } from "@/db/schema";
 import { groupName } from "@/ui/group-code";
 import type { AssignmentKey } from "./assignment-key";
-import { isAssignmentOf } from "./assignment-writes";
+import { isRegroupedIn } from "./old-groups";
 import type { DraftGroup } from "./stored-assignment";
-
-/** A group the regrouping of a key forms anew. A penetapan has none. */
-function isRegrouped(key: AssignmentKey) {
-  return sql`exists (
-    select 1 from ${cohortAssignmentOldGroups}
-    inner join ${cohortAssignments}
-      on ${cohortAssignments.id} = ${cohortAssignmentOldGroups.assignmentId}
-    where ${cohortAssignmentOldGroups.groupId} = ${mentorGroups.id}
-      and ${isAssignmentOf(key)}
-  )`;
-}
 
 /**
  * A "Kelompok lama" of a regrouping of the period: it is in force again,
@@ -60,7 +49,10 @@ async function readLiveNames(
       and(
         eq(mentorGroups.stage, key.stage),
         or(
-          and(isNull(mentorGroups.endedAt), sql`not ${isRegrouped(key)}`),
+          and(
+            isNull(mentorGroups.endedAt),
+            sql`not ${isRegroupedIn(key, mentorGroups.id)}`,
+          ),
           mayComeBack(key),
         ),
       ),

@@ -1,4 +1,5 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
@@ -33,6 +34,17 @@ export interface GroupToRegroup extends ShownGroup {
    * never below `savedMeeting`, or null for one that is not.
    */
   lastMeeting: number | null;
+}
+
+/** A group the regrouping of a key forms anew. A penetapan has none. */
+export function isRegroupedIn(key: AssignmentKey, groupId: AnyPgColumn): SQL {
+  return sql`exists (
+    select 1 from ${cohortAssignmentOldGroups}
+    inner join ${cohortAssignments}
+      on ${cohortAssignments.id} = ${cohortAssignmentOldGroups.assignmentId}
+    where ${cohortAssignmentOldGroups.groupId} = ${groupId}
+      and ${isAssignmentOf(key)}
+  )`;
 }
 
 /** The number of the last meeting a group saved in a period, or 0. */

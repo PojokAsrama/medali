@@ -97,6 +97,7 @@ export async function OpenRegroup({
       )}
       {formed && placeable && isStarted && (
         <DraftSteps
+          assignmentKey={assignmentKey}
           assignment={formed}
           {...placeable}
           mayFix={mayFix}

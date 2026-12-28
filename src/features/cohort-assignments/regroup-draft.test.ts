@@ -4,12 +4,15 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { mentorGroups, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { addTestReplacement } from "@/mentoring/test-replacements";
 import { addDraftMember } from "./add-draft-member";
+import type { AssignmentKey } from "./assignment-key";
 import { chooseMentor } from "./choose-mentor";
 import { NO_CLASS_TO_REGROUP } from "./class-groups";
 import { readCompleteDraft } from "./complete-draft";
 import { checkSentGroupFile } from "./group-file-check";
 import { NAME_TAKEN } from "./group-name";
+import { readMentorPool } from "./mentor-pool";
 import { readPlaceableStudents } from "./placeable-students";
 import { NO_REGROUPING } from "./refusals";
 import { replaceDraft } from "./replace-draft";
@@ -17,10 +20,11 @@ import { markOf, readClassSplit, saveClassGroups } from "./save-class-groups";
 import { readTakenNames } from "./taken-names";
 import { testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestStudents } from "./test-records";
+import { addTestMentor, addTestStudents } from "./test-records";
 import {
   addTestGroupsInForce,
   chooseTestGroups,
+  fixFormedRegrouping,
   formTestRegrouping,
   type TestRegrouping,
   testVersionOf,
@@ -219,6 +223,40 @@ describe("the names of the groups of a regrouping", () => {
       expect(regrouping).toContain("Tetap Dua");
       expect(regrouping).not.toContain("Lama Satu");
       expect(penetapan).toContain("Lama Satu");
+    });
+  });
+});
+
+describe("a mentor a waiting replacement keeps for a group", () => {
+  it("may be chosen while that group is formed anew, and the regrouping then fixed", async () => {
+    await inTestDatabase(async (db) => {
+      const test = await addStarted(db);
+      const promise = async (groupId: string, name: string) => {
+        const newMentorId = await addTestMentor(db, { name });
+        const oldMentorId = test.head.id;
+        await addTestReplacement(db, { groupId, oldMentorId, newMentorId });
+        return newMentorId;
+      };
+      const ofTicked = await promise(test.first, "Uji Janji Dirombak");
+      const ofOther = await promise(test.second, "Uji Janji Lain");
+      await formTestRegrouping(db, test, test.regroupKey);
+      const choose = async (mentorId: string) => {
+        const draft = await testDraftOf(db, test.regroupKey);
+        const groupId = draft.groups[0]?.id ?? "";
+        const input = { ...test.regroupKey, version: draft.version };
+        return chooseMentor(db, test.actor, { ...input, groupId, mentorId });
+      };
+      const offered = async (key: AssignmentKey) =>
+        (await readMentorPool(db, key)).map((mentor) => mentor.id);
+
+      expect(await offered(test.regroupKey)).toContain(ofTicked);
+      expect(await offered(test.regroupKey)).not.toContain(ofOther);
+      expect(await offered(test.key)).not.toContain(ofTicked);
+      expect((await choose(ofOther)).ok).toBe(false);
+      expect((await choose(ofTicked)).ok).toBe(true);
+      await fixFormedRegrouping(db, test, test.regroupKey, "2041-10-20");
+      const fixed = await testDraftOf(db, test.regroupKey);
+      expect(fixed.groups.map((group) => group.mentor?.id)).toContain(ofTicked);
     });
   });
 });

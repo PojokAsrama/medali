@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { database } from "@/db/database";
 import type { OutsideStudent } from "./add-member";
+import type { AssignmentKey } from "./assignment-key";
 import styles from "./cohort-assignments.module.css";
 import { checkOfGroups, type DraftCheck } from "./draft-check";
 import { studentsOutside } from "./draft-students";
@@ -19,11 +20,13 @@ import type { WaitingStudent } from "./waiting-students";
  * numbers of the groups in force that a new group is numbered after.
  */
 async function MentorStep({
+  assignmentKey,
   assignment,
   check,
   outside,
   openGroupId,
 }: {
+  assignmentKey: AssignmentKey;
   assignment: StoredAssignment;
   check: DraftCheck;
   outside: (WaitingStudent & OutsideStudent)[];
@@ -31,7 +34,7 @@ async function MentorStep({
 }) {
   const db = database();
   const [pool, liveNumbers] = await Promise.all([
-    readMentorPool(db),
+    readMentorPool(db, assignmentKey),
     readLiveNumbers(db, assignment.stage),
   ]);
   return (
@@ -53,6 +56,7 @@ async function MentorStep({
 
 /** Steps 3 and 4, with a note when students left the draft. */
 export function DraftSteps({
+  assignmentKey,
   assignment,
   allowed,
   needed,
@@ -60,6 +64,7 @@ export function DraftSteps({
   openGroupId,
   children,
 }: PlaceableStudents & {
+  assignmentKey: AssignmentKey;
   assignment: StoredAssignment;
   mayFix: boolean;
   openGroupId: string | null;
@@ -80,6 +85,7 @@ export function DraftSteps({
         </p>
       )}
       <MentorStep
+        assignmentKey={assignmentKey}
         assignment={assignment}
         check={check}
         outside={studentsOutside(assignment.groups, students)}

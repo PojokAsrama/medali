@@ -17,8 +17,11 @@ const inTestDatabase = withTestDatabase();
 
 const YEAR = 2048;
 
+/** A penetapan that is not stored: it forms no group anew. */
+const KEY = { stage: 1, periodId: crypto.randomUUID(), round: 0 };
+
 async function poolNames(db: Database): Promise<string[]> {
-  const pool = await readMentorPool(db);
+  const pool = await readMentorPool(db, KEY);
   return pool.map((mentor) => mentor.name);
 }
 
@@ -44,7 +47,7 @@ describe("readMentorPool", () => {
       });
       await addTestMentor(db, { name: "Uji Pilih Adi", title: "M.Ak." });
 
-      const pool = await readMentorPool(db);
+      const pool = await readMentorPool(db, KEY);
 
       expect(pool).toEqual([
         {
