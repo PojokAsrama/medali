@@ -1,6 +1,6 @@
 {
-  "id": "1f96b7ff-22d4-4790-a458-77337c669a71",
-  "prevId": "7aae7d52-73b4-4cca-93d0-d13ba87884e5",
+  "id": "49c4416f-069e-446c-bf81-3d969102e753",
+  "prevId": "468cb58d-947d-42cf-9f70-8c729293e40c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5118,6 +5118,18 @@
           "notNull": true,
           "default": false
         },
+        "late_type_id": {
+          "name": "late_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "absent_type_id": {
+          "name": "absent_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "rundown": {
           "name": "rundown",
           "type": "jsonb",
@@ -5165,6 +5177,32 @@
           "tableTo": "dorm_activities",
           "columnsFrom": [
             "activity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk": {
+          "name": "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk",
+          "tableFrom": "dorm_activity_versions",
+          "tableTo": "dorm_violation_types",
+          "columnsFrom": [
+            "late_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk": {
+          "name": "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk",
+          "tableFrom": "dorm_activity_versions",
+          "tableTo": "dorm_violation_types",
+          "columnsFrom": [
+            "absent_type_id"
           ],
           "columnsTo": [
             "id"
@@ -7151,11 +7189,29 @@
           "primaryKey": false,
           "notNull": true
         },
+        "receiver_id": {
+          "name": "receiver_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reported_at": {
           "name": "reported_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "cancelled_by": {
+          "name": "cancelled_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -7234,6 +7290,32 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "dorm_damage_reports_receiver_id_students_id_fk": {
+          "name": "dorm_damage_reports_receiver_id_students_id_fk",
+          "tableFrom": "dorm_damage_reports",
+          "tableTo": "students",
+          "columnsFrom": [
+            "receiver_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_damage_reports_cancelled_by_accounts_id_fk": {
+          "name": "dorm_damage_reports_cancelled_by_accounts_id_fk",
+          "tableFrom": "dorm_damage_reports",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "cancelled_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7243,6 +7325,10 @@
         "dorm_damage_reports_floor_in_range": {
           "name": "dorm_damage_reports_floor_in_range",
           "value": "\"dorm_damage_reports\".\"floor\" between 1 and 8"
+        },
+        "dorm_damage_reports_receiver_when_outside": {
+          "name": "dorm_damage_reports_receiver_when_outside",
+          "value": "(\"dorm_damage_reports\".\"place_kind\" = 'outside') = (\"dorm_damage_reports\".\"receiver_id\" is not null)"
         },
         "dorm_damage_reports_outside_without_floor": {
           "name": "dorm_damage_reports_outside_without_floor",
@@ -9774,6 +9860,12 @@
           "notNull": true,
           "default": "''"
         },
+        "attendance_count_id": {
+          "name": "attendance_count_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "announced_at": {
           "name": "announced_at",
           "type": "timestamp with time zone",
@@ -9867,6 +9959,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dorm_violations_one_per_attendance": {
+          "name": "dorm_violations_one_per_attendance",
+          "columns": [
+            {
+              "expression": "attendance_count_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "student_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"dorm_violations\".\"cancelled_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9996,6 +10110,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk": {
+          "name": "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk",
+          "tableFrom": "dorm_violations",
+          "tableTo": "dorm_attendance_counts",
+          "columnsFrom": [
+            "attendance_count_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "dorm_violations_entered_by_accounts_id_fk": {

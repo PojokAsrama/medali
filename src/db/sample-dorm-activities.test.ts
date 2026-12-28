@@ -141,6 +141,22 @@ describe("sampleDormActivities", () => {
     );
   });
 
+  it("has a type for Telat and for Tidak hadir on Sholat Maghrib and on Apel lantai, and only on activities filled by floor", () => {
+    const withTypes = samples
+      .flatMap((sample) => sample.versions)
+      .filter((version) => version.lateType ?? version.absentType);
+
+    expect(withTypes.map((version) => version.name).sort()).toEqual([
+      "Apel lantai",
+      "Sholat Maghrib berjamaah",
+    ]);
+    for (const version of withTypes) {
+      expect(version.byFloorCommanders).toBe(true);
+      expect(version.lateType).toMatch(/^Terlambat /);
+      expect(version.absentType).toMatch(/^Tidak mengikuti /);
+    }
+  });
+
   it("ends each after its first hour, and a one-off on its own day", () => {
     for (const version of current) {
       expect(version.endTime > version.startTime).toBe(true);

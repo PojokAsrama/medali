@@ -1,3 +1,0 @@
-ALTER TABLE "dorm_damage_reports" ADD COLUMN "receiver_id" uuid;--> statement-breakpoint
-ALTER TABLE "dorm_damage_reports" ADD CONSTRAINT "dorm_damage_reports_receiver_id_students_id_fk" FOREIGN KEY ("receiver_id") REFERENCES "public"."students"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "dorm_damage_reports" ADD CONSTRAINT "dorm_damage_reports_receiver_when_outside" CHECK (("dorm_damage_reports"."place_kind" = 'outside') = ("dorm_damage_reports"."receiver_id" is not null));

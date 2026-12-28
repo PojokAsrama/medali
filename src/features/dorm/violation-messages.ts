@@ -36,6 +36,23 @@ export const LIST_ALREADY_SENT = {
     "Daftar ini sudah pernah tersimpan, jadi isian yang sekarang tidak disimpan. Muat ulang halaman, periksa Jadwal publikasi, lalu simpan lagi bila masih perlu.",
 } as const;
 
+/** What "Jadwalkan" of "Usulan otomatis" answers to a role without the right. */
+export const NOT_ALLOWED_TO_SCHEDULE = {
+  ok: false,
+  error:
+    "Anda tidak berhak menjadwalkan usulan pelanggaran. Usulan dijadwalkan oleh BAM - KI atau BAM - Kabid Sisfo.",
+} as const;
+
+/**
+ * What "Jadwalkan" answers when a tick is not a proposal at that moment.
+ * Nothing of the ticks is kept.
+ */
+export const PROPOSALS_CHANGED = {
+  ok: false,
+  error:
+    "Ada usulan yang sudah berubah atau sudah dijadwalkan, jadi belum ada yang dijadwalkan. Periksa lagi daftarnya, lalu centang ulang.",
+} as const;
+
 /** What a cancel answers for a violation that is not there. */
 export const VIOLATION_NOT_FOUND = {
   ok: false,

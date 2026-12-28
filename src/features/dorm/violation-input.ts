@@ -34,13 +34,17 @@ export interface SentViolations {
   rows: SentViolationRow[];
 }
 
-export interface ViolationRowInput {
-  studentId: string;
-  /** The type picked; the server takes its name and points. */
-  typeId: string;
+/** Jenis hukuman as a violation keeps it. */
+export interface PunishmentInput {
   punishment: Punishment;
   /** Empty for every punishment but Hukuman lainnya. */
   otherPunishment: string;
+}
+
+export interface ViolationRowInput extends PunishmentInput {
+  studentId: string;
+  /** The type picked; the server takes its name and points. */
+  typeId: string;
 }
 
 export interface ViolationsInput {
@@ -93,6 +97,18 @@ function otherPunishmentOf(
   return { ok: true, value: other };
 }
 
+/** Checks Jenis hukuman as sent: one BAM chooses, and what Hukuman lainnya is. */
+export function parsePunishment(
+  sentPunishment: string,
+  sentOther: string,
+): Parsed<PunishmentInput> {
+  const punishment = punishmentOf(sentPunishment);
+  if (punishment === null) return refused(NEEDS_PUNISHMENT);
+  const other = otherPunishmentOf(punishment, sentOther);
+  if (!other.ok) return other;
+  return { ok: true, value: { punishment, otherPunishment: other.value } };
+}
+
 /**
  * Checks one row of the list. `ownStudentId` is the student of the
  * account that records it, or null for an account that is no student:
@@ -105,19 +121,10 @@ export function parseViolationRow(
   if (!isUuid(sent.studentId)) return refused(NEEDS_STUDENT);
   if (sent.studentId === ownStudentId) return refused(NOT_FOR_YOURSELF);
   if (!isUuid(sent.typeId)) return refused(NEEDS_TYPE);
-  const punishment = punishmentOf(sent.punishment);
-  if (punishment === null) return refused(NEEDS_PUNISHMENT);
-  const other = otherPunishmentOf(punishment, sent.otherPunishment);
-  if (!other.ok) return other;
-  return {
-    ok: true,
-    value: {
-      studentId: sent.studentId,
-      typeId: sent.typeId,
-      punishment,
-      otherPunishment: other.value,
-    },
-  };
+  const punishment = parsePunishment(sent.punishment, sent.otherPunishment);
+  if (!punishment.ok) return punishment;
+  const { studentId, typeId } = sent;
+  return { ok: true, value: { studentId, typeId, ...punishment.value } };
 }
 
 /** The announcement hour as sent, on campus. */

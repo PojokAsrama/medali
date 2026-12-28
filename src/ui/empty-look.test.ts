@@ -42,6 +42,7 @@ const LEFT_ALONE: Record<string, string[]> = {
   ],
   "src/features/dashboard/grade-card.tsx": ["NO_GRADES"],
   "src/features/dashboard/mentee-progress-box.tsx": ["NO_RUNNING_PERIOD"],
+  "src/features/dorm/floor-commander-fields.tsx": ["Tidak ada"],
   "src/features/dorm/mental-health-mark-fields.tsx": ["NO_MARK_WORDS"],
   "src/features/dorm/violation-form.tsx": ["NOBODY_FOUND"],
   "src/features/fitness/student-fitness-view.tsx": ["NO_NOTE_YET"],

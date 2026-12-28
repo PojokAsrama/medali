@@ -18,6 +18,7 @@ import { loadActivitiesView } from "./activities-view";
 import { ActivityBoard } from "./activity-board";
 import { readCountedDays } from "./erase-activity";
 import { ManagedNote } from "./managed-note";
+import { readOfferedTypes } from "./offered-types";
 
 /**
  * Kegiatan asrama for staff: Jadwal harian, Kegiatan rutin, Kegiatan non
@@ -69,7 +70,7 @@ export async function ActivitiesScreen({
     readActivitiesParams(searchParams, now.day),
     views,
   );
-  const [view, programs, countedDays] = await Promise.all([
+  const [view, programs, types, countedDays] = await Promise.all([
     loadActivitiesView(database(), params, {
       actor,
       visible,
@@ -79,6 +80,7 @@ export async function ActivitiesScreen({
       now,
     }),
     mayEdit ? listStudyPrograms(database()) : [],
+    mayEdit ? readOfferedTypes(database()) : [],
     mayErase ? readCountedDays(database()) : null,
   ]);
   return (
@@ -98,7 +100,13 @@ export async function ActivitiesScreen({
         now={now}
         form={
           mayEdit
-            ? { newActivityId: randomUUID(), mayManage, programs, countedDays }
+            ? {
+                newActivityId: randomUUID(),
+                mayManage,
+                programs,
+                types,
+                countedDays,
+              }
             : null
         }
         ownStudentId={actor.studentId}

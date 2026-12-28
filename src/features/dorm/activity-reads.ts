@@ -63,6 +63,8 @@ const ROW = {
   byFloorCommanders: dormActivityVersions.byFloorCommanders,
   allowsMenstruation: dormActivityVersions.allowsMenstruation,
   allowsGhusl: dormActivityVersions.allowsGhusl,
+  lateTypeId: dormActivityVersions.lateTypeId,
+  absentTypeId: dormActivityVersions.absentTypeId,
   rundown: dormActivityVersions.rundown,
   daysOff: DAYS_OFF,
 };

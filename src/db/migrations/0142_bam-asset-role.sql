@@ -1,1 +1,0 @@
-ALTER TYPE "public"."role" ADD VALUE 'bam_asset' BEFORE 'upk_staff';

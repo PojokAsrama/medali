@@ -92,6 +92,8 @@ describe("activitiesOfFile", () => {
             byFloorCommanders: false,
             allowsMenstruation: false,
             allowsGhusl: false,
+            lateTypeId: null,
+            absentTypeId: null,
             rundown: [],
           },
         },

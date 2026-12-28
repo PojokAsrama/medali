@@ -1,5 +1,5 @@
 {
-  "id": "7aae7d52-73b4-4cca-93d0-d13ba87884e5",
+  "id": "468cb58d-947d-42cf-9f70-8c729293e40c",
   "prevId": "b1cd11ad-a2b7-4617-8cd6-9301c6fb323a",
   "version": "7",
   "dialect": "postgresql",
@@ -5118,6 +5118,18 @@
           "notNull": true,
           "default": false
         },
+        "late_type_id": {
+          "name": "late_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "absent_type_id": {
+          "name": "absent_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "rundown": {
           "name": "rundown",
           "type": "jsonb",
@@ -5165,6 +5177,32 @@
           "tableTo": "dorm_activities",
           "columnsFrom": [
             "activity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk": {
+          "name": "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk",
+          "tableFrom": "dorm_activity_versions",
+          "tableTo": "dorm_violation_types",
+          "columnsFrom": [
+            "late_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk": {
+          "name": "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk",
+          "tableFrom": "dorm_activity_versions",
+          "tableTo": "dorm_violation_types",
+          "columnsFrom": [
+            "absent_type_id"
           ],
           "columnsTo": [
             "id"
@@ -9478,6 +9516,12 @@
           "notNull": true,
           "default": "''"
         },
+        "attendance_count_id": {
+          "name": "attendance_count_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "announced_at": {
           "name": "announced_at",
           "type": "timestamp with time zone",
@@ -9571,6 +9615,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dorm_violations_one_per_attendance": {
+          "name": "dorm_violations_one_per_attendance",
+          "columns": [
+            {
+              "expression": "attendance_count_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "student_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"dorm_violations\".\"cancelled_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9700,6 +9766,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk": {
+          "name": "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk",
+          "tableFrom": "dorm_violations",
+          "tableTo": "dorm_attendance_counts",
+          "columnsFrom": [
+            "attendance_count_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "dorm_violations_entered_by_accounts_id_fk": {
@@ -17481,7 +17560,6 @@
         "bam_catering",
         "bam_arts_sports",
         "bam_health",
-        "bam_asset",
         "upk_staff",
         "counsellor",
         "discipline_officer",

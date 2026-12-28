@@ -13,6 +13,7 @@ import {
   dormClarificationChanges,
   dormClarifications,
   dormFloorAttendances,
+  dormViolations,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
@@ -27,6 +28,7 @@ import { eraseActivity, readCountedDays } from "./erase-activity";
 import { addTestActivity } from "./test-activities";
 import { addTestClarification, addTestCount } from "./test-clarifications";
 import { addTestActor, type TestActor } from "./test-records";
+import { addTestViolation } from "./test-violations";
 
 const inTestDatabase = withTestDatabase();
 
@@ -156,6 +158,27 @@ describe("eraseActivity", () => {
         countedDays: 2,
         erasedBy: sisfo.id,
       });
+    });
+  });
+
+  it("leaves a violation scheduled from one of its counts, which then names no count", async () => {
+    await inTestDatabase(async (db) => {
+      const { sisfo, activityId, countIds, studentId } = await addRecords(db);
+      const violationId = await addTestViolation(
+        db,
+        studentId,
+        sisfo.id,
+        "2026-10-12",
+        { attendanceCountId: countIds[0] },
+      );
+
+      const erased = await eraseActivity(db, null, sisfo, activityId, 2);
+
+      expect(erased.ok).toBe(true);
+      const kept = await db.select().from(dormViolations);
+      expect(kept).toMatchObject([
+        { id: violationId, studentId, attendanceCountId: null },
+      ]);
     });
   });
 
