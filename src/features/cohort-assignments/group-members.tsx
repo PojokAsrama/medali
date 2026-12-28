@@ -1,6 +1,6 @@
 import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
-import { memberChoices } from "./add-member";
+import { memberChoices, type OutsideStudent } from "./add-member";
 import { AddMemberSelect } from "./add-member-select";
 import styles from "./cohort-assignments.module.css";
 import type { ShownKey } from "./draft-change-input";
@@ -30,8 +30,8 @@ interface MoveOffer {
   shown: ShownKey;
   /** Every group of the draft. */
   groups: DraftGroup[];
-  /** The students of the Tahapan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim">[];
+  /** The students the draft may hold who are in none of its groups. */
+  outside: OutsideStudent[];
 }
 
 function moveTargetsOf(

@@ -1023,6 +1023,13 @@
       "when": 1798467749721,
       "tag": "0145_daily-schedule-message",
       "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1798496493112,
+      "tag": "0146_regroup-mid-semester",
+      "breakpoints": true
     }
   ]
 }

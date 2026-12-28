@@ -1,7 +1,8 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   mentorGroupMembers,
+  mentorGroupPastMembers,
   mentoringAttendance,
   mentoringMeetings,
   students,
@@ -18,6 +19,13 @@ export interface GroupMember {
   className: string | null;
 }
 
+const MEMBER = {
+  id: students.id,
+  name: students.name,
+  nim: students.nim,
+  className: students.className,
+};
+
 /**
  * The members of a group an attendance list holds, by name: those who
  * are Aktif today. A member on Cuti or Non aktif is not listed.
@@ -27,15 +35,32 @@ export function listActiveMembers(
   groupId: string,
 ): Promise<GroupMember[]> {
   return db
-    .select({
-      id: students.id,
-      name: students.name,
-      nim: students.nim,
-      className: students.className,
-    })
+    .select(MEMBER)
     .from(mentorGroupMembers)
     .innerJoin(students, eq(students.id, mentorGroupMembers.studentId))
     .where(and(eq(mentorGroupMembers.groupId, groupId), ACTIVE_MEMBER))
+    .orderBy(asc(students.name), asc(students.nim));
+}
+
+/**
+ * The members a "Kelompok lama" held when it was formed anew, by name, as
+ * far as they are Aktif today.
+ */
+export function listOldMembers(
+  db: Database,
+  groupId: string,
+): Promise<GroupMember[]> {
+  return db
+    .select(MEMBER)
+    .from(mentorGroupPastMembers)
+    .innerJoin(students, eq(students.id, mentorGroupPastMembers.studentId))
+    .where(
+      and(
+        eq(mentorGroupPastMembers.groupId, groupId),
+        isNotNull(mentorGroupPastMembers.regroupedIn),
+        ACTIVE_MEMBER,
+      ),
+    )
     .orderBy(asc(students.name), asc(students.nim));
 }
 

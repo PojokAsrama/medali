@@ -8,12 +8,19 @@ import {
   type ShownMentorGroup,
   shownPartOf,
 } from "./student-mentor-group";
+import {
+  readStudentOldGroups,
+  type ShownOldGroup,
+  shownOldGroup,
+} from "./student-old-groups";
 import { readOwnResidence, type StudentResidence } from "./student-residence";
 
 /** What Profil saya shows of the student of the account. */
 export interface OwnProfile extends StudentFacts {
   /** Null for a student who is in no kelompok pengasuhan. */
   mentorGroup: ShownMentorGroup | null;
+  /** The "Kelompok lama" the student was in, the newest first. */
+  oldGroups: ShownOldGroup[];
   /** Null for a student who lives in no dorm. */
   residence: StudentResidence | null;
 }
@@ -53,9 +60,18 @@ export async function readOwnProfile(
   const found = await selectStudentFacts(db).where(own).limit(2);
   const [student] = found;
   if (!student || found.length > 1) return REFUSED;
-  const [mentorGroup, residence] = await Promise.all([
+  const [mentorGroup, oldGroups, residence] = await Promise.all([
     readOwnMentorGroup(db, student.id),
+    readStudentOldGroups(db, student.id),
     readOwnResidence(db, student, period),
   ]);
-  return { kind: "found", student: { ...student, mentorGroup, residence } };
+  return {
+    kind: "found",
+    student: {
+      ...student,
+      mentorGroup,
+      oldGroups: oldGroups.map(shownOldGroup),
+      residence,
+    },
+  };
 }

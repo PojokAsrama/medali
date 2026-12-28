@@ -24,6 +24,7 @@ import { readGroupPage } from "./group-page";
 import { readMemberScores } from "./member-scores";
 import styles from "./mentor-groups.module.css";
 import { currentMentor } from "./mentor-history";
+import { OldGroupScreen } from "./old-group-screen";
 import type { MentorAddressOf } from "./open-mentor-address";
 import { scheduledWords } from "./replacement-words";
 import { ScoresPanel } from "./scores-panel";
@@ -51,7 +52,8 @@ export function groupLede(
 }
 
 /**
- * The page of one group. An address that names no group gets
+ * The page of one group, or of a "Kelompok lama" as `OldGroupScreen`
+ * shows it. An address that names no group gets
  * `whenNotFound`; a group outside the account's rows is refused aloud.
  */
 export async function GroupScreen({
@@ -102,7 +104,17 @@ export async function GroupScreen({
     readGroupPage(db, limit, groupId, detailVisible, memberPage),
     readRunningPeriod(db),
   ]);
-  if (answer.kind === "not_found") return whenNotFound;
+  if (answer.kind === "not_found") {
+    return OldGroupScreen({
+      limit,
+      groupId,
+      memberPage,
+      detailVisible,
+      memberAddressOf,
+      mentorAddressOf,
+      whenNotFound,
+    });
+  }
   if (answer.kind === "refused") forbidden();
   const { group, recentNotes, needsCoaching } = answer;
   // Read once the group is found: its id is then known to be one.

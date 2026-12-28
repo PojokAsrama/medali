@@ -63,6 +63,10 @@ export function StudentDetailView({
         <OriginAgencyFact student={student} />
         <StudentMentorFact
           group={student.mentorGroup}
+          oldGroups={student.oldGroups.map((old) => ({
+            ...old,
+            address: groupAddressOf(old),
+          }))}
           mentorAddress={addressOfMentor(student.mentorGroup, mentorAddressOf)}
           groupAddress={addressOfGroup(student.mentorGroup, groupAddressOf)}
         />

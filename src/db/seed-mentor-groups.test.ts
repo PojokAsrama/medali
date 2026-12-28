@@ -31,7 +31,7 @@ interface HeldGroup {
   mentor: string;
 }
 
-/** Every group with its code, its size and its mentor of today. */
+/** Every group in force with its code, its size and its mentor of today. */
 async function heldGroups(db: Database): Promise<HeldGroup[]> {
   const rows = await db
     .select({
@@ -53,7 +53,7 @@ async function heldGroups(db: Database): Promise<HeldGroup[]> {
       mentorGroupMembers,
       eq(mentorGroupMembers.groupId, mentorGroups.id),
     )
-    .where(isNull(mentorGroupMentors.endsOn))
+    .where(and(isNull(mentorGroupMentors.endsOn), isNull(mentorGroups.endedAt)))
     .groupBy(mentorGroups.id, studyPrograms.code, accounts.name);
   return rows.map(({ mentor, members, ...group }) => ({
     code: groupCode(group),
@@ -93,7 +93,10 @@ describe("the sample mentor groups", { timeout: 20_000 }, () => {
       await fillWithSampleData(db);
 
       const groups = await heldGroups(db);
-      const [all] = await db.select({ groups: count() }).from(mentorGroups);
+      const [all] = await db
+        .select({ groups: count() })
+        .from(mentorGroups)
+        .where(isNull(mentorGroups.endedAt));
       expect(groups).toHaveLength(all?.groups ?? 0);
       const codes = groups.map((group) => group.code);
       expect(new Set(codes).size).toBe(codes.length);

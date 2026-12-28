@@ -118,6 +118,7 @@ describe("readOwnProfile", () => {
           sex: "female",
           semester: 1,
           stage: 1,
+          oldGroups: [],
           mentorGroup: {
             stage: 1,
             entryPath: "regular",

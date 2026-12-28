@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   readAskedGroup,
+  readAskedRound,
   readAskedStage,
   stageAddress,
 } from "./assignment-address";
@@ -46,5 +47,20 @@ describe("readAskedStage", () => {
 describe("stageAddress", () => {
   it("names the Tahapan in the address of the tab", () => {
     expect(stageAddress(1)).toBe("/pengasuh/tetap?tahap=1");
+  });
+});
+
+describe("readAskedRound", () => {
+  it("reads the regrouping the address of one names, with its Tahapan", () => {
+    const address = stageAddress(1, null, 2);
+
+    expect(address).toBe("/pengasuh/tetap?tahap=1&rombak=2");
+    expect(readAskedRound({ rombak: "2" })).toBe(2);
+  });
+
+  it("counts the penetapan, and what is no round, as not asked", () => {
+    expect(readAskedRound({})).toBeNull();
+    expect(readAskedRound({ rombak: "0" })).toBeNull();
+    expect(readAskedRound({ rombak: "satu" })).toBeNull();
   });
 });

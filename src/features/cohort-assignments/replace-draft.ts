@@ -10,7 +10,12 @@ import {
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import type { AssignmentKey } from "./assignment-key";
-import { changeActionOf, STEP_ACTIONS, statusAfter } from "./assignment-steps";
+import {
+  type ChangeAction,
+  changeActionOf,
+  STEP_ACTIONS,
+  statusAfter,
+} from "./assignment-steps";
 import {
   type AssignmentRow,
   addLogLine,
@@ -18,7 +23,13 @@ import {
 } from "./assignment-writes";
 import type { DraftKey } from "./draft-change-input";
 import { numberAfterLive, readHighestNumbers } from "./number-groups";
-import { ALREADY_FIXED, DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
+import {
+  ALREADY_FIXED,
+  DRAFT_CHANGED,
+  NO_REGROUPING,
+  NOT_ALLOWED,
+} from "./refusals";
+import { hasGroupsToRegroup } from "./regroup-rounds";
 
 type Actor = Pick<Account, "id" | "roles">;
 
@@ -43,10 +54,10 @@ export type MakeGroups = (tx: Database) => Promise<Parsed<GroupToSave[]>>;
 const SPLIT_NO_LONGER_USED = { targetSize: 30, method: "balanced" } as const;
 
 /**
- * Starts the penetapan of a Tahapan in an academic period. Null when
- * another one just did.
+ * Starts the penetapan, or the regrouping, a key names. Null when
+ * another save just did.
  */
-async function startDraft(
+export async function startDraft(
   tx: Database,
   actorId: string,
   key: AssignmentKey,
@@ -56,6 +67,7 @@ async function startDraft(
     .values({
       stage: key.stage,
       periodId: key.periodId,
+      round: key.round,
       ...SPLIT_NO_LONGER_USED,
       savedAt: WRITTEN_NOW,
       savedBy: actorId,
@@ -63,6 +75,23 @@ async function startDraft(
     .onConflictDoNothing()
     .returning({ id: cohortAssignments.id });
   return started?.id ?? null;
+}
+
+/**
+ * What forming groups adds to "Riwayat proses". A regrouping is stored
+ * before it has groups, so its first ones are not formed again.
+ */
+async function formingLine(
+  tx: Database,
+  stored: AssignmentRow | null,
+): Promise<ChangeAction> {
+  if (stored === null) return changeActionOf("form", null);
+  const groups = await tx.$count(
+    cohortAssignmentGroups,
+    eq(cohortAssignmentGroups.assignmentId, stored.id),
+  );
+  const isFirst = stored.round > 0 && groups === 0;
+  return changeActionOf("form", isFirst ? null : stored.status);
 }
 
 /** Makes a stored penetapan a draft again. */
@@ -136,7 +165,8 @@ export async function freeFromOtherDrafts(
  * Forms the draft of a Tahapan anew: the groups `make` gives, numbered
  * after the groups in force, take the place of every group the draft
  * held, mentors included. Adds a line to "Riwayat proses". Refused for a
- * fixed Tahapan, and for a key that was shown with an older draft. Gives
+ * fixed Tahapan, for a regrouping whose old groups are not chosen yet,
+ * and for a key that was shown with an older draft. Gives
  * back how many groups were formed.
  */
 export async function replaceDraft(
@@ -149,13 +179,16 @@ export async function replaceDraft(
   return db.transaction(async (tx) => {
     const stored = await lockAssignment(tx, key);
     const status = stored?.status ?? null;
+    if (stored === null && key.round > 0) return NO_REGROUPING;
     if (statusAfter(status, "form") === null) return ALREADY_FIXED;
     if ((stored?.version ?? 0) !== key.version) return DRAFT_CHANGED;
+    if (!(await hasGroupsToRegroup(tx, key))) return NO_REGROUPING;
 
     const made = await make(tx);
     if (!made.ok) return made;
     const highest = await readHighestNumbers(tx, key.stage);
     const groups = numberAfterLive(made.value, highest);
+    const line = await formingLine(tx, stored);
 
     const assignmentId = stored
       ? await restartDraft(tx, actor.id, stored)
@@ -167,12 +200,7 @@ export async function replaceDraft(
       groups.flatMap((group) => group.studentIds),
     );
     for (const group of groups) await addGroup(tx, assignmentId, group);
-    await addLogLine(
-      tx,
-      assignmentId,
-      actor.id,
-      changeActionOf("form", status),
-    );
+    await addLogLine(tx, assignmentId, actor.id, line);
     return { ok: true, value: groups.length };
   });
 }

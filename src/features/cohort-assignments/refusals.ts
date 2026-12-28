@@ -35,6 +35,12 @@ export const NO_DRAFT = {
   error: "Kelompok tahapan ini belum dibentuk. Bentuk kelompok lebih dulu.",
 } as const;
 
+/** What forming groups is told for a regrouping that is not started. */
+export const NO_REGROUPING = {
+  ok: false,
+  error: "Pilih dan simpan dulu kelompok yang dirombak.",
+} as const;
+
 /** What a change is told for a group that is not of the draft. */
 export const GROUP_NOT_IN_DRAFT = {
   ok: false,

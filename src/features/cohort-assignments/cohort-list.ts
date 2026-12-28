@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, or } from "drizzle-orm";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
@@ -31,7 +31,8 @@ function readWaitingStages(
  * Every penetapan of the period with how many students the groups an
  * account with this limit may see hold today: see `membersToday`. Only a
  * member who counts in "Mahasiswa aktif" is counted: Aktif and not
- * removed.
+ * removed. The members of the groups of its fixed regroupings count with
+ * it, for they left its own groups for those.
  */
 async function readAssignmentFacts(
   db: Database,
@@ -51,20 +52,39 @@ async function readAssignmentFacts(
   const rows = await db
     .select({
       stage: cohortAssignments.stage,
+      round: cohortAssignments.round,
       status: cohortAssignments.status,
       members: count(students.id),
     })
     .from(cohortAssignments)
     .leftJoin(cohortAssignmentGroups, seenGroup)
-    .leftJoin(today, eq(today.groupId, cohortAssignmentGroups.id))
+    .leftJoin(
+      today,
+      and(
+        eq(today.groupId, cohortAssignmentGroups.id),
+        eq(today.isPast, false),
+      ),
+    )
     .leftJoin(students, countedMember)
-    .where(eq(cohortAssignments.periodId, periodId))
+    .where(
+      and(
+        eq(cohortAssignments.periodId, periodId),
+        or(
+          eq(cohortAssignments.round, 0),
+          eq(cohortAssignments.status, "fixed"),
+        ),
+      ),
+    )
     .groupBy(cohortAssignments.id);
-  return rows.map(({ stage, ...row }) => {
-    if (stage === null)
-      throw new Error("A penetapan of a period has no Tahapan.");
-    return { ...row, stage };
-  });
+  return rows
+    .filter((row) => row.round === 0)
+    .map(({ stage, status }) => {
+      if (stage === null)
+        throw new Error("A penetapan of a period has no Tahapan.");
+      const ofStage = rows.filter((row) => row.stage === stage);
+      const members = ofStage.reduce((sum, row) => sum + row.members, 0);
+      return { stage, status, members };
+    });
 }
 
 /**

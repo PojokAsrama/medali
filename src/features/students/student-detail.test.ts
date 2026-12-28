@@ -94,6 +94,7 @@ describe("readStudentDetail", () => {
           sex: "female",
           semester: 1,
           stage: 1,
+          oldGroups: [],
           mentorGroup: null,
           residence: null,
         },
@@ -120,6 +121,7 @@ describe("readStudentDetail", () => {
       expect(answer).toMatchObject({
         kind: "found",
         student: {
+          oldGroups: [],
           mentorGroup: {
             id: groupId,
             number: 2,

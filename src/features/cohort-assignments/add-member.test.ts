@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { memberChoices, OUTSIDE_TITLE, placedByHand } from "./add-member";
+import {
+  memberChoices,
+  OUTSIDE_TITLE,
+  placedByHand,
+  REGROUPED_TITLE,
+} from "./add-member";
 import type { Place } from "./stored-assignment";
 
 const PAJAK = { studyProgramId: 1, entryPath: "regular" } as const;
@@ -67,6 +72,24 @@ describe("memberChoices", () => {
       "Kelompok B",
       "Kelompok C",
     ]);
+  });
+
+  it("offers the members of an old group before those who wait for a group", () => {
+    const outside = [member("9"), { ...member("8"), isRegrouped: true }];
+
+    const choices = memberChoices([], "a", outside);
+    const offered = memberChoices(
+      GROUPS.map((group) => ({ ...group, shownName: group.name })),
+      "a",
+      outside,
+    );
+
+    expect(choices).toEqual([]);
+    expect(offered.slice(0, 2).map((choice) => choice.groupName)).toEqual([
+      REGROUPED_TITLE,
+      OUTSIDE_TITLE,
+    ]);
+    expect(offered[0]?.students.map((student) => student.id)).toEqual(["8"]);
   });
 
   it("offers students of every angkatan, as a group holds any", () => {

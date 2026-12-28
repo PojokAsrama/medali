@@ -1,6 +1,6 @@
 import { isUuid } from "@/db/is-uuid";
 import { firstParam, type SearchParams } from "@/ui/search-params";
-import { stageOf } from "./forming-input";
+import { roundOf, stageOf } from "./forming-input";
 
 export const ASSIGNMENT_ADDRESS = "/pengasuh/tetap";
 
@@ -23,14 +23,26 @@ export function readAskedGroup(params: SearchParams): string | null {
 }
 
 /**
- * The address of the tab with one Tahapan chosen, and with the members
- * of one of its groups shown when a group is named.
+ * The regrouping the address asks for, from 1, or null when it names
+ * none.
+ */
+export function readAskedRound(params: SearchParams): number | null {
+  const asked = roundOf(firstParam(params.rombak));
+  return asked === 0 ? null : asked;
+}
+
+/**
+ * The address of the tab with one Tahapan chosen, with one of its
+ * regroupings when a round from 1 is named, and with the members of one
+ * of its groups shown when a group is named.
  */
 export function stageAddress(
   stage: number,
   openGroupId: string | null = null,
+  round = 0,
 ): string {
   const params = new URLSearchParams({ tahap: String(stage) });
+  if (round > 0) params.set("rombak", String(round));
   if (openGroupId !== null) params.set("kelompok", openGroupId);
   return `${ASSIGNMENT_ADDRESS}?${params}`;
 }

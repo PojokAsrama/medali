@@ -3,13 +3,14 @@ import type { Database } from "@/db/connect";
 import { cohortAssignmentMembers } from "@/db/schema";
 import type { Parsed } from "@/parsed";
 import { placedByHand } from "./add-member";
+import type { AssignmentKey } from "./assignment-key";
 import { changeDraft, type DraftActor } from "./change-draft";
 import type { MoveInput } from "./draft-change-input";
+import { readPlaceableStudents } from "./placeable-students";
 import { GROUP_NOT_IN_DRAFT } from "./refusals";
 import { freeFromOtherDrafts } from "./replace-draft";
 import { type DraftGroup, readAssignment } from "./stored-assignment";
 import { EVERY_ROW } from "./visible-assignments";
-import { readWaitingStudents } from "./waiting-students";
 
 const NOT_IN_OTHER_GROUP = {
   ok: false,
@@ -18,18 +19,18 @@ const NOT_IN_OTHER_GROUP = {
 } as const;
 
 /**
- * A waiting student of the Tahapan who is in no group of the draft joins
- * the group. Refused for any other student in no group of the draft,
- * such as one of another Tahapan or one in a kelompok already.
+ * A student the draft may hold and who is in none of its groups joins the
+ * group: see `readPlaceableStudents`. Refused for any other, such as one
+ * of another Tahapan or one in a kelompok that is not formed anew.
  */
 async function addOutsideStudent(
   tx: Database,
-  stage: number,
+  key: AssignmentKey,
   studentId: string,
   to: DraftGroup,
 ): Promise<Parsed<null>> {
-  const waiting = await readWaitingStudents(tx, EVERY_ROW, stage);
-  const student = waiting.find((one) => one.id === studentId);
+  const { allowed } = await readPlaceableStudents(tx, EVERY_ROW, key);
+  const student = allowed.find((one) => one.id === studentId);
   if (!student) return NOT_IN_OTHER_GROUP;
   const placed = placedByHand(student, to);
   await freeFromOtherDrafts(tx, [studentId]);
@@ -66,7 +67,7 @@ export function addDraftMember(
     const from = groups.find((group) =>
       group.members.some((member) => member.id === studentId),
     );
-    if (!from) return addOutsideStudent(tx, move.stage, studentId, to);
+    if (!from) return addOutsideStudent(tx, move, studentId, to);
     const student = from.members.find((member) => member.id === studentId);
     if (!student || from.id === to.id) return NOT_IN_OTHER_GROUP;
     const placed = placedByHand(student, to);

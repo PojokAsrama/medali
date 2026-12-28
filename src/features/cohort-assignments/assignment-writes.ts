@@ -7,11 +7,12 @@ import type { ChangeAction } from "./assignment-steps";
 
 export type AssignmentRow = typeof cohortAssignments.$inferSelect;
 
-/** The penetapan of a Tahapan in an academic period. */
+/** The penetapan, or the regrouping, a key names. */
 export function isAssignmentOf(key: AssignmentKey) {
   return and(
     eq(cohortAssignments.stage, key.stage),
     eq(cohortAssignments.periodId, key.periodId),
+    eq(cohortAssignments.round, key.round),
   );
 }
 

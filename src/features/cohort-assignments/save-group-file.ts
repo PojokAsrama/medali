@@ -22,7 +22,7 @@ export function saveGroupFile(
   file: SentFile,
 ): Promise<Parsed<number>> {
   return replaceDraft(db, actor, key, async (tx) => {
-    const rows = await checkSentGroupFile(tx, key.stage, file);
+    const rows = await checkSentGroupFile(tx, key, file);
     if (!rows.ok) return rows;
     if (rows.value.groups.length === 0)
       return { ok: false, error: NO_GROUP_IN_FILE };

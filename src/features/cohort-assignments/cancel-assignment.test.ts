@@ -119,7 +119,7 @@ describe("cancelAssignment", () => {
       expect(replacement?.cancelledBy).toBe(head.id);
       expect(replacement?.cancelledAt).toBeInstanceOf(Date);
       expect(replacement?.carriedOutAt).toBeNull();
-      const pool = await readMentorPool(db);
+      const pool = await readMentorPool(db, await keyOf(db));
       expect(pool.map((mentor) => mentor.id)).toContain(newMentorId);
     });
   });

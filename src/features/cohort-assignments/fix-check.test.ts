@@ -7,6 +7,7 @@ const GROUPS = [
     entryPath: "regular" as const,
     number: 1,
     mentorId: "ani",
+    shownName: "Melati",
     studentIds: ["s1", "s2"],
   },
   {
@@ -14,6 +15,7 @@ const GROUPS = [
     entryPath: "regular" as const,
     number: 2,
     mentorId: "budi",
+    shownName: "Mawar",
     studentIds: ["s3"],
   },
 ];
@@ -24,6 +26,7 @@ function facts(more: Partial<FixFacts> = {}): FixFacts {
     waitingIds: ["s1", "s2", "s3", "s4"],
     offeredMentorIds: ["ani", "budi", "candra"],
     liveNumbers: [],
+    takenNames: [],
     ...more,
   };
 }
@@ -52,6 +55,12 @@ describe("whatStopsFix", () => {
     );
 
     expect(stopped).toContain("1 kelompok pada draf");
+  });
+
+  it("stops for a name another group has, in any letter case", () => {
+    const stopped = whatStopsFix(facts({ takenNames: ["MAWAR", "Kenanga"] }));
+
+    expect(stopped).toContain("1 kelompok pada draf memakai nama");
   });
 
   it("lets the same number stand in another program studi or jalur", () => {

@@ -11,6 +11,10 @@ import {
   type StudentMentorGroup,
 } from "./student-mentor-group";
 import {
+  readStudentOldGroups,
+  type StudentOldGroup,
+} from "./student-old-groups";
+import {
   readStudentResidence,
   type StudentResidence,
 } from "./student-residence";
@@ -19,6 +23,8 @@ import {
 export interface StudentDetail extends StudentFacts {
   /** Null for a student who is in no kelompok pengasuhan. */
   mentorGroup: StudentMentorGroup | null;
+  /** The "Kelompok lama" the student was in, the newest first. */
+  oldGroups: StudentOldGroup[];
   /** Null for a student who lives in no dorm. */
   residence: StudentResidence | null;
 }
@@ -52,9 +58,13 @@ export async function readStudentDetail(
     and(eq(students.id, id), visible),
   );
   if (!student) return NOT_FOUND;
-  const [mentorGroup, residence] = await Promise.all([
+  const [mentorGroup, oldGroups, residence] = await Promise.all([
     readStudentMentorGroup(db, student.id),
+    readStudentOldGroups(db, student.id),
     readStudentResidence(db, account, student, period),
   ]);
-  return { kind: "found", student: { ...student, mentorGroup, residence } };
+  return {
+    kind: "found",
+    student: { ...student, mentorGroup, oldGroups, residence },
+  };
 }

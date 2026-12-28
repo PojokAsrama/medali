@@ -8,7 +8,7 @@ describe("2. Bentuk kelompok", () => {
   it("offers both ways, with the file chosen first", () => {
     const html = renderToStaticMarkup(
       <OneSaveAtATime>
-        <FormingChoice stage={1} version={0} status={null} />
+        <FormingChoice stage={1} round={0} version={0} status={null} />
       </OneSaveAtATime>,
     );
 
@@ -21,6 +21,7 @@ describe("2. Bentuk kelompok", () => {
     const html = renderToStaticMarkup(
       <ClassGroupsPreview
         stage={1}
+        round={0}
         preview={{
           groups: [
             {

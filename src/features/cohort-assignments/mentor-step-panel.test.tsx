@@ -93,7 +93,7 @@ function step(openGroupId: string | null): string {
   return renderToStaticMarkup(
     <OneSaveAtATime>
       <MentorStepPanel
-        assignment={{ stage: 1, version: 4, groups: GROUPS }}
+        assignment={{ stage: 1, round: 0, version: 4, groups: GROUPS }}
         check={checkOfGroups(GROUPS, WAITING)}
         pool={POOL}
         places={groupPlaces(1, GROUPS, [])}
@@ -176,7 +176,7 @@ describe("MentorStepPanel", () => {
     const panel = renderToStaticMarkup(
       <OneSaveAtATime>
         <MentorStepPanel
-          assignment={{ stage: 1, version: 4, groups: [mixed] }}
+          assignment={{ stage: 1, round: 0, version: 4, groups: [mixed] }}
           check={checkOfGroups([mixed], [])}
           pool={POOL}
           places={[]}
@@ -194,7 +194,7 @@ describe("MentorStepPanel", () => {
     const panel = renderToStaticMarkup(
       <OneSaveAtATime>
         <MentorStepPanel
-          assignment={{ stage: 1, version: 4, groups: only }}
+          assignment={{ stage: 1, round: 0, version: 4, groups: only }}
           check={checkOfGroups(only, [])}
           pool={POOL}
           places={[]}
@@ -221,7 +221,7 @@ describe("MentorStepPanel", () => {
     const panel = renderToStaticMarkup(
       <OneSaveAtATime>
         <MentorStepPanel
-          assignment={{ stage: 1, version: 4, groups }}
+          assignment={{ stage: 1, round: 0, version: 4, groups }}
           check={check}
           pool={POOL}
           places={[]}
@@ -242,10 +242,12 @@ describe("MentorStepPanel", () => {
 
 const SAVED = {
   stage: 2,
+  round: 0,
   groups: GROUPS,
   decreeNumber: "KEP-12/UJI/2026",
   effectiveOn: "2026-09-01",
   savedBy: "Kepala Uji",
+  reason: null,
 };
 
 describe("DraftGroupsPanel", () => {
