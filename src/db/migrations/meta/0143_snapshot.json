@@ -1,5 +1,5 @@
 {
-  "id": "11c48b8e-72f0-49bc-a693-20fed5a8f3e6",
+  "id": "49c4416f-069e-446c-bf81-3d969102e753",
   "prevId": "468cb58d-947d-42cf-9f70-8c729293e40c",
   "version": "7",
   "dialect": "postgresql",
@@ -6993,6 +6993,350 @@
       },
       "isRLSEnabled": false
     },
+    "public.dorm_damage_photos": {
+      "name": "dorm_damage_photos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "report_id": {
+          "name": "report_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "side": {
+          "name": "side",
+          "type": "dorm_damage_photo_side",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_by": {
+          "name": "sent_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "photo_key": {
+          "name": "photo_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_removed_at": {
+          "name": "file_removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "dorm_damage_photos_one_per_side": {
+          "name": "dorm_damage_photos_one_per_side",
+          "columns": [
+            {
+              "expression": "report_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "side",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dorm_damage_photos_report_id_dorm_damage_reports_id_fk": {
+          "name": "dorm_damage_photos_report_id_dorm_damage_reports_id_fk",
+          "tableFrom": "dorm_damage_photos",
+          "tableTo": "dorm_damage_reports",
+          "columnsFrom": [
+            "report_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dorm_damage_photos_sent_by_students_id_fk": {
+          "name": "dorm_damage_photos_sent_by_students_id_fk",
+          "tableFrom": "dorm_damage_photos",
+          "tableTo": "students",
+          "columnsFrom": [
+            "sent_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dorm_damage_photos_photoKey_unique": {
+          "name": "dorm_damage_photos_photoKey_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "photo_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dorm_damage_reports": {
+      "name": "dorm_damage_reports",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "dorm": {
+          "name": "dorm",
+          "type": "dorm",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "floor": {
+          "name": "floor",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "place_kind": {
+          "name": "place_kind",
+          "type": "dorm_damage_place_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place_name": {
+          "name": "place_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place_key": {
+          "name": "place_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asset": {
+          "name": "asset",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "asset_key": {
+          "name": "asset_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "level": {
+          "name": "level",
+          "type": "dorm_damage_level",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "status": {
+          "name": "status",
+          "type": "dorm_damage_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "reported_by": {
+          "name": "reported_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "receiver_id": {
+          "name": "receiver_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reported_at": {
+          "name": "reported_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cancelled_by": {
+          "name": "cancelled_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "dorm_damage_reports_one_open": {
+          "name": "dorm_damage_reports_one_open",
+          "columns": [
+            {
+              "expression": "dorm",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"floor\", 0)",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "place_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "place_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "asset_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"dorm_damage_reports\".\"status\" = 'open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dorm_damage_reports_dorm": {
+          "name": "dorm_damage_reports_dorm",
+          "columns": [
+            {
+              "expression": "dorm",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "reported_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dorm_damage_reports_reported_by_students_id_fk": {
+          "name": "dorm_damage_reports_reported_by_students_id_fk",
+          "tableFrom": "dorm_damage_reports",
+          "tableTo": "students",
+          "columnsFrom": [
+            "reported_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_damage_reports_receiver_id_students_id_fk": {
+          "name": "dorm_damage_reports_receiver_id_students_id_fk",
+          "tableFrom": "dorm_damage_reports",
+          "tableTo": "students",
+          "columnsFrom": [
+            "receiver_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_damage_reports_cancelled_by_accounts_id_fk": {
+          "name": "dorm_damage_reports_cancelled_by_accounts_id_fk",
+          "tableFrom": "dorm_damage_reports",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "cancelled_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_damage_reports_floor_in_range": {
+          "name": "dorm_damage_reports_floor_in_range",
+          "value": "\"dorm_damage_reports\".\"floor\" between 1 and 8"
+        },
+        "dorm_damage_reports_receiver_when_outside": {
+          "name": "dorm_damage_reports_receiver_when_outside",
+          "value": "(\"dorm_damage_reports\".\"place_kind\" = 'outside') = (\"dorm_damage_reports\".\"receiver_id\" is not null)"
+        },
+        "dorm_damage_reports_outside_without_floor": {
+          "name": "dorm_damage_reports_outside_without_floor",
+          "value": "(\"dorm_damage_reports\".\"place_kind\" = 'outside') = (\"dorm_damage_reports\".\"floor\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.dorm_departure_reports": {
       "name": "dorm_departure_reports",
       "schema": "",
@@ -7057,108 +7401,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.dorm_floor_attendance_switches": {
-      "name": "dorm_floor_attendance_switches",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "dorm": {
-          "name": "dorm",
-          "type": "dorm",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "floor": {
-          "name": "floor",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "opens_on": {
-          "name": "opens_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "dorm_floor_attendance_switches_floor_changed": {
-          "name": "dorm_floor_attendance_switches_floor_changed",
-          "columns": [
-            {
-              "expression": "dorm",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "floor",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "changed_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "dorm_floor_attendance_switches_changed_by_accounts_id_fk": {
-          "name": "dorm_floor_attendance_switches_changed_by_accounts_id_fk",
-          "tableFrom": "dorm_floor_attendance_switches",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "dorm_floor_attendance_switches_dorm_has_commanders": {
-          "name": "dorm_floor_attendance_switches_dorm_has_commanders",
-          "value": "\"dorm_floor_attendance_switches\".\"dorm\" in ('dana_rakca', 'cipta_bakti')"
-        },
-        "dorm_floor_attendance_switches_floor_in_range": {
-          "name": "dorm_floor_attendance_switches_floor_in_range",
-          "value": "\"dorm_floor_attendance_switches\".\"floor\" between 2 and 8"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.dorm_floor_attendances": {
@@ -13955,6 +14197,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "damage_photos": {
+          "name": "damage_photos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         }
       },
       "indexes": {},
@@ -17342,6 +17591,42 @@
         "validated"
       ]
     },
+    "public.dorm_damage_level": {
+      "name": "dorm_damage_level",
+      "schema": "public",
+      "values": [
+        "minor",
+        "moderate",
+        "severe"
+      ]
+    },
+    "public.dorm_damage_photo_side": {
+      "name": "dorm_damage_photo_side",
+      "schema": "public",
+      "values": [
+        "damage",
+        "repair"
+      ]
+    },
+    "public.dorm_damage_place_kind": {
+      "name": "dorm_damage_place_kind",
+      "schema": "public",
+      "values": [
+        "room",
+        "in_front",
+        "shared",
+        "outside"
+      ]
+    },
+    "public.dorm_damage_status": {
+      "name": "dorm_damage_status",
+      "schema": "public",
+      "values": [
+        "open",
+        "repaired",
+        "cancelled"
+      ]
+    },
     "public.dorm_health_status": {
       "name": "dorm_health_status",
       "schema": "public",
@@ -17662,6 +17947,7 @@
         "bam_catering",
         "bam_arts_sports",
         "bam_health",
+        "bam_asset",
         "upk_staff",
         "counsellor",
         "discipline_officer",

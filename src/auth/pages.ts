@@ -106,6 +106,7 @@ export const PAGES = [
       { id: "cleaning", path: "bersih", title: "Pembersihan asrama" },
       { id: "violations", path: "pel", title: "Pelanggaran asrama" },
       { id: "health", path: "sehat", title: "Kesehatan" },
+      { id: "damage", path: "rusak", title: "Kerusakan aset" },
     ],
   },
   { id: "announcements", path: "pengumuman", title: "Pengumuman" },

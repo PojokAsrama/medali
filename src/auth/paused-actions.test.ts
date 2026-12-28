@@ -81,6 +81,7 @@ describe("the server with the pause as it is set", () => {
       "leave",
       ...cleaning,
       "violations",
+      "damage",
     ]);
     expect(mayOpenTab(["student"], "dorm", "cleaning")).toBe(!ACTIONS_PAUSED);
     expect(mayOpenTab(["dorm_manager"], "dorm", "cleaning")).toBe(true);
