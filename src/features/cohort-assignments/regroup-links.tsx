@@ -5,7 +5,11 @@ import { stageAddress } from "./assignment-address";
 import { STATUS_TITLES } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
 import { roundTitle } from "./fix-words";
-import { type RegroupRound, roundToPrepare } from "./regroup-rounds";
+import {
+  type RegroupRound,
+  roundToPrepare,
+  shownRounds,
+} from "./regroup-rounds";
 
 /**
  * "Perombakan kelompok" of a Tahapan: "Rombak kelompok" for an account
@@ -22,7 +26,8 @@ export function RegroupLinks({
   /** Whether the account prepares and the Tahapan has groups in force. */
   mayStart: boolean;
 }) {
-  if (rounds.length === 0 && !mayStart) return null;
+  const shown = shownRounds(rounds);
+  if (shown.length === 0 && !mayStart) return null;
   return (
     <section className={shared.panel}>
       <div className={styles.panelHead}>
@@ -44,9 +49,9 @@ export function RegroupLinks({
           </Link>
         )}
       </div>
-      {rounds.length > 0 && (
+      {shown.length > 0 && (
         <ul className={styles.members}>
-          {rounds.map(({ round, status }) => (
+          {shown.map(({ round, status }) => (
             <li key={round} className={styles.member}>
               <Link
                 href={stageAddress(stage, null, round)}

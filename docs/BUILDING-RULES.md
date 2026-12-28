@@ -41,6 +41,8 @@ while building.
   Its old groups are a "Kelompok lama": they keep who their members were
   and their mentor line, and their number is not given to another group.
   Cancelling it puts the students back in them, the last round first.
+  A tahap goes on with one unfinished perombakan at a time: one with no
+  group ticked is set aside, and is not listed until the others are fixed.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.

@@ -29,6 +29,7 @@ import {
   NO_REGROUPING,
   NOT_ALLOWED,
 } from "./refusals";
+import { hasGroupsToRegroup } from "./regroup-rounds";
 
 type Actor = Pick<Account, "id" | "roles">;
 
@@ -181,6 +182,7 @@ export async function replaceDraft(
     if (stored === null && key.round > 0) return NO_REGROUPING;
     if (statusAfter(status, "form") === null) return ALREADY_FIXED;
     if ((stored?.version ?? 0) !== key.version) return DRAFT_CHANGED;
+    if (!(await hasGroupsToRegroup(tx, key))) return NO_REGROUPING;
 
     const made = await make(tx);
     if (!made.ok) return made;

@@ -61,7 +61,7 @@ describe("chooseOldGroups", () => {
 
       expect(await chosenOf(db, test)).toEqual([[test.first, 1]]);
       expect(await readRegroupRounds(db, test.regroupKey)).toEqual([
-        { round: 1, status: "draft" },
+        { round: 1, status: "draft", isSetAside: false },
       ]);
       const [group] = await db
         .select()

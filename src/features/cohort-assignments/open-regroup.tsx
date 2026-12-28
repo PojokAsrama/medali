@@ -65,6 +65,8 @@ export async function OpenRegroup({
   const placeable = showsSteps
     ? await readPlaceableStudents(db, limit, assignmentKey)
     : null;
+  // Without a chosen group there is nothing to form or to fix.
+  const isStarted = chosenGroups(groups).length > 0;
   const formed = assignment && assignment.groups.length > 0 ? assignment : null;
   const summary =
     formed && showsSteps
@@ -85,7 +87,7 @@ export async function OpenRegroup({
           groups={groups}
         />
       )}
-      {assignment && placeable && (
+      {assignment && placeable && isStarted && (
         <FormingPanel
           stage={stage}
           round={round}
@@ -93,7 +95,7 @@ export async function OpenRegroup({
           status={formed ? status : null}
         />
       )}
-      {formed && placeable && (
+      {formed && placeable && isStarted && (
         <DraftSteps
           assignment={formed}
           {...placeable}

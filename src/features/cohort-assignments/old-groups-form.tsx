@@ -7,6 +7,7 @@ import { groupName } from "@/ui/group-code";
 import { mentorLabel } from "@/ui/mentor-label";
 import { chooseOldGroupsAction } from "./actions";
 import { changeForm } from "./change-form";
+import styles from "./cohort-assignments.module.css";
 import type { ShownKey } from "./draft-change-input";
 import type { GroupToRegroup } from "./old-groups";
 import { LAST_MEETINGS, sentChoice } from "./old-groups-input";
@@ -106,6 +107,9 @@ export function OldGroupsForm({
     setTicked(saved);
   }
 
+  const isNoneTicked = Object.keys(ticked).length === 0;
+  const hasSaved = Object.keys(saved).length > 0;
+
   function change(groupId: string, lastMeeting: number | null) {
     const { [groupId]: _, ...others } = ticked;
     setTicked(
@@ -149,11 +153,17 @@ export function OldGroupsForm({
           </tbody>
         </table>
       </div>
+      {isNoneTicked && hasSaved && (
+        <p className={styles.held} role="status">
+          Tidak ada kelompok yang dicentang. Jika disimpan, perombakan ini
+          dikosongkan dan kelompok barunya tidak punya anggota lagi.
+        </p>
+      )}
       <div className={shared.actions}>
         <button
           type="button"
           className={shared.button}
-          disabled={isSaving || Object.keys(ticked).length === 0}
+          disabled={isSaving || (isNoneTicked && !hasSaved)}
           onClick={send}
         >
           {isSaving ? "Menyimpan…" : "Simpan pilihan"}

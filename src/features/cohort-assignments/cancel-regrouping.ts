@@ -18,7 +18,7 @@ import type { Parsed } from "@/parsed";
 import { groupName } from "@/ui/group-code";
 import type { DraftKey } from "./draft-change-input";
 import { endLiveGroups } from "./end-live-groups";
-import { regroupedLater } from "./later-regrouping";
+import { otherUnfinished, regroupedLater } from "./later-regrouping";
 import { type StepActor, takeStep } from "./take-step";
 
 /** Holds the students the regrouping moved, in the order every save does. */
@@ -192,8 +192,8 @@ async function restoreOldGroups(
  * and fixed again. What was filled in for them stays stored.
  *
  * Refused for any role but one that may fix, while a later regrouping of
- * the new groups is in force, and when the mentor of an old group is
- * gone. Everything is held before it is read, in the order
+ * the new groups is in force, while another regrouping of the Tahapan is
+ * not fixed yet, and when the mentor of an old group is gone. Everything is held before it is read, in the order
  * `fixRegrouping` holds it.
  */
 export function cancelRegrouping(
@@ -209,7 +209,9 @@ export function cancelRegrouping(
     await waitForOtherMentorChanges(tx);
     await holdOldMentors(tx, oldIds);
     const refused =
-      (await regroupedLater(tx, newIds)) ?? (await mentorGone(tx, oldIds));
+      (await regroupedLater(tx, newIds)) ??
+      (await otherUnfinished(tx, key)) ??
+      (await mentorGone(tx, oldIds));
     if (refused !== null) return refused;
 
     await endLiveGroups(tx, stored.id, actor.id);

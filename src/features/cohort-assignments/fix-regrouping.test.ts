@@ -6,6 +6,7 @@ import {
   accountRoles,
   accounts,
   cohortAssignmentOldGroups,
+  cohortAssignments,
   mentorGroupMembers,
   mentorGroupMentors,
   mentorGroupPastMembers,
@@ -15,10 +16,18 @@ import {
 import { withTestDatabase } from "@/db/test-database";
 import type { AssignmentKey } from "./assignment-key";
 import { cancelAssignment } from "./cancel-assignment";
+import { chooseOldGroups } from "./choose-old-groups";
 import { listStages } from "./cohort-list";
+import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
 import { NO_OLD_GROUP_LEFT } from "./fix-regrouping";
-import { ALREADY_FIXED } from "./refusals";
+import { ALREADY_FIXED, DRAFT_CHANGED, NO_REGROUPING } from "./refusals";
+import {
+  readRegroupRounds,
+  shownRounds,
+  unfinishedRound,
+} from "./regroup-rounds";
+import { replaceDraft } from "./replace-draft";
 import { testDraftOf } from "./test-drafts";
 import { placeTestMember } from "./test-live-groups";
 import { addTestActor } from "./test-records";
@@ -86,6 +95,16 @@ async function cancel(
 ) {
   const version = await testVersionOf(db, key);
   return cancelAssignment(db, made.head, { ...key, version });
+}
+
+/** Pegawai UPK unticks every group of a regrouping, and saves. */
+async function untickAll(
+  db: Database,
+  made: TestRegrouping,
+  key: AssignmentKey,
+): Promise<void> {
+  const version = await testVersionOf(db, key);
+  await chooseTestGroups(db, { ...made, regroupKey: key }, [], version);
 }
 
 async function readyToFix(db: Database, made: TestRegrouping) {
@@ -345,8 +364,79 @@ describe("cancelAssignment of a regrouping", () => {
       });
 
       expect(await cancel(db, made, later)).toEqual(DONE);
+      await untickAll(db, made, later);
       expect(await cancel(db, made)).toEqual(DONE);
       expect(await cancel(db, made, made.key)).toEqual(DONE);
+    });
+  });
+
+  it.each(["draft", "submitted"] as const)(
+    "is refused while a later one is %s, until staff untick its groups",
+    async (status) => {
+      await inTestDatabase(async (db) => {
+        const made = await addFixed(db);
+        const { id } = await testDraftOf(db, made.regroupKey);
+        const [formed] = await newGroupsOf(db, id);
+        const later = { ...made.regroupKey, round: 2 };
+        // One of the groups the cancel ends, and one it does not touch.
+        for (const groupId of [formed?.id ?? "", made.second]) {
+          const isStarted = groupId === made.second;
+          const version = isStarted ? await testVersionOf(db, later) : 0;
+          const other = { ...made, regroupKey: later };
+          const choices = [{ groupId, lastMeeting: 3 }];
+          await chooseTestGroups(db, other, choices, version);
+          await formTestRegrouping(db, made, later);
+          await db
+            .update(cohortAssignments)
+            .set({ status })
+            .where(eq(cohortAssignments.round, 2));
+
+          expect(await cancel(db, made)).toMatchObject({
+            ok: false,
+            error: expect.stringContaining("Perombakan ke-2 belum ditetapkan"),
+          });
+        }
+        await untickAll(db, made, later);
+
+        expect(await cancel(db, made)).toEqual(DONE);
+
+        const rounds = await readRegroupRounds(db, made.regroupKey);
+        expect(unfinishedRound(rounds)?.round).toBe(1);
+        expect(shownRounds(rounds)).toHaveLength(1);
+        const { groups } = await testDraftOf(db, later);
+        expect(groups.flatMap((group) => group.members)).toEqual([]);
+      });
+    },
+  );
+
+  it("leaves one regrouping to go on with, and the one set aside for after it", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addFixed(db);
+      const later = { ...made.regroupKey, round: 2 };
+      const other = { ...made, regroupKey: later };
+      const choices = [{ groupId: made.second, lastMeeting: 0 }];
+      await chooseTestGroups(db, other, choices);
+      await untickAll(db, made, later);
+      await cancel(db, made);
+
+      const version = await testVersionOf(db, later);
+      const ticked = { ...later, version, choices };
+      expect(await chooseOldGroups(db, made.actor, ticked)).toEqual(
+        DRAFT_CHANGED,
+      );
+      expect(
+        await replaceDraft(db, made.actor, { ...later, version }, async () => ({
+          ok: true,
+          value: [],
+        })),
+      ).toEqual(NO_REGROUPING);
+      expect(
+        await fillDraftMentors(db, made.actor, { ...later, version }),
+      ).toEqual(NO_REGROUPING);
+
+      const sent = await readyToFix(db, made);
+      expect(await fixAssignment(db, made.head, sent)).toEqual(DONE);
+      expect(await chooseOldGroups(db, made.actor, ticked)).toEqual(DONE);
     });
   });
 

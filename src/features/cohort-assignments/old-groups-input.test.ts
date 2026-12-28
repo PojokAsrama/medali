@@ -24,6 +24,13 @@ describe("parseOldGroups", () => {
     expect(parseOldGroups(KEY, [])).toEqual(CHOOSE_A_GROUP);
   });
 
+  it("takes none for a regrouping that was started, to set it aside", () => {
+    expect(parseOldGroups({ ...KEY, version: "3" }, [])).toMatchObject({
+      ok: true,
+      value: { version: 3, choices: [] },
+    });
+  });
+
   it.each([
     ["a meeting a period does not have", [`${GROUP}:5`]],
     ["a meeting below 0", [`${GROUP}:-1`]],

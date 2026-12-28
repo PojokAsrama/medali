@@ -44,7 +44,10 @@ export const CHOOSE_A_GROUP = {
   error: "Centang paling sedikit satu kelompok yang dirombak.",
 } as const;
 
-/** Checks "Pilih kelompok yang dirombak" as sent. A group is named once. */
+/**
+ * Checks "Pilih kelompok yang dirombak" as sent. A group is named once.
+ * None at all sets a regrouping that was started aside.
+ */
 export function parseOldGroups(
   key: SentDraftKey,
   sent: readonly string[],
@@ -60,6 +63,7 @@ export function parseOldGroups(
       return NOT_UNDERSTOOD;
     choices.push(choice);
   }
-  if (choices.length === 0) return CHOOSE_A_GROUP;
+  const isNew = parsed.value.version === 0;
+  if (isNew && choices.length === 0) return CHOOSE_A_GROUP;
   return { ok: true, value: { ...parsed.value, choices } };
 }
