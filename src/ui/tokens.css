@@ -95,6 +95,10 @@
   --swatch-size: 8px;
   --bar-height: 8px;
   --empty-area-height: 240px;
+  /* The place of a panel while it loads: about as high as a panel of numbers. */
+  --waiting-panel-height: 440px;
+  /* The place of a table of a full page of rows (25) while it loads. */
+  --waiting-table-height: 1650px;
   --lede-width: 62ch;
   --card-min-width: 260px;
   --typed-min-width: 12ch;
@@ -113,6 +117,45 @@
   --score-button-grow: 0;
   --scores-width: auto;
   --statement-text-basis: var(--card-min-width);
+  /* The choices above a recap: side by side, or one under the other. */
+  --recap-picks-direction: row;
+  /*
+   * "Kalender konseling": a grid of weeks with days high enough for two
+   * marks, and on a phone a list of the days that have marks instead.
+   */
+  --month-grid-display: grid;
+  --month-list-display: none;
+  --month-day-height: calc(5 * var(--space-lg));
+  /*
+   * Its marks on soft fills, amber while waiting and green once agreed,
+   * with text dark enough to read on them.
+   */
+  --mark-waiting-fill: #fdf3e1;
+  --mark-waiting-ink: #86540a;
+  --mark-agreed-fill: #e3f1ea;
+  --mark-agreed-ink: #24654b;
+  /* Behind the activity of Jadwal harian that goes on now. */
+  --running-fill: var(--mark-agreed-fill);
+  /*
+   * The Kategori of a dorm activity, on soft fills with text dark enough
+   * to read on them.
+   */
+  --kind-roll-call-fill: #e1ebfb;
+  --kind-roll-call-ink: #1d4a94;
+  --kind-worship-fill: #dcf1ec;
+  --kind-worship-ink: #0f5f55;
+  --kind-sport-fill: #fde8d9;
+  --kind-sport-ink: #8f3f0c;
+  --kind-cleaning-fill: #dff0f7;
+  --kind-cleaning-ink: #14566f;
+  --kind-character-fill: #ece5f9;
+  --kind-character-ink: #54379a;
+  --kind-study-fill: #f8efc9;
+  --kind-study-ink: #6b5207;
+  --kind-arts-fill: #fbe3ee;
+  --kind-arts-ink: #96265d;
+  --kind-other-fill: #e8ebf0;
+  --kind-other-ink: #47505f;
   /*
    * The category of a resident who needs care on Dashboard asrama stands
    * beside them here, and on a line of its own above them on a phone.
@@ -126,6 +169,8 @@
   --photo-preview-height: 260px;
   --photo-card-ratio: 3 / 4;
   --photo-thumb-size: 84px;
+  /* A running poster on Profil saya; lower on a phone, so the profile stays near. */
+  --poster-height: 260px;
   --class-list-height: 220px;
   --class-min-width: 150px;
   /* A file shown in a box over the screen leaves room for its buttons. */
@@ -166,6 +211,11 @@
   --screen-height: 100dvh;
   --content-max-width: 1440px;
   --side-width: 248px;
+  /* The column of the hours in "Jadwal harian", such as 05:00–06:00. */
+  --week-hours-width: 96px;
+  /* "Mingguan": a column for each day, and on a phone one for all. */
+  --week-columns: repeat(7, minmax(0, 1fr));
+  --week-min-width: var(--wide-table-min-width);
   --shell-columns: var(--side-width) 1fr;
   --main-column: 2;
   --side-position: sticky;
@@ -274,7 +324,7 @@
   --zone-green: var(--ok);
   --zone-yellow: #d4a514;
   --zone-orange: #d9731a;
-  --zone-brown: var(--perunggu);
+  --zone-purple: #7a4bb0;
   --zone-red: var(--bad);
   --zone-black: #111111;
 
@@ -307,6 +357,13 @@
   --below-tabs: var(--space-xl);
   --below-lede: var(--space-xl);
 
+  /* The least width of a card of a part of Asrama: two fit on a phone. */
+  --dorm-part-min-width: 148px;
+  /* The logos at the top of Asrama. */
+  --dorm-logo-size: 40px;
+  /* The preview of the BAM profile web: words beside the picture, or above it on a phone. */
+  --bam-preview-columns: 1fr 280px;
+
   /* The smallest a part pressed on a phone may be, both ways. */
   --tap-size: 44px;
 
@@ -326,6 +383,8 @@
 @media (max-width: 860px) {
   :root {
     --side-width: 264px;
+    --week-columns: minmax(0, 1fr);
+    --week-min-width: 0;
     --shell-columns: 1fr;
     --main-column: 1;
     --side-position: fixed;
@@ -335,6 +394,7 @@
     --top-bar-padding: var(--top-bar-room) var(--space-lg);
     --content-padding: var(--space-lg) var(--space-lg) var(--space-3xl);
     --text-title: 25px;
+    --waiting-table-height: 7700px;
     --stacked-table-display: block;
     --stacked-head-display: none;
     --stacked-body-display: block;
@@ -362,6 +422,8 @@
     --dialog-radius: 0;
     --filter-fold-button-display: inline-block;
     --filter-folded-display: none;
+    --dorm-logo-size: 32px;
+    --bam-preview-columns: 1fr;
     --save-bar-position: sticky;
     --save-bar-margin: 0;
     --save-bar-padding: var(--space-md) 0;
@@ -373,8 +435,12 @@
     --score-button-grow: 1;
     --scores-width: 100%;
     --statement-text-basis: 100%;
+    --recap-picks-direction: column;
+    --month-grid-display: none;
+    --month-list-display: grid;
     --care-status-basis: 100%;
     --care-body-basis: 100%;
+    --poster-height: 180px;
     --field-height: var(--tap-size);
     --button-height: var(--tap-size);
     --tap-least: var(--tap-size);
@@ -395,6 +461,26 @@
     --muted: #a3b0c4;
     --faint: #73819a;
     --goldsoft: #3a3220;
+    --mark-waiting-fill: #3a2e17;
+    --mark-waiting-ink: #e3b56a;
+    --mark-agreed-fill: #17332a;
+    --mark-agreed-ink: #8fd1b1;
+    --kind-roll-call-fill: #1c2f52;
+    --kind-roll-call-ink: #a9c7f7;
+    --kind-worship-fill: #14352f;
+    --kind-worship-ink: #86d3c2;
+    --kind-sport-fill: #432716;
+    --kind-sport-ink: #f2b489;
+    --kind-cleaning-fill: #15333f;
+    --kind-cleaning-ink: #8fcfe6;
+    --kind-character-fill: #30264f;
+    --kind-character-ink: #c9b6f5;
+    --kind-study-fill: #3b3214;
+    --kind-study-ink: #e3cb74;
+    --kind-arts-fill: #421f31;
+    --kind-arts-ink: #f0a9cb;
+    --kind-other-fill: #2b3547;
+    --kind-other-ink: #c3ccda;
     --gold-ink: #d4ac52;
     --side: #0a1222;
     --navy: #c9d6ee;

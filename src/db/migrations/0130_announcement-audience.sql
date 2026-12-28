@@ -1,0 +1,4 @@
+ALTER TABLE "announcement_posters" ADD COLUMN "cohort_years" smallint[] DEFAULT '{}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "announcement_posters" ADD COLUMN "study_program_ids" integer[] DEFAULT '{}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "announcement_posters" ADD CONSTRAINT "announcement_posters_cohort_years_without_empty" CHECK (array_position("announcement_posters"."cohort_years", null) is null);--> statement-breakpoint
+ALTER TABLE "announcement_posters" ADD CONSTRAINT "announcement_posters_study_programs_without_empty" CHECK (array_position("announcement_posters"."study_program_ids", null) is null);

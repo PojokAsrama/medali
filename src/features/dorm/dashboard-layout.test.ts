@@ -60,12 +60,15 @@ describe("Dashboard asrama on a phone", () => {
 
   it("puts the health panels under each other once they do not fit, and turns the table per dorm into a card each, with no box that scrolls sideways", () => {
     const screen = read("dashboard-screen.tsx");
+    const parts = read("dashboard-parts.tsx");
     const panel = read("dashboard-physical-panel.tsx");
 
     const healthPanels = screen.slice(screen.indexOf("function HealthPanels"));
     expect(healthPanels).toMatch(
-      /<div className=\{board\.parts\}>[^<]*<PhysicalHealthPanel[^<]*<MentalHealthPanel[^<]*<\/div>/,
+      /<div className=\{board\.parts\}>[\s\S]*<PhysicalPart[\s\S]*<MentalPart[\s\S]*<\/div>/,
     );
+    expect(parts).toContain("<PhysicalHealthPanel");
+    expect(parts).toContain("<MentalHealthPanel");
     expect(panel).toMatch(/<table className=.*shared\.stacked/);
     expect(panel).not.toContain("tableWrap");
     expect(panel).toContain(

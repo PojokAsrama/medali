@@ -14,6 +14,8 @@ vi.mock("./leave-actions", () => ({
   verifyReturnAction: vi.fn(),
   checkReturnAction: vi.fn(),
   validateReturnAction: vi.fn(),
+  extendLeaveAction: vi.fn(),
+  extendSickLeaveAction: vi.fn(),
 }));
 
 const REPORT: ReportCard = {
@@ -43,6 +45,8 @@ const CARD: LeaveCard = {
   start: "14 Okt 2026, 09.00",
   end: "14 Okt 2026, 16.00",
   endsAt: "2026-10-14T16:00",
+  extendsUntil: "2026-10-15T16:00",
+  extensions: [],
   length: "7 jam",
   purpose: "Membeli buku kuliah",
   destination: "Bintaro",
@@ -74,6 +78,7 @@ const NONE: LeaveRights = {
   record: false,
   photos: true,
   reviewers: [],
+  extend: "none",
 };
 const BAM: LeaveRights = { ...NONE, verify: true, record: true };
 const MANAGER: LeaveRights = {
@@ -690,5 +695,45 @@ describe("cardAfter", () => {
         { ...NOTHING_DONE, recordedAt: "2026-10-14T15:00" },
       ).photosRemoved,
     ).toBeNull();
+  });
+});
+
+describe("Perpanjang jam kembali on a card", () => {
+  const BUTTON = ">Perpanjang jam kembali</button>";
+  const EXTENDER: LeaveRights = { ...NONE, extend: "all" };
+  const HEALTH: LeaveRights = { ...NONE, extend: "sick" };
+
+  it("is offered on approved leave, out or not, only to a role that extends it", () => {
+    expect(shown(CARD, EXTENDER)).toContain(BUTTON);
+    expect(shown(OUT, EXTENDER)).toContain(BUTTON);
+    expect(shown(CARD, MANAGER)).not.toContain(BUTTON);
+    expect(shown(CARD, HEALTH)).not.toContain(BUTTON);
+    const sick: LeaveCard = { ...CARD, kind: "special", specialReason: "sick" };
+    expect(shown(sick, HEALTH)).toContain(BUTTON);
+  });
+
+  it("is not offered on the account's own leave, or once the resident is back", () => {
+    expect(shown(CARD, EXTENDER, ANI)).not.toContain(BUTTON);
+    expect(shown({ ...CARD, status: "completed" }, EXTENDER)).not.toContain(
+      BUTTON,
+    );
+  });
+
+  it("shows each extension with both times, who, when and why to every role that reads the card", () => {
+    const extension = {
+      id: "00000000-0000-4000-8000-0000000000e1",
+      from: "14 Okt 2026, 16.00",
+      to: "14 Okt 2026, 21.00",
+      by: "KI Contoh",
+      at: "14 Okt 2026, 17.30",
+      reason: "Antri di rumah sakit",
+    };
+
+    const card = shown({ ...CARD, extensions: [extension] }, NONE);
+
+    expect(card).toContain("<dt>Jam kembali diperpanjang</dt>");
+    expect(card).toContain(
+      "14 Okt 2026, 16.00 menjadi 14 Okt 2026, 21.00 · KI Contoh · 14 Okt 2026, 17.30 · Antri di rumah sakit",
+    );
   });
 });

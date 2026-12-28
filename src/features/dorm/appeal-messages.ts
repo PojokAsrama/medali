@@ -27,6 +27,11 @@ export const NOT_APPEALABLE = refusal(
   "Klarifikasi ke BAM tidak dapat diajukan advokasi. Temui BAM untuk klarifikasi.",
 );
 
+/** Of a violation from a violation file of BAM, which has no Masa advokasi here. */
+export const APPEALED_THROUGH_BAM = refusal(
+  "Pelanggaran ini berasal dari berkas BAM. Ajukan advokasinya langsung ke BAM.",
+);
+
 export const ALREADY_APPEALED = refusal(
   "Pelanggaran ini sudah diajukan advokasi, dan advokasi tidak dapat diubah. Muat ulang halaman untuk melihat statusnya.",
 );

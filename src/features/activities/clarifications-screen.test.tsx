@@ -70,7 +70,7 @@ describe("ClarificationsScreen", () => {
       ["Menunggu verifikasi", "12", "klarifikasi"],
       ["Diterima", "3", "klarifikasi"],
       ["Ditolak", "4", "klarifikasi"],
-      ["Batas pengajuan", "7", "hari setelah masa unggah foto berakhir"],
+      ["Batas pengajuan", "31 Jan 2027", "akhir semester berjalan"],
     ]) {
       expect(screen).toMatch(
         new RegExp(
@@ -78,6 +78,13 @@ describe("ClarificationsScreen", () => {
         ),
       );
     }
+    expect(screen).not.toContain("7 hari");
+  });
+
+  it("shows a dash as Batas pengajuan while no semester runs", () => {
+    expect(shown({ semesterEndsOn: null })).toMatch(
+      /<dt[^>]*>Batas pengajuan<\/dt><dd[^>]*>-<\/dd><dd[^>]*>akhir semester berjalan<\/dd>/,
+    );
   });
 
   it("says the flow in one sentence", () => {

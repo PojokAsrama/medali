@@ -5,11 +5,11 @@ import { dormWarningLetterChanges, dormWarningLetters } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
 import { callToChange } from "./schedule-call";
+import { PROPOSAL_LEVEL } from "./warning-ids";
 import { type IssueText, parseIssue } from "./warning-input";
 import {
   ALREADY_ISSUED,
-  SP1_ISSUED,
-  SP2_ISSUED,
+  spIssued,
   WARNING_NOT_ALLOWED,
 } from "./warning-messages";
 import type { CallOf } from "./warning-standing";
@@ -36,7 +36,12 @@ function save(
   text: IssueText,
   at: Date,
 ): Promise<Parsed<string>> {
-  const issued = { ...text, issuedBy: actorId, issuedAt: at };
+  const issued = {
+    ...text,
+    hasProposal: call.level === PROPOSAL_LEVEL,
+    issuedBy: actorId,
+    issuedAt: at,
+  };
   return db.transaction(async (tx) => {
     const [letter] = await tx
       .insert(dormWarningLetters)
@@ -71,13 +76,13 @@ function save(
       callTime: letter.callTime,
       callPlace: letter.callPlace,
     });
-    return { ok: true, value: call.level === 1 ? SP1_ISSUED : SP2_ISSUED };
+    return { ok: true, value: spIssued(call.level) };
   });
 }
 
 /**
- * "Terbitkan SP 1", or "Terbitkan SP 2 dan ajukan hukuman disiplin" with
- * the proposal for Kepala Unit, of a resident called for that SP, for
+ * "Terbitkan SP", with the proposal for Kepala Unit of the SP that comes
+ * with one, of a resident called for that SP, for
  * Pengelola Asrama only; anyone else is refused before anything is read.
  * An SP may be issued without a call. An issued SP is never changed, so
  * a second press saves nothing more. What was sent comes from outside

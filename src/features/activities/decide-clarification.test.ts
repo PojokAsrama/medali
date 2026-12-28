@@ -454,15 +454,19 @@ describe("rejecting a clarification", () => {
       if (!schedule) throw new Error("The history holds no schedule.");
       const newest = shown.clarifications[schedule.id] ?? null;
       expect(schedule.id).toBe(records.scheduleId);
-      expect(historyRowOf(schedule, TODAY, newest).clarification).toEqual({
+      const { semesters } = shown;
+      expect(
+        historyRowOf(schedule, TODAY, newest, semesters).clarification,
+      ).toEqual({
         badge: "rejected",
         note: "Lampiran tidak terbaca.",
         file: null,
         removed: null,
         action: "ask_again",
       });
+      // Ganjil 2340 ends on 31 January 2341.
       expect(
-        historyRowOf(schedule, daysAfter(TODAY, 6), newest).clarification
+        historyRowOf(schedule, "2341-02-01", newest, semesters).clarification
           .action,
       ).toBeNull();
     });

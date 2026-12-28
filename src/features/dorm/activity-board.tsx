@@ -31,9 +31,10 @@ import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
 import { OneOffPanel } from "./one-off-panel";
-import { RoutinePanel } from "./routine-panel";
+import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
 import type { OfferedType } from "./violation-draft";
+import { WeeklyPanel } from "./weekly-panel";
 
 /** What the form needs, for an account that may change the activities. */
 export interface FormParts {
@@ -101,7 +102,16 @@ function OpenList({
   leaveQuestion: string | null;
 }) {
   if (view.view === "rutin") {
-    return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
+    return (
+      <RoutineView
+        routines={view.routines}
+        actionsOf={actionsOf}
+        uploads={view.uploads}
+        uploadsAddress={(page) =>
+          activitiesAddress({ ...params, page }, now.day)
+        }
+      />
+    );
   }
   if (view.view === "komandan") {
     return (
@@ -120,6 +130,16 @@ function OpenList({
         now={now}
         addressOf={(page) => activitiesAddress({ ...params, page }, now.day)}
         actionsOf={actionsOf}
+      />
+    );
+  }
+  if (view.view === "mingguan") {
+    return (
+      <WeeklyPanel
+        day={view.day}
+        from={params.from ?? null}
+        week={view.week}
+        today={now.day}
       />
     );
   }

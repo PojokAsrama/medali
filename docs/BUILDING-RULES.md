@@ -44,7 +44,8 @@ while building.
   the students whose detail may be opened, with the name that links to
   it, the kinds and follow-ups of a mentoring note with their names, how
   a note is read for a list and shown in it, how many meetings a period
-  has with their marks and suggested topics, the range a mentoring score lies in,
+  has with their marks and suggested topics, how many of them each group
+  has filled in, the range a mentoring score lies in,
   the six indicators a mentoring score is given on with the indicators
   they start with, the score from 1 to 5 each takes with its meaning, and
   the rule for the final score of the six, the reasons for
@@ -72,7 +73,8 @@ while building.
   grades, the rows and numbers of the grade list, how the
   grade and its letter are shown, the choice of those who reach the
   pass letter or not, and the closed semesters with the grades and the
-  scheme each closing fixed, for every screen that shows the grade.
+  scheme each closing fixed, for every screen that shows the grade, and
+  when each was closed, for every area whose time ends with it.
 - `src/health-notes/`: the categories of a fitness test and of a health
   note, the limits in force and each student's latest score and note,
   the final category, how a note is checked, written, kept and shown,
@@ -101,8 +103,9 @@ while building.
   with its removal mark, how a marked file leaves the file storage, and
   the log of removed proof files, read by every area that removes proof
   files.
-- `src/auth/`: sign-in, the one list of what each role may do, and which
-  students an account may see by it.
+- `src/auth/`: sign-in, the one list of what each role may do, which
+  students an account may see by it, and what an app outside MEDALI may
+  read, with the check of its key.
 - `src/campus/`: what the campus server package checks and does when it
   starts.
 - `src/ui/`: screen parts shared by more than one area.

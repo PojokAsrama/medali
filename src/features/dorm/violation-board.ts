@@ -1,7 +1,12 @@
 import { and, asc, count, desc, eq, type SQL, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
-import { dormViolationAppeals, dormViolations, students } from "@/db/schema";
+import {
+  dormFollowUpMarks,
+  dormViolationAppeals,
+  dormViolations,
+  students,
+} from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
 import { matchesSearch } from "./room-list";
@@ -9,6 +14,7 @@ import {
   ANNOUNCED_FIELDS,
   type AnnouncedViolation,
   APPEAL_OF_VIOLATION,
+  FOLLOW_UP_OF_VIOLATION,
 } from "./violation-announcement";
 import {
   APPEAL_ACCEPTED,
@@ -191,6 +197,7 @@ export async function readStudentViolations(
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
     .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
+    .leftJoin(dormFollowUpMarks, FOLLOW_UP_OF_VIOLATION)
     .where(where)
     .orderBy(
       desc(dormViolations.day),

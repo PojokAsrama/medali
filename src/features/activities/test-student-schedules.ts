@@ -1,3 +1,4 @@
+import type { ClarificationSemester } from "./clarification-time";
 import type { StudentActivities } from "./student-activities";
 import type { StudentSchedule } from "./student-schedule";
 
@@ -26,6 +27,18 @@ export const TEST_STUDENT_SCHEDULE: StudentSchedule = {
   attendance: null,
 };
 
+/**
+ * Ganjil 2026, the semester of the schedules here, and the Genap before
+ * it, neither closed.
+ */
+export const TEST_SEMESTERS: ClarificationSemester[] = [
+  { startsOn: "2026-08-01", endsOn: "2027-01-31", closedOn: null },
+  { startsOn: "2026-02-01", endsOn: "2026-07-31", closedOn: null },
+];
+
+/** The day after Ganjil 2026: its clarification time is over. */
+export const TEST_AFTER_SEMESTER = "2027-02-01";
+
 export const TEST_SENT_PHOTO = {
   status: "waiting",
   note: "",
@@ -46,4 +59,5 @@ export const TEST_EMPTY_ACTIVITIES: StudentActivities = {
   coming: [],
   history: { schedules: [], matching: 0, page: 1 },
   clarifications: {},
+  semesters: TEST_SEMESTERS,
 };

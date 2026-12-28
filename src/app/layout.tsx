@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@/ui/tokens.css";
+import "@/ui/dorm-colours.css";
 import "@/ui/base.css";
 import { brandFont } from "@/ui/brand-font";
 

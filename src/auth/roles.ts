@@ -43,6 +43,8 @@ export const ACTIONS = [
   "decide_dorm_leave",
   "review_dorm_leave",
   "review_sick_dorm_leave",
+  "extend_dorm_leave",
+  "extend_sick_dorm_leave",
   "ask_dorm_leave",
   "report_dorm_return",
   "verify_dorm_return",
@@ -69,6 +71,8 @@ export const ACTIONS = [
   "view_dorm_violation_removals",
   "remove_dorm_violations",
   "remove_any_dorm_violations",
+  "upload_dorm_violation_files",
+  "close_dorm_follow_ups",
   "view_dorm_dashboard",
   "view_dorm_dashboard_names",
   "view_dorm_dashboard_physical",
@@ -129,6 +133,7 @@ export const ACTIONS = [
   "view_dorm_health_numbers",
   "change_dorm_health_status",
   "remove_dorm_health_notes",
+  "manage_dorm_care_rooms",
   "write_mental_health_marks",
   "view_mental_health_marks",
   "view_mental_health_mark_log",
@@ -144,6 +149,7 @@ export const ACTIONS = [
   "manage_counselling_schedules",
   "keep_counselling_sessions",
   "view_own_counselling_sessions",
+  "evaluate_own_counselling",
   "record_mental_health_screenings",
   "view_mental_health_screening_count",
   "view_dorm_referrals",
@@ -151,9 +157,17 @@ export const ACTIONS = [
   "answer_own_counselling_sharing",
   "view_shared_counselling_data",
   "view_counselling_students",
+  "close_counselling",
+  "view_counselling_evaluations",
+  "view_evaluations_of_each_counsellor",
+  "set_counsellor_duty",
+  "view_counsellor_duty",
+  "view_counselling_calendar",
   "view_character_dashboard",
   "view_mentee_dashboard",
   "change_coaching_status",
+  "manage_announcements",
+  "view_running_announcements",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -208,6 +222,10 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat izin khusus sakit atau berobat, lalu menolak atau merekomendasikan yang menunggu",
   review_dorm_leave:
     "Memeriksa izin asrama yang menunggu, lalu menolak atau merekomendasikannya",
+  extend_dorm_leave:
+    "Memperpanjang jam kembali izin pesiar dan izin khusus yang disetujui",
+  extend_sick_dorm_leave:
+    "Memperpanjang jam kembali izin khusus sakit atau berobat yang disetujui",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
   report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
@@ -253,6 +271,10 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",
   remove_any_dorm_violations:
     "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
+  upload_dorm_violation_files:
+    "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari, dan mengunggah berkas tindak lanjut mingguannya",
+  close_dorm_follow_ups:
+    "Menandai tindak lanjut pelanggaran asrama yang belum dilaksanakan menjadi sudah dilaksanakan",
   view_dorm_dashboard: "Melihat dashboard asrama",
   view_dorm_dashboard_names:
     "Melihat nama, tujuan, dan kamar penghuni yang sedang di luar asrama di dashboard asrama",
@@ -334,6 +356,7 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengubah status perawatan penghuni asrama yang sakit",
   remove_dorm_health_notes:
     "Menghapus catatan kesehatan dan status penghuni asrama",
+  manage_dorm_care_rooms: "Mengatur daftar ruang perawatan asrama",
   write_mental_health_marks:
     "Mengisi penanda potensi kesehatan mental penghuni asrama",
   view_mental_health_marks:
@@ -362,6 +385,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Sesi konseling: mencatat, mengubah, dan membaca catatan sesi yang rahasia",
   view_own_counselling_sessions:
     "Melihat jumlah sesi konseling sendiri, tanggal terakhirnya, dan sesi berikutnya, tanpa catatan sesi",
+  evaluate_own_counselling:
+    "Mengisi evaluasi penyelenggaraan konseling atas sesi konseling sendiri",
   record_mental_health_screenings:
     "Kesehatan mental: mencatat dan membaca hasil asesmen kesehatan mental mahasiswa",
   view_mental_health_screening_count:
@@ -376,11 +401,26 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Data yang dipublikasikan untuk Anda: membaca data konseling mahasiswa yang dipublikasikan konselor untuk peran ini dengan persetujuan mahasiswa, dan jumlah Sesi konseling 30 hari di seluruh kampus, tanpa nama",
   view_counselling_students:
     "Daftar mahasiswa konseling: melihat persetujuan, sesi, jadwal aktif, dan publikasi setiap mahasiswa yang ditangani konselor, dan membuka catatan sesinya yang rahasia",
+  close_counselling:
+    "Menutup sesi konseling mahasiswa dan membukanya kembali pada Daftar mahasiswa konseling",
+  view_counselling_evaluations:
+    "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
+  view_evaluations_of_each_counsellor:
+    "Rekap Evaluasi Konseling: melihat rekap setiap konselor, bukan hanya rekap sendiri",
+  set_counsellor_duty:
+    "Konselor yang bertugas: mengatur hari bertugas setiap konselor",
+  view_counsellor_duty:
+    "Konselor yang bertugas: melihat hari bertugas setiap konselor",
+  view_counselling_calendar:
+    "Kalender konseling: melihat jadwal sebulan dalam bentuk kalender",
   view_character_dashboard:
     "Melihat dashboard pembangunan karakter: rekap capaian karakter mahasiswa aktif, tanpa nama",
   view_mentee_dashboard:
     "Melihat dashboard anak asuh: empat aspek penilaian, anak asuh yang perlu perhatian, dan catatan pengasuhan anak asuh sendiri",
   change_coaching_status: "Mengubah status pembinaan karakter dan catatannya",
+  manage_announcements: "Mengunggah, mengubah, dan menghapus poster pengumuman",
+  view_running_announcements:
+    "Melihat poster pengumuman yang sedang tayang di Profil saya",
 };
 
 /**
@@ -390,6 +430,13 @@ export const ACTION_TITLES: Record<Action, string> = {
 export type RowRule = "all" | "own_program" | "own_mentees" | "self";
 
 type RoleTabs = { [P in TabbedPageId]?: readonly TabId<P>[] };
+
+/**
+ * Whether what each role lists as `pausedActions` is refused for now, and
+ * its `pausedTabs` closed. Turned off, all of it is back, with nothing
+ * removed.
+ */
+export const ACTIONS_PAUSED = true;
 
 export interface Role {
   title: string;
@@ -411,6 +458,12 @@ export interface Role {
    * of, for a role that may; every resident when left out.
    */
   worshipReligions?: readonly Religion[];
+  /** Whether Asrama opens for the role on a first screen with a card for each part, not on its first tab. */
+  opensDormOnCards?: boolean;
+  /** Those of its actions refused while `ACTIONS_PAUSED` is on. */
+  pausedActions?: readonly Action[];
+  /** Those of its tabs closed while its actions are paused. */
+  pausedTabs?: RoleTabs;
   rows: RowRule;
 }
 
@@ -531,9 +584,10 @@ export const ROLES: Record<RoleId, Role> = {
   head_of_unit: {
     title: "Kepala Unit Pembangunan Karakter",
     initials: "KU",
-    pages: [...STAFF_PAGES, "settings"],
+    pages: [...STAFF_PAGES, "counselling", "announcements", "settings"],
     tabs: {
       ...VIEW_ALL_TABS,
+      counselling: ["evaluation", "settings"],
       dorm: ALL_DORM,
       settings: ["users", "new_students", "academic_periods", "proof_files"],
     },
@@ -597,6 +651,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_health_notes",
       "change_dorm_health_status",
       "remove_dorm_health_notes",
+      "manage_dorm_care_rooms",
       "write_mental_health_marks",
       "view_mental_health_marks",
       "view_mental_health_mark_log",
@@ -609,6 +664,11 @@ export const ROLES: Record<RoleId, Role> = {
       "write_violation_notes",
       "view_character_dashboard",
       "change_coaching_status",
+      "view_counselling_evaluations",
+      "view_evaluations_of_each_counsellor",
+      "set_counsellor_duty",
+      "view_counsellor_duty",
+      "manage_announcements",
     ],
     rows: "all",
   },
@@ -770,9 +830,24 @@ export const ROLES: Record<RoleId, Role> = {
       "answer_own_counselling_consent",
       "register_own_counselling",
       "view_own_counselling_sessions",
+      "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
+      "view_running_announcements",
     ],
+    opensDormOnCards: true,
+    // Attendance is taken on the BAM web for now, so its parts here wait.
+    // Pembersihan asrama waits too, until the BAM starts it in MEDALI.
+    pausedActions: [
+      "view_own_dorm_attendance",
+      "ask_dorm_clarification",
+      "fill_floor_attendance",
+      "see_own_floor_reasons",
+      "view_running_announcements",
+      "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
+    ],
+    pausedTabs: { dorm: ["cleaning"] },
     rows: "self",
   },
   dorm_manager: {
@@ -811,6 +886,7 @@ export const ROLES: Record<RoleId, Role> = {
       "issue_dorm_warning_letters",
       "view_dorm_warning_results",
       "reduce_dorm_violations",
+      "close_dorm_follow_ups",
       "view_dorm_violation_reductions",
       "view_dorm_violation_removals",
       "view_dorm_dashboard",
@@ -820,6 +896,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_health_notes",
       "change_dorm_health_status",
       "remove_dorm_health_notes",
+      "manage_dorm_care_rooms",
       "view_mental_health_marks",
     ],
     rows: "all",
@@ -839,11 +916,14 @@ export const ROLES: Record<RoleId, Role> = {
     tabs: { dorm: ALL_DORM },
     actions: [
       ...BPHK_ACTIONS,
+      "extend_dorm_leave",
       "change_floor_commanders",
       "erase_dorm_activities",
       "manage_dorm_violation_types",
       "schedule_dorm_violation_proposals",
       "remove_any_dorm_violations",
+      "upload_dorm_violation_files",
+      "close_dorm_follow_ups",
       "fill_worship_attendance",
       "see_floor_reasons",
     ],
@@ -877,6 +957,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_dorm_leave",
+      "extend_dorm_leave",
       "check_dorm_return",
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
@@ -884,6 +965,8 @@ export const ROLES: Record<RoleId, Role> = {
       "manage_dorm_violation_types",
       "schedule_dorm_violation_proposals",
       "remove_any_dorm_violations",
+      "upload_dorm_violation_files",
+      "close_dorm_follow_ups",
     ],
     rows: "all",
   },
@@ -963,6 +1046,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_sick_dorm_leave",
+      "extend_sick_dorm_leave",
       ...BAM_VIOLATION_ACTIONS,
       "view_dorm_dashboard_physical",
       "view_dorm_dashboard_physical_names",
@@ -979,7 +1063,7 @@ export const ROLES: Record<RoleId, Role> = {
   upk_staff: {
     title: "Pegawai UPK",
     initials: "PU",
-    pages: ["curriculum", "activities", "mentors", "settings"],
+    pages: ["curriculum", "activities", "mentors", "announcements", "settings"],
     tabs: {
       activities: ["verification", "ppks", "extra"],
       mentors: ALL_MENTORS,
@@ -997,6 +1081,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_survey_results",
       "view_cohort_assignments",
       "prepare_cohort_assignments",
+      "manage_announcements",
     ],
     rows: "all",
   },
@@ -1004,7 +1089,16 @@ export const ROLES: Record<RoleId, Role> = {
     title: "Konselor",
     initials: "KS",
     pages: ["assessment", "counselling"],
-    tabs: { assessment: ["mental_health"] },
+    tabs: {
+      assessment: ["mental_health"],
+      counselling: [
+        "calendar",
+        "students",
+        "published",
+        "evaluation",
+        "settings",
+      ],
+    },
     actions: [
       "manage_counselling_consent",
       "manage_counselling_schedules",
@@ -1013,6 +1107,10 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_referrals",
       "share_counselling_data",
       "view_counselling_students",
+      "close_counselling",
+      "view_counselling_evaluations",
+      "view_counsellor_duty",
+      "view_counselling_calendar",
     ],
     rows: "all",
   },

@@ -23,6 +23,7 @@ import { readStaffViolations } from "@/features/dorm/staff-violations";
 import { StaffViolationsScreen } from "@/features/dorm/staff-violations-screen";
 import { readUntypedViolations } from "@/features/dorm/untyped-violations";
 import { UntypedViolationsPanel } from "@/features/dorm/untyped-violations-panel";
+import { UploadHistoryPanel } from "@/features/dorm/upload-history-panel";
 import {
   readOwnViolationParams,
   readStaffViolationParams,
@@ -31,12 +32,14 @@ import {
 } from "@/features/dorm/violation-address";
 import type { Announcement } from "@/features/dorm/violation-announcement";
 import { ViolationForm } from "@/features/dorm/violation-form";
+import { ViolationInputPanel } from "@/features/dorm/violation-input-panel";
 import { readViolationProposals } from "@/features/dorm/violation-proposals";
 import { ViolationProposalsPanel } from "@/features/dorm/violation-proposals-panel";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
 import { readViolationTypes } from "@/features/dorm/violation-types";
 import { ViolationTypesPanel } from "@/features/dorm/violation-types-panel";
+import { readViolationUploads } from "@/features/dorm/violation-uploads";
 import { readWarningCalls } from "@/features/dorm/warning-calls";
 import { readWarningProcess } from "@/features/dorm/warning-process";
 import { WarningProcessDialog } from "@/features/dorm/warning-process-dialog";
@@ -131,6 +134,24 @@ async function typesOf(account: Account, params: StaffViolationParams) {
       <ViolationTypesPanel types={types} />
     </>
   );
+}
+
+/**
+ * "Riwayat unggahan" for BAM - KI and BAM - Kabid Sisfo; null for any
+ * other account.
+ */
+async function uploadsOf(
+  account: Account,
+  params: StaffViolationParams,
+  now: Date,
+) {
+  if (!may(account.roles, "upload_dorm_violation_files")) return null;
+  const history = await readViolationUploads(
+    database(),
+    params.uploadPage,
+    now,
+  );
+  return <UploadHistoryPanel history={history} params={params} />;
 }
 
 /**
@@ -263,6 +284,8 @@ async function StaffScreen({
       types={await readViolationTypes(db, true)}
     />
   ) : null;
+  const uploads =
+    form !== null && may(account.roles, "upload_dorm_violation_files");
   const decides = may(account.roles, "decide_dorm_violation_appeals");
   const inbox = decides
     ? await readAppealInbox(
@@ -285,9 +308,10 @@ async function StaffScreen({
       params={params}
       board={board}
       now={now}
-      form={form}
+      form={uploads ? <ViolationInputPanel form={form} /> : form}
       suggestions={await suggestionsOf(account, params, now)}
       schedule={schedule}
+      uploads={await uploadsOf(account, params, now)}
       appeals={appeals}
       waitingAppeals={inbox?.waiting ?? null}
       proposals={await proposalsOf(account, params, now)}
@@ -299,6 +323,7 @@ async function StaffScreen({
       ownRecord={await ownRecordOf(account, params, now)}
       types={await typesOf(account, params)}
       removableIds={await removableIdsOf(account, board.announcement, now)}
+      closes={may(account.roles, "close_dorm_follow_ups")}
     />
   );
 }

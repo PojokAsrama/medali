@@ -245,20 +245,9 @@
   margin: 0;
 }
 
-/* The name and the server's time over the foot of the photo, like a stamp. */
+/* The stamp over the photo keeps the rounded foot of the photo. */
 .photoStamp {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-2xs) var(--space-xs);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
-  background: var(--photo-stamp-back);
-  color: var(--photo-stamp-ink);
-  font-size: var(--text-xs);
-  line-height: var(--leading-snug);
-  overflow-wrap: anywhere;
 }
 
 /* "Waktu kembali" over its field, as wide as the card lets it be. */
@@ -271,6 +260,11 @@
   color: var(--muted);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
+}
+
+/* Under its label a field keeps its own height: the row of .decide grows it sideways only. */
+.recordTime input {
+  flex: none;
 }
 
 /* Under a status: the note of a rejected report over its button. */

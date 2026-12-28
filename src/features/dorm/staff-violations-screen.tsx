@@ -9,6 +9,7 @@ import { ReductionsPanel } from "./reductions-panel";
 import { RemovalsPanel } from "./removals-panel";
 import type { StaffViolations } from "./staff-violations";
 import {
+  OPEN_FOLLOW_UPS,
   type StaffViolationParams,
   staffViolationsAddress,
 } from "./violation-address";
@@ -126,8 +127,10 @@ function keptBesideDay(params: StaffViolationParams): [string, string][] {
 
 /**
  * Pelanggaran for staff: the three numbers, "Input dan publikasi
- * pelanggaran" and "Jadwal publikasi" for those who record and a note for
- * those who only read, "Usulan otomatis" for those who schedule it, "Advokasi masuk" for those who decide,
+ * pelanggaran" and "Jadwal publikasi" for those who record, "Riwayat
+ * unggahan" for those who upload violation files, a note for those who
+ * only read, "Usulan otomatis" for those who schedule it, "Advokasi
+ * masuk" for those who decide,
  * "Pengajuan hukuman disiplin dari Pengelola Asrama" for those who read
  * it, "Panggilan klarifikasi dan surat peringatan", "Rekap pelanggaran per
  * mahasiswa" with the box of one student, "Riwayat pengurangan
@@ -143,6 +146,7 @@ export function StaffViolationsScreen({
   form,
   suggestions,
   schedule,
+  uploads,
   appeals,
   waitingAppeals,
   proposals,
@@ -154,6 +158,7 @@ export function StaffViolationsScreen({
   ownRecord,
   types,
   removableIds,
+  closes = false,
 }: {
   tabs: TabLinksProps;
   params: StaffViolationParams;
@@ -165,6 +170,8 @@ export function StaffViolationsScreen({
   suggestions: ReactNode;
   /** "Jadwal publikasi", or null for an account that only reads. */
   schedule: ViolationSchedule | null;
+  /** "Riwayat unggahan", or null for an account that does not upload violation files. */
+  uploads: ReactNode;
   /** "Advokasi masuk", or null for an account that does not decide appeals. */
   appeals: ReactNode;
   /** How many appeals wait, for an account that decides them, or else null. */
@@ -187,7 +194,10 @@ export function StaffViolationsScreen({
   types: ReactNode;
   /** The announced rows the account may remove, or null for an account that removes none. */
   removableIds: string[] | null;
+  /** Whether the account closes follow-ups not carried out. */
+  closes?: boolean;
 }) {
+  const closer = closes ? { ownStudentId } : null;
   return (
     <>
       <TabbedHead
@@ -198,7 +208,8 @@ export function StaffViolationsScreen({
             Pelanggaran tata tertib asrama yang diumumkan Badan Asrama Mahasiswa
             pada jam yang ditentukan. Setelah diumumkan ada masa advokasi{" "}
             {APPEAL_HOURS} jam; setelah itu pelanggaran naik ke Pengelola
-            Asrama.
+            Asrama. Pelanggaran dari berkas BAM langsung naik, dan advokasinya
+            lewat BAM.
           </>
         }
       >
@@ -218,6 +229,7 @@ export function StaffViolationsScreen({
           ownStudentId={ownStudentId}
         />
       )}
+      {uploads}
       {appeals}
       {proposals}
       <WarningCallsPanel
@@ -249,12 +261,19 @@ export function StaffViolationsScreen({
         now={now}
         reader="staff"
         removableIds={removableIds}
+        closer={closer}
+        open={{
+          count: board.announcement.openFollowUps,
+          isShown: board.announcement.showsOpen,
+        }}
         lede="Seluruh pelanggaran mahasiswa yang sudah diumumkan, per hari"
         keep={keptBesideDay(params)}
         addressOfPage={(page) =>
           staffViolationsAddress({
             ...params,
-            day: board.announcement.day,
+            day: board.announcement.showsOpen
+              ? OPEN_FOLLOW_UPS
+              : board.announcement.day,
             announcementPage: page,
             studentId: null,
           })
@@ -271,6 +290,7 @@ export function StaffViolationsScreen({
           semesterTitle={board.semester.title}
           now={now}
           reduces={reduces && board.student.studentId !== ownStudentId}
+          closer={closer}
         />
       )}
     </>

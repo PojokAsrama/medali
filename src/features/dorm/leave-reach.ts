@@ -42,6 +42,20 @@ export function leaveBoardReach(account: AccountForAccess): SQL | null {
 }
 
 /**
+ * The leave whose return time an account may make later: every one
+ * through the right of BAM - KI and BAM - Kabid Sisfo, and sick leave
+ * through that of BAM - Kesehatan. Null for an account with neither.
+ */
+export function leaveExtensionReach(account: AccountForAccess): SQL | null {
+  return (
+    or(
+      reachThrough(account, "extend_dorm_leave"),
+      reachThrough(account, "extend_sick_dorm_leave", SICK_LEAVE),
+    ) ?? null
+  );
+}
+
+/**
  * The requests whose picture of "Lampiran" staff open: those of the
  * leave they see, but for BAM - KI only those that wait. Null for an
  * account with no such right.

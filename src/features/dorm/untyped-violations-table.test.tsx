@@ -28,6 +28,7 @@ const ROW: UntypedViolation = {
 
 const TYPE: ViolationTypeRow = {
   id: "00000000-0000-4000-8000-0000000000f1",
+  code: "t_apel",
   name: "Terlambat apel dan/atau pengecekan",
   level: "late",
   points: 1,

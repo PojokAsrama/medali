@@ -4,6 +4,7 @@ import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import { ModalDialog } from "@/ui/modal-dialog";
 import { PressableRow } from "@/ui/pressable-row";
+import type { FollowUpCloser } from "./follow-up-note";
 import { ReducibleTable } from "./reducible-table";
 import { RekapFilterRow, type SemesterChoice } from "./rekap-filters";
 import type { ShownLetter } from "./student-letters";
@@ -160,6 +161,7 @@ export function StudentViolationsDialog({
   semesterTitle,
   now,
   reduces,
+  closer = null,
 }: {
   student: StudentViolations;
   /** Their SPs of the semester, with what the account may read of them. */
@@ -169,6 +171,8 @@ export function StudentViolationsDialog({
   now: Date;
   /** Whether the account reduces this student's violations: Pengelola Asrama, never for their own. */
   reduces: boolean;
+  /** The account as one that closes follow-ups, or null when it does not. */
+  closer?: FollowUpCloser | null;
 }) {
   return (
     <ModalDialog
@@ -198,6 +202,7 @@ export function StudentViolationsDialog({
           studentId={student.studentId}
           name={student.name}
           now={now}
+          closer={closer}
         />
       ) : (
         <AnnouncedTable
@@ -205,6 +210,7 @@ export function StudentViolationsDialog({
           now={now}
           reader="staff"
           withStudent={false}
+          closer={closer}
         />
       )}
       <ListPager

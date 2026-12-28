@@ -17,6 +17,7 @@ import {
   students,
   studyPrograms,
 } from "@/db/schema";
+import { shownMoment } from "@/ui/day";
 import { pageWithin } from "@/ui/list-pages";
 import { isOutsideDates } from "./outside-dates";
 import { pictureRemovedWords } from "./picture-removal";
@@ -119,6 +120,7 @@ export function cardOf(
     ...card,
     sentAt: sentAt.toISOString(),
     sent: sentTimeWords(sentAt),
+    stampTime: shownMoment(sentAt),
     isOutsideDates: isOutsideDates(sentAt, { startsOn, endsOn }),
     hasPhoto: keepsPhotos && photoKey !== null && fileRemovedAt === null,
     removed: pictureRemovedWords(fileRemovedAt, fileRemovedFor),

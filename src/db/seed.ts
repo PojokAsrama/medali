@@ -33,17 +33,21 @@ import {
   addSampleActivitySchedules,
   addSampleExtraSchedules,
 } from "./seed-activity-schedules";
+import { addSampleAnnouncements } from "./seed-announcements";
 import { addSampleCharacterAssessments } from "./seed-character-assessments";
 import { addSampleCoachingStatuses } from "./seed-coaching-statuses";
+import { addSampleCounsellingCases } from "./seed-counselling-cases";
 import { addSampleCounsellingConsents } from "./seed-counselling-consents";
 import { addSampleCounsellingSchedules } from "./seed-counselling-schedules";
 import { addSampleCounsellingSessions } from "./seed-counselling-sessions";
 import { addSampleCounsellingSharings } from "./seed-counselling-sharings";
+import { addSampleCounsellorDuties } from "./seed-counsellor-duties";
 import { addSampleDisciplinePenalties } from "./seed-discipline-penalties";
 import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
 import { addSampleDormCounts, addSampleFloorCounts } from "./seed-dorm-counts";
+import { addSampleDormFollowUps } from "./seed-dorm-follow-ups";
 import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
 import { addSampleDormLeaves } from "./seed-dorm-leaves";
 import { addSampleDormViolations } from "./seed-dorm-violations";
@@ -227,7 +231,7 @@ async function addSampleFirstYears(
  * duties around today, the residents' dorm violations around now,
  * waiting, in Masa advokasi and gone up to Pengelola Asrama, with their
  * appeals waiting, accepted and rejected, a resident called to explain
- * and residents given SP 1 and SP 2, and the
+ * and residents given SP 1, SP 2 and SP 3, and the
  * kelompok pengasuhan of
  * every sample student but those of the new angkatan and a few of each
  * older one, whose groups are still to be formed, with a few evaluations of their mentors, one
@@ -248,7 +252,8 @@ async function addSampleFirstYears(
  * marks of dorm residents of both kinds, and health statuses of some
  * of those residents, and violation notes and
  * discipline penalties of this semester and the one before, and the
- * coaching statuses of some students their assessment lists.
+ * coaching statuses of some students their assessment lists, and the
+ * posters of Pengumuman: running, still to come and over.
  * Every role given is logged as the
  * work of the first sample account, the sample Kepala Unit, who is logged
  * as adding themselves.
@@ -323,6 +328,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDormCleaning(tx, today);
     await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
+    await addSampleDormFollowUps(tx);
     await addSampleDormClarifications(tx, dormCounts);
     const grouped = [
       ...SAMPLE_STUDENTS,
@@ -346,6 +352,8 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDisciplinePenalties(tx, periods, today);
     await addSampleCounsellingSchedules(tx, today);
     await addSampleCounsellingSessions(tx, today);
+    await addSampleCounsellingCases(tx, today);
+    await addSampleCounsellorDuties(tx, today);
     await addSampleCounsellingSharings(tx, today);
     await addSampleFitnessScores(tx, groups, today);
     await addSampleHealthNotes(tx, today);
@@ -354,5 +362,6 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDormHealthStatuses(tx, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
+    await addSampleAnnouncements(tx, today, sampleActor);
   });
 }

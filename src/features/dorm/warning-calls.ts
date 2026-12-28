@@ -26,8 +26,9 @@ import {
   type CallSchedule,
   WARNINGS_PAGE_SIZE,
   type WarningLevel,
+  warningLevelOf,
 } from "./warning-ids";
-import { causesOf, letterMark } from "./warning-rule";
+import { causesOf } from "./warning-rule";
 import {
   readWarningSemester,
   standingOf,
@@ -88,7 +89,7 @@ export async function readCallNumbers(
   const [counted] = await db
     .select({
       active: sql<number>`(count(*) filter (where ${isNotNull(standing.level)}))::int`,
-      withLetter: sql<number>`(count(*) filter (where ${standing.hasFirst}))::int`,
+      withLetter: sql<number>`(count(*) filter (where ${isNotNull(standing.issued)}))::int`,
     })
     .from(standing)
     .innerJoin(students, eq(students.id, standing.studentId))
@@ -118,8 +119,7 @@ export function readStandingPage(
       counted: standing.counted,
       points: standing.points,
       rejected: standing.rejected,
-      hasFirst: standing.hasFirst,
-      hasSecond: standing.hasSecond,
+      issued: standing.issued,
       level: standing.level,
     })
     .from(standing)
@@ -160,7 +160,7 @@ export async function readLetterMarks(
       ),
     );
   for (const row of rows) {
-    const level = row.level === 2 ? 2 : 1;
+    const level = warningLevelOf(row.level);
     const kept = marks[row.studentId] ?? 0;
     if (level > kept) marks[row.studentId] = level;
   }
@@ -257,7 +257,7 @@ export async function readCallsIn(
       points: row.points,
       level: row.level,
       causes: causesOf(kept, row.level),
-      mark: letterMark(kept),
+      mark: row.issued,
       schedule: schedules.get(`${row.studentId}:${row.level}`) ?? null,
     });
   }

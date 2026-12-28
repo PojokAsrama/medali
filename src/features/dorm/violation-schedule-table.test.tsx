@@ -15,6 +15,7 @@ const ROW: ScheduledViolation = {
   id: "00000000-0000-4000-8000-0000000000c1",
   studentId: ANI,
   announcedAt: new Date("2026-10-12T14:00:00Z"),
+  fromFile: false,
   day: "2026-10-12",
   name: "Penghuni Uji Jadwal",
   nim: "9989710001",
@@ -51,5 +52,22 @@ describe("ViolationScheduleTable", () => {
       );
       expect(shown).not.toContain("Batalkan");
     }
+  });
+});
+
+describe("the appeal time in Jadwal publikasi", () => {
+  function rowOf(fromFile: boolean): string {
+    return renderToStaticMarkup(
+      <ViolationScheduleTable
+        rows={[{ ...ROW, fromFile }]}
+        ownStudentId={null}
+      />,
+    );
+  }
+
+  it("is told for a violation of the form, and goes through BAM for one from a file", () => {
+    expect(rowOf(false)).toContain("advokasi s.d.");
+    expect(rowOf(true)).toContain("Advokasi lewat BAM");
+    expect(rowOf(true)).not.toContain("advokasi s.d.");
   });
 });

@@ -1,5 +1,5 @@
 {
-  "id": "e79ec238-d709-414e-876b-bd4828ab1417",
+  "id": "0de7ca6d-0b64-4459-8433-44501673c3f4",
   "prevId": "b1687275-b8cc-4501-8dc1-d031ec96cf69",
   "version": "7",
   "dialect": "postgresql",
@@ -2763,6 +2763,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "whatsapp_number": {
+          "name": "whatsapp_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "counsellor_message": {
           "name": "counsellor_message",
           "type": "text",
@@ -2937,6 +2943,10 @@
         "counselling_schedules_story_length": {
           "name": "counselling_schedules_story_length",
           "value": "char_length(\"counselling_schedules\".\"story\") <= 1000"
+        },
+        "counselling_schedules_whatsapp_number": {
+          "name": "counselling_schedules_whatsapp_number",
+          "value": "\"counselling_schedules\".\"whatsapp_number\" ~ '^62[0-9]{8,13}$'"
         },
         "counselling_schedules_message_length": {
           "name": "counselling_schedules_message_length",
@@ -4556,18 +4566,6 @@
           "notNull": true,
           "default": false
         },
-        "late_type_id": {
-          "name": "late_type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "absent_type_id": {
-          "name": "absent_type_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "rundown": {
           "name": "rundown",
           "type": "jsonb",
@@ -4615,32 +4613,6 @@
           "tableTo": "dorm_activities",
           "columnsFrom": [
             "activity_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk": {
-          "name": "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk",
-          "tableFrom": "dorm_activity_versions",
-          "tableTo": "dorm_violation_types",
-          "columnsFrom": [
-            "late_type_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk": {
-          "name": "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk",
-          "tableFrom": "dorm_activity_versions",
-          "tableTo": "dorm_violation_types",
-          "columnsFrom": [
-            "absent_type_id"
           ],
           "columnsTo": [
             "id"

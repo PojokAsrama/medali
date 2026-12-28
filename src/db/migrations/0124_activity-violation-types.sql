@@ -1,4 +1,0 @@
-ALTER TABLE "dorm_activity_versions" ADD COLUMN "late_type_id" uuid;--> statement-breakpoint
-ALTER TABLE "dorm_activity_versions" ADD COLUMN "absent_type_id" uuid;--> statement-breakpoint
-ALTER TABLE "dorm_activity_versions" ADD CONSTRAINT "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk" FOREIGN KEY ("late_type_id") REFERENCES "public"."dorm_violation_types"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "dorm_activity_versions" ADD CONSTRAINT "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk" FOREIGN KEY ("absent_type_id") REFERENCES "public"."dorm_violation_types"("id") ON DELETE no action ON UPDATE no action;

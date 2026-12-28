@@ -121,11 +121,42 @@ async function read(
   return answer.clarifications;
 }
 
+const TEST_FILTERS = { status: "submitted", query: "" } as const;
+
 function namesOf(clarifications: Clarifications): string[] {
   return clarifications.list.cards.map((card) => card.name);
 }
 
 describe("readClarifications", () => {
+  it("gives the last day of the semester that runs on the day, or none before the first semester", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const params = { filters: TEST_FILTERS, page: 1 };
+
+      const during = await readClarifications(
+        db,
+        records.assessor,
+        params,
+        true,
+        "2330-09-12",
+      );
+      const before = await readClarifications(
+        db,
+        records.assessor,
+        params,
+        true,
+        "2330-07-31",
+      );
+
+      expect(during).toMatchObject({
+        clarifications: { semesterEndsOn: "2331-01-31" },
+      });
+      expect(before).toMatchObject({
+        clarifications: { semesterEndsOn: null },
+      });
+    });
+  });
+
   it("gives Penilai Mahasiswa the cards", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

@@ -28,7 +28,7 @@ function isWithin(
 }
 
 /** The day of the week of a day: 0 for Minggu to 6 for Sabtu. */
-function weekdayOf(day: string): number {
+export function weekdayOf(day: string): number {
   return new Date(`${day}T00:00:00Z`).getUTCDay();
 }
 

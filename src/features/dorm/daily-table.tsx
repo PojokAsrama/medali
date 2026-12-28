@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
+import styles from "./activities.module.css";
 import { countParticipants, type ResidentGroup } from "./activity-audience";
 import {
   FloorAttendanceBadge,
@@ -9,12 +10,12 @@ import {
   OrganiserBadge,
   StateBadge,
 } from "./activity-badges";
+import { dayPartsOf } from "./activity-day-parts";
 import { type Hours, hoursOn } from "./activity-days";
 import { ActivityDetail } from "./activity-detail";
 import { type ActivityRow, isRoutine } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
 import {
-  CATEGORY_WORDS,
   hoursWords,
   pesertaWords,
   placeWords,
@@ -25,18 +26,17 @@ import type {
   DayAttendance,
 } from "./announced-attendance";
 import { attendanceRate, rateWords } from "./attendance-rate";
+import { CategoryLabel } from "./category-label";
+import { stateLook } from "./state-look";
 
 /** The cells of a row, and the one with its buttons, count as columns. */
 const COLUMNS = 6;
 /** Hadir and Kehadiran, for an account that may see the attendance. */
 const ATTENDANCE_COLUMNS = 2;
 
-/** The pattern of a repeating one, the Kategori, the place, and "tidak wajib". */
+/** The pattern of a repeating one, the place, and "tidak wajib". */
 function kindDetail(activity: ActivityRow): string {
-  const parts = [
-    CATEGORY_WORDS[activity.category],
-    placeWords(activity.location),
-  ];
+  const parts = [placeWords(activity.location)];
   if (isRoutine(activity)) parts.unshift(repeatWords(activity));
   if (!activity.isRequired) parts.push("tidak wajib");
   return parts.join(" · ");
@@ -97,7 +97,8 @@ function ActivityCells({
     <>
       <td data-title="Waktu">{hoursWords(startTime, endTime)}</td>
       <td data-title="Kegiatan">
-        <b>{activity.name}</b> <KindBadge isRoutine={isRoutine(activity)} />
+        <b>{activity.name}</b> <CategoryLabel category={activity.category} />{" "}
+        <KindBadge isRoutine={isRoutine(activity)} />
         {activity.byFloorCommanders && (
           <>
             {" "}
@@ -121,7 +122,9 @@ function ActivityCells({
 }
 
 /**
- * The activities of one day: a table, and a card each on a phone. Each
+ * The activities of one day under Pagi, Siang, and Sore dan malam: a
+ * table, and a card each on a phone. One that is over is dimmed and one
+ * going on is marked. Each
  * has "Rincian", which opens what it holds under it, and "Tutup" closes
  * it again. `actionsOf` gives the other buttons of a row, for an account
  * that may change the activities. An account that may see the attendance
@@ -171,55 +174,70 @@ export function DailyTable({
             </th>
           </tr>
         </thead>
-        <tbody>
-          {activities.map((activity) => {
-            const isOpen = openId === activity.id;
-            const participants = countParticipants(groups, activity);
-            const hours = hoursOn(activity, day);
-            const state = activityState({ day, ...hours }, now);
-            const announced = attendance?.[activity.id];
-            return (
-              <Fragment key={activity.id}>
-                <tr>
-                  <ActivityCells
-                    activity={activity}
-                    hours={hours}
-                    state={state}
-                    participants={participants}
-                  />
-                  {attendance && (
-                    <AttendanceCells attendance={announced} state={state} />
-                  )}
-                  <td>
-                    <span className={shared.rowActions}>
-                      <button
-                        type="button"
-                        className={shared.link}
-                        aria-expanded={isOpen}
-                        onClick={() => setOpenId(isOpen ? null : activity.id)}
-                      >
-                        {isOpen ? "Tutup" : "Rincian"}
-                      </button>
-                      {actionsOf?.(activity)}
-                    </span>
-                  </td>
-                </tr>
-                {isOpen && (
-                  <tr>
-                    <td colSpan={columns}>
-                      <ActivityDetail
+        {dayPartsOf(activities, (row) => hoursOn(row, day).startTime).map(
+          (part) => (
+            <tbody key={part.title}>
+              <tr>
+                <th
+                  colSpan={columns}
+                  scope="rowgroup"
+                  className={styles.partCell}
+                >
+                  <span className={styles.partName}>{part.title}</span>
+                </th>
+              </tr>
+              {part.items.map((activity) => {
+                const isOpen = openId === activity.id;
+                const participants = countParticipants(groups, activity);
+                const hours = hoursOn(activity, day);
+                const state = activityState({ day, ...hours }, now);
+                const announced = attendance?.[activity.id];
+                return (
+                  <Fragment key={activity.id}>
+                    <tr className={stateLook(state)}>
+                      <ActivityCells
                         activity={activity}
+                        hours={hours}
+                        state={state}
                         participants={participants}
-                        attendance={attendance ? announced : null}
-                        erase={eraseOf?.(activity)}
                       />
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
+                      {attendance && (
+                        <AttendanceCells attendance={announced} state={state} />
+                      )}
+                      <td>
+                        <span className={shared.rowActions}>
+                          <button
+                            type="button"
+                            className={shared.link}
+                            aria-expanded={isOpen}
+                            onClick={() =>
+                              setOpenId(isOpen ? null : activity.id)
+                            }
+                          >
+                            {isOpen ? "Tutup" : "Rincian"}
+                          </button>
+                          {actionsOf?.(activity)}
+                        </span>
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr>
+                        <td colSpan={columns}>
+                          <ActivityDetail
+                            activity={activity}
+                            participants={participants}
+                            attendance={attendance ? announced : null}
+                            erase={eraseOf?.(activity)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          ),
+        )}
       </table>
     </div>
   );

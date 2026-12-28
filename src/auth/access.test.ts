@@ -44,6 +44,25 @@ describe("may", () => {
     }
   });
 
+  it("lets only Kepala Unit and Pegawai UPK manage the posters of Pengumuman", () => {
+    const managers = ROLE_IDS.filter((role) =>
+      may([role], "manage_announcements"),
+    );
+    expect(managers).toEqual(["head_of_unit", "upk_staff"]);
+    for (const role of ROLE_IDS) {
+      expect(mayOpenPage([role], "announcements")).toBe(
+        managers.includes(role),
+      );
+    }
+  });
+
+  it("shows the running posters to Mahasiswa only", () => {
+    const readers = ROLE_IDS.filter((role) =>
+      may([role], "view_running_announcements"),
+    );
+    expect(readers).toEqual(["student"]);
+  });
+
   const studentInputRoles: RoleId[] = [
     "head_of_unit",
     "upk_staff",
@@ -904,6 +923,19 @@ describe("may", () => {
     }
   });
 
+  it("lets BAM - KI and BAM - Kabid Sisfo extend dorm leave, and no other role", () => {
+    const extenders: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+    for (const role of ROLE_IDS) {
+      expect(may([role], "extend_dorm_leave")).toBe(extenders.includes(role));
+    }
+  });
+
+  it("lets BAM - Kesehatan extend sick leave alone, and no other role", () => {
+    for (const role of ROLE_IDS) {
+      expect(may([role], "extend_sick_dorm_leave")).toBe(role === "bam_health");
+    }
+  });
+
   it("opens Tugas saya to Pengelola Asrama", () => {
     expect(mayOpenPage(["dorm_manager"], "tasks")).toBe(true);
   });
@@ -1498,6 +1530,20 @@ describe("may", () => {
     }
   });
 
+  it("lets Kepala Unit and Pengelola Asrama alone keep the list of care rooms, on Asrama > Kesehatan, where they read the list", () => {
+    expect(ACTION_TITLES.manage_dorm_care_rooms).toBe(
+      "Mengatur daftar ruang perawatan asrama",
+    );
+    const keepers = ROLE_IDS.filter((role) =>
+      may([role], "manage_dorm_care_rooms"),
+    );
+    expect(keepers).toEqual(["head_of_unit", "dorm_manager"]);
+    for (const role of keepers) {
+      expect(may([role], "view_dorm_health_notes")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "health")).toBe(true);
+    }
+  });
+
   const markReaders: RoleId[] = [
     ...dormHealthWriters,
     "dorm_manager",
@@ -1951,6 +1997,12 @@ describe("may", () => {
     ).toEqual({ kind: "all" });
   });
 
+  it("lets Konselor alone close and reopen the counselling of a student", () => {
+    expect(ROLE_IDS.filter((role) => may([role], "close_counselling"))).toEqual(
+      ["counsellor"],
+    );
+  });
+
   it("refuses every other role Daftar mahasiswa of counselling, its numbers and its Rincian", () => {
     const others = ROLE_IDS.filter((role) => role !== "counsellor");
     expect(others).toEqual(
@@ -2078,10 +2130,116 @@ describe("may", () => {
     }
   });
 
-  it("opens Konseling to Konselor and Mahasiswa only, not to Kepala Unit, Direktur, Ketua Program Studi or Pengasuh", () => {
-    const openers: RoleId[] = ["counsellor", "student"];
+  it("lets Mahasiswa fill in the evaluation of their own counselling sessions, on Profil saya", () => {
+    expect(may(["student"], "evaluate_own_counselling")).toBe(true);
+    expect(mayOpenPage(["student"], "profile")).toBe(true);
+  });
+
+  it("refuses every other role to fill in a counselling evaluation, Konselor and Kepala Unit among them", () => {
+    const others = ROLE_IDS.filter((role) => role !== "student");
+    expect(others).toEqual(
+      expect.arrayContaining(["counsellor", "head_of_unit"]),
+    );
+    for (const role of others) {
+      expect(may([role], "evaluate_own_counselling")).toBe(false);
+    }
+  });
+
+  it("names the right to fill in a counselling evaluation in words for the list of rights", () => {
+    expect(ACTION_TITLES.evaluate_own_counselling).toBe(
+      "Mengisi evaluasi penyelenggaraan konseling atas sesi konseling sendiri",
+    );
+  });
+
+  it("lets Kepala Unit and Konselor read Rekap Evaluasi Konseling, on Konseling", () => {
+    for (const role of ["head_of_unit", "counsellor"] as const) {
+      expect(may([role], "view_counselling_evaluations")).toBe(true);
+      expect(mayOpenPage([role], "counselling")).toBe(true);
+    }
+  });
+
+  it("refuses Rekap Evaluasi Konseling to every other role, Mahasiswa, Direktur and Pengasuh among them", () => {
+    const readers: RoleId[] = ["head_of_unit", "counsellor"];
+    const others = ROLE_IDS.filter((role) => !readers.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining(["student", "director", "mentor"]),
+    );
+    for (const role of others) {
+      expect(may([role], "view_counselling_evaluations")).toBe(false);
+    }
+  });
+
+  it("names the right to read Rekap Evaluasi Konseling in words for the list of rights", () => {
+    expect(ACTION_TITLES.view_counselling_evaluations).toBe(
+      "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
+    );
+  });
+
+  it("lets Konselor alone see Kalender konseling, and names it in words", () => {
+    for (const role of ROLE_IDS) {
+      expect(may([role], "view_counselling_calendar")).toBe(
+        role === "counsellor",
+      );
+    }
+    expect(ACTION_TITLES.view_counselling_calendar).toBe(
+      "Kalender konseling: melihat jadwal sebulan dalam bentuk kalender",
+    );
+  });
+
+  it("lets Kepala Unit alone read the recap of each Konselor, and names it in words", () => {
+    for (const role of ROLE_IDS) {
+      expect(may([role], "view_evaluations_of_each_counsellor")).toBe(
+        role === "head_of_unit",
+      );
+    }
+    expect(ACTION_TITLES.view_evaluations_of_each_counsellor).toBe(
+      "Rekap Evaluasi Konseling: melihat rekap setiap konselor, bukan hanya rekap sendiri",
+    );
+  });
+
+  it("lets Kepala Unit alone set Konselor yang bertugas, and Kepala Unit and Konselor read it", () => {
+    const readers: RoleId[] = ["head_of_unit", "counsellor"];
+    for (const role of ROLE_IDS) {
+      expect(may([role], "set_counsellor_duty")).toBe(role === "head_of_unit");
+      expect(may([role], "view_counsellor_duty")).toBe(readers.includes(role));
+    }
+  });
+
+  it("names the rights to set and read Konselor yang bertugas in words for the list of rights", () => {
+    expect(ACTION_TITLES.set_counsellor_duty).toBe(
+      "Konselor yang bertugas: mengatur hari bertugas setiap konselor",
+    );
+    expect(ACTION_TITLES.view_counsellor_duty).toBe(
+      "Konselor yang bertugas: melihat hari bertugas setiap konselor",
+    );
+  });
+
+  it("opens Konseling to Konselor, Mahasiswa and Kepala Unit only, not to Direktur, Ketua Program Studi or Pengasuh", () => {
+    const openers: RoleId[] = ["counsellor", "student", "head_of_unit"];
     for (const role of ROLE_IDS) {
       expect(mayOpenPage([role], "counselling")).toBe(openers.includes(role));
+    }
+  });
+
+  it("opens every tab of Konseling to Konselor, only Evaluasi and Pengaturan to Kepala Unit, and none to Mahasiswa or any other role", () => {
+    const tabs = [
+      "calendar",
+      "students",
+      "published",
+      "evaluation",
+      "settings",
+    ];
+    for (const tab of tabs) {
+      expect(mayOpenTab(["counsellor"], "counselling", tab)).toBe(true);
+      expect(mayOpenTab(["head_of_unit"], "counselling", tab)).toBe(
+        tab === "evaluation" || tab === "settings",
+      );
+    }
+    const others = ROLE_IDS.filter(
+      (role) => role !== "counsellor" && role !== "head_of_unit",
+    );
+    for (const role of others) {
+      expect(tabsFor([role], "counselling")).toEqual([]);
     }
   });
 
@@ -3150,6 +3308,47 @@ describe("may", () => {
     expect(ACTION_TITLES.remove_any_dorm_violations).toBe(
       "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
     );
+  });
+
+  const fileUploaders: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+
+  it.each(fileUploaders)(
+    "lets %s upload a violation file of BAM vercel and cancel an upload",
+    (role) => {
+      expect(may([role], "upload_dorm_violation_files")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "violations")).toBe(true);
+    },
+  );
+
+  it("refuses every other role the violation file, BAM - BPHK, Pengelola Asrama, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter((role) => !fileUploaders.includes(role));
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_spiritual",
+        "dorm_manager",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "upload_dorm_violation_files")).toBe(false);
+    }
+    expect(ACTION_TITLES.upload_dorm_violation_files).toBe(
+      "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari, dan mengunggah berkas tindak lanjut mingguannya",
+    );
+  });
+
+  it("lets only BAM - KI, BAM - Kabid Sisfo and Pengelola Asrama close a follow-up not carried out", () => {
+    const closers = ROLE_IDS.filter((role) =>
+      may([role], "close_dorm_follow_ups"),
+    );
+
+    expect([...closers].sort()).toEqual([
+      "bam_compliance",
+      "bam_kabid_sisfo",
+      "dorm_manager",
+    ]);
   });
 
   const dashboardReaders: RoleId[] = [
@@ -4251,8 +4450,10 @@ describe("may", () => {
       "answer_own_counselling_consent",
       "register_own_counselling",
       "view_own_counselling_sessions",
+      "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
+      "view_running_announcements",
     ]);
     expect(may(["student"], "input_new_students")).toBe(false);
   });
@@ -5370,10 +5571,10 @@ describe("the permission list", () => {
   /**
    * The pages a role opens while none of their tabs is for that role.
    * Mahasiswa sees their own activities on Kegiatan karakter itself,
-   * without a tab.
+   * and their own counselling on Konseling itself, without a tab.
    */
   const NO_TAB_YET: Partial<Record<RoleId, string[]>> = {
-    student: ["activities"],
+    student: ["activities", "counselling"],
   };
 
   it.each(ROLE_IDS)(

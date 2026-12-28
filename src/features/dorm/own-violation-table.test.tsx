@@ -25,9 +25,11 @@ const ROW: OwnViolation = {
   punishment: "warning",
   otherPunishment: "",
   announcedAt: new Date("2026-10-09T14:00:00Z"),
+  fromFile: false,
   appeal: null,
   reduced: false,
   reductionReason: "",
+  followUp: null,
   ownAppeal: null,
 };
 
@@ -49,6 +51,17 @@ describe("Rekam jejak pelanggaran saya", () => {
     expect(shown).toContain(">Dikurangi</span>");
     expect(shown).toContain("Terbukti sedang izin resmi.");
     expect(shown).not.toContain("Naik ke Pengelola");
+  });
+
+  it("says which follow-up was not carried out and the day it was held, with nothing to press", () => {
+    const followUp = { heldDay: "2026-10-11", closedAt: null };
+    const row = { ...ROW, punishment: "direct_action" as const, followUp };
+    const shown = renderToStaticMarkup(
+      <OwnViolationTable rows={[row]} now={NOW} />,
+    );
+
+    expect(shown).toContain("Binsik belum dilaksanakan · Minggu, 11 Okt 2026");
+    expect(shown).not.toContain("Sudah dilaksanakan");
   });
 
   it("shows a violation that still counts as Naik ke Pengelola", () => {
@@ -73,5 +86,22 @@ describe("Rekam jejak pelanggaran saya", () => {
 
     expect(shown).toContain(">Belum berjenis</span>");
     expect(shown).toContain('data-title="Poin">15</td>');
+  });
+
+  it("offers Ajukan advokasi for a violation of the form only; one from a file says it goes through BAM", () => {
+    const hourAgo = new Date(NOW.getTime() - 60 * 60 * 1000);
+    const shownOf = (fromFile: boolean) =>
+      renderToStaticMarkup(
+        <OwnViolationTable
+          rows={[{ ...ROW, announcedAt: hourAgo, fromFile }]}
+          now={NOW}
+        />,
+      );
+
+    expect(shownOf(false)).toContain("Ajukan advokasi");
+    expect(shownOf(false)).toContain(">Masa advokasi</span>");
+    expect(shownOf(true)).not.toContain("Ajukan advokasi");
+    expect(shownOf(true)).toContain("Advokasi lewat BAM");
+    expect(shownOf(true)).toContain(">Naik ke Pengelola</span>");
   });
 });

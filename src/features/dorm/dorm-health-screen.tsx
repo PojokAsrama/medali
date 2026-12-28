@@ -4,7 +4,7 @@ import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
 import type { DormHealthList, DormHealthNumbersOnly } from "./dorm-health";
 import styles from "./dorm-health.module.css";
-import type { DormHealthParams } from "./dorm-health-address";
+import type { AddressParts, DormHealthParams } from "./dorm-health-address";
 import { DormHealthCountCards } from "./dorm-health-counts-view";
 import { DormHealthListPanel, DormHealthNumbers } from "./dorm-health-list";
 import { DORM_HEALTH_LEDE } from "./dorm-health-words";
@@ -21,8 +21,10 @@ export function DormHealthScreen({
   found,
   counts = null,
   params,
+  keep = [],
   form,
   readOnlyNote,
+  children,
 }: {
   tabs: TabLinksProps;
   /** Null for an account without the right to read the list. */
@@ -30,10 +32,14 @@ export function DormHealthScreen({
   /** The numbers alone, for an account that may not read the list. */
   counts?: DormHealthNumbersOnly | null;
   params: DormHealthParams;
+  /** The parts of the address the search and filters of the list keep. */
+  keep?: AddressParts;
   /** The form for the writers; null for the others. */
   form: ReactNode;
   /** What an account without the form is told instead of it. */
   readOnlyNote: string;
+  /** What comes under the list, for an account that reads it. */
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -44,7 +50,10 @@ export function DormHealthScreen({
         <h2 className={shared.heading}>Catatan kesehatan</h2>
         {form ?? <p className={styles.readOnly}>{readOnlyNote}</p>}
       </section>
-      {found && <DormHealthListPanel found={found} params={params} />}
+      {found && (
+        <DormHealthListPanel found={found} params={params} keep={keep} />
+      )}
+      {children}
     </>
   );
 }

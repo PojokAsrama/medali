@@ -20,6 +20,7 @@ const GONE_UP = {
   cancelledAt: null,
   reducedAt: null,
   appeal: null,
+  fromFile: false,
 };
 
 describe("reductionReasonFault", () => {
@@ -49,6 +50,13 @@ describe("reductionStanding", () => {
   it("refuses one waiting for its announcement or in Masa advokasi", () => {
     expect(reductionStanding(GONE_UP, hoursLater(-1))).toBe("not_escalated");
     expect(reductionStanding(GONE_UP, hoursLater(2))).toBe("not_escalated");
+  });
+
+  it("lets one from a violation file be reduced from its announcement, never before", () => {
+    const fromFile = { ...GONE_UP, fromFile: true };
+
+    expect(reductionStanding(fromFile, ANNOUNCED)).toBe("reducible");
+    expect(reductionStanding(fromFile, hoursLater(-1))).toBe("not_escalated");
   });
 
   it("refuses one whose appeal waits or was accepted", () => {

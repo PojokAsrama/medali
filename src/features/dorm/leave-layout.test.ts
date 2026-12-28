@@ -73,6 +73,16 @@ describe("the request cards of staff on a phone", () => {
   });
 });
 
+describe("a field under its own label on a card", () => {
+  it("keeps its height, though the row it stands in grows its fields sideways", () => {
+    expect(ruleOf(".decide input")).toContain("flex: 1 1");
+    expect(ruleOf(".recordTime input")).toContain("flex: none;");
+    expect(STYLES.indexOf("\n.recordTime input {")).toBeGreaterThan(
+      STYLES.indexOf("\n.decide input {"),
+    );
+  });
+});
+
 describe("the screen parts of Perizinan asrama that run in the browser", () => {
   const PARTS = [
     `${FOLDER}/leave-form.tsx`,

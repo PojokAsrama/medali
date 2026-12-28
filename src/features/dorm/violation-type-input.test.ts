@@ -3,12 +3,14 @@ import {
   NEEDS_FOLLOW_UP,
   NEEDS_LEVEL,
   NEEDS_POINTS,
+  NEEDS_TYPE_CODE,
   NEEDS_TYPE_NAME,
   parseViolationType,
   TYPE_NAME_TOO_LONG,
 } from "./violation-type-input";
 
 const GOOD = {
+  code: " r_apel ",
   name: "  Terlambat makan komando  ",
   level: "late",
   points: "1",
@@ -16,10 +18,11 @@ const GOOD = {
 };
 
 describe("parseViolationType", () => {
-  it("keeps the name without spaces around it, the level, the points and the follow-up", () => {
+  it("keeps the code and the name without spaces around them, the level, the points and the follow-up", () => {
     expect(parseViolationType(GOOD)).toEqual({
       ok: true,
       value: {
+        code: "r_apel",
         name: "Terlambat makan komando",
         level: "late",
         points: 1,
@@ -68,6 +71,23 @@ describe("parseViolationType", () => {
         ok: false,
         error: NEEDS_FOLLOW_UP,
       });
+    },
+  );
+
+  it.each(["", "a", "R_apel", "r-apel", "r apel", "apel!", "a".repeat(33)])(
+    "refuses the code %j",
+    (code) => {
+      expect(parseViolationType({ ...GOOD, code })).toEqual({
+        ok: false,
+        error: NEEDS_TYPE_CODE,
+      });
+    },
+  );
+
+  it.each(["ik", "ik_telat", "b2", "a".repeat(32)])(
+    "takes the code %j",
+    (code) => {
+      expect(parseViolationType({ ...GOOD, code }).ok).toBe(true);
     },
   );
 });

@@ -16,6 +16,7 @@ import {
 } from "./move-schedule";
 import { registerCounselling } from "./register-counselling";
 import type { SentAnotherTime } from "./schedule-rules";
+import { SRQ_QUESTIONS, srqAnswerName } from "./srq-20";
 
 const COUNSELLING_ADDRESS = "/konseling";
 
@@ -45,7 +46,13 @@ export async function registerCounsellingAction(
     hour: text(form, "hour"),
     way: text(form, "way"),
     story: text(form, "story"),
+    whatsapp: text(form, "whatsapp"),
+    srqAnswers: SRQ_QUESTIONS.map((_, index) =>
+      text(form, srqAnswerName(index)),
+    ),
+    srqNote: text(form, "srqNote"),
     consented: text(form, "consented") === "yes",
+    counsellor: text(form, "counsellor"),
   });
   if (outcome.kind === "refused") return { error: outcome.error, done: null };
   revalidatePath(COUNSELLING_ADDRESS);

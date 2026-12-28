@@ -8,7 +8,8 @@ import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { PAGE_SIZE } from "@/ui/list-pages";
 import { residentsByDormOf } from "./activity-audience";
 import { listOneOffs, listRoutines } from "./activity-lists";
-import { readDailyActivities } from "./daily-activities";
+import { weekOf } from "./activity-week";
+import { readDailyActivities, readWeekActivities } from "./daily-activities";
 import { countResidentGroups } from "./resident-counts";
 
 async function countResidentsByDorm(
@@ -267,6 +268,42 @@ describe("countResidentGroups, by dorm", () => {
         cipta_bakti: 0,
         dana_rakca: 0,
       });
+    });
+  });
+});
+
+describe("readWeekActivities", () => {
+  it("gives the week the activities each of its days gives by itself, also one changed or removed in it", async () => {
+    await inTestDatabase(async (db) => {
+      const by = await manager(db);
+      await addTestActivity(db, by, {
+        versions: [
+          { name: "Lama uji", shownUntil: "2026-10-13" },
+          { name: "Baru uji", shownFrom: "2026-10-14" },
+        ],
+      });
+      const removed = await addTestActivity(db, by, {
+        versions: [
+          { name: "Dihapus uji", startTime: "20:00", endTime: "21:00" },
+        ],
+        daysOff: ["2026-10-13"],
+      });
+      await remove(db, removed, by, "2026-10-15");
+      await addTestActivity(db, by, {
+        versions: [{ ...ONCE, startsOn: "2026-10-19", endsOn: "2026-10-19" }],
+      });
+
+      const week = weekOf(await readWeekActivities(db, DAY), DAY);
+
+      expect(week.map((day) => day.lines.map((line) => line.name))).toEqual([
+        ["Lama uji", "Dihapus uji"],
+        ["Lama uji"],
+        ["Baru uji", "Dihapus uji"],
+        ["Baru uji"],
+        ["Baru uji"],
+        ["Baru uji"],
+        ["Baru uji"],
+      ]);
     });
   });
 });

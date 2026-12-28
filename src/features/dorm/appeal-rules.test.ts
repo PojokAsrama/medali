@@ -16,31 +16,46 @@ function minutesLater(minutes: number): Date {
 
 describe("appealStanding", () => {
   it("is open from the announcement hour until 3 hours later", () => {
-    expect(appealStanding(ANNOUNCED, false, ANNOUNCED, "warning")).toBe("open");
-    expect(appealStanding(ANNOUNCED, false, minutesLater(179), "warning")).toBe(
+    expect(appealStanding(ANNOUNCED, false, ANNOUNCED, "warning", false)).toBe(
       "open",
     );
+    expect(
+      appealStanding(ANNOUNCED, false, minutesLater(179), "warning", false),
+    ).toBe("open");
   });
 
   it("is not open before the announcement hour", () => {
-    expect(appealStanding(ANNOUNCED, false, minutesLater(-1), "warning")).toBe(
-      "not_announced",
-    );
+    expect(
+      appealStanding(ANNOUNCED, false, minutesLater(-1), "warning", false),
+    ).toBe("not_announced");
   });
 
   it("is over from 3 hours after the announcement", () => {
-    expect(appealStanding(ANNOUNCED, false, minutesLater(180), "warning")).toBe(
-      "over",
-    );
+    expect(
+      appealStanding(ANNOUNCED, false, minutesLater(180), "warning", false),
+    ).toBe("over");
   });
 
   it("is closed once the violation has an appeal, whenever it is asked", () => {
-    expect(appealStanding(ANNOUNCED, true, minutesLater(10), "warning")).toBe(
-      "appealed",
-    );
-    expect(appealStanding(ANNOUNCED, true, minutesLater(600), "warning")).toBe(
-      "appealed",
-    );
+    expect(
+      appealStanding(ANNOUNCED, true, minutesLater(10), "warning", false),
+    ).toBe("appealed");
+    expect(
+      appealStanding(ANNOUNCED, true, minutesLater(600), "warning", false),
+    ).toBe("appealed");
+  });
+});
+
+describe("appealStanding of a violation from a file", () => {
+  it("goes through BAM from the announcement on, and is not told before it", () => {
+    for (const minutes of [0, 60, 180]) {
+      expect(
+        appealStanding(ANNOUNCED, false, minutesLater(minutes), "tks", true),
+      ).toBe("through_bam");
+    }
+    expect(
+      appealStanding(ANNOUNCED, false, minutesLater(-1), "tks", true),
+    ).toBe("not_announced");
   });
 });
 
@@ -53,6 +68,7 @@ describe("appealStanding of Klarifikasi ke BAM", () => {
           false,
           minutesLater(minutes),
           "bam_clarification",
+          false,
         ),
       ).toBe("not_appealable");
     }

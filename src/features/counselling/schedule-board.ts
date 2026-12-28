@@ -22,6 +22,12 @@ import {
 import { shownMoment } from "@/ui/day";
 import { pageWithin } from "@/ui/list-pages";
 import {
+  CHOSEN_HOLDS_ROLE,
+  chosenCounsellor,
+  OF_CHOSEN,
+} from "./chosen-counsellor";
+import { withTitle } from "./duty-list";
+import {
   SCHEDULES_PAGE_SIZE,
   type ScheduleListParams,
   statusesOf,
@@ -37,7 +43,8 @@ import type {
 /** How many days ahead "Dijadwalkan 7 hari ke depan" looks. */
 const SOON_DAYS = 7;
 
-const OF_STUDENT = eq(students.id, counsellingSchedules.studentId);
+/** A request with its student. */
+export const OF_STUDENT = eq(students.id, counsellingSchedules.studentId);
 
 const IS_ACTIVE = inArray(counsellingSchedules.status, [...ACTIVE_STATUSES]);
 
@@ -69,7 +76,7 @@ function whileActive(column: SQL | AnyPgColumn): SQL {
 }
 
 /** The students whose requests Konselor sees: every one that is not removed. */
-function visible(actor: AccountForAccess): SQL {
+export function visible(actor: AccountForAccess): SQL {
   return visibleTo(rowLimitForAction(actor, "manage_counselling_schedules"));
 }
 
@@ -118,12 +125,17 @@ function selectCardRows(db: Database) {
       nim: students.nim,
       program: studyPrograms.name,
       counsellorName: counsellor.name,
+      chosenId: counsellingSchedules.chosenCounsellorId,
+      chosenName: chosenCounsellor.name,
+      chosenTitle: chosenCounsellor.title,
+      chosenHolds: CHOSEN_HOLDS_ROLE,
       consent: counsellingConsents.status,
     })
     .from(counsellingSchedules)
     .innerJoin(students, OF_STUDENT)
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
     .leftJoin(counsellor, eq(counsellor.id, counsellingSchedules.counsellorId))
+    .leftJoin(chosenCounsellor, OF_CHOSEN)
     .leftJoin(
       counsellingConsents,
       eq(counsellingConsents.studentId, counsellingSchedules.studentId),
@@ -162,11 +174,22 @@ async function readSteps(
   return steps;
 }
 
+/** Who a request is for: the Konselor picked while they hold the role. */
+function reservedOf(row: CardRow): { id: string; name: string } | null {
+  if (row.chosenId === null || row.chosenName === null || !row.chosenHolds) {
+    return null;
+  }
+  return { id: row.chosenId, name: withTitle(row.chosenName, row.chosenTitle) };
+}
+
 function cardOf(
   row: CardRow,
   steps: ScheduleStepView[],
+  readerId: string,
 ): CounsellorScheduleCard {
   const { schedule } = row;
+  const reserved = reservedOf(row);
+  const isVoluntary = schedule.kind === "voluntary";
   return {
     id: schedule.id,
     name: row.name,
@@ -186,6 +209,10 @@ function cardOf(
     counsellorName: schedule.status === "submitted" ? null : row.counsellorName,
     steps,
     hasConsent: row.consent === "approved",
+    ...(isVoluntary && {
+      forName: reserved?.name ?? null,
+      isForOther: reserved !== null && reserved.id !== readerId,
+    }),
     version: versionOf(schedule.changedAt),
   };
 }
@@ -194,12 +221,15 @@ function cardOf(
 async function cardsOf(
   db: Database,
   rows: CardRow[],
+  readerId: string,
 ): Promise<CounsellorScheduleCard[]> {
   const steps = await readSteps(
     db,
     rows.map((row) => row.schedule.id),
   );
-  return rows.map((row) => cardOf(row, steps.get(row.schedule.id) ?? []));
+  return rows.map((row) =>
+    cardOf(row, steps.get(row.schedule.id) ?? [], readerId),
+  );
 }
 
 /** The card of one request Konselor may see, or null when there is none. */
@@ -211,7 +241,7 @@ export async function readScheduleCard(
   const rows = await selectCardRows(db).where(
     and(visible(actor), eq(counsellingSchedules.id, id)),
   );
-  const [card] = await cardsOf(db, rows);
+  const [card] = await cardsOf(db, rows, actor.id);
   return card ?? null;
 }
 
@@ -257,5 +287,5 @@ export async function readScheduleBoard(
     )
     .limit(SCHEDULES_PAGE_SIZE)
     .offset((page - 1) * SCHEDULES_PAGE_SIZE);
-  return { counts, cards: await cardsOf(db, rows), matching, page };
+  return { counts, cards: await cardsOf(db, rows, actor.id), matching, page };
 }

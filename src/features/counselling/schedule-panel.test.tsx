@@ -1,8 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { NEEDS_CONSENT } from "@/mental-health/session-words";
-import { CounsellingScreen } from "./counselling-screen";
+import { CalendarTab } from "./counselling-tab-screens";
 import type { CounsellorScheduleCard, ScheduleBoard } from "./schedule-view";
+import { counsellorTabs } from "./test-tabs";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -59,11 +60,12 @@ function buttonsOf(page: string): string[] {
 
 function counsellorPage(board: ScheduleBoard, mayKeepSessions = false): string {
   return renderToStaticMarkup(
-    <CounsellingScreen
-      own={null}
-      mayManage={true}
-      mayKeepSessions={mayKeepSessions}
+    <CalendarTab
+      tabs={counsellorTabs()}
+      referrals={null}
       schedules={{ board, filter: "needs_action", kind: null }}
+      mayFollowUp={true}
+      mayKeepSessions={mayKeepSessions}
     />,
   );
 }
@@ -236,12 +238,18 @@ describe("Jadwal konseling of Konselor", () => {
     const page = counsellorPage(boardOf([CARD], 21));
 
     expect(page).toContain("1–20 dari 21 permintaan");
-    expect(page).toContain('href="/konseling?hal=2"');
+    expect(page).toContain('href="/konseling/kalender?hal=2"');
   });
 
   it("is not shown to an account without the right", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={false} schedules={null} />,
+      <CalendarTab
+        tabs={counsellorTabs()}
+        referrals={null}
+        schedules={null}
+        mayFollowUp={false}
+        mayKeepSessions={false}
+      />,
     );
 
     expect(page).not.toContain("Jadwal konseling");
@@ -262,5 +270,119 @@ describe("Jadwal konseling of Konselor", () => {
     expect(
       counsellorPage(boardOf([{ ...card, hasConsent: true }]), true),
     ).not.toContain(NEEDS_CONSENT);
+  });
+});
+
+describe("Untuk on Jadwal konseling", () => {
+  it("names the Konselor a request is for, and Siapa saja for a free one", () => {
+    const named = counsellorPage(
+      boardOf([{ ...CARD, forName: "Ayu Uji, M.Psi.", isForOther: false }]),
+    );
+    const free = counsellorPage(
+      boardOf([{ ...CARD, forName: null, isForOther: false }]),
+    );
+
+    expect(named).toContain(">Untuk<");
+    expect(named).toContain("Ayu Uji, M.Psi.");
+    expect(free).toContain("Siapa saja");
+  });
+
+  it("offers Setujui waktu ini and Usulkan waktu lain to the Konselor picked", () => {
+    const page = counsellorPage(
+      boardOf([{ ...CARD, forName: "Ayu Uji, M.Psi.", isForOther: false }]),
+    );
+
+    expect(buttonsOf(page)).toEqual(
+      expect.arrayContaining(["Setujui waktu ini", "Usulkan waktu lain"]),
+    );
+  });
+
+  it("offers neither to another Konselor, and says who may", () => {
+    const page = counsellorPage(
+      boardOf([{ ...CARD, forName: "Ayu Uji, M.Psi.", isForOther: true }]),
+    );
+
+    expect(buttonsOf(page)).not.toContain("Setujui waktu ini");
+    expect(buttonsOf(page)).not.toContain("Usulkan waktu lain");
+    expect(page).toContain(
+      "Hanya Ayu Uji, M.Psi. yang dapat menyetujui atau mengusulkan waktu.",
+    );
+  });
+
+  it("has no Untuk on an assignment", () => {
+    const page = counsellorPage(
+      boardOf([
+        {
+          ...CARD,
+          kind: "assigned",
+          status: "awaiting",
+          topic: "discipline_violation",
+          day: null,
+          hour: null,
+          way: null,
+          basis: "Dasar uji.",
+        },
+      ]),
+    );
+
+    expect(page).not.toContain(">Untuk<");
+  });
+});
+
+describe("Jadwal konseling with one request a mark of the calendar asked for", () => {
+  const OTHER: CounsellorScheduleCard = {
+    ...CARD,
+    id: "00000000-0000-4000-8000-0000000c0552",
+    name: "Mahasiswa Uji Lain",
+  };
+
+  function alonePage(): string {
+    return renderToStaticMarkup(
+      <CalendarTab
+        tabs={counsellorTabs()}
+        referrals={null}
+        schedules={{
+          board: boardOf([OTHER], 40),
+          filter: "needs_action",
+          kind: null,
+          alone: {
+            card: CARD,
+            back: "/konseling/kalender?bulan=2026-10#jadwal-konseling",
+          },
+        }}
+        mayFollowUp={true}
+        mayKeepSessions={false}
+      />,
+    );
+  }
+
+  it("shows only that request, without the pages of the list", () => {
+    const page = alonePage();
+
+    expect(page).toContain("Mahasiswa Uji Layar");
+    expect(page).not.toContain("Mahasiswa Uji Lain");
+    expect(page).not.toContain("40 permintaan");
+  });
+
+  it("says so, with the way back to the whole list and the month kept", () => {
+    const page = alonePage();
+
+    expect(page).toContain("Menampilkan satu jadwal dari kalender.");
+    expect(page).toMatch(
+      /href="\/konseling\/kalender\?bulan=2026-10#jadwal-konseling"[^>]*>Tampilkan semua jadwal</,
+    );
+  });
+
+  it("puts the way back above the request, and shows no filter", () => {
+    const page = alonePage();
+
+    expect(page.indexOf("Tampilkan semua jadwal")).toBeLessThan(
+      page.indexOf("Mahasiswa Uji Layar"),
+    );
+    expect(page).not.toContain("Perlu ditindaklanjuti");
+  });
+
+  it("is the place a mark scrolls to", () => {
+    expect(alonePage()).toContain('id="jadwal-konseling"');
   });
 });

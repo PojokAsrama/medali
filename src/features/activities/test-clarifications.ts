@@ -32,4 +32,5 @@ export const TEST_NO_CLARIFICATIONS: Clarifications = {
   askedPage: 1,
   list: { cards: [], matching: 0, page: 1 },
   keptAcceptedAttachments: 0,
+  semesterEndsOn: "2027-01-31",
 };

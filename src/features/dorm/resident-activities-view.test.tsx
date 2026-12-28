@@ -31,6 +31,7 @@ function view(
         now: NOW,
         today: [],
         coming: [],
+        week: [],
         ...activities,
       }}
       attendance={attendance}

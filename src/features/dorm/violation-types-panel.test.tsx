@@ -11,6 +11,7 @@ vi.mock("./violation-type-actions", () => ({
 
 const ON: ViolationTypeRow = {
   id: "00000000-0000-4000-8000-0000000000f1",
+  code: "t_makan",
   name: "Terlambat makan komando",
   level: "late",
   points: 1,
@@ -22,6 +23,7 @@ const ON: ViolationTypeRow = {
 const OFF: ViolationTypeRow = {
   ...ON,
   id: "00000000-0000-4000-8000-0000000000f2",
+  code: "s_hewan",
   name: "Membawa hewan peliharaan",
   level: "medium",
   points: 15,
@@ -43,6 +45,15 @@ describe("ViolationTypesPanel", () => {
     expect(html).toContain("Sedang");
     expect(html).toContain("Binsik");
     expect(html).toContain("TKS");
+  });
+
+  it("shows the Kode of each type, and asks for one in Tambah jenis", () => {
+    const html = panel();
+
+    expect(html).toContain(">Kode<");
+    expect(html).toContain("t_makan");
+    expect(html).toContain("s_hewan");
+    expect(html).toContain('name="code"');
   });
 
   it("offers Nonaktifkan on a type that is on and Aktifkan on one that is off", () => {

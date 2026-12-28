@@ -62,7 +62,22 @@ export const PAGES = [
       { id: "siku", path: "siku", title: "Penilaian SIKU" },
     ],
   },
-  { id: "counselling", path: "konseling", title: "Konseling" },
+  {
+    id: "counselling",
+    path: "konseling",
+    title: "Konseling",
+    tabs: [
+      { id: "calendar", path: "kalender", title: "Kalender" },
+      { id: "students", path: "mahasiswa", title: "Daftar Mahasiswa" },
+      {
+        id: "published",
+        path: "publikasi",
+        title: "Publikasi Kesehatan Mental",
+      },
+      { id: "evaluation", path: "evaluasi", title: "Evaluasi" },
+      { id: "settings", path: "pengaturan", title: "Pengaturan" },
+    ],
+  },
   {
     id: "guidance",
     path: "pembinaan",
@@ -93,6 +108,7 @@ export const PAGES = [
       { id: "health", path: "sehat", title: "Kesehatan" },
     ],
   },
+  { id: "announcements", path: "pengumuman", title: "Pengumuman" },
   {
     id: "settings",
     path: "pengaturan",

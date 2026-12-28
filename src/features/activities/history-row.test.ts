@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { historyRowOf } from "./history-row";
 import {
+  TEST_AFTER_SEMESTER as AFTER_SEMESTER,
+  TEST_SEMESTERS,
   TEST_SENT_PHOTO,
   TEST_STUDENT_SCHEDULE,
 } from "./test-student-schedules";
@@ -9,11 +11,12 @@ import {
 const SCHEDULE = TEST_STUDENT_SCHEDULE;
 const UPLOAD_OPEN = "2026-10-14";
 const ABSENT = "2026-10-15";
-const LAST_CLARIFICATION_DAY = "2026-10-21";
+/** The last day of Ganjil 2026, the semester of the schedule. */
+const LAST_CLARIFICATION_DAY = "2027-01-31";
 
 describe("historyRowOf", () => {
   it("shows a schedule that still takes a photo, with its last upload day and nothing to clarify", () => {
-    expect(historyRowOf(SCHEDULE, UPLOAD_OPEN, null)).toEqual({
+    expect(historyRowOf(SCHEDULE, UPLOAD_OPEN, null, TEST_SEMESTERS)).toEqual({
       id: SCHEDULE.id,
       days: "13 Okt 2026",
       name: "Latihan dasar kepemimpinan organisasi",
@@ -31,10 +34,15 @@ describe("historyRowOf", () => {
     });
   });
 
-  it("offers a clarification once the student is absent, up to the seventh day after the last upload day", () => {
-    const absent = historyRowOf(SCHEDULE, ABSENT, null);
-    const lastDay = historyRowOf(SCHEDULE, LAST_CLARIFICATION_DAY, null);
-    const after = historyRowOf(SCHEDULE, "2026-10-22", null);
+  it("offers a clarification once the student is absent, up to the last day of its semester", () => {
+    const absent = historyRowOf(SCHEDULE, ABSENT, null, TEST_SEMESTERS);
+    const lastDay = historyRowOf(
+      SCHEDULE,
+      LAST_CLARIFICATION_DAY,
+      null,
+      TEST_SEMESTERS,
+    );
+    const after = historyRowOf(SCHEDULE, AFTER_SEMESTER, null, TEST_SEMESTERS);
 
     expect(absent).toMatchObject({ status: "absent", uploadUntil: null });
     expect(absent.clarification.action).toBe("ask");
@@ -52,7 +60,7 @@ describe("historyRowOf", () => {
       },
     } as const;
 
-    expect(historyRowOf(rejected, ABSENT, null)).toMatchObject({
+    expect(historyRowOf(rejected, ABSENT, null, TEST_SEMESTERS)).toMatchObject({
       status: "rejected",
       note: "Foto buram",
       clarification: { badge: null, note: "", action: "ask" },
@@ -75,7 +83,9 @@ describe("historyRowOf", () => {
       removed: null,
     } as const;
 
-    expect(historyRowOf(accepted, ABSENT, newest)).toMatchObject({
+    expect(
+      historyRowOf(accepted, ABSENT, newest, TEST_SEMESTERS),
+    ).toMatchObject({
       status: "dispensation",
       note: "Klarifikasi: Sakit",
       clarification: { badge: "accepted", note: "", action: null },
@@ -94,7 +104,9 @@ describe("historyRowOf", () => {
       removed: null,
     } as const;
 
-    expect(historyRowOf(SCHEDULE, ABSENT, newest).clarification).toEqual({
+    expect(
+      historyRowOf(SCHEDULE, ABSENT, newest, TEST_SEMESTERS).clarification,
+    ).toEqual({
       badge: "rejected",
       note: "Surat tidak terbaca.",
       file,

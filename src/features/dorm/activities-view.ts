@@ -8,15 +8,18 @@ import type { ActivitiesParams } from "./activities-address";
 import type { ResidentGroup } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
+import { type WeekDay, weekOf } from "./activity-week";
 import type { DayAttendance } from "./announced-attendance";
 import { readCommanderDormsReached } from "./commander-dorms";
 import { readFloorCommanders } from "./commander-rooms";
 import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
-import { readDailyActivities } from "./daily-activities";
+import { readDailyActivities, readWeekActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
 import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
+import { mayUploadSchedule } from "./schedule-file-check";
+import { readScheduleUploads, type ScheduleUploads } from "./schedule-uploads";
 
 /** What the list that is open shows. Only that list is read. */
 export type ActivitiesView =
@@ -42,7 +45,21 @@ export type ActivitiesView =
        */
       attendance: DayAttendance | null;
     }
-  | { view: "rutin"; routines: ActivityRow[] }
+  | {
+      view: "mingguan";
+      /** A day of the week shown. */
+      day: string;
+      week: WeekDay[];
+    }
+  | {
+      view: "rutin";
+      routines: ActivityRow[];
+      /**
+       * "Riwayat unggahan jadwal", for an account that may upload a
+       * schedule file; null otherwise.
+       */
+      uploads: ScheduleUploads | null;
+    }
   | { view: "nonrutin"; list: OneOffPage }
   | {
       view: "komandan";
@@ -105,7 +122,7 @@ async function fillableFloors(
 }
 
 /**
- * Reads the list the address asks for: one day of Jadwal harian, every
+ * Reads the list the address asks for: one day of Jadwal harian, its week, every
  * repeating activity, one page of the one-off ones, or the commander
  * rooms of one day. Whether the account may open the list is decided
  * before. Jadwal harian of
@@ -116,8 +133,22 @@ export async function loadActivitiesView(
   params: ActivitiesParams,
   reader: Reader,
 ): Promise<ActivitiesView> {
+  if (params.view === "mingguan") {
+    const rows = await readWeekActivities(db, params.day);
+    return {
+      view: "mingguan",
+      day: params.day,
+      week: weekOf(rows, params.day),
+    };
+  }
   if (params.view === "rutin") {
-    return { view: "rutin", routines: await listRoutines(db) };
+    const [routines, uploads] = await Promise.all([
+      listRoutines(db),
+      mayUploadSchedule(reader.actor)
+        ? readScheduleUploads(db, params.page)
+        : null,
+    ]);
+    return { view: "rutin", routines, uploads };
   }
   if (params.view === "nonrutin") {
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };

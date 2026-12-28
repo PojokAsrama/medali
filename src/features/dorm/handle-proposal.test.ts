@@ -34,8 +34,8 @@ const NOTE = "Diteruskan ke Pembina Disiplin Mahasiswa.";
 const PROPOSAL_NOTE = "Pelanggaran berulang setelah SP 1.";
 
 /**
- * Ani has 12 violations, SP 1 and SP 2 with its proposal; Bea has SP 1
- * only; Kepala Unit handles proposals.
+ * Ani has 12 violations, SP 1 and SP 3 with its proposal; Bea has SP 1
+ * and SP 2 only; Kepala Unit handles proposals.
  */
 async function setUp(db: Database) {
   const setting = await addViolationSetting(db, 3203, "Prodi Uji Pengajuan", [
@@ -64,7 +64,7 @@ async function setUp(db: Database) {
   const proposalId = await addTestLetter(db, {
     studentId: ani,
     periodId,
-    level: 2,
+    level: 3,
     ...issuedBy(manager.id, new Date("3203-10-13T09:30:00Z")),
     proposalNote: PROPOSAL_NOTE,
   });
@@ -72,6 +72,12 @@ async function setUp(db: Database) {
     studentId: bea,
     periodId,
     level: 1,
+    ...issuedBy(manager.id),
+  });
+  const secondLetterId = await addTestLetter(db, {
+    studentId: bea,
+    periodId,
+    level: 2,
     ...issuedBy(manager.id),
   });
   return {
@@ -83,6 +89,7 @@ async function setUp(db: Database) {
     periodId,
     proposalId,
     firstLetterId,
+    secondLetterId,
   };
 }
 
@@ -97,7 +104,7 @@ function handle(
 
 async function proposalOf(db: Database, studentId: string) {
   const letters = await lettersOf(db, studentId);
-  return letters.find((letter) => letter.level === 2);
+  return letters.find((letter) => letter.level === 3);
 }
 
 describe("handleDisciplineProposal", () => {
@@ -172,17 +179,19 @@ describe("handleDisciplineProposal", () => {
     });
   });
 
-  it("refuses an SP 1, an SP 2 not issued yet, a key that is no proposal and what is no key", async () => {
+  it("refuses an SP 1, an SP 2 without a proposal, an SP 3 not issued yet, a key that is no proposal and what is no key", async () => {
     await inTestDatabase(async (db) => {
-      const { bea, head, firstLetterId, periodId } = await setUp(db);
+      const { bea, head, firstLetterId, secondLetterId, periodId } =
+        await setUp(db);
       const calledId = await addTestLetter(db, {
         studentId: bea,
         periodId,
-        level: 2,
+        level: 3,
       });
 
       for (const letterId of [
         firstLetterId,
+        secondLetterId,
         calledId,
         crypto.randomUUID(),
         "bukan-kunci",
@@ -209,7 +218,7 @@ describe("handleDisciplineProposal", () => {
 });
 
 describe("readDisciplineProposals", () => {
-  it("gives Kepala Unit and Pengelola Asrama each SP 2 with its counted violations, clarification, proposal and status", async () => {
+  it("gives Kepala Unit and Pengelola Asrama each SP 3 with its counted violations, clarification, proposal and status", async () => {
     await inTestDatabase(async (db) => {
       const { ani, head, manager, proposalId } = await setUp(db);
 
@@ -218,6 +227,7 @@ describe("readDisciplineProposals", () => {
       expect(mine).toEqual([
         {
           letterId: proposalId,
+          level: 3,
           studentId: ani,
           name: "Ani Uji Pelanggaran",
           nim: "9986115001",
@@ -242,6 +252,26 @@ describe("readDisciplineProposals", () => {
     });
   });
 
+  it("keeps the proposal of an SP 2 issued before there was an SP 3, and leaves out an SP 2 without one", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, head, manager, periodId } = await setUp(db);
+      const olderId = await addTestLetter(db, {
+        studentId: ani,
+        periodId,
+        level: 2,
+        hasProposal: true,
+        ...issuedBy(manager.id, new Date("3203-10-01T09:30:00Z")),
+      });
+
+      const read = await readDisciplineProposals(db, head, 1, NOW);
+
+      const older = read?.rows.find((row) => row.letterId === olderId);
+      expect(older?.level).toBe(2);
+      expect(read?.rows.some((row) => row.studentId === bea)).toBe(false);
+      expect(await handle(db, head, olderId)).toMatchObject({ ok: true });
+    });
+  });
+
   it("is paged 20 at a time, the latest first, and a page past the end shows the last", async () => {
     await inTestDatabase(async (db) => {
       const { head, manager, periodId } = await setUp(db);
@@ -256,7 +286,7 @@ describe("readDisciplineProposals", () => {
         await addTestLetter(db, {
           studentId,
           periodId,
-          level: 2,
+          level: 3,
           ...issuedBy(manager.id, new Date(`3203-10-${day}T09:30:00Z`)),
         });
       }

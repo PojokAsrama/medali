@@ -30,6 +30,7 @@ async function typeManager(): Promise<Account> {
 
 function sentType(form: FormData): SentViolationType {
   return {
+    code: text(form, "code"),
     name: text(form, "name"),
     level: text(form, "level"),
     points: text(form, "points"),

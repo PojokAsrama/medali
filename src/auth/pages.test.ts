@@ -58,6 +58,13 @@ function isSignInAnswer(address: string): boolean {
   return SIGN_IN_ANSWERS.includes(address);
 }
 
+/** The addresses an app outside MEDALI reads, below no page of a person. */
+const OUTSIDE_READER_ANSWERS = ["data/bam"];
+
+function isOutsideReaderAnswer(address: string): boolean {
+  return OUTSIDE_READER_ANSWERS.includes(address);
+}
+
 /** Whether an address sits below a page, or a tab of a tabbed page. */
 function isBelowListed(address: string): boolean {
   const [pagePath = "", tabPath, ...rest] = address.split("/");
@@ -69,9 +76,13 @@ function isBelowListed(address: string): boolean {
 
 describe("every address the server answers itself", () => {
   it.each(answerAddresses())(
-    "/%s is below a page or tab in the list, or is part of sign-in",
+    "/%s is below a page or tab in the list, is part of sign-in, or is read by an app outside",
     (address) => {
-      expect(isBelowListed(address) || isSignInAnswer(address)).toBe(true);
+      const isKnown =
+        isBelowListed(address) ||
+        isSignInAnswer(address) ||
+        isOutsideReaderAnswer(address);
+      expect(isKnown).toBe(true);
     },
   );
 
