@@ -3,15 +3,17 @@ import { ROLES } from "@/auth/roles";
 import styles from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
 import { BamEditForm } from "./bam-edit-form";
-import { type ListView, listAddress } from "./list-address";
 import type { BamStudent } from "./list-bam-students";
 import { RemoveBamButton } from "./remove-bam-button";
 
+/** The address of the page shown, with the student whose roles are being changed. */
+type ListedAddress = (bamEdit?: string) => string;
+
 interface BamStudentListProps {
   students: BamStudent[];
-  view: ListView;
   /** The student's account whose BAM roles are being changed. */
   editing: string | null;
+  addressOf: ListedAddress;
 }
 
 function roleTitles(student: BamStudent): string {
@@ -20,18 +22,15 @@ function roleTitles(student: BamStudent): string {
 
 function RowActions({
   student,
-  view,
+  addressOf,
 }: {
   student: BamStudent;
-  view: ListView;
+  addressOf: ListedAddress;
 }) {
   return (
     <>
       {student.isActive && (
-        <Link
-          href={listAddress(view, { bamEdit: student.accountId })}
-          className={styles.link}
-        >
+        <Link href={addressOf(student.accountId)} className={styles.link}>
           Edit peran
         </Link>
       )}
@@ -66,11 +65,11 @@ function BamRoles({ student }: { student: BamStudent }) {
 
 function BamStudentRow({
   student,
-  view,
+  addressOf,
   isEditing,
 }: {
   student: BamStudent;
-  view: ListView;
+  addressOf: ListedAddress;
   isEditing: boolean;
 }) {
   return (
@@ -85,13 +84,13 @@ function BamStudentRow({
           <BamRoles student={student} />
         </td>
         <td className={styles.rowActions}>
-          {!isEditing && <RowActions student={student} view={view} />}
+          {!isEditing && <RowActions student={student} addressOf={addressOf} />}
         </td>
       </tr>
       {isEditing && (
         <tr>
           <td colSpan={4}>
-            <BamEditForm student={student} back={listAddress(view)} />
+            <BamEditForm student={student} back={addressOf()} />
           </td>
         </tr>
       )}
@@ -101,8 +100,8 @@ function BamStudentRow({
 
 export function BamStudentList({
   students,
-  view,
   editing,
+  addressOf,
 }: BamStudentListProps) {
   if (students.length === 0) {
     return (
@@ -127,7 +126,7 @@ export function BamStudentList({
             <BamStudentRow
               key={student.accountId}
               student={student}
-              view={view}
+              addressOf={addressOf}
               isEditing={student.isActive && student.accountId === editing}
             />
           ))}

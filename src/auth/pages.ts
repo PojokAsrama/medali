@@ -115,6 +115,7 @@ export const PAGES = [
     title: "Pengaturan",
     tabs: [
       { id: "users", path: "pengguna", title: "Pengguna dan peran" },
+      { id: "bam_roles", path: "bam", title: "Peran BAM" },
       {
         id: "new_students",
         path: "mahasiswa",

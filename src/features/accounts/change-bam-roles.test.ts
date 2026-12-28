@@ -25,7 +25,9 @@ const NOT_ALLOWED = {
   ok: false,
   error: "Anda tidak berhak mengelola pengguna dan peran.",
 };
-const OTHER_ROLES = ROLE_IDS.filter((role) => !BAM_ROLE_MANAGERS.includes(role));
+const OTHER_ROLES = ROLE_IDS.filter(
+  (role) => !BAM_ROLE_MANAGERS.includes(role),
+);
 
 async function addDewi(
   db: Database,

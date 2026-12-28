@@ -56,4 +56,4 @@ get only that panel: staff accounts and staff roles stay with Kepala Unit.
 
 - [x] 1. A right of its own to manage BAM roles, held by Kepala Unit and
   Pengelola Asrama, with its checks.
-- [ ] 2. The tab "Peran BAM" for Pengelola Asrama.
+- [x] 2. The tab "Peran BAM" for Pengelola Asrama.

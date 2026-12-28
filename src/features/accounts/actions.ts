@@ -5,7 +5,7 @@ import { forbidden, redirect } from "next/navigation";
 import { may } from "@/auth/access";
 import { type Account, isAccountId } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
-import { type Action, ROLES } from "@/auth/roles";
+import { ROLES } from "@/auth/roles";
 import { database } from "@/db/database";
 import { readCampusEmailEnding } from "@/settings";
 import { text, texts } from "@/ui/form-data";
@@ -15,28 +15,27 @@ import { parseBamRoles } from "./bam-role-input";
 import { changeBamRoles, removeBamRoles } from "./change-bam-roles";
 import { giveBamRoles } from "./give-bam-roles";
 import { handOverHeadOfUnit } from "./hand-over-head-of-unit";
-import { USERS_ADDRESS } from "./list-address";
+import { BAM_ROLES_ADDRESS, USERS_ADDRESS } from "./list-address";
 import { addAccount, changeAccount, removeAccount } from "./manage-accounts";
 import { type FoundStudent, searchActiveStudents } from "./search-students";
 
-async function accountWith(action: Action): Promise<Account> {
+async function userManager(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, action)) forbidden();
+  if (!account || !may(account.roles, "manage_users")) forbidden();
   return account;
 }
 
-function userManager(): Promise<Account> {
-  return accountWith("manage_users");
-}
-
-function bamRoleManager(): Promise<Account> {
-  return accountWith("manage_bam_roles");
+async function bamRoleManager(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "manage_bam_roles")) forbidden();
+  return account;
 }
 
 /** Goes back to the list as it was, and never to an address outside it. */
 function backToList(form: FormData): string {
   const back = text(form, "back");
-  return back.startsWith(USERS_ADDRESS) ? back : USERS_ADDRESS;
+  const lists = [USERS_ADDRESS, BAM_ROLES_ADDRESS];
+  return lists.some((list) => back.startsWith(list)) ? back : USERS_ADDRESS;
 }
 
 function refreshScreens(): void {

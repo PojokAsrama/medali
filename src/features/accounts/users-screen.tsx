@@ -104,7 +104,13 @@ export async function UsersScreen({
           Badan Asrama Mahasiswa di bawah.
         </p>
       </section>
-      <BamPanel list={bamList} params={shown} />
+      <BamPanel
+        list={bamList}
+        editing={params.bamEditing}
+        addressOf={(bamPage, bamEdit) =>
+          listAddress({ ...shown, bamPage }, bamEdit ? { bamEdit } : {})
+        }
+      />
       <section className={styles.panel}>
         <h2 className={styles.heading}>Hak akses tiap peran</h2>
         <p className={styles.detail}>

@@ -854,7 +854,7 @@ export const ROLES: Record<RoleId, Role> = {
     title: "Pengelola Asrama",
     initials: "PA",
     pages: ["tasks", "dorm", "settings"],
-    tabs: { dorm: ALL_DORM, settings: ["new_students"] },
+    tabs: { dorm: ALL_DORM, settings: ["new_students", "bam_roles"] },
     actions: [
       "manage_bam_roles",
       "input_new_students",
