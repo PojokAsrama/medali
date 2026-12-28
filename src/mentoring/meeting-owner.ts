@@ -6,6 +6,7 @@ import {
   cohortAssignments,
   mentorGroupMentors,
   mentorGroupPastMembers,
+  mentorGroups,
 } from "@/db/schema";
 
 /** A "Kelompok lama" of a student, and the last meeting that stays with it. */
@@ -61,7 +62,9 @@ export interface StoredOldGroupLine extends OldGroupLine {
 
 /**
  * The Kelompok lama of these students in a period, the first one first:
- * those a regrouping in force moved them out of.
+ * those a regrouping in force moved them out of. They are in the order
+ * they became old, which is not that of the rounds: an earlier round that
+ * was cancelled can be fixed again after a later one.
  */
 export function readOldGroupLines(
   db: Database,
@@ -89,6 +92,10 @@ export function readOldGroupLines(
         eq(cohortAssignmentOldGroups.groupId, mentorGroupPastMembers.groupId),
       ),
     )
+    .innerJoin(
+      mentorGroups,
+      eq(mentorGroups.id, mentorGroupPastMembers.groupId),
+    )
     .leftJoin(
       mentorGroupMentors,
       and(
@@ -104,5 +111,5 @@ export function readOldGroupLines(
         eq(cohortAssignments.periodId, periodId),
       ),
     )
-    .orderBy(asc(cohortAssignments.round));
+    .orderBy(asc(mentorGroups.endedAt), asc(mentorGroups.id));
 }

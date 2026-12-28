@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   accounts,
@@ -83,7 +83,8 @@ export async function readStudentOldGroups(
     .where(eq(mentorGroupPastMembers.studentId, studentId))
     .orderBy(
       desc(cohortAssignments.effectiveOn),
-      desc(cohortAssignments.round),
+      desc(mentorGroups.endedAt),
+      asc(mentorGroups.id),
     );
   return rows.map(({ mentorName, mentorTitle, regroupedOn, ...group }) => {
     if (regroupedOn === null) throw new Error("A fixed regrouping has no day.");
