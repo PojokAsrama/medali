@@ -38,6 +38,8 @@ import {
   type FloorChoice,
   type FloorChoices,
 } from "./floor-choices";
+import { floorReportAction } from "./floor-report-actions";
+import { ReportButton } from "./floor-report-button";
 
 type Choose = (id: string, choice: FloorChoice) => void;
 type TickRoom = (residents: Participant[]) => void;
@@ -148,21 +150,46 @@ function RoomBox({
   );
 }
 
-/** Jumlah · Hadir · Kurang, on top of the floor for those who report it. */
-function FloorNumbers({
-  residents,
+/**
+ * Jumlah · Hadir · Kurang, on top of the floor for those who report it,
+ * and "Laporan", which reads what is saved.
+ */
+function FloorReport({
+  view,
   choices,
 }: {
-  residents: Participant[];
+  view: Extract<FloorPanelView, { kind: "open" }>;
   choices: FloorChoices;
 }) {
+  const { activity, floor, residents, kept } = view;
   const { total, present, missing } = floorNumbers(residents, choices);
+  const isFilled =
+    kept !== null &&
+    residents.length > 0 &&
+    isWholeFloorKept(residents, view.choices);
+  const isUnsaved = residents.some(
+    ({ id }) => (choices[id] ?? "absent") !== (view.choices[id] ?? "absent"),
+  );
   return (
-    <p className={styles.quietLine}>
-      <b>
-        Jumlah {total} · Hadir {present} · Kurang {missing}
-      </b>
-    </p>
+    <>
+      <p className={styles.quietLine}>
+        <b>
+          Jumlah {total} · Hadir {present} · Kurang {missing}
+        </b>
+      </p>
+      <ReportButton
+        words={isFilled ? "Laporan" : "Belum diisi"}
+        heading={`Laporan Lantai ${floor.floor}`}
+        disabled={!isFilled}
+        make={() => floorReportAction(activity.id, floor.dorm, floor.floor)}
+      />
+      {isFilled && isUnsaved && (
+        <p className={styles.quietLine}>
+          Laporan memakai presensi yang sudah disimpan. Simpan dulu perubahan
+          Anda.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -256,7 +283,7 @@ function FloorForm({
       <p className={isFilled ? styles.note : styles.warnNote}>
         {floorStatusWords(kept, residents, view.choices)}
       </p>
-      {mayReport && <FloorNumbers residents={residents} choices={choices} />}
+      {mayReport && <FloorReport view={view} choices={choices} />}
       <FloorRooms
         residents={residents}
         choices={choices}
