@@ -57,7 +57,13 @@ export async function loadCountPanel(
       : { dorms: floors.dorms, religions: "every_religion" as const };
     if (dorms.length === 0) return { kind: "by_commanders", activity };
     if (floor === null || !dorms.includes(floor.dorm)) {
-      return { kind: "floors", activity, dorms, floor: null };
+      return {
+        kind: "floors",
+        activity,
+        dorms,
+        floor: null,
+        mayReport: false,
+      };
     }
     const sight = floors.sight ?? NO_SIGHT;
     const panel = await readFloorPanel(
@@ -69,7 +75,9 @@ export async function loadCountPanel(
       sight,
       religions,
     );
-    return { kind: "floors", activity, dorms, floor: panel };
+    // A report is for staff who may fill any floor, of a floor they fill.
+    const mayReport = floors.dorms.includes(floor.dorm);
+    return { kind: "floors", activity, dorms, floor: panel, mayReport };
   }
   if (activity.byFloorCommanders) return { kind: "by_commanders", activity };
   const held = { ...activity, day };

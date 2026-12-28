@@ -135,7 +135,7 @@ function FloorsPart({
   params: ActivitiesParams;
   today: string;
 }) {
-  const { activity, dorms, floor } = view;
+  const { activity, dorms, floor, mayReport } = view;
   return (
     <>
       <p className={styles.note}>{floorsNote(activity)}</p>
@@ -156,6 +156,7 @@ function FloorsPart({
             key={`${activity.id} ${floor.floor.dorm} ${floor.floor.floor}`}
             view={floor}
             byStaff
+            mayReport={mayReport}
           />
         </>
       )}

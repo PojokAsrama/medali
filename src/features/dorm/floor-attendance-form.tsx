@@ -22,6 +22,7 @@ import {
 import {
   type FloorPanelView,
   type FloorRoom,
+  floorNumbers,
   floorRooms,
   floorStatusWords,
   floorTitle,
@@ -147,6 +148,24 @@ function RoomBox({
   );
 }
 
+/** Jumlah · Hadir · Kurang, on top of the floor for those who report it. */
+function FloorNumbers({
+  residents,
+  choices,
+}: {
+  residents: Participant[];
+  choices: FloorChoices;
+}) {
+  const { total, present, missing } = floorNumbers(residents, choices);
+  return (
+    <p className={styles.quietLine}>
+      <b>
+        Jumlah {total} · Hadir {present} · Kurang {missing}
+      </b>
+    </p>
+  );
+}
+
 /** The floor's total and a box for each room. */
 function FloorRooms({
   residents,
@@ -201,9 +220,11 @@ function saveActionOf(activity: ActivityRow, byStaff: boolean) {
 function FloorForm({
   view,
   byStaff,
+  mayReport,
 }: {
   view: Extract<FloorPanelView, { kind: "open" }>;
   byStaff: boolean;
+  mayReport: boolean;
 }) {
   const { activity, floor, day, residents, kept } = view;
   const isFilled = kept !== null && isWholeFloorKept(residents, view.choices);
@@ -235,6 +256,7 @@ function FloorForm({
       <p className={isFilled ? styles.note : styles.warnNote}>
         {floorStatusWords(kept, residents, view.choices)}
       </p>
+      {mayReport && <FloorNumbers residents={residents} choices={choices} />}
       <FloorRooms
         residents={residents}
         choices={choices}
@@ -257,14 +279,17 @@ function FloorForm({
  * day, and before that, or on another day, the line that says when it
  * opens. A floor of a worship activity without anyone the account fills
  * has nothing to save. `byStaff` is for an account that fills it in
- * "Penghitungan kehadiran", not as the floor's commander.
+ * "Penghitungan kehadiran", not as the floor's commander. `mayReport`
+ * is for an account that may make the report of the floor.
  */
 export function FloorPart({
   view,
   byStaff,
+  mayReport,
 }: {
   view: FloorPanelView;
   byStaff: boolean;
+  mayReport: boolean;
 }) {
   if (view.kind === "not_started") {
     return <p className={styles.warnNote}>{FLOOR_NOT_STARTED_WORDS}</p>;
@@ -279,7 +304,7 @@ export function FloorPart({
       </p>
     );
   }
-  return <FloorForm view={view} byStaff={byStaff} />;
+  return <FloorForm view={view} byStaff={byStaff} mayReport={mayReport} />;
 }
 
 /**
@@ -296,7 +321,7 @@ export function FloorAttendancePanel({ view }: { view: FloorPanelView }) {
         <b>{activity.name}</b> ·{" "}
         {hoursWords(activity.startTime, activity.endTime)}
       </p>
-      <FloorPart view={view} byStaff={false} />
+      <FloorPart view={view} byStaff={false} mayReport />
     </section>
   );
 }

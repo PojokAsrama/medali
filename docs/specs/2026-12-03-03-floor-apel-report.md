@@ -59,6 +59,6 @@ dorm or for the whole asrama.
 
 ## Steps
 
-- [ ] 1. The numbers Jumlah · Hadir · Kurang on Presensi lantai.
+- [x] 1. The numbers Jumlah · Hadir · Kurang on Presensi lantai.
 - [ ] 2. Laporan per floor, with Salin and Kirim ke WhatsApp.
 - [ ] 3. Laporan akumulasi per dorm and for the asrama.
