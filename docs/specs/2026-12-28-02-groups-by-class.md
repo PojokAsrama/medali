@@ -54,5 +54,5 @@ None.
 ## Steps
 
 1. [x] Make the groups from the waiting students' classes, with checks.
-2. [ ] Save them as the draft, with checks of who may.
+2. [x] Save them as the draft, with checks of who may.
 3. [ ] Show the choice, the summary and "Simpan" on "2. Bentuk kelompok".
