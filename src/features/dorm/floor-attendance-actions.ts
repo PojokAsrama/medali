@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
-import { may, mayWhereFloorIsOpen } from "@/auth/access";
+import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
@@ -20,12 +20,8 @@ import { saveFloorAttendance } from "./save-floor-attendance";
  */
 async function commander(): Promise<Account> {
   const account = await currentAccount();
-  if (
-    !account ||
-    !mayWhereFloorIsOpen(account.roles, "fill_floor_attendance")
-  ) {
+  if (!account || !may(account.roles, "fill_switched_floor_attendance"))
     forbidden();
-  }
   return account;
 }
 

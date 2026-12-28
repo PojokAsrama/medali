@@ -4455,6 +4455,7 @@ describe("may", () => {
       "view_own_dorm_activities",
       "view_own_dorm_attendance",
       "fill_floor_attendance",
+      "fill_switched_floor_attendance",
       "see_own_floor_reasons",
       "ask_dorm_leave",
       "report_dorm_return",

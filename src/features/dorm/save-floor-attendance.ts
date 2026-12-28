@@ -93,6 +93,7 @@ async function wrongFiller(
   if (sameFloor(commanded, floor)) return null;
   // Said apart: a commander whose floor was turned off is still its commander.
   const isClosed =
+    mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") &&
     !may(actor.roles, "fill_floor_attendance") &&
     !(await isFloorOpen(tx, floor, day));
   return isClosed ? FLOOR_CLOSED : NOT_FLOOR_COMMANDER;
