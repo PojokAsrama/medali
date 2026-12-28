@@ -8,7 +8,7 @@ import { type StepActor, takeStep } from "./take-step";
 
 const SAVED = { ok: true, value: null } as const;
 
-/** Writes "Nomor surat keputusan" and "Berlaku mulai" on a penetapan. */
+/** Writes what "4. Penetapan" was filled in with on a penetapan. */
 export async function writeDecree(
   tx: Database,
   assignmentId: string,
@@ -19,6 +19,7 @@ export async function writeDecree(
     .set({
       decreeNumber: decree.decreeNumber,
       effectiveOn: decree.effectiveOn,
+      reason: decree.reason ?? null,
     })
     .where(eq(cohortAssignments.id, assignmentId));
 }

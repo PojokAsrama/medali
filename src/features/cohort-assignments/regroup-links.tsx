@@ -4,12 +4,8 @@ import shared from "@/ui/data-screen.module.css";
 import { stageAddress } from "./assignment-address";
 import { STATUS_TITLES } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
+import { roundTitle } from "./fix-words";
 import { type RegroupRound, roundToPrepare } from "./regroup-rounds";
-
-/** What a regrouping is called, such as "Perombakan ke-1". */
-export function roundTitle(round: number): string {
-  return `Perombakan ke-${round}`;
-}
 
 /**
  * "Perombakan kelompok" of a Tahapan: "Rombak kelompok" for an account

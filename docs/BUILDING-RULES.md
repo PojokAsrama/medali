@@ -35,6 +35,12 @@ while building.
   new tahap; one who moves on a semester within the tahap stays. Their
   past scores and notes stay with the kelompok, and a kelompok left
   without members is ended.
+  Groups in force can be formed anew in the running period, once a
+  penetapan is fixed: each perombakan is a round of its own after the
+  penetapan of the tahap. It moves its students on the day it is fixed.
+  Its old groups are a "Kelompok lama": they keep who their members were
+  and their mentor line, and their number is not given to another group.
+  Cancelling it puts the students back in them, the last round first.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.

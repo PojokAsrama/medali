@@ -8,19 +8,25 @@ import { isToldAbove } from "./answer-place";
 import { changeForm } from "./change-form";
 import { cancelAction } from "./decree-actions";
 import type { ShownKey } from "./draft-change-input";
-import { cancelQuestion } from "./fix-words";
+import { cancelQuestion, cancelRegroupingQuestion } from "./fix-words";
 import { useOneSave } from "./one-save";
 
 /**
- * "Batalkan penetapan" on a fixed Tahapan, for an account that may fix.
- * It asks first, and says that the students go back to having no group.
+ * "Batalkan penetapan" on a fixed Tahapan, or "Batalkan perombakan" on a
+ * fixed regrouping, for an account that may fix.
+ * It asks first, and says where the students go back to.
  */
 export function CancelButton({ shown }: { shown: ShownKey }) {
   const { isSaving, save, announce } = useOneSave();
   const [error, setError] = useState<string | null>(null);
 
+  const isRegrouping = shown.round > 0;
+  const question = isRegrouping
+    ? cancelRegroupingQuestion(shown)
+    : cancelQuestion(shown.stage);
+
   function cancel() {
-    if (!window.confirm(cancelQuestion(shown.stage))) return;
+    if (!window.confirm(question)) return;
     save(async () => {
       const after = await sentOr(
         () => cancelAction(changeForm(shown)),
@@ -42,7 +48,7 @@ export function CancelButton({ shown }: { shown: ShownKey }) {
         disabled={isSaving}
         onClick={cancel}
       >
-        Batalkan penetapan
+        {isRegrouping ? "Batalkan perombakan" : "Batalkan penetapan"}
       </button>
       <FormMessage state={{ error, done: null }} />
     </div>

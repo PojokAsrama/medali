@@ -1,6 +1,8 @@
 import type { Database } from "@/db/connect";
 import type { AssignmentKey } from "./assignment-key";
 import { chooseOldGroups } from "./choose-old-groups";
+import { fillDraftMentors } from "./fill-draft-mentors";
+import { fixRegrouping } from "./fix-regrouping";
 import type { OldGroupChoice } from "./old-groups-input";
 import { readPlaceableStudents } from "./placeable-students";
 import { type GroupToSave, replaceDraft } from "./replace-draft";
@@ -11,7 +13,7 @@ import {
   testGroupsOf,
 } from "./test-drafts";
 import { testLiveIdOf } from "./test-live-groups";
-import { addTestKey, type TestActor } from "./test-records";
+import { addTestKey, addTestMentor, type TestActor } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 
 /** A fixed penetapan with three groups in force, and one regrouping started. */
@@ -99,4 +101,52 @@ export async function formTestRegrouping(
     },
   );
   if (!formed.ok) throw new Error(formed.error);
+}
+
+/**
+ * Two old groups, `first` with last meeting 2 and `third` with 1, formed
+ * anew into one group each and fixed on a day: `second` is left alone.
+ */
+export async function fixTestRegrouping(
+  db: Database,
+  made: TestRegrouping,
+  day: string,
+): Promise<void> {
+  await chooseTestGroups(db, made, [
+    { groupId: made.first, lastMeeting: 2 },
+    { groupId: made.third, lastMeeting: 1 },
+  ]);
+  await formTestRegrouping(db, made, made.regroupKey);
+  await fixFormedRegrouping(db, made, made.regroupKey, day);
+}
+
+/** Gives every formed group a mentor of its own, and fixes them. */
+export async function fixFormedRegrouping(
+  db: Database,
+  { actor, head }: Pick<TestRegrouping, "actor" | "head">,
+  key: AssignmentKey,
+  day: string,
+): Promise<void> {
+  const { groups } = await testDraftOf(db, key);
+  for (const group of groups) {
+    await addTestMentor(db, { name: `Pengasuh ${group.name}` });
+  }
+  const filled = await fillDraftMentors(db, actor, {
+    ...key,
+    version: await testVersionOf(db, key),
+  });
+  if (!filled.ok) throw new Error(filled.error);
+  const fixed = await fixRegrouping(
+    db,
+    head,
+    {
+      ...key,
+      version: await testVersionOf(db, key),
+      decreeNumber: `KEP-ROMBAK-${key.round}`,
+      effectiveOn: null,
+      reason: "Kelas akademik berubah.",
+    },
+    day,
+  );
+  if (!fixed.ok) throw new Error(fixed.error);
 }

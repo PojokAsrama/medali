@@ -8,13 +8,14 @@ import type { AssignmentKey } from "./assignment-key";
 import { statusAfter } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
 import { DraftSteps } from "./draft-steps";
+import { roundTitle } from "./fix-words";
 import { FormingPanel } from "./forming-panel";
 import { chosenGroups, readGroupsToRegroup } from "./old-groups";
 import { OldGroupsPanel } from "./old-groups-panel";
 import { OneSaveAtATime } from "./one-save";
+import { SavedGroups } from "./open-cohort";
 import { readPlaceableStudents } from "./placeable-students";
 import { readRegroupSummary } from "./read-regroup-summary";
-import { roundTitle } from "./regroup-links";
 import { RegroupSummaryPanel } from "./regroup-summary-panel";
 import { readAssignment } from "./stored-assignment";
 
@@ -101,6 +102,14 @@ export async function OpenRegroup({
         >
           {summary && <RegroupSummaryPanel summary={summary} />}
         </DraftSteps>
+      )}
+      {formed && !showsSteps && (
+        <SavedGroups
+          assignment={formed}
+          mayPrepare={mayPrepare}
+          mayFix={mayFix}
+          openGroupId={openGroupId}
+        />
       )}
     </OneSaveAtATime>
   );

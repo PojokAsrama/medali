@@ -36,12 +36,14 @@ export function readLiveNumbers(
 interface GroupStart {
   stage: number;
   startsOn: string;
+  /** The regrouping that forms them, or null for a penetapan. */
+  formedIn: string | null;
 }
 
 async function startLiveGroup(
   tx: Database,
   group: GroupToStart,
-  { stage, startsOn }: GroupStart,
+  { stage, startsOn, formedIn }: GroupStart,
 ): Promise<void> {
   const { studyProgramId, entryPath, number, name } = group;
   const [live] = await tx
@@ -53,6 +55,7 @@ async function startLiveGroup(
       number,
       name,
       startsOn,
+      formedIn,
     })
     .returning({ id: mentorGroups.id });
   if (!live) throw new Error("The mentor group was not added.");

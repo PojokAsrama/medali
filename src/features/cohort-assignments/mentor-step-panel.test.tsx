@@ -247,6 +247,7 @@ const SAVED = {
   decreeNumber: "KEP-12/UJI/2026",
   effectiveOn: "2026-09-01",
   savedBy: "Kepala Uji",
+  reason: null,
 };
 
 describe("DraftGroupsPanel", () => {
