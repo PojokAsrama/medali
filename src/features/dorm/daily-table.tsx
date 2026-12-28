@@ -27,7 +27,7 @@ import type {
 } from "./announced-attendance";
 import { attendanceRate, rateWords } from "./attendance-rate";
 import { CategoryLabel } from "./category-label";
-import { changeOn, type DayPart, timeWords } from "./day-change";
+import { changeOn, type DayPart, saysPlace, timeWords } from "./day-change";
 import { DayParts } from "./day-parts";
 import { stateLook } from "./state-look";
 
@@ -114,7 +114,7 @@ function ActivityCells({
           </>
         )}
         <span className={shared.detail}>
-          {kindDetail(activity, Boolean(parts?.length))}
+          {kindDetail(activity, saysPlace(parts))}
         </span>
         <DayParts parts={parts} />
       </td>

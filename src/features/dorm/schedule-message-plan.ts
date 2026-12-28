@@ -6,7 +6,12 @@ import {
   TWO_DORMS,
 } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
-import { type DayPart, MESSAGE_DORMS, type MessageDorm } from "./day-change";
+import {
+  type DayPart,
+  MESSAGE_DORMS,
+  type MessageDorm,
+  partsFor,
+} from "./day-change";
 import type {
   MessageBlock,
   MessageFault,
@@ -113,9 +118,11 @@ function partOf({ line, name, ...part }: MessageBlock): DayPart {
 function hoursOf(
   parts: readonly DayPart[],
   usual: { startTime: string; endTime: string } | null,
+  keepsUsual = false,
 ): { startTime: string; endTime: string } {
   const times = parts.map((part) => minutesOf(part.time));
   const latest = Math.max(...times);
+  if (usual && keepsUsual) times.push(minutesOf(usual.startTime));
   const startTime = timeAt(Math.min(...times));
   if (usual && minutesOf(usual.endTime) > latest) {
     return { startTime, endTime: usual.endTime };
@@ -195,7 +202,11 @@ export function planSchedule(
       name: row.name,
       category: row.category,
       audience: isAdded ? audienceOf(parts) : row.audience,
-      ...hoursOf(parts, isAdded ? null : { startTime, endTime }),
+      ...hoursOf(
+        parts,
+        isAdded ? null : { startTime, endTime },
+        messageDormsOf(row).some((dorm) => partsFor(parts, dorm).length === 0),
+      ),
       parts,
     });
   }

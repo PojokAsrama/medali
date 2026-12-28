@@ -38,7 +38,8 @@ belong to their block.
 - When a time says "Batas keterlambatan", "Batas turun" or "Mulai", then the
   schedule shows those words with the time. No end time is needed.
 - When one activity for both dorms has a time or place per dorm, then each
-  dorm's own line shows, and attendance starts at the earliest of them.
+  dorm's own line shows, and attendance starts at the earliest of them. A
+  dorm the message does not name keeps its usual start.
 - When the date has passed, then it is refused.
 - When any other role sends by hand, then the server refuses. Confirmed by a
   check.

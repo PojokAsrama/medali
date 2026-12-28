@@ -88,12 +88,12 @@ const URL_PART = /https?:\/\/\S+/;
 
 /** A line without the emoji marks and WhatsApp marks around it. */
 function cleaned(line: string): string {
-  return line
-    .replaceAll("\uFE0F", "")
-    .trim()
-    .replace(/^[*_`~]+(?=\S)/, "")
-    .replace(/(?<=\S)[*_`~]+$/, "")
-    .trim();
+  let text = line.replaceAll("\uFE0F", "").trim();
+  // Only a pair is a mark: an address may end in one of these.
+  while (text.length > 2 && /^([*_`~]).*\1$/.test(text)) {
+    text = text.slice(1, -1).trim();
+  }
+  return text;
 }
 
 function isNoise(line: string): boolean {

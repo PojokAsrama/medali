@@ -4,7 +4,7 @@ import { heldOn, takingPlaceOn, weekdayOf } from "./activity-days";
 import type { ActivityCategory } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
 import { ORGANISER_WORDS, religionsWords } from "./activity-words";
-import type { DayPart } from "./day-change";
+import { type DayPart, saysPlace } from "./day-change";
 
 /** One activity of a day of a week, as the screens show it. */
 export interface WeekLine {
@@ -69,7 +69,7 @@ export function lineOf(activity: ActivityRow): WeekLine {
     name: activity.name,
     category: activity.category,
     location: parts?.[0]?.place || activity.location,
-    note: noteOf(parts?.length ? { ...activity, location: "" } : activity),
+    note: noteOf(saysPlace(parts) ? { ...activity, location: "" } : activity),
   };
 }
 

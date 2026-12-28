@@ -65,6 +65,13 @@ export function changeOn(
   return changes?.find((change) => change.day === day) ?? null;
 }
 
+/** Whether the lines of a message give a place of their own. */
+export function saysPlace(parts: readonly DayPart[] | undefined): boolean {
+  return Boolean(
+    parts?.some((part) => part.place || part.religionPlaces.length > 0),
+  );
+}
+
 /**
  * The time of an activity as the schedule shows it: the words of the
  * message with their times when one changed the date, else its hours.

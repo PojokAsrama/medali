@@ -47,6 +47,11 @@ describe("planSchedule", () => {
     ]);
   });
 
+  it("keeps the usual start for a dorm the message does not name", () => {
+    const { activities } = planOf("*MAKAN PAGI (Dana Rakca)*\n⏰ : 06.50");
+    expect(activities).toMatchObject([{ startTime: "06:00" }]);
+  });
+
   it("matches another spelling and keeps the usual length past the end", () => {
     const { activities, unmentioned } = planOf("*SHOLAT MAGHRIB*\n⏰ : 18.40");
     expect(activities).toMatchObject([

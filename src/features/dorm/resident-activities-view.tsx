@@ -7,7 +7,7 @@ import { Rundown } from "./activity-detail";
 import type { ActivityRow } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
 import { hoursWords, placeWords } from "./activity-words";
-import { timeWords } from "./day-change";
+import { saysPlace, timeWords } from "./day-change";
 import { DayParts } from "./day-parts";
 import { HistoryTable } from "./history-table";
 import type { ResidentActivities } from "./resident-activities";
@@ -18,8 +18,9 @@ function whenAndWhere(activity: ActivityRow): string {
   const parts = activity.dayChanges?.[0]?.parts;
   const hours = hoursWords(activity.startTime, activity.endTime);
   // The lines of a schedule message give their own places below.
-  if (parts?.length) return timeWords(hours, parts);
-  return `${hours} · ${placeWords(activity.location)}`;
+  const when = timeWords(hours, parts);
+  if (saysPlace(parts)) return when;
+  return `${when} · ${placeWords(activity.location)}`;
 }
 
 /** One activity of today: when and where, its state, who leads it, and Rincian. */

@@ -164,10 +164,20 @@ interface Change {
   today: string;
 }
 
-async function dropDayChanges(tx: Database, id: string): Promise<void> {
+async function takeSavedHours(
+  tx: Database,
+  id: string,
+  { startTime, endTime }: ActivityInput,
+): Promise<void> {
   await tx
-    .delete(dormDayActivities)
-    .where(eq(dormDayActivities.activityId, id));
+    .update(dormDayActivities)
+    .set({ startTime, endTime, parts: [] })
+    .where(
+      and(
+        eq(dormDayActivities.activityId, id),
+        eq(dormDayActivities.isCancelled, false),
+      ),
+    );
 }
 
 async function save(
@@ -201,7 +211,7 @@ async function save(
   if (!daysOff.ok) return daysOff;
   await writeVersion(tx, current, parsed.value, change.today);
   // A one-off takes the hours just saved, not those of an earlier jarkom.
-  if (!isRoutine(current)) await dropDayChanges(tx, change.id);
+  if (!isRoutine(current)) await takeSavedHours(tx, change.id, parsed.value);
   await putDaysOff(tx, change.id, daysOff.value);
   await markChanged(tx, change.id, change.actorId);
   return { ok: true, value: { ...parsed.value, daysOff: daysOff.value } };
