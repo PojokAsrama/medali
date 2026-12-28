@@ -1,6 +1,12 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { Database } from "@/db/connect";
-import { accounts, mentorGroups, mentoringMeetings } from "@/db/schema";
+import {
+  accounts,
+  mentorGroupMembers,
+  mentorGroups,
+  mentoringMeetings,
+} from "@/db/schema";
+import { cameBack } from "@/mentoring/came-back";
 import { countedMarks, marksOfStudents } from "@/mentoring/counted-marks";
 import type { StoredOldGroupLine } from "@/mentoring/meeting-owner";
 import { IS_REGROUPED } from "@/mentoring/old-group";
@@ -61,10 +67,28 @@ async function readCarried(
   }));
 }
 
+async function isRegrouped(db: Database, groupId: string): Promise<boolean> {
+  const [regrouped] = await db
+    .select({ id: mentorGroups.id })
+    .from(mentorGroups)
+    .where(and(eq(mentorGroups.id, groupId), IS_REGROUPED));
+  return regrouped !== undefined;
+}
+
+/** The members who came back to the group when a regrouping was cancelled. */
+async function readCameBack(db: Database, groupId: string): Promise<string[]> {
+  const rows = await db
+    .select({ id: mentorGroupMembers.studentId })
+    .from(mentorGroupMembers)
+    .where(and(eq(mentorGroupMembers.groupId, groupId), cameBack(db)));
+  return rows.map((row) => row.id);
+}
+
 /**
  * What the members of a group have on the lists of other mentors after a
- * regrouping, and what those mentors still have to fill in. Nothing for a
- * group no regrouping touched. `lines` are the members' Kelompok lama.
+ * regrouping, and what those mentors still have to fill in. A group no
+ * regrouping in force touched has only what the new mentors of a cancelled
+ * one filled in for the members who came back to it. `lines` are the members' Kelompok lama.
  */
 export async function readOthersLists(
   db: Database,
@@ -73,11 +97,12 @@ export async function readOthersLists(
   lines: readonly StoredOldGroupLine[],
   memberIds: readonly string[],
 ): Promise<OthersLists> {
-  const [regrouped] = await db
-    .select({ id: mentorGroups.id })
-    .from(mentorGroups)
-    .where(and(eq(mentorGroups.id, groupId), IS_REGROUPED));
-  if (!regrouped) return { carried: [], unfilled: [] };
+  if (!(await isRegrouped(db, groupId))) {
+    const returned = await readCameBack(db, groupId);
+    const own = memberIds.filter((id) => returned.includes(id));
+    const carried = await readCarried(db, groupId, periodId, own);
+    return { carried, unfilled: [] };
+  }
   const oldIds = [...new Set(lines.map((line) => line.groupId))];
   const [carried, saved] = await Promise.all([
     readCarried(db, groupId, periodId, memberIds),

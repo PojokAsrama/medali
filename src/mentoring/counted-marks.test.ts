@@ -6,6 +6,9 @@ import type { Database } from "@/db/connect";
 import {
   academicPeriods,
   accounts,
+  cohortAssignmentOldGroups,
+  cohortAssignments,
+  mentorGroupMemberChanges,
   mentorGroupMembers,
   mentorGroups,
   students,
@@ -101,6 +104,31 @@ async function regroup(db: Database, records: Records): Promise<string> {
   return id;
 }
 
+/** Ticks groups in the draft of the next regrouping, which fixes nothing. */
+async function tick(db: Database, records: Records, groupIds: string[]) {
+  const [draft] = await db
+    .insert(cohortAssignments)
+    .values({
+      stage: 1,
+      periodId: records.periodId,
+      round: 2,
+      status: "draft",
+      targetSize: 30,
+      method: "by_class",
+      savedAt: new Date(),
+      savedBy: records.by,
+    })
+    .returning();
+  if (!draft) throw new Error("The draft was not added.");
+  await db.insert(cohortAssignmentOldGroups).values(
+    groupIds.map((groupId) => ({
+      assignmentId: draft.id,
+      groupId,
+      lastMeeting: 1,
+    })),
+  );
+}
+
 /** Saves a meeting of a group where these students are marked. */
 function meet(
   db: Database,
@@ -170,7 +198,79 @@ describe("countedMarks", () => {
   });
 });
 
+describe("countedMarks after a cancel", () => {
+  it("counts one mark also once staff untick the old group in the draft", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = await regroup(db, records);
+      const { ani, old, formed, by } = records;
+      const later = new Date("2697-12-01");
+      await meet(db, records, formed, 3, { [ani]: "present" }, later);
+      await cancelTestRegroup(db, id, by);
+      await db.delete(cohortAssignmentOldGroups);
+      expect(await marksOf(db, records, ani)).toEqual([[3, "present"]]);
+
+      await meet(db, records, old, 3, { [ani]: "sick" });
+
+      expect(await marksOf(db, records, ani)).toEqual([[3, "sick"]]);
+    });
+  });
+
+  it("counts the newest of two cancelled groups while there is no other", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = await regroup(db, records);
+      const { ani, formed, other, by } = records;
+      const later = new Date("2697-12-01");
+      await meet(db, records, formed, 3, { [ani]: "present" });
+      await meet(db, records, other, 3, { [ani]: "sick" }, later);
+      await cancelTestRegroup(db, id, by);
+      await db
+        .update(mentorGroups)
+        .set({ endedAt: new Date(), endedBy: by, formedIn: id })
+        .where(eq(mentorGroups.id, other));
+
+      expect(await marksOf(db, records, ani)).toEqual([[3, "sick"]]);
+    });
+  });
+});
+
 describe("countedMarks of a student moved by hand", () => {
+  it("keeps both marks also while a draft ticks both groups", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { ani, old, other } = records;
+      await put(db, other, [ani]);
+      await meet(db, records, old, 1, { [ani]: "present" });
+      await meet(db, records, other, 1, { [ani]: "present" });
+
+      await tick(db, records, [old, other]);
+
+      expect(await marksOf(db, records, ani)).toHaveLength(2);
+    });
+  });
+
+  it("counts the group the regrouping took them out of, whichever is saved last", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { ani, old, formed, other, periodId, by } = records;
+      const later = new Date("2697-12-01");
+      await meet(db, records, other, 1, { [ani]: "absent" }, later);
+      await meet(db, records, old, 1, { [ani]: "present" });
+      await put(db, old, [ani]);
+      await fixTestRegroup(db, {
+        periodId,
+        day: "2697-10-01",
+        by,
+        old: { [old]: 1, [other]: 1 },
+        formed: [formed],
+      });
+      await put(db, formed, [ani]);
+
+      expect(await marksOf(db, records, ani)).toEqual([[1, "present"]]);
+    });
+  });
+
   it("keeps the marks of both groups, also for the same meeting", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
@@ -217,6 +317,33 @@ describe("readFilledMeetings", () => {
       const filled = await readFilledMeetings(db, [other], periodId);
 
       expect(filled.get(other)).toBeUndefined();
+    });
+  });
+
+  it("gives a group back in force what the cancelled one filled in, ticked or not, and not another group", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const id = await regroup(db, records);
+      const { ani, old, formed, other, periodId, by } = records;
+      await meet(db, records, formed, 3, { [ani]: "present" });
+      await cancelTestRegroup(db, id, by);
+      await db.delete(cohortAssignmentOldGroups);
+
+      const back = await readFilledMeetings(db, [old, other], periodId);
+      expect([...back]).toEqual([[old, 1]]);
+
+      await db.delete(mentorGroupMembers);
+      await put(db, other, [ani]);
+      await db.insert(mentorGroupMemberChanges).values({
+        studentId: ani,
+        groupBefore: old,
+        groupAfter: other,
+        changedBy: by,
+        changedAt: new Date(Date.now() + 1000),
+      });
+
+      const moved = await readFilledMeetings(db, [old, other], periodId);
+      expect([...moved]).toEqual([]);
     });
   });
 });

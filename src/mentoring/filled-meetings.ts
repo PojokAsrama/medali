@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, eq, inArray, ne, or } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   mentorGroupMembers,
@@ -8,6 +8,7 @@ import {
   students,
 } from "@/db/schema";
 import { ACTIVE_MEMBER } from "./active-member";
+import { cameBack } from "./came-back";
 import { countedMarks } from "./counted-marks";
 import { IS_REGROUPED } from "./old-group";
 
@@ -54,7 +55,7 @@ function readBrought(
     .where(
       and(
         inArray(mentorGroupMembers.groupId, [...groupIds]),
-        IS_REGROUPED,
+        or(IS_REGROUPED, cameBack(db)),
         ACTIVE_MEMBER,
       ),
     );

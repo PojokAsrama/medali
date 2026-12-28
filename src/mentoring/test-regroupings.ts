@@ -98,9 +98,11 @@ export async function cancelTestRegroup(
     .where(eq(mentorGroups.formedIn, id))
     .returning({ id: mentorGroups.id });
   const formedIds = formed.map((group) => group.id);
-  await db
+  const left = await db
     .delete(mentorGroupMembers)
-    .where(inArray(mentorGroupMembers.groupId, formedIds));
+    .where(inArray(mentorGroupMembers.groupId, formedIds))
+    .returning();
+  if (left.length > 0) await db.insert(mentorGroupPastMembers).values(left);
   const back = await db
     .delete(mentorGroupPastMembers)
     .where(and(eq(mentorGroupPastMembers.regroupedIn, id)))

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
 import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { students } from "@/db/schema";
+import { cohortAssignmentOldGroups, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import type { MarksByStudent } from "@/mentoring/meeting-ids";
 import {
@@ -15,6 +15,7 @@ import {
 import { listAttendanceGroups, mayFillInFor } from "./attendance-groups";
 import { NOT_SAVED_YET } from "./attendance-input";
 import { listOldAttendanceGroups } from "./old-attendance-groups";
+import { readOthersLists } from "./others-lists";
 import {
   GROUP_NOT_HELD,
   NOBODY_HAS_MEETING,
@@ -269,11 +270,45 @@ describe("the lists of a Kelompok lama of a mentor with another role", () => {
         expect(attendanceRowsFor(actor)?.kind).toBe("all");
         expect(old.map((group) => group.id)).toEqual([groupId]);
         expect(mayFillInFor(fillLimit, old[0]?.mentor?.id ?? null)).toBe(true);
-        const sent = { groupId, number: 1, marks: { [ani]: "present" } } as const;
+        const sent = {
+          groupId,
+          number: 1,
+          marks: { [ani]: "present" },
+        } as const;
         expect((await save(db, records, actor, sent)).ok).toBe(true);
       });
     },
   );
+});
+
+describe("the lists of a group back in force after a cancel", () => {
+  it("show what the new mentor filled in, also once the draft does not tick it", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { newMentor, newGroup, oldGroup, ani, baru, period } = records;
+      const sent = {
+        groupId: newGroup,
+        number: 3,
+        marks: { [ani]: "present", [baru]: "present" },
+      } as const;
+      expect((await save(db, records, newMentor, sent)).ok).toBe(true);
+      await cancelTestRegroup(db, records.regrouping, records.head.id);
+      await db.delete(cohortAssignmentOldGroups);
+
+      const { carried, unfilled } = await readOthersLists(
+        db,
+        oldGroup,
+        period.id,
+        [],
+        [ani],
+      );
+
+      expect(carried).toMatchObject([
+        { studentId: ani, mark: "present", mentor: "Pengasuh Uji Baru" },
+      ]);
+      expect(unfilled).toEqual([]);
+    });
+  });
 });
 
 describe("the lists of a new group", () => {

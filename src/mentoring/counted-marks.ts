@@ -1,24 +1,38 @@
-import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  not,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "@/db/connect";
 import {
   mentorGroupMembers,
+  mentorGroupPastMembers,
   mentorGroups,
   mentoringAttendance,
   mentoringMeetings,
 } from "@/db/schema";
-import { NOT_ENDED } from "./group-in-force";
-import { IS_OLD_GROUP, IS_REGROUPED } from "./old-group";
+import { IS_OLD_GROUP, IS_REGROUPED, isCancelledNew } from "./old-group";
 
 /**
  * A group whose marks go with its students to the group they are in now:
  * a "Kelompok lama", and one a cancelled regrouping had formed.
  */
-const GOES_WITH_STUDENT = sql<boolean>`(${IS_OLD_GROUP} or (${mentorGroups.formedIn} is not null and ${mentorGroups.endedAt} is not null))`;
+const GOES_WITH_STUDENT = sql<boolean>`(${IS_OLD_GROUP} or ${isCancelledNew(mentorGroups)})`;
 
-/** A mark of the group the student is in now, else one of a group that still counts. */
+/**
+ * A mark of the group the student is in now, else of one a regrouping
+ * took them out of: they may have left another one by hand before.
+ */
 const FIRST_CHOICE = sql`case
   when ${mentorGroupMembers.studentId} is not null then 0
-  when ${NOT_ENDED} or ${IS_OLD_GROUP} then 1
+  when ${mentorGroupPastMembers.studentId} is not null then 1
   else 2
 end`;
 
@@ -30,11 +44,36 @@ end`;
 const COUNTED_APART = sql`case when not ${IS_REGROUPED} then ${mentorGroups.id} end`;
 
 /**
+ * A mark of a cancelled new group while the student has one for the same
+ * meeting on the list of any group that was not cancelled.
+ */
+function givesWay(db: Database): SQL | undefined {
+  const mark = alias(mentoringAttendance, "other_mark");
+  const meeting = alias(mentoringMeetings, "other_meeting");
+  const group = alias(mentorGroups, "other_group");
+  const otherMark = db
+    .select({ one: sql`1` })
+    .from(mark)
+    .innerJoin(meeting, eq(meeting.id, mark.meetingId))
+    .innerJoin(group, eq(group.id, meeting.groupId))
+    .where(
+      and(
+        eq(mark.studentId, mentoringAttendance.studentId),
+        eq(meeting.periodId, mentoringMeetings.periodId),
+        eq(meeting.number, mentoringMeetings.number),
+        not(isCancelledNew(group)),
+      ),
+    );
+  return and(isCancelledNew(mentorGroups), exists(otherMark));
+}
+
+/**
  * The marks that count of each student in a period, as a table to join. A
  * regrouping can leave a student with two marks for one meeting, on the
  * lists of two mentors, and then one counts: that of the group they are
- * in now, then one of a group in force or a "Kelompok lama", and then the
- * one saved last. `ofStudents` narrows the students read.
+ * in now, then of the one a regrouping took them out of, and then the one
+ * saved last. A mark of a cancelled new group counts only while there is
+ * no other for the meeting. `ofStudents` narrows the students read.
  */
 export function countedMarks(
   db: Database,
@@ -66,7 +105,21 @@ export function countedMarks(
         eq(mentorGroupMembers.groupId, mentoringMeetings.groupId),
       ),
     )
-    .where(and(eq(mentoringMeetings.periodId, periodId), ofStudents))
+    .leftJoin(
+      mentorGroupPastMembers,
+      and(
+        eq(mentorGroupPastMembers.studentId, mentoringAttendance.studentId),
+        eq(mentorGroupPastMembers.groupId, mentoringMeetings.groupId),
+        isNotNull(mentorGroupPastMembers.regroupedIn),
+      ),
+    )
+    .where(
+      and(
+        eq(mentoringMeetings.periodId, periodId),
+        ofStudents,
+        sql`not (${givesWay(db)})`,
+      ),
+    )
     .orderBy(
       mentoringAttendance.studentId,
       mentoringMeetings.number,
