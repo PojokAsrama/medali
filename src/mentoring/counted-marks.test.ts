@@ -10,6 +10,7 @@ import {
   cohortAssignments,
   mentorGroupMemberChanges,
   mentorGroupMembers,
+  mentorGroupPastMembers,
   mentorGroups,
   students,
   studyPrograms,
@@ -346,4 +347,43 @@ describe("readFilledMeetings", () => {
       expect([...moved]).toEqual([]);
     });
   });
+
+  it.each(["cancelled", "ended when its last member left"])(
+    "does not follow a student who left the new group before it was %s",
+    async (how) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const id = await regroup(db, records);
+        const { ani, formed, other, periodId, by } = records;
+        await meet(db, records, formed, 3, { [ani]: "present" });
+        // As a student leaves for a group of another Tahapan.
+        await db.delete(mentorGroupMembers);
+        await db.insert(mentorGroupMemberChanges).values({
+          studentId: ani,
+          groupBefore: formed,
+          groupAfter: null,
+          changedBy: by,
+          changedAt: new Date(Date.now() - 1000),
+        });
+        await db
+          .insert(mentorGroupPastMembers)
+          .values({ groupId: formed, studentId: ani });
+        await put(db, other, [ani]);
+        if (how === "cancelled") {
+          await db
+            .update(cohortAssignments)
+            .set({ status: "cancelled" })
+            .where(eq(cohortAssignments.id, id));
+        }
+        await db
+          .update(mentorGroups)
+          .set({ endedAt: new Date(), endedBy: by })
+          .where(eq(mentorGroups.id, formed));
+
+        const filled = await readFilledMeetings(db, [other], periodId);
+
+        expect([...filled]).toEqual([]);
+      });
+    },
+  );
 });
