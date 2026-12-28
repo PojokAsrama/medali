@@ -597,7 +597,7 @@ describe("Haid and Mandi wajib for the BAM - Kerohanian groups", () => {
 
       expect(handMade).toEqual(REASON_NOT_ALLOWED);
       expect(shown).toMatchObject({
-        floor: { seesReasons: false, choices: { [hindu]: "excused" } },
+        floor: { seesReasons: true, choices: { [hindu]: "excused" } },
       });
       expect(JSON.stringify(shown)).not.toContain('"ghusl"');
       expect(kept).toEqual({ ok: true, value: 2 });
