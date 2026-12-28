@@ -56,15 +56,17 @@ export async function readOldGroupTerms(
 
 /**
  * The "Kelompok lama" of a period whose mentors were the ones a row limit
- * names, for them to complete the lists. A limit that opens groups in
- * another way opens none of these.
+ * names, for them to complete the lists. The limit is that of the groups
+ * the account may fill in for, null for one that only reads: a role that
+ * reads every group does not take them from a mentor who has it as well.
  */
 export async function listOldAttendanceGroups(
   db: Database,
-  limit: RowLimit,
+  fillLimit: RowLimit | null,
   periodId: string,
 ): Promise<OldAttendanceGroup[]> {
-  if (limit.kind === "all" || limit.menteesOf.length === 0) return [];
+  if (fillLimit === null || fillLimit.kind === "all") return [];
+  if (fillLimit.menteesOf.length === 0) return [];
   const rows = await db
     .select({
       id: mentorGroups.id,
@@ -97,7 +99,7 @@ export async function listOldAttendanceGroups(
     .where(
       and(
         eq(cohortAssignments.periodId, periodId),
-        inArray(mentorGroupMentors.mentorId, limit.menteesOf),
+        inArray(mentorGroupMentors.mentorId, fillLimit.menteesOf),
       ),
     )
     .orderBy(

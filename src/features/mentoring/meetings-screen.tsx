@@ -295,7 +295,9 @@ export async function MeetingsScreen({
     readRunningPeriod(db),
   ]);
   const old =
-    period === null ? [] : await listOldAttendanceGroups(db, limit, period.id);
+    period === null
+      ? []
+      : await listOldAttendanceGroups(db, fillLimit, period.id);
   return (
     <>
       <MentoringHead

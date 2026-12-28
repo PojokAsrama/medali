@@ -12,7 +12,7 @@ import {
   cancelTestRegroup,
   fixTestRegroup,
 } from "@/mentoring/test-regroupings";
-import { listAttendanceGroups } from "./attendance-groups";
+import { listAttendanceGroups, mayFillInFor } from "./attendance-groups";
 import { NOT_SAVED_YET } from "./attendance-input";
 import { listOldAttendanceGroups } from "./old-attendance-groups";
 import {
@@ -35,7 +35,7 @@ import {
   addTestProgram,
   addTestStudent,
 } from "./test-records";
-import { attendanceRowsFor } from "./visible-attendance";
+import { attendanceRowsFor, filledRowsFor } from "./visible-attendance";
 
 const inTestDatabase = withTestDatabase();
 
@@ -229,7 +229,8 @@ describe("the lists of a Kelompok lama", () => {
       const oldOf = async (account: AccountForAccess) => {
         const limit = attendanceRowsFor(account);
         if (limit === null) throw new Error("The account reads attendance.");
-        const old = await listOldAttendanceGroups(db, limit, period.id);
+        const fillLimit = filledRowsFor(account);
+        const old = await listOldAttendanceGroups(db, fillLimit, period.id);
         const inForce = await listAttendanceGroups(db, limit);
         return {
           old: old.map((group) => [group.id, group.old]),
@@ -248,6 +249,31 @@ describe("the lists of a Kelompok lama", () => {
       expect(await oldOf(oldMentor)).toEqual({ old: [], isInForce: true });
     });
   });
+});
+
+describe("the lists of a Kelompok lama of a mentor with another role", () => {
+  it.each(["director", "head_of_unit"] as const)(
+    "are offered to and taken from one who is also %s",
+    async (role) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const { period, oldGroup: groupId, ani } = records;
+        const actor: AccountForAccess = {
+          ...records.oldMentor,
+          roles: ["mentor", role],
+        };
+
+        const fillLimit = filledRowsFor(actor);
+        const old = await listOldAttendanceGroups(db, fillLimit, period.id);
+
+        expect(attendanceRowsFor(actor)?.kind).toBe("all");
+        expect(old.map((group) => group.id)).toEqual([groupId]);
+        expect(mayFillInFor(fillLimit, old[0]?.mentor?.id ?? null)).toBe(true);
+        const sent = { groupId, number: 1, marks: { [ani]: "present" } } as const;
+        expect((await save(db, records, actor, sent)).ok).toBe(true);
+      });
+    },
+  );
 });
 
 describe("the lists of a new group", () => {
