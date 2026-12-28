@@ -44,6 +44,24 @@ describe("may", () => {
     }
   });
 
+  it("lets only Kepala Unit and Pengelola Asrama manage BAM roles", () => {
+    const managers = ROLE_IDS.filter((role) => may([role], "manage_bam_roles"));
+    expect(managers).toEqual(["head_of_unit", "dorm_manager"]);
+  });
+
+  it("opens Peran BAM to Pengelola Asrama only, without the staff accounts", () => {
+    const openers = ROLE_IDS.filter((role) =>
+      mayOpenTab([role], "settings", "bam_roles"),
+    );
+    expect(openers).toEqual(["dorm_manager"]);
+    expect(mayOpenTab(["dorm_manager"], "settings", "users")).toBe(false);
+    // Pengaturan still opens on its first tab, as before.
+    expect(paths(tabsFor(["dorm_manager"], "settings"))).toEqual([
+      "mahasiswa",
+      "bam",
+    ]);
+  });
+
   it("lets only Kepala Unit and Pegawai UPK manage the posters of Pengumuman", () => {
     const managers = ROLE_IDS.filter((role) =>
       may([role], "manage_announcements"),
