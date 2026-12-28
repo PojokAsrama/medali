@@ -15,7 +15,7 @@ import { addDraftGroup } from "./add-draft-group";
 import { addDraftMember } from "./add-draft-member";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
-import { type ClassPreview, classPreviewOf } from "./class-groups";
+import { classPreviewOf, type MarkedPreview } from "./class-groups";
 import { deleteDraftGroup } from "./delete-draft-group";
 import {
   parseDraftKey,
@@ -33,7 +33,7 @@ import { checkSentGroupFile } from "./group-file-check";
 import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
 import { readSentDraftKey } from "./running-key";
-import { readClassSplit, saveClassGroups } from "./save-class-groups";
+import { markOf, readClassSplit, saveClassGroups } from "./save-class-groups";
 import { saveGroupFile } from "./save-group-file";
 
 /**
@@ -91,13 +91,14 @@ export async function saveGroupFileAction(
  */
 export async function previewClassGroupsAction(
   form: FormData,
-): Promise<Parsed<ClassPreview>> {
-  await preparer();
+): Promise<Parsed<MarkedPreview>> {
+  const actor = await preparer();
   const stage = stageOf(text(form, "stage"));
   if (stage === null) return NOT_UNDERSTOOD;
-  const split = await readClassSplit(database(), stage);
+  const split = await readClassSplit(database(), actor, stage);
   if (!split.ok) return split;
-  return { ok: true, value: classPreviewOf(split.value) };
+  const preview = classPreviewOf(split.value);
+  return { ok: true, value: { ...preview, mark: markOf(split.value) } };
 }
 
 /** "Simpan" of "Mengikuti kelas akademik": the classes replace the draft shown. */
@@ -108,7 +109,12 @@ export async function saveClassGroupsAction(
   const actor = await preparer();
   const key = parseDraftKey(await draftKey(form));
   if (!key.ok) return { error: key.error, done: null };
-  const saved = await saveClassGroups(database(), actor, key.value);
+  const saved = await saveClassGroups(
+    database(),
+    actor,
+    key.value,
+    text(form, "mark"),
+  );
   const stage = stageName(key.value.stage);
   return changeAnswer(
     saved,

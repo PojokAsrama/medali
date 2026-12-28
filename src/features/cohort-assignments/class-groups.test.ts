@@ -81,9 +81,17 @@ describe("splitByClass", () => {
     ]);
   });
 
-  it("numbers a name that a group in force has, in any letter case", () => {
+  it("adds the program studi to a name that a group in force has, in any letter case", () => {
     expect(namesOf([student("a", "Kelas A")], ["KELAS A"])).toEqual([
-      "Kelas A (2)",
+      "Kelas A D3PJK",
+    ]);
+  });
+
+  it("numbers a name that is taken with its program studi too", () => {
+    const taken = ["Kelas A", "Kelas A D3PJK"];
+
+    expect(namesOf([student("a", "Kelas A")], taken)).toEqual([
+      "Kelas A D3PJK (2)",
     ]);
   });
 

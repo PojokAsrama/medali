@@ -12,6 +12,7 @@ import {
   askBeforeClasses,
   type ClassGroupPreview,
   type ClassPreview,
+  type MarkedPreview,
 } from "./class-groups";
 import { batchLabel } from "./intake-summary";
 import { useChangeAnswer, useOneSave } from "./one-save";
@@ -87,7 +88,7 @@ export function ClassGroupsForm({
 }) {
   const { isSaving, save } = useOneSave();
   const [state, sendChange] = useChangeAnswer(saveClassGroupsAction);
-  const [answer, setAnswer] = useState<Parsed<ClassPreview> | null>(null);
+  const [answer, setAnswer] = useState<Parsed<MarkedPreview> | null>(null);
   const [reading, startReading] = useTransition();
 
   function look() {
@@ -98,12 +99,13 @@ export function ClassGroupsForm({
     });
   }
 
-  function saveClasses() {
+  function saveClasses(mark: string) {
     const question = askBeforeClasses(status);
     if (question !== null && !window.confirm(question)) return;
     const form = new FormData();
     form.set("stage", String(stage));
     form.set("version", String(version));
+    form.set("mark", mark);
     save(async () => {
       await sendChange(form);
       setAnswer(null);
@@ -140,7 +142,7 @@ export function ClassGroupsForm({
               type="button"
               className={shared.button}
               disabled={reading || isSaving}
-              onClick={saveClasses}
+              onClick={() => saveClasses(answer.value.mark)}
             >
               {isSaving ? "Menyimpan…" : "Simpan"}
             </button>

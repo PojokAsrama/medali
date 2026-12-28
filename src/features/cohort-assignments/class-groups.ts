@@ -6,6 +6,14 @@ import { GROUP_NAME_MAX, nameKey } from "./group-name";
 export const NO_CLASS_TO_GROUP =
   "Kelompok belum bisa dibentuk, karena mahasiswa tahapan ini yang belum punya kelompok tidak punya kelas akademik. Isi kelasnya di Pengaturan, atau unggah berkas kelompok.";
 
+/** What a Tahapan is told when no student of it waits for a group. */
+export const NOBODY_WAITS =
+  "Kelompok belum bisa dibentuk, karena semua mahasiswa aktif tahapan ini sudah punya kelompok atau tahapan ini belum punya mahasiswa.";
+
+/** What "Simpan" is told when the classes are not those shown any more. */
+export const CLASSES_CHANGED =
+  'Data kelas akademik berubah sejak pembagian ini ditampilkan, jadi belum disimpan. Tekan "Lihat pembagian" lagi, lalu periksa sebelum menyimpan.';
+
 /** What "Simpan" asks before the classes replace the draft, or null. */
 export function askBeforeClasses(
   status: AssignmentStatus | null,
@@ -120,8 +128,8 @@ function freeName(
 /**
  * Makes one group of each Kelas akademik of a program studi and jalur,
  * the case of its letters and extra blanks aside, named after the class.
- * A name two classes would share gets the code of the program studi, and
- * one that is still taken, also by a group in force, gets a number.
+ * A name that two classes would share, or that a group in force has, gets
+ * the code of the program studi, and one that is still taken a number.
  */
 export function splitByClass(
   students: readonly ClassStudent[],
@@ -133,8 +141,9 @@ export function splitByClass(
   const groups: ClassGroup[] = [];
   let placed = 0;
   for (const one of classes) {
-    const isShared = shared.has(nameKey(fittedName(one.label)));
-    const name = freeName(one.label, isShared ? placeCode(one) : "", used);
+    const key = nameKey(fittedName(one.label));
+    const needsPlace = shared.has(key) || used.has(key);
+    const name = freeName(one.label, needsPlace ? placeCode(one) : "", used);
     used.add(nameKey(name));
     placed += one.studentIds.length;
     const { studyProgramId, entryPath, programName, studentIds } = one;
@@ -153,6 +162,11 @@ export interface ClassPreview {
   groups: ClassGroupPreview[];
   members: number;
   withoutClass: number;
+}
+
+/** A preview with the mark of the split it is of, for "Simpan" to send. */
+export interface MarkedPreview extends ClassPreview {
+  mark: string;
 }
 
 /** What the screen shows of a split before it is saved: no student. */

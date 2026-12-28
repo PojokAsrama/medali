@@ -5,11 +5,16 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { NO_CLASS_TO_GROUP } from "./class-groups";
+import {
+  CLASSES_CHANGED,
+  NO_CLASS_TO_GROUP,
+  NOBODY_WAITS,
+} from "./class-groups";
+import type { DraftKey } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
 import { DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
-import { readClassSplit, saveClassGroups } from "./save-class-groups";
+import { markOf, readClassSplit, saveClassGroups } from "./save-class-groups";
 import { readAssignment } from "./stored-assignment";
 import { testDraftOf } from "./test-drafts";
 import {
@@ -18,6 +23,7 @@ import {
   addTestMentor,
   addTestProgram,
   addTestStudents,
+  type TestActor,
 } from "./test-records";
 import { EVERY_ROW } from "./visible-assignments";
 import { readWaitingStudents } from "./waiting-students";
@@ -46,6 +52,13 @@ async function addClasses(db: Database) {
   return program;
 }
 
+/** Presses "Lihat pembagian" and then "Simpan". */
+async function saveShown(db: Database, actor: TestActor, key: DraftKey) {
+  const shown = await readClassSplit(db, actor, key.stage);
+  const mark = shown.ok ? markOf(shown.value) : "";
+  return saveClassGroups(db, actor, key, mark);
+}
+
 async function draftNames(db: Database) {
   const draft = await testDraftOf(db, await keyOf(db));
   return draft.groups.map((group) => [group.name, group.members.length]);
@@ -59,7 +72,7 @@ describe("saveClassGroups", () => {
       await addTestStudents(db, program, 1, 9948300021, loose);
       const actor = await addTestActor(db, ["upk_staff"]);
 
-      const saved = await saveClassGroups(db, actor, await first(db));
+      const saved = await saveShown(db, actor, await first(db));
 
       expect(saved).toEqual({ ok: true, value: 2 });
       expect(await draftNames(db)).toEqual([
@@ -79,7 +92,7 @@ describe("saveClassGroups", () => {
       const head = await addTestActor(db, ["head_of_unit"]);
       await addTestMentor(db, { name: "Pengasuh Kelas Satu" });
       await addTestMentor(db, { name: "Pengasuh Kelas Dua" });
-      await saveClassGroups(db, actor, await first(db));
+      await saveShown(db, actor, await first(db));
       const key = await keyOf(db);
       await fillDraftMentors(db, actor, { ...key, version: 1 });
 
@@ -107,10 +120,10 @@ describe("saveClassGroups", () => {
     await inTestDatabase(async (db) => {
       await addClasses(db);
       const actor = await addTestActor(db, ["upk_staff"]);
-      await saveClassGroups(db, actor, await first(db));
+      await saveShown(db, actor, await first(db));
 
-      const stale = await saveClassGroups(db, actor, await first(db));
-      const again = await saveClassGroups(db, actor, {
+      const stale = await saveShown(db, actor, await first(db));
+      const again = await saveShown(db, actor, {
         ...(await keyOf(db)),
         version: 1,
       });
@@ -127,23 +140,58 @@ describe("saveClassGroups", () => {
       await addTestStudents(db, program, 2, 9948300031, { cohortYear: YEAR });
       const actor = await addTestActor(db, ["upk_staff"]);
 
-      const saved = await saveClassGroups(db, actor, await first(db));
+      const saved = await saveShown(db, actor, await first(db));
 
       expect(saved).toEqual({ ok: false, error: NO_CLASS_TO_GROUP });
-      expect(await readClassSplit(db, 1)).toEqual(saved);
+      expect(await readClassSplit(db, actor, 1)).toEqual(saved);
       expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
     });
   });
 
+  it("refuses classes that changed since they were shown", async () => {
+    await inTestDatabase(async (db) => {
+      await addClasses(db);
+      const actor = await addTestActor(db, ["upk_staff"]);
+      const shown = await readClassSplit(db, actor, 1);
+      if (!shown.ok) throw new Error(shown.error);
+      await db
+        .update(students)
+        .set({ className: "UJI 1-02" })
+        .where(eq(students.nim, "9948300001"));
+
+      const saved = await saveClassGroups(
+        db,
+        actor,
+        await first(db),
+        markOf(shown.value),
+      );
+
+      expect(saved).toEqual({ ok: false, error: CLASSES_CHANGED });
+      expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
+    });
+  });
+
+  it("says so when nobody waits for a group", async () => {
+    await inTestDatabase(async (db) => {
+      const actor = await addTestActor(db, ["upk_staff"]);
+
+      expect(await readClassSplit(db, actor, 1)).toEqual({
+        ok: false,
+        error: NOBODY_WAITS,
+      });
+    });
+  });
+
   it.each<RoleId>(["director", "head_of_program", "mentor", "student"])(
-    "refuses %s, and saves nothing",
+    "refuses %s the split and the save, and saves nothing",
     async (role) => {
       await inTestDatabase(async (db) => {
         await addClasses(db);
         const actor = await addTestActor(db, [role]);
 
-        const saved = await saveClassGroups(db, actor, await first(db));
+        const saved = await saveShown(db, actor, await first(db));
 
+        expect(await readClassSplit(db, actor, 1)).toEqual(NOT_ALLOWED);
         expect(saved).toEqual(NOT_ALLOWED);
         expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
       });
@@ -156,7 +204,7 @@ describe("saveClassGroups", () => {
       await inTestDatabase(async (db) => {
         await addClasses(db);
         const actor = await addTestActor(db, [role]);
-        const saved = await saveClassGroups(db, actor, await first(db));
+        const saved = await saveShown(db, actor, await first(db));
         expect(saved.ok).toBe(true);
       });
     },
