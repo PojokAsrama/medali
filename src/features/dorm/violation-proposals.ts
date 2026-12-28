@@ -101,6 +101,29 @@ function notOnLeave(db: Database, held: ProposingCount): SQL {
 }
 
 /**
+ * The form or a BAM file has no violation in force of this type for the
+ * resident on that day: that would be the same absence. One proposed
+ * from another activity of the day is not looked at.
+ */
+function notRecordedAs(db: Database, typeId: string, day: string): SQL {
+  return notExists(
+    db
+      .select({ id: dormViolations.id })
+      .from(dormViolations)
+      .where(
+        and(
+          eq(dormViolations.studentId, dormAttendanceMarks.studentId),
+          eq(dormViolations.typeId, typeId),
+          eq(dormViolations.day, day),
+          isNull(dormViolations.attendanceCountId),
+          isNull(dormViolations.cancelledAt),
+          isNull(dormViolations.removedAt),
+        ),
+      ),
+  );
+}
+
+/**
  * The marks of a count it proposes a type for: Telat and Tidak hadir, as
  * `proposedMark` tells them. Only a saved floor gives its residents
  * marks, so a resident of a floor not filled has none.
@@ -110,8 +133,18 @@ function proposedIn(db: Database, each: Proposing): SQL | undefined {
   return and(
     eq(dormAttendanceMarks.countId, each.countId),
     or(
-      late === null ? undefined : eq(dormAttendanceMarks.reason, "late"),
-      absent === null ? undefined : eq(dormAttendanceMarks.isAbsent, true),
+      late === null
+        ? undefined
+        : and(
+            eq(dormAttendanceMarks.reason, "late"),
+            notRecordedAs(db, late.id, each.day),
+          ),
+      absent === null
+        ? undefined
+        : and(
+            eq(dormAttendanceMarks.isAbsent, true),
+            notRecordedAs(db, absent.id, each.day),
+          ),
     ),
     notOnLeave(db, each),
   );

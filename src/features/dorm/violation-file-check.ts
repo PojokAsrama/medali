@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
@@ -6,6 +6,7 @@ import { dormViolations, dormViolationTypes } from "@/db/schema";
 import { checkFileShape, readFileText } from "@/files/csv-file";
 import type { SentFile } from "@/files/file-check";
 import type { Parsed } from "@/parsed";
+import { absenceKey } from "./absence-key";
 import {
   type FileType,
   fileIdBams,
@@ -64,6 +65,37 @@ async function readSavedIdBams(
 }
 
 /**
+ * The absences of the students that a violation in force, scheduled from
+ * "Usulan otomatis", holds already.
+ */
+async function readProposedAbsences(
+  db: Database,
+  studentIds: string[],
+): Promise<Set<string>> {
+  if (studentIds.length === 0) return new Set();
+  const rows = await db
+    .select({
+      studentId: dormViolations.studentId,
+      typeId: dormViolations.typeId,
+      day: dormViolations.day,
+    })
+    .from(dormViolations)
+    .where(
+      and(
+        inArray(dormViolations.studentId, studentIds),
+        isNotNull(dormViolations.attendanceCountId),
+        isNull(dormViolations.removedAt),
+        isNull(dormViolations.cancelledAt),
+      ),
+    );
+  const proposed = new Set<string>();
+  for (const { studentId, typeId, day } of rows) {
+    if (typeId !== null) proposed.add(absenceKey(studentId, typeId, day));
+  }
+  return proposed;
+}
+
+/**
  * Reads a sent violation file from the start and decides, row by row,
  * ready or skipped, by the residents and the types of `now`, the
  * server's clock. Saves nothing, and keeps nothing of the file.
@@ -86,10 +118,12 @@ export async function checkViolationFile(
     campusDay(now),
   );
   const types = await readTypesByCode(db);
+  const studentIds = [...residents.values()].map((resident) => resident.id);
   const facts = {
     residents,
     types,
     savedIdBams: await readSavedIdBams(db, fileIdBams(lines.value)),
+    proposedAbsences: await readProposedAbsences(db, studentIds),
     ownStudentId: actor.studentId,
     now,
   };

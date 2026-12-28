@@ -11,6 +11,7 @@ import {
   dormAttendanceCounts,
   dormAttendanceMarks,
   dormLeaves,
+  dormViolations,
   dormViolationTypes,
   students,
 } from "@/db/schema";
@@ -306,11 +307,33 @@ describe("readViolationProposals", () => {
     });
   });
 
-  it("keeps a violation recorded by hand apart: it hides no proposal", async () => {
+  it("is not hidden by a violation recorded by hand with another type or on another day", async () => {
     await inTestDatabase(async (db) => {
       const setting = await setUp(db);
-      await addTestViolation(db, setting.ani, setting.fillerId, DAY);
+      const { ani, fillerId, lateTypeId, absentTypeId } = setting;
+      await addTestViolation(db, ani, fillerId, DAY, { typeId: absentTypeId });
+      await addTestViolation(db, ani, fillerId, daysAfter(DAY, -1), {
+        typeId: lateTypeId,
+      });
 
+      expect(await proposed(db)).toHaveLength(2);
+    });
+  });
+
+  it("is left out once the same type is recorded for the student on that day by the form or a file, and comes back once that is cancelled", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const { ani, bea, fillerId, lateTypeId } = setting;
+      const id = await addTestViolation(db, ani, fillerId, DAY, {
+        typeId: lateTypeId,
+      });
+
+      expect(await proposed(db)).toEqual([[bea, "absent"]]);
+
+      await db
+        .update(dormViolations)
+        .set({ cancelledBy: fillerId, cancelledAt: at(DAY, "20:30") })
+        .where(eq(dormViolations.id, id));
       expect(await proposed(db)).toHaveLength(2);
     });
   });

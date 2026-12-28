@@ -12,6 +12,7 @@ import {
   addViolations,
   answerOf,
   keptUnder,
+  lockAbsences,
   lockListKey,
   type SavedViolations,
   type StoredViolation,
@@ -122,6 +123,7 @@ async function schedule(
   const visible = visibleTo(
     rowLimitForAction(actor, "schedule_dorm_violation_proposals"),
   );
+  await lockAbsences(tx);
   const proposals = await readPicked(tx, visible, picks, now);
   if (proposals.length !== picks.length) return PROPOSALS_CHANGED;
   const announcedAt = proposalsAnnouncedAt(now);

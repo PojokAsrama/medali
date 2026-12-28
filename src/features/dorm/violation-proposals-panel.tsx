@@ -33,7 +33,9 @@ export function ViolationProposalsPanel({
       <p className={styles.sub}>
         Penghuni yang ditandai Telat atau Tidak hadir pada presensi lantai.
         Hanya yang dicentang dan dijadwalkan yang menjadi pelanggaran. Usulan
-        ditampilkan sampai {PROPOSAL_DAYS} hari setelah kegiatannya.
+        ditampilkan sampai {PROPOSAL_DAYS} hari setelah kegiatannya. Yang sudah
+        tercatat dari formulir atau berkas BAM, dengan jenis yang sama pada hari
+        itu, tidak diusulkan.
       </p>
       {/*
        * Made anew for each page asked for, so a tick or an answer on one is

@@ -31,6 +31,14 @@ export async function lockListKey(tx: Database, key: string): Promise<void> {
   );
 }
 
+/**
+ * Lets "Jadwalkan" and a violation file in one at a time, until the
+ * transaction ends, so the two never keep the same absence at once.
+ */
+export async function lockAbsences(tx: Database): Promise<void> {
+  await lockListKey(tx, "dorm_violation_absences");
+}
+
 /** The violations kept under a key, the earliest entered first. */
 export async function keptUnder(
   tx: Database,

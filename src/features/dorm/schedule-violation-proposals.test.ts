@@ -22,6 +22,8 @@ import {
 } from "./test-proposals";
 import { EVERYONE } from "./test-records";
 import { addViolationActor, linesOf, violationsUnder } from "./test-violations";
+import { FROM_PROPOSAL } from "./violation-file";
+import { previewViolationFile } from "./violation-file-check";
 import {
   LIST_ALREADY_SENT,
   NOT_ALLOWED_TO_SCHEDULE,
@@ -79,6 +81,39 @@ function allViolations(db: Database) {
 }
 
 describe("scheduleViolationProposals", () => {
+  it("has a later violation file skip the absence it scheduled", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const actor = await actorAs(db);
+      await scheduleViolationProposals(
+        db,
+        actor,
+        crypto.randomUUID(),
+        sentFor(setting, [setting.ani]),
+        NOW,
+      );
+      const [type] = await db
+        .select({ code: dormViolationTypes.code })
+        .from(dormViolationTypes)
+        .where(eq(dormViolationTypes.id, setting.lateTypeId));
+      const file = {
+        name: "pelanggaran-harian.csv",
+        bytes: new TextEncoder().encode(
+          [
+            "id_bam,nim,kode_jenis,tanggal,diumumkan,poin,tindak_lanjut",
+            `L-usulan-1,9990091701,${type?.code},${DAY},${DAY} 19:30,1,TKS`,
+          ].join("\n"),
+        ),
+      };
+
+      const preview = await previewViolationFile(db, actor, file, NOW);
+
+      expect(preview.ok && preview.value.firstSkipped).toMatchObject([
+        { reason: FROM_PROPOSAL },
+      ]);
+    });
+  });
+
   it.each(["bam_compliance", "bam_kabid_sisfo"] as const)(
     "lets %s make a violation of each ticked mark, with the type of the activity, its points and a line in the log, announced at 19.45",
     async (role) => {

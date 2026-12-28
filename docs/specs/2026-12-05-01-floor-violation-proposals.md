@@ -35,6 +35,12 @@ announced at 19.45, as in the BAM system.
   those known by 19.45 are announced that day at 19.45, and later ones
   the next day at 19.45, with the usual 3-hour appeal window and their
   points.
+- When the form or a BAM file already recorded the same type for the
+  resident on that day, then no proposal is offered. Confirmed by a
+  check.
+- When a proposal was scheduled, then a later BAM file skips its row for
+  the same resident, type and day, with "Sudah tercatat dari Usulan
+  otomatis." Confirmed by a check.
 - When a proposal is not ticked, then it is never announced and gives no
   points.
 - When anyone else sends a hand-made tick, or a proposal for a resident
@@ -69,6 +75,9 @@ Decided while building, because the spec did not say:
 12. Nobody ticks their own mark.
 13. In the sample data, Sholat Maghrib berjamaah and Apel lantai have
     the types.
+14. One absence is counted once: the same resident, type and day. Two
+    activities of one day that share a type are still proposed apart. The
+    form itself is not stopped from recording it again.
 
 ## Steps
 
@@ -78,3 +87,5 @@ Decided while building, because the spec did not say:
   with its checks.
 - [x] 3. "Usulan otomatis" with ticking and "Jadwalkan", announced at
   19.45, with its checks.
+- [x] 4. One absence counted once across proposals, the form and BAM files,
+  with its checks.

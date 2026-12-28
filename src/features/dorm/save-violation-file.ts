@@ -12,6 +12,7 @@ import { WRITTEN_NOW } from "@/db/written-now";
 import type { SentFile } from "@/files/file-check";
 import { type UploadMark, uploadMarkOf } from "@/files/upload-mark";
 import type { Parsed } from "@/parsed";
+import { lockAbsences } from "./violation-batch";
 import type { ReadyViolationRow } from "./violation-file";
 import {
   checkViolationFile,
@@ -154,6 +155,7 @@ async function save(
   const taken = await answerTaken(tx, actor, upload);
   if (taken) return taken;
   if (await isListKey(tx, upload.id)) return FILE_ALREADY_SENT;
+  await lockAbsences(tx);
   const rows = await checkViolationFile(tx, actor, file, moment);
   if (!rows.ok) return rows;
   const { ready } = rows.value;
