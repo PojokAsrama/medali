@@ -7,6 +7,8 @@ import {
   dormClarifications,
   dormCleaningDuties,
   dormCleaningPhotos,
+  dormDamagePhotos,
+  dormDamageReports,
   dormReturnReports,
   dormViolationAppeals,
   sikuRequestPhotos,
@@ -48,6 +50,11 @@ function isRemovedSchedule(scheduleId: PgColumn): SQL<boolean> {
 /** A cleaning photo takes its status from its duty. */
 function ofCleaningDuty(column: PgColumn): SQL {
   return sql`(select ${column} from ${dormCleaningDuties} where ${dormCleaningDuties.id} = ${dormCleaningPhotos.dutyId})`;
+}
+
+/** A damage or repair photo takes its status from its report. */
+function ofDamageReport(column: PgColumn): SQL {
+  return sql`(select ${column} from ${dormDamageReports} where ${dormDamageReports.id} = ${dormDamagePhotos.reportId})`;
 }
 
 /** Cast, as Postgres refuses a bare constant in GROUP BY. */
@@ -122,6 +129,16 @@ export const PROOF_SOURCES: Record<ProofKind, ProofSource> = {
     removedAt: dormCleaningPhotos.fileRemovedAt,
     status: sql<string>`${ofCleaningDuty(dormCleaningDuties.status)}::text`,
     sentAt: dormCleaningPhotos.sentAt,
+    isScheduleRemoved: NO_SCHEDULE,
+  },
+  damage_photo: {
+    kind: "damage_photo",
+    table: dormDamagePhotos,
+    id: dormDamagePhotos.id,
+    keys: [dormDamagePhotos.photoKey],
+    removedAt: dormDamagePhotos.fileRemovedAt,
+    status: sql<string>`${ofDamageReport(dormDamageReports.status)}::text`,
+    sentAt: dormDamagePhotos.sentAt,
     isScheduleRemoved: NO_SCHEDULE,
   },
 };

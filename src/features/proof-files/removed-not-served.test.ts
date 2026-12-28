@@ -12,6 +12,7 @@ import { addTestPeriods } from "@/features/activities/test-records";
 import { openAppealProof } from "@/features/dorm/open-appeal-proof";
 import { openDormClarificationFile } from "@/features/dorm/open-clarification-file";
 import { openCleaningPhoto } from "@/features/dorm/open-cleaning-photo";
+import { openDamagePhoto } from "@/features/dorm/open-damage-photo";
 import { openReturnPhoto } from "@/features/dorm/open-return-photo";
 import { openRequestPhoto } from "@/features/siku/open-request-photo";
 import type { FileStore } from "@/files/file-store";
@@ -62,6 +63,7 @@ const OPENERS: Record<ProofKind, Opener> = {
       id,
       "3402-09-10",
     ),
+  damage_photo: openDamagePhoto,
 };
 
 /** A student opens the photo they sent; staff open every photo. */
@@ -101,6 +103,7 @@ describe("a file marked as removed", () => {
           "upk_staff",
           "assessor",
           "bam_bphk",
+          "dorm_manager",
         ]);
         const accounts: Opening[] = [
           setting.student,

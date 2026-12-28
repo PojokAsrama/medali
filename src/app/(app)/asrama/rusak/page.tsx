@@ -1,15 +1,31 @@
+import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
+import { database } from "@/db/database";
+import { currentDorm } from "@/features/dorm/current-dorm";
+import { DamageForm } from "@/features/dorm/damage-form";
+import { readDamageRooms } from "@/features/dorm/damage-rooms";
 import { residentHeader } from "@/features/dorm/resident-header";
+import shared from "@/ui/data-screen.module.css";
 import { TabbedHead } from "@/ui/tabbed-head";
 
-/** The tab Kerusakan aset. */
+/** The tab Kerusakan aset: a resident's report form of their own dorm. */
 export default async function DormDamagePage() {
   const { account, tabs } = await openPage("asrama", "rusak");
+  const dorm = await currentDorm(account.studentId);
+  const reports = dorm !== null && may(account.roles, "report_dorm_damage");
   return (
-    <TabbedHead
-      title="Asrama"
-      tabs={{ pagePath: "asrama", tabs, open: "rusak" }}
-      lede={await residentHeader(account.studentId)}
-    />
+    <>
+      <TabbedHead
+        title="Asrama"
+        tabs={{ pagePath: "asrama", tabs, open: "rusak" }}
+        lede={await residentHeader(account.studentId)}
+      />
+      {reports && (
+        <section className={shared.panel}>
+          <h2 className={shared.heading}>Lapor kerusakan</h2>
+          <DamageForm rooms={await readDamageRooms(database(), dorm)} />
+        </section>
+      )}
+    </>
   );
 }

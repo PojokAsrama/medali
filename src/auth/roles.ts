@@ -16,6 +16,7 @@ export const ACTIONS = [
   "set_dorm_residents",
   "view_dorm_damage",
   "view_all_dorm_damage",
+  "report_dorm_damage",
   "view_dorm_companions",
   "manage_dorm_companions",
   "view_dorm_cleaning",
@@ -189,6 +190,7 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Menambah penghuni asrama dan menjadikan mahasiswa non asrama",
   view_dorm_damage: "Melihat laporan kerusakan aset asrama",
   view_all_dorm_damage: "Melihat laporan kerusakan aset semua asrama",
+  report_dorm_damage: "Melaporkan kerusakan aset asrama",
   view_dorm_companions: "Melihat kakak pendamping",
   manage_dorm_companions: "Mengelola kakak pendamping",
   view_dorm_cleaning: "Melihat pembersihan asrama",
@@ -816,6 +818,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       "view_own_profile",
       "view_dorm_damage",
+      "report_dorm_damage",
       "view_own_character_achievement",
       "view_own_character_grade",
       "view_own_discipline_penalties",

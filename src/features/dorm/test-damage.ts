@@ -1,0 +1,65 @@
+import type { Database } from "@/db/connect";
+import { addTestRoom } from "@/dorms/test-records";
+import type { FileStore } from "@/files/file-store";
+import type { DamageFields } from "./damage-input";
+import { DAMAGE_PHOTO_FILE_NAMES } from "./damage-words";
+import { sendDamageReport } from "./send-damage-report";
+import { addTestResidents } from "./test-leave";
+
+/* Made-up residents, rooms and damage for the checks of damage reports. */
+
+export const DAMAGE_AT = new Date("2026-10-13T08:00:00+07:00");
+
+/** Bytes that start as a JPEG does. It is a picture of nobody. */
+export function damagePhoto() {
+  return {
+    name: DAMAGE_PHOTO_FILE_NAMES.damage,
+    bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]),
+  };
+}
+
+export function damageFields(values: Partial<DamageFields> = {}): DamageFields {
+  return {
+    floor: "2",
+    placeKind: "shared",
+    room: "",
+    area: "Ruang jemur",
+    asset: "AC",
+    otherAsset: "",
+    level: "minor",
+    note: "",
+    ...values,
+  };
+}
+
+/** Two residents of one dorm, a room on floor 2 there, and their reporting. */
+export async function addDamageSetting(
+  db: Database,
+  store: FileStore,
+  setting: { year: number; program: string; nims: [string, string] },
+  room: string,
+) {
+  const [first, second] = await addTestResidents(
+    db,
+    setting.year,
+    setting.program,
+    setting.nims,
+  );
+  if (!first || !second) throw new Error("The residents were not added.");
+  await addTestRoom(db, { number: room, floor: 2 });
+  const report = (
+    actor: typeof first,
+    values: Partial<DamageFields> = {},
+    id: string = crypto.randomUUID(),
+  ) =>
+    sendDamageReport(
+      db,
+      store,
+      actor,
+      id,
+      damageFields(values),
+      damagePhoto(),
+      DAMAGE_AT,
+    );
+  return { first, second, report };
+}
