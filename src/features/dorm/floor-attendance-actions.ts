@@ -33,12 +33,19 @@ async function anyFloorFiller(): Promise<Account> {
 }
 
 /**
- * The signed-in account when its role may fill the worship attendance;
- * any other is refused.
+ * The signed-in account when its role may fill the worship attendance,
+ * or may be an officer; whether it is on duty is decided by the save.
  */
 async function worshipFiller(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "fill_worship_attendance")) forbidden();
+  if (
+    !account ||
+    !(
+      may(account.roles, "fill_worship_attendance") ||
+      may(account.roles, "fill_worship_duty")
+    )
+  )
+    forbidden();
   return account;
 }
 

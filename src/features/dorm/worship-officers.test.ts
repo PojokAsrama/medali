@@ -1,9 +1,21 @@
 // Sample Tahun akademik of this file: 8812 to 8812.
 // Sample NIMs of this file: 9990096100 to 9990096199.
 import { describe, expect, it } from "vitest";
-import { academicPeriods } from "@/db/schema";
+import {
+  academicPeriods,
+  dormFloorAttendanceSwitches,
+  dormRoomPlaces,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { addTestProgram, addTestStudent } from "@/dorms/test-records";
+import {
+  addTestProgram,
+  addTestRoom,
+  addTestStudent,
+} from "@/dorms/test-records";
+import { NOT_A_PARTICIPANT } from "./count-messages";
+import { NOT_WORSHIP_FILLER } from "./floor-attendance-messages";
+import { saveFloorAttendance } from "./save-floor-attendance";
+import { addTestActivity } from "./test-activities";
 import { addTestActor } from "./test-records";
 import {
   addWorshipDuty,
@@ -93,6 +105,69 @@ describe("the daily officers of Kerohanian", () => {
       expect(await readDutyStudents(db, "islam", YESTERDAY)).toEqual([ani]);
       expect(await readDutyStudents(db, "islam", TODAY)).toEqual([]);
       expect(await readDutyStudents(db, "islam", TOMORROW)).toEqual([]);
+    });
+  });
+});
+
+describe("an officer on duty", () => {
+  it("fills the Muslim residents of their own floor, only on the date and while the floor is on", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, maria, manager } = await addRecords(db);
+      const roomId = await addTestRoom(db, {
+        dorm: "cipta_bakti",
+        floor: 2,
+        number: "261",
+      });
+      await db.insert(dormRoomPlaces).values([
+        { studentId: ani, roomId },
+        { studentId: maria, roomId },
+      ]);
+      const officer = await addTestActor(db, "Petugas Uji", ["student"], ani);
+      const activityId = await addTestActivity(db, manager.id, {
+        versions: [
+          {
+            name: "Subuh uji",
+            category: "worship",
+            pattern: "daily",
+            startsOn: TODAY,
+            endsOn: null,
+            startTime: "04:30",
+            endTime: "05:00",
+            byFloorCommanders: true,
+          },
+        ],
+      });
+      const sent = {
+        activityId,
+        day: TODAY,
+        floor: { dorm: "cipta_bakti", floor: 2 },
+        version: 0,
+        presentIds: [ani],
+        lateIds: [],
+        menstruationIds: [],
+        ghuslIds: [],
+        excusedIds: [],
+      } as const;
+      const save = (more: object = {}) =>
+        saveFloorAttendance(db, officer, { ...sent, ...more } as never, MOMENT);
+      const duty = { group: "islam", studentId: ani } as const;
+      await addWorshipStaff(db, manager, duty, MOMENT);
+
+      expect(await save()).toEqual(NOT_WORSHIP_FILLER);
+      await addWorshipDuty(db, manager, { ...duty, day: TODAY }, MOMENT);
+      // The floor is still off.
+      expect(await save()).toEqual(NOT_WORSHIP_FILLER);
+      await db.insert(dormFloorAttendanceSwitches).values({
+        dorm: "cipta_bakti",
+        floor: 2,
+        opensOn: TODAY,
+        changedBy: manager.id,
+        changedAt: MOMENT,
+      });
+      expect(await save({ presentIds: [maria] })).toEqual(NOT_A_PARTICIPANT);
+      expect(await save()).toEqual({ ok: true, value: 1 });
+      await removeWorshipStaff(db, manager, duty, MOMENT);
+      expect(await save({ version: 1 })).toEqual(NOT_WORSHIP_FILLER);
     });
   });
 });

@@ -50,6 +50,6 @@ None.
 
 1. [x] Keep the staff and the duties of each group with their history, with
    "Salin hari sebelumnya", for the managers only.
-2. [ ] Let the officer on duty fill, and refuse everyone else.
+2. [x] Let the officer on duty fill, and refuse everyone else.
 3. [ ] "Petugas Kerohanian" for the managers, and what the officer fills.
 4. [ ] Haid for the residents of the other groups.

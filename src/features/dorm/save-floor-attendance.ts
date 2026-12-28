@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may, mayWhereFloorIsOpen, worshipReachOf } from "@/auth/access";
+import { may, mayWhereFloorIsOpen } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
@@ -52,6 +52,7 @@ import {
 } from "./floor-choices";
 import { isFloorOpen } from "./floor-switches";
 import { readReasonSight } from "./reason-sight";
+import { readWorshipFill } from "./worship-reach";
 
 type Commander = Pick<Account, "id" | "roles" | "studentId">;
 
@@ -79,8 +80,9 @@ async function wrongFiller(
 ): Promise<Parsed<never> | null> {
   if (commanderFloorOf(floor) === null) return NOT_FLOOR_COMMANDER;
   if (isFilledByKerohanian(activity)) {
-    const mayFillWorship = may(actor.roles, "fill_worship_attendance");
-    return mayFillWorship ? null : NOT_WORSHIP_FILLER;
+    const { religions } = await readWorshipFill(tx, actor, floor, day);
+    const fillsNobody = religions !== "every_religion" && !religions.length;
+    return fillsNobody ? NOT_WORSHIP_FILLER : null;
   }
   const dorms = await readCommanderDormsReached(
     tx,
@@ -182,11 +184,14 @@ async function saveIn(
     return FLOOR_CHANGED;
   }
   const isWorship = isFilledByKerohanian(held);
+  const fill = isWorship
+    ? await readWorshipFill(tx, actor, sent.floor, sent.day)
+    : null;
   const participants = await readParticipants(
     tx,
     held,
     sent.day,
-    isWorship ? worshipReachOf(actor.roles) : "every_religion",
+    fill?.religions ?? "every_religion",
   );
   const residents = floorResidents(participants, sent.floor);
   // A group without residents there announces nothing for the others.
@@ -202,7 +207,8 @@ async function saveIn(
     activity: held,
     day: sent.day,
     kept: keptCount,
-    seesReasons: seesFloor(sight, sent.floor),
+    seesReasons:
+      seesFloor(sight, sent.floor) || (fill?.dutySeesReasons ?? false),
   });
   if (!kept.ok) return kept;
 
@@ -217,7 +223,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
   return (
     mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") ||
     may(actor.roles, "fill_any_floor") ||
-    may(actor.roles, "fill_worship_attendance")
+    may(actor.roles, "fill_worship_attendance") ||
+    may(actor.roles, "fill_worship_duty")
   );
 }
 

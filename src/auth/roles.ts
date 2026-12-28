@@ -43,6 +43,7 @@ export const ACTIONS = [
   "fill_any_floor",
   "fill_worship_attendance",
   "manage_worship_officers",
+  "fill_worship_duty",
   "report_all_floors",
   "see_floor_reasons",
   "see_own_floor_reasons",
@@ -230,6 +231,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengisi presensi lantai kegiatan ibadah; BAM - Kerohanian hanya untuk penghuni agamanya",
   manage_worship_officers:
     "Mengatur petugas harian Kerohanian; BAM - Kerohanian hanya untuk agamanya",
+  fill_worship_duty:
+    "Mengisi presensi lantai kegiatan ibadah pada tanggal dijadwalkan sebagai petugas Kerohanian",
   report_all_floors:
     "Membuat Laporan akumulasi presensi lantai; BAM - Kordum hanya asramanya",
   see_floor_reasons:
@@ -860,6 +863,7 @@ export const ROLES: Record<RoleId, Role> = {
       "fill_floor_attendance",
       "fill_switched_floor_attendance",
       "see_own_floor_reasons",
+      "fill_worship_duty",
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",
