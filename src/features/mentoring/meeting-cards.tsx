@@ -44,17 +44,31 @@ function CardAction({
   );
 }
 
-/** What other mentors filled in for members, or still have to. */
+/**
+ * What other mentors filled in for members, or still have to. A student
+ * moved by hand brings no list to the group, so there one line says why
+ * they are not on its own.
+ */
 function OthersLines({ card }: { card: MeetingCard }) {
+  const { carried = [], waitingFor = [] } = card;
+  const isMissing = card.isOthers || card.isPartlyOthers;
+  if (isMissing && carried.length === 0 && waitingFor.length === 0) {
+    return (
+      <p className={styles.cardLine}>
+        {card.isOthers ? "Semua" : "Sebagian"} anggota mengikuti pertemuan ini
+        dengan pengasuh sebelumnya.
+      </p>
+    );
+  }
   return (
     <>
-      {card.carried?.map(({ meeting, mentor, marks }) => (
+      {carried.map(({ meeting, mentor, marks }) => (
         <p key={meeting.id} className={styles.cardLine}>
           Diisi {mentor}, {shownDay(meeting.heldOn)}:{" "}
           {countWords(countMarks(Object.values(marks)), " · ")}
         </p>
       ))}
-      {card.waitingFor?.map((mentor) => (
+      {waitingFor.map((mentor) => (
         <p key={mentor} className={styles.cardLine}>
           Menunggu daftar hadir dari {mentor}
         </p>

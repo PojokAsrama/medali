@@ -100,11 +100,13 @@ async function GroupMeetings({
     const isPassedOn = old !== null && card.number > old.lastMeeting;
     // A group without members keeps its cards open, as before.
     const isOthers = members.length > 0 && own.length === 0;
+    const isPartlyOthers = own.length > 0 && own.length < members.length;
     const waitingFor = mentorsWaitedFor(
       others.unfilled.filter((line) => line.groupId !== group.id),
       card.number,
     );
-    return { ...card, own, isPassedOn, isOthers, waitingFor };
+    const whose = { isPassedOn, isOthers, isPartlyOthers };
+    return { ...card, own, ...whose, waitingFor };
   });
   const open = cards.find((card) => card.number === openNumber);
   return (

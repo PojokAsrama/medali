@@ -31,6 +31,8 @@ export interface MeetingCard {
   isPassedOn?: boolean;
   /** Whether every member has the meeting with an old mentor. */
   isOthers?: boolean;
+  /** Whether some members have it with an old mentor, and some do not. */
+  isPartlyOthers?: boolean;
   /** The lists of other mentors its members are marked on, if any. */
   carried?: CarriedList[];
   /** The old mentors whose list of the meeting is not filled in yet. */

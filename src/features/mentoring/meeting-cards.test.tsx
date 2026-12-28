@@ -81,6 +81,30 @@ describe("MeetingCards", () => {
     expect(card).not.toContain("Isi daftar hadir");
   });
 
+  it("says why members are missing from a card when nothing else does", () => {
+    const shown = cardsOf([
+      { number: 1, stored: null, isOthers: true },
+      { number: 2, stored: null, isPartlyOthers: true },
+      {
+        number: 3,
+        stored: null,
+        isPartlyOthers: true,
+        waitingFor: ["Pengasuh Lain"],
+      },
+      { number: 4, stored: null },
+    ]);
+
+    expect(shown[0]).toContain(
+      "Semua anggota mengikuti pertemuan ini dengan pengasuh sebelumnya.",
+    );
+    expect(shown[1]).toContain(
+      "Sebagian anggota mengikuti pertemuan ini dengan pengasuh sebelumnya.",
+    );
+    expect(shown[1]).toContain("Daftar hadir belum diisi.");
+    expect(shown[2]).not.toContain("pengasuh sebelumnya");
+    expect(shown[3]).not.toContain("pengasuh sebelumnya");
+  });
+
   it("shows what an old mentor filled in as theirs, and who is still waited for", () => {
     const carried = [
       {
