@@ -10,6 +10,7 @@ import {
   dormActivityVersions,
   dormAttendanceCounts,
   dormAttendanceMarks,
+  dormLeaves,
   dormViolationTypes,
   students,
 } from "@/db/schema";
@@ -165,6 +166,29 @@ describe("readViolationProposals", () => {
       await addTestLeaveOver(db, setting, setting.bea);
 
       expect(await proposed(db)).toEqual([[setting.ani, "late"]]);
+    });
+  });
+
+  it("still proposes one back late from a leave that ended before the activity", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      await db.insert(dormLeaves).values({
+        id: crypto.randomUUID(),
+        studentId: setting.bea,
+        kind: "outing",
+        startsAt: at(setting.day, "00:00"),
+        endsAt: at(setting.day, "00:30"),
+        returnedAt: at(setting.day, "23:30"),
+        purpose: "Membeli buku kuliah",
+        destination: "Bintaro",
+        contact: "",
+        status: "completed",
+        sentAt: at(setting.day, "00:00"),
+        decidedBy: setting.fillerId,
+        decidedAt: at(setting.day, "00:00"),
+      });
+
+      expect(await proposed(db)).toContainEqual([setting.bea, "absent"]);
     });
   });
 

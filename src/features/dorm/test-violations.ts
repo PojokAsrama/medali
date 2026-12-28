@@ -53,7 +53,13 @@ export async function addTestType(
 ): Promise<string> {
   const [added] = await db
     .insert(dormViolationTypes)
-    .values({ name, points, level: "light", followUp: "tks" })
+    .values({
+      code: `x${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+      name,
+      points,
+      level: "light",
+      followUp: "tks",
+    })
     .returning({ id: dormViolationTypes.id });
   if (!added) throw new Error("The type was not added.");
   return added.id;

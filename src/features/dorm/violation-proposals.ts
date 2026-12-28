@@ -26,7 +26,7 @@ import type { DormId } from "@/dorms/dorms";
 import { dormInSql } from "@/dorms/resident-condition";
 import { pageWithin } from "@/ui/list-pages";
 import { APPROVED_STATUSES } from "./leave-ids";
-import { coversAfter, spanOfHeld } from "./leave-store";
+import { excusesAfter, spanOfHeld } from "./leave-store";
 import { type KeptType, readOfferedTypes } from "./offered-types";
 import { type ProposingCount, readProposingCounts } from "./proposing-counts";
 import type { OfferedType } from "./violation-draft";
@@ -94,7 +94,7 @@ function notOnLeave(db: Database, held: ProposingCount): SQL {
           eq(dormLeaves.studentId, dormAttendanceMarks.studentId),
           inArray(dormLeaves.status, APPROVED_STATUSES),
           lt(dormLeaves.startsAt, end),
-          coversAfter(start),
+          excusesAfter(start),
         ),
       ),
   );

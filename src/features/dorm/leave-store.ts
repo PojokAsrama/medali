@@ -53,6 +53,11 @@ function isAfter(end: SQL, moment: Date): SQL {
   return gt(end, sql.param(moment, dormLeaves.endsAt));
 }
 
+/** Whether a leave still excuses its resident after a moment. */
+export function excusesAfter(moment: Date): SQL {
+  return isAfter(EXCUSED_END, moment);
+}
+
 /**
  * Holds a student until the transaction ends, so a second request of
  * theirs waits, and then sees what the first one saved. Held without its
@@ -119,7 +124,7 @@ export async function readApprovedLeaves(
       and(
         inArray(dormLeaves.status, APPROVED_STATUSES),
         lt(dormLeaves.startsAt, span.end),
-        isAfter(EXCUSED_END, span.start),
+        excusesAfter(span.start),
         which,
       ),
     );
