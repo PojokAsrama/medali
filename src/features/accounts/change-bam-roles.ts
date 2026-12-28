@@ -21,7 +21,7 @@ export async function changeBamRoles(
   manager: Manager,
   change: BamRoleChange,
 ): Promise<Parsed<string>> {
-  if (!may(manager.roles, "manage_users")) return NOT_ALLOWED;
+  if (!may(manager.roles, "manage_bam_roles")) return NOT_ALLOWED;
   if (change.roles.length === 0) {
     return { ok: false, error: "Pilih minimal satu peran." };
   }
@@ -44,7 +44,7 @@ export async function removeBamRoles(
   manager: Manager,
   accountId: string,
 ): Promise<Parsed<string>> {
-  if (!may(manager.roles, "manage_users")) return NOT_ALLOWED;
+  if (!may(manager.roles, "manage_bam_roles")) return NOT_ALLOWED;
   return db.transaction(async (tx) => {
     const student = await lockStudentAccount(tx, accountId);
     if (!student) return { ok: false, error: "Mahasiswa tidak ditemukan." };

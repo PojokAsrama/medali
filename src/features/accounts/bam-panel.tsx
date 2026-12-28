@@ -1,7 +1,7 @@
 import styles from "@/ui/data-screen.module.css";
 import { AddBamForm } from "./add-bam-form";
 import { BamStudentList } from "./bam-student-list";
-import { type ListParams, listAddress } from "./list-address";
+import type { BamAddress } from "./list-address";
 import {
   BAM_PAGE_SIZE,
   type BamStudentList as Listed,
@@ -10,11 +10,13 @@ import { ListPager } from "./list-pager";
 
 interface BamPanelProps {
   list: Listed;
-  params: ListParams;
+  /** The student's account whose BAM roles are being changed. */
+  editing: string | null;
+  addressOf: BamAddress;
 }
 
 /** The students who hold a role of Badan Asrama Mahasiswa. */
-export function BamPanel({ list, params }: BamPanelProps) {
+export function BamPanel({ list, editing, addressOf }: BamPanelProps) {
   return (
     <section className={styles.panel}>
       <h2 className={styles.heading}>Badan Asrama Mahasiswa</h2>
@@ -25,8 +27,8 @@ export function BamPanel({ list, params }: BamPanelProps) {
       <AddBamForm />
       <BamStudentList
         students={list.students}
-        view={params}
-        editing={params.bamEditing}
+        editing={editing}
+        addressOf={(bamEdit) => addressOf(list.page, bamEdit)}
       />
       {list.total > 0 && (
         <ListPager
@@ -34,7 +36,7 @@ export function BamPanel({ list, params }: BamPanelProps) {
           pageSize={BAM_PAGE_SIZE}
           total={list.total}
           unit="mahasiswa"
-          addressOf={(bamPage) => listAddress({ ...params, bamPage })}
+          addressOf={(page) => addressOf(page)}
         />
       )}
     </section>
