@@ -87,7 +87,7 @@ function ReceiverField({
 }) {
   if (staff.length === 0) {
     return (
-      <p className={shared.error}>
+      <p className={shared.empty}>
         Belum ada BAM - Aset & Logistik di asrama ini, jadi laporan luar gedung
         belum dapat dikirim. Hubungi Pengelola Asrama.
       </p>

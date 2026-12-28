@@ -55,6 +55,10 @@ describe("BAM - Aset & Logistik", () => {
     },
   );
 
+  it("keeps a student's Asrama screen of cards", () => {
+    expect(ROLES.bam_asset.opensDormOnCards).toBe(true);
+  });
+
   it("has the tab Kerusakan aset only", () => {
     expect(ROLES.bam_asset.tabs).toEqual({ dorm: ["damage"] });
   });

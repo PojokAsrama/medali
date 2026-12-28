@@ -4418,6 +4418,8 @@ describe("may", () => {
   it("gives Mahasiswa no right that changes a student record", () => {
     expect(ROLES.student.actions).toEqual([
       "view_own_profile",
+      "view_dorm_damage",
+      "report_dorm_damage",
       "view_own_character_achievement",
       "view_own_character_grade",
       "view_own_discipline_penalties",
@@ -5609,7 +5611,9 @@ describe("BAM - Kabid Sisfo", () => {
 
   it("opens the same pages and tabs as BAM - BPHK, and sees every row", () => {
     expect(sisfo.pages).toEqual(ROLES.bam_bphk.pages);
-    expect(sisfo.tabs).toEqual(ROLES.bam_bphk.tabs);
+    expect(sisfo.tabs).toEqual({
+      dorm: [...(ROLES.bam_bphk.tabs?.dorm ?? []), "damage"],
+    });
     expect(sisfo.rows).toBe("all");
   });
 });

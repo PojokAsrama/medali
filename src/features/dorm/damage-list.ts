@@ -76,7 +76,9 @@ async function ownTurn(db: Database, account: AccountForAccess, day: string) {
   const floors = floorsOf(studentId, staff);
   const onFloor =
     floors.length > 0 ? inArray(dormDamageReports.floor, floors) : sql`false`;
-  return sql`(${dormDamageReports.status} = 'open' and ${dormDamageReports.dorm} = ${dorm} and (${eq(dormDamageReports.receiverId, studentId)} or ${onFloor}))`;
+  // A report with no receiver or no floor makes the test unknown, and
+  // Postgres would sort unknown before true.
+  return sql`coalesce(${dormDamageReports.status} = 'open' and ${dormDamageReports.dorm} = ${dorm} and (${eq(dormDamageReports.receiverId, studentId)} or ${onFloor}), false)`;
 }
 
 async function photosOf(db: Database, reportIds: string[]) {

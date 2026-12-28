@@ -10,12 +10,8 @@ export async function GET(
   context: RouteContext<"/asrama/rusak/foto/[id]">,
 ): Promise<Response> {
   const { id } = await context.params;
-  const opened = await openDamagePhoto(
-    database(),
-    fileStorage(),
-    await currentAccount(),
-    id,
-  );
+  const account = await currentAccount();
+  const opened = await openDamagePhoto(database(), fileStorage(), account, id);
   if (!opened.ok) return refusalResponse(opened.refusal);
   return viewResponse(opened.file);
 }

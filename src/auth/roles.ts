@@ -1092,6 +1092,8 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BG",
     pages: ["dorm"],
     tabs: { dorm: ["damage"] },
+    // So a student keeps their own Asrama screen of cards.
+    opensDormOnCards: true,
     actions: ["view_dorm_damage", "repair_dorm_damage"],
     rows: "all",
   },

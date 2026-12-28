@@ -57,6 +57,29 @@ describe("readDamageList", () => {
     });
   });
 
+  it("puts an outside report received by someone else below their own", async () => {
+    await inTestDatabase(async (db) => {
+      const { first, second, report } = await setUp(db);
+      await makeAssetStaff(db, first.studentId);
+      await makeAssetStaff(db, second.studentId);
+      await report(first, {
+        floor: "outside",
+        area: "Parkiran",
+        receiver: first.studentId,
+      });
+      await report(first, { asset: "Lampu" });
+
+      const list = await readDamageList(
+        db,
+        account(["student", "bam_asset"], second.studentId),
+        DAY,
+        1,
+      );
+
+      expect(list.cards.map((card) => card.isMine)).toEqual([true, false]);
+    });
+  });
+
   it("leaves cancelled reports out, also for Pengelola Asrama", async () => {
     await inTestDatabase(async (db) => {
       const { first, report } = await setUp(db);
