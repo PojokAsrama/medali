@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { may, mayOpenTab } from "./access";
 import { ROLE_IDS, type RoleId } from "./role-ids";
+import { ROLES } from "./roles";
 
 const VIEWERS: RoleId[] = [
   "student",
@@ -40,5 +41,21 @@ describe("the tab Kerusakan aset", () => {
     expect(may([role], "view_all_dorm_damage")).toBe(
       ALL_DORM_VIEWERS.includes(role),
     );
+  });
+});
+
+describe("BAM - Aset & Logistik", () => {
+  it.each([["bam_asset"], ["student", "bam_asset"]] as const)(
+    "is refused Dashboard asrama and counting and announcing attendance as %s",
+    (...roles) => {
+      expect(may(roles, "view_dorm_dashboard")).toBe(false);
+      expect(mayOpenTab(roles, "dorm", "overview")).toBe(false);
+      expect(may(roles, "count_dorm_attendance")).toBe(false);
+      expect(may(roles, "view_dorm_attendance")).toBe(false);
+    },
+  );
+
+  it("has the tab Kerusakan aset only", () => {
+    expect(ROLES.bam_asset.tabs).toEqual({ dorm: ["damage"] });
   });
 });

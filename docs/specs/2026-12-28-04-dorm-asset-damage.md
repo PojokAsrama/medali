@@ -39,6 +39,11 @@ Pengelola Asrama, Kepala Unit.
 10. When a resident opens the tab, then they see the reports of their own
     dorm.
 
+11. When a student holds BAM - Aset & Logistik, then that role adds only the
+    tab Kerusakan aset: it gives no Dashboard asrama and no counting or
+    announcing of activity attendance. What the student may do as a resident
+    stays.
+
 ## Not included
 
 A map or 3D picker, notifications, a recap or download, moving old reports

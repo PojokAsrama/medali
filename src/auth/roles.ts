@@ -536,7 +536,10 @@ const VIEW_ALL_TABS: RoleTabs = {
   dorm: ALL_DORM_BUT_VIOLATIONS,
 };
 
-/** What every BAM role may do with the dorm activities, and Dashboard asrama. */
+/**
+ * What every BAM role but Aset & Logistik may do with the dorm activities,
+ * and Dashboard asrama.
+ */
 const BAM_DORM_ACTIVITY_ACTIONS = [
   "view_dorm_dashboard",
   "view_dorm_activities",
@@ -1088,12 +1091,8 @@ export const ROLES: Record<RoleId, Role> = {
     title: "BAM - Aset & Logistik",
     initials: "BG",
     pages: ["dorm"],
-    tabs: { dorm: ["overview", "activities", "damage"] },
-    actions: [
-      ...BAM_DORM_ACTIVITY_ACTIONS,
-      "view_dorm_damage",
-      "repair_dorm_damage",
-    ],
+    tabs: { dorm: ["damage"] },
+    actions: ["view_dorm_damage", "repair_dorm_damage"],
     rows: "all",
   },
   upk_staff: {

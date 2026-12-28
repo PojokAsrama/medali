@@ -32,6 +32,9 @@ const KEROHANIAN_ROLES = [
   "bam_spiritual_hindu_buddhist",
 ] as const satisfies readonly RoleId[];
 
+/** The BAM roles of the dorm activities: all but Aset & Logistik. */
+const BAM_ACTIVITY_ROLES = BAM_ROLES.filter((role) => role !== "bam_asset");
+
 describe("may", () => {
   it("lets Kepala Unit manage users", () => {
     expect(may(["head_of_unit"], "manage_users")).toBe(true);
@@ -543,7 +546,7 @@ describe("may", () => {
     "director",
     "head_of_program",
     "dorm_manager",
-    ...BAM_ROLES,
+    ...BAM_ACTIVITY_ROLES,
   ];
 
   it.each(activityViewers)(
@@ -648,7 +651,7 @@ describe("may", () => {
     }
   });
 
-  it.each(BAM_ROLES)(
+  it.each(BAM_ACTIVITY_ROLES)(
     "lets %s count and announce the attendance at the dorm activities, and see it",
     (role) => {
       expect(may([role], "count_dorm_attendance")).toBe(true);
@@ -657,8 +660,10 @@ describe("may", () => {
   );
 
   it("refuses every other role to count the attendance at the dorm activities", () => {
-    const others = ROLE_IDS.filter((role) => !isBamRole(role));
-    expect(others.length).toBe(ROLE_IDS.length - BAM_ROLES.length);
+    const others = ROLE_IDS.filter(
+      (role) => !isBamRole(role) || role === "bam_asset",
+    );
+    expect(others.length).toBe(ROLE_IDS.length - BAM_ACTIVITY_ROLES.length);
     for (const role of others) {
       expect(may([role], "count_dorm_attendance")).toBe(false);
     }
@@ -711,7 +716,7 @@ describe("may", () => {
     }
   });
 
-  const commanderViewers: RoleId[] = [...BAM_ROLES, "dorm_manager"];
+  const commanderViewers: RoleId[] = [...BAM_ACTIVITY_ROLES, "dorm_manager"];
 
   it.each(commanderViewers)(
     "lets %s see the floor commander rooms on Kegiatan asrama",
@@ -3343,7 +3348,7 @@ describe("may", () => {
     "director",
     "head_of_program",
     "dorm_manager",
-    ...BAM_ROLES,
+    ...BAM_ACTIVITY_ROLES,
   ];
 
   it.each(dashboardReaders)("lets %s see Dashboard asrama", (role) => {
@@ -5618,7 +5623,7 @@ describe("BAM - Kordum", () => {
   });
 
   it("may do what every other BAM role may do with the dorm activities", () => {
-    const others = BAM_ROLES.filter((role) => role !== "bam_kordum");
+    const others = BAM_ACTIVITY_ROLES.filter((role) => role !== "bam_kordum");
     const shared = ACTIONS.filter((action) =>
       others.every((role) => ROLES[role].actions.includes(action)),
     );
