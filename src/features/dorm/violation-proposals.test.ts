@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 7820 to 7820.
+// Sample Tahun akademik of this file: 7830 to 7830.
 // Sample NIMs of this file: 9990091600 to 9990091699.
 import { and, eq, inArray, not } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -36,12 +36,12 @@ import { readViolationProposals } from "./violation-proposals";
 
 const inTestDatabase = withTestDatabase();
 
-const DAY = "7820-10-12";
+const DAY = "7830-10-12";
 // An hour after the Apel started, at 18:00.
 const NOW = at(DAY, "19:00");
 
 function setUp(db: Database): Promise<ProposalSetting> {
-  return addProposalSetting(db, 7820, "Prodi Uji Usulan", [
+  return addProposalSetting(db, 7830, "Prodi Uji Usulan", [
     "9990091601",
     "9990091602",
     "9990091603",
