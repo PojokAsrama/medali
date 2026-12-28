@@ -146,6 +146,7 @@ const TEST_FILTERS: ClarificationFilters = {
   status: "submitted",
   query: "",
   stage: null,
+  scheduleId: null,
 };
 
 function namesOf(clarifications: Clarifications): string[] {
@@ -391,6 +392,89 @@ describe("readClarifications", () => {
       expect(second.list.matching).toBe(2);
       expect(namesOf(third)).toEqual(["Mahasiswa Uji Klarifikasi 2"]);
       expect(every.list.matching).toBe(4);
+    });
+  });
+
+  it("narrows to one schedule, not to others of the same activity", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1, { scheduleId: records.earlierScheduleId });
+
+      const shown = await read(db, records.assessor, {
+        scheduleId: records.earlierScheduleId,
+      });
+
+      expect(namesOf(shown)).toEqual(["Mahasiswa Uji Klarifikasi 1"]);
+      expect(shown.list.matching).toBe(1);
+    });
+  });
+
+  it("offers each schedule with a clarification of any status once, the newest first, of the chosen tahap, and none that was removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { assessor, scheduleId, earlierScheduleId } = records;
+      const fifthId = await addScheduleOf(db, records, 5);
+      const unclarifiedId = await addScheduleOf(db, records, 3);
+      const removedId = await addScheduleOf(db, records, 4);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1);
+      await addSent(db, records, 0, {
+        scheduleId: earlierScheduleId,
+        status: "accepted",
+      });
+      await addSent(db, records, 0, { scheduleId: fifthId });
+      await addSent(db, records, 0, { scheduleId: removedId });
+      await db
+        .update(activitySchedules)
+        .set({ deletedAt: new Date(), deletedBy: assessor.id })
+        .where(eq(activitySchedules.id, removedId));
+      const own = [
+        scheduleId,
+        earlierScheduleId,
+        fifthId,
+        unclarifiedId,
+        removedId,
+      ];
+      const offered = (shown: Clarifications) =>
+        shown.choices.filter((choice) => own.includes(choice.id));
+
+      const every = offered(await read(db, assessor));
+      const second = offered(await read(db, assessor, { stage: 2 }));
+
+      expect(every.map((choice) => choice.id)).toEqual([
+        scheduleId,
+        fifthId,
+        earlierScheduleId,
+      ]);
+      expect(second).toEqual([
+        {
+          id: scheduleId,
+          words: "10 Sep 2330 · Kegiatan uji klarifikasi (Semester 3)",
+        },
+        {
+          id: earlierScheduleId,
+          words: "1 Sep 2330 · Kegiatan uji klarifikasi (Semester 3)",
+        },
+      ]);
+    });
+  });
+
+  it("counts an activity that is not offered for the chosen tahap as not chosen", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const fifthId = await addScheduleOf(db, records, 5);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1, { scheduleId: fifthId });
+
+      const shown = await read(db, records.assessor, {
+        query: "Mahasiswa Uji Klarifikasi",
+        stage: 2,
+        scheduleId: fifthId,
+      });
+
+      expect(shown.filters.scheduleId).toBeNull();
+      expect(namesOf(shown)).toEqual(["Mahasiswa Uji Klarifikasi 0"]);
     });
   });
 

@@ -37,12 +37,13 @@ function ofStudentFound(query: string): SQL | undefined {
 }
 
 function matching(filters: ClarificationFilters): SQL | undefined {
-  const { status, query, stage } = filters;
+  const { status, query, stage, scheduleId } = filters;
   return and(
     OF_KEPT_SCHEDULE,
     status === "all" ? undefined : eq(activityClarifications.status, status),
     ofStudentFound(query),
     ofLevel(stage),
+    scheduleId === null ? undefined : eq(activitySchedules.id, scheduleId),
   );
 }
 

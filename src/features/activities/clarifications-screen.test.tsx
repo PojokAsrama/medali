@@ -21,6 +21,11 @@ vi.mock("./clarification-actions", () => ({
   removeAllAcceptedAttachmentsAction: vi.fn(),
 }));
 
+const CHOICE = {
+  id: "00000000-0000-4000-8000-0000000000e1",
+  words: "10 Okt 2026 · Latihan uji (Semester 5)",
+};
+
 const TABS = {
   pagePath: "kegiatan",
   tabs: [{ path: "klarifikasi", title: "Klarifikasi kehadiran" }],
@@ -113,9 +118,21 @@ describe("ClarificationsScreen", () => {
     );
   });
 
+  it("offers every activity it is given, none chosen at the start", () => {
+    expect(shown({ choices: [CHOICE] })).toContain(
+      `<option value="" selected="">Semua kegiatan</option><option value="${CHOICE.id}">${CHOICE.words}</option>`,
+    );
+  });
+
   it("shows in the fields what the address holds", () => {
     const screen = shown({
-      filters: { query: "Citra", status: "all", stage: 3 },
+      choices: [CHOICE],
+      filters: {
+        query: "Citra",
+        status: "all",
+        stage: 3,
+        scheduleId: CHOICE.id,
+      },
     });
 
     expect(screen).toContain('value="Citra"');
@@ -124,6 +141,9 @@ describe("ClarificationsScreen", () => {
     );
     expect(screen).toContain(
       '<option value="3" selected="">Pengembangan</option>',
+    );
+    expect(screen).toContain(
+      `<option value="${CHOICE.id}" selected="">${CHOICE.words}</option>`,
     );
   });
 
@@ -136,13 +156,13 @@ describe("ClarificationsScreen", () => {
 
   it("counts the cards under them and steps to the next page with the filters kept", () => {
     const screen = shown({
-      filters: { query: "uji", status: "all", stage: 2 },
+      filters: { query: "uji", status: "all", stage: 2, scheduleId: CHOICE.id },
       ...listOf([TEST_CLARIFICATION], 21),
     });
 
     expect(screen).toContain("1–20 dari 21 klarifikasi");
     expect(screen).toContain(
-      'href="/kegiatan/klarifikasi?cari=uji&amp;status=semua&amp;tahap=2&amp;hal=2"',
+      'href="/kegiatan/klarifikasi?cari=uji&amp;status=semua&amp;tahap=2&amp;kegiatan=00000000-0000-4000-8000-0000000000e1&amp;hal=2"',
     );
   });
 
@@ -245,12 +265,13 @@ describe("ClarificationFileDialog", () => {
 });
 
 describe("ClarificationFiltersView", () => {
-  it("tells what is typed and what is chosen, with the other choices kept", () => {
+  it("tells what is typed and what is chosen, with the other choices kept, but no activity once the tahap changes", () => {
     const told: unknown[] = [];
     const drawn = draw(
       <ClarificationFiltersView
         typed=""
-        chosen={{ status: "accepted", stage: 1 }}
+        chosen={{ status: "accepted", stage: 1, scheduleId: "x" }}
+        choices={[CHOICE]}
         onTyped={(typed) => told.push(typed)}
         onChosen={(chosen) => told.push(chosen)}
       />,
@@ -268,15 +289,19 @@ describe("ClarificationFiltersView", () => {
     change("Cari nama atau NIM", "Cit");
     change("Status", "ditolak");
     change("Status", "bukan pilihan");
+    change("Kegiatan", CHOICE.id);
+    change("Kegiatan", "");
     change("Tahapan", "2");
     change("Tahapan", "");
 
     expect(told).toEqual([
       "Cit",
-      { status: "rejected", stage: 1 },
-      { status: "submitted", stage: 1 },
-      { status: "accepted", stage: 2 },
-      { status: "accepted", stage: null },
+      { status: "rejected", stage: 1, scheduleId: "x" },
+      { status: "submitted", stage: 1, scheduleId: "x" },
+      { status: "accepted", stage: 1, scheduleId: CHOICE.id },
+      { status: "accepted", stage: 1, scheduleId: null },
+      { status: "accepted", stage: 2, scheduleId: null },
+      { status: "accepted", stage: null, scheduleId: null },
     ]);
   });
 });

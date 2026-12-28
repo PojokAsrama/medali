@@ -15,6 +15,7 @@ import {
   clarificationListAddress,
 } from "./clarification-list-address";
 import { readLevel } from "./schedule-list-address";
+import type { ScheduleChoice } from "./verification-choices";
 
 /** What is chosen in the lists beside the search. */
 type ChosenFilters = Omit<ClarificationFilters, "query">;
@@ -23,11 +24,14 @@ type ChosenFilters = Omit<ClarificationFilters, "query">;
 export function ClarificationFiltersView({
   typed,
   chosen,
+  choices,
   onTyped,
   onChosen,
 }: {
   typed: string;
   chosen: ChosenFilters;
+  /** The activities offered for the chosen tahap. */
+  choices: ScheduleChoice[];
   onTyped: (typed: string) => void;
   onChosen: (chosen: ChosenFilters) => void;
 }) {
@@ -48,13 +52,32 @@ export function ClarificationFiltersView({
         aria-label="Tahapan"
         value={chosen.stage ?? ""}
         onChange={(event) =>
-          onChosen({ ...chosen, stage: readLevel(event.target.value) })
+          onChosen({
+            ...chosen,
+            stage: readLevel(event.target.value),
+            scheduleId: null,
+          })
         }
       >
         <option value="">Semua tahapan</option>
         {STAGES.map((name, place) => (
           <option key={name} value={place + 1}>
             {name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={shared.input}
+        aria-label="Kegiatan"
+        value={chosen.scheduleId ?? ""}
+        onChange={(event) =>
+          onChosen({ ...chosen, scheduleId: event.target.value || null })
+        }
+      >
+        <option value="">Semua kegiatan</option>
+        {choices.map((choice) => (
+          <option key={choice.id} value={choice.id}>
+            {choice.words}
           </option>
         ))}
       </select>
@@ -83,8 +106,10 @@ export function ClarificationFiltersView({
  */
 export function ClarificationFilterRow({
   filters,
+  choices,
 }: {
   filters: ClarificationFilters;
+  choices: ScheduleChoice[];
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState(filters.query);
@@ -100,21 +125,24 @@ export function ClarificationFilterRow({
     if (filters.query !== asked) setTyped(filters.query);
   }
 
-  const { query: heldQuery, status, stage } = filters;
+  const { query: heldQuery, status, stage, scheduleId } = filters;
   useEffect(() => {
     const query = searchText(typed) ?? "";
     if (query === heldQuery) return;
     const timer = setTimeout(() => {
       setAsked(query);
-      router.replace(clarificationListAddress({ query, status, stage }));
+      router.replace(
+        clarificationListAddress({ query, status, stage, scheduleId }),
+      );
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [typed, heldQuery, status, stage, router]);
+  }, [typed, heldQuery, status, stage, scheduleId, router]);
 
   return (
     <ClarificationFiltersView
       typed={typed}
-      chosen={{ status, stage }}
+      chosen={{ status, stage, scheduleId }}
+      choices={choices}
       onTyped={setTyped}
       onChosen={(chosen) =>
         router.push(

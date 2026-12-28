@@ -52,5 +52,5 @@ Mahasiswa.
 ## Steps
 
 - [x] 1. The choice "Tahapan", with its checks.
-- [ ] 2. The choice "Kegiatan", which follows the tahapan, with its
+- [x] 2. The choice "Kegiatan", which follows the tahapan, with its
   checks.
