@@ -17,7 +17,7 @@ import {
 } from "@/dorms/test-records";
 import { changeFloorSwitch } from "./change-floor-switch";
 import { readStoredCount } from "./count-store";
-import { NOT_FLOOR_COMMANDER } from "./floor-attendance-messages";
+import { FLOOR_CLOSED } from "./floor-attendance-messages";
 import { readFloorPanels } from "./floor-attendance-panel";
 import { NOT_SWITCHER, PAST_OPENING } from "./floor-switch-messages";
 import { readFloorSwitches } from "./floor-switches";
@@ -52,7 +52,7 @@ const FLOOR_4 = { dorm: "dana_rakca", floor: 4 } as const;
 
 interface Records {
   manager: TestActor;
-  /** The resident of 334, the commander room of floor 3. */
+  /** The resident of 361, the commander room of floor 3. */
   commander: TestActor;
   /** A resident of floor 3. */
   resident: TestActor;
@@ -79,14 +79,14 @@ async function addRecords(db: Database): Promise<Records> {
     await db.insert(dormRoomPlaces).values({ studentId, roomId });
     return addTestActor(db, `Akun Uji ${nim}`, roles, studentId);
   }
-  const commander = await student("9990640001", "334", ["student"]);
-  const resident = await student("9990640002", "301", ["student"]);
-  const upstairs = await student("9990640003", "401", ["student"]);
+  const commander = await student("9990640001", "361", ["student"]);
+  const resident = await student("9990640002", "362", ["student"]);
+  const upstairs = await student("9990640003", "461", ["student"]);
   const manager = await addTestActor(db, "Pengelola Uji", ["dorm_manager"]);
   await db.insert(dormFloorCommanderChoices).values({
     ...FLOOR_3,
     day: DAY,
-    room: "334",
+    room: "361",
     chosenBy: manager.id,
     chosenAt: new Date(),
   });
@@ -132,7 +132,7 @@ async function seenBy(db: Database, actor: TestActor) {
 
 async function expectClosed(db: Database, records: Records) {
   expect(await readFloorPanels(db, records.commander, MOMENT)).toEqual([]);
-  expect(await save(db, records)).toEqual(NOT_FLOOR_COMMANDER);
+  expect(await save(db, records)).toEqual(FLOOR_CLOSED);
   const report = await readFloorReport(
     db,
     { ...records.commander, name: "Akun Uji" },
@@ -187,7 +187,7 @@ describe("a floor's presensi switch", () => {
 
       await turn(db, records.manager, null);
 
-      expect(await save(db, records, 1)).toEqual(NOT_FLOOR_COMMANDER);
+      expect(await save(db, records, 1)).toEqual(FLOOR_CLOSED);
       expect(await seenBy(db, records.resident)).toBe("refused");
       const stored = await readStoredCount(db, records.activityId, DAY);
       expect(Object.keys(stored?.marks ?? {})).not.toEqual([]);
