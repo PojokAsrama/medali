@@ -89,3 +89,29 @@ describe("the server with the pause as it is set", () => {
     );
   });
 });
+
+describe("what a floor switched on gives back", () => {
+  it("is filling the floor and seeing one's own attendance to a student, nothing else paused", async () => {
+    vi.doUnmock("@/auth/roles");
+    vi.resetModules();
+    const { may, mayWhereFloorIsOpen } = await import("./access");
+    const { ACTIONS_PAUSED, ROLES: set } = await import("./roles");
+
+    expect(set.student.floorSwitchActions).toEqual([
+      "view_own_dorm_attendance",
+      "fill_floor_attendance",
+    ]);
+    expect(mayWhereFloorIsOpen(["student"], "fill_floor_attendance")).toBe(
+      true,
+    );
+    expect(mayWhereFloorIsOpen(["student"], "see_own_floor_reasons")).toBe(
+      may(["student"], "see_own_floor_reasons"),
+    );
+    expect(mayWhereFloorIsOpen(["student"], "ask_dorm_clarification")).toBe(
+      !ACTIONS_PAUSED,
+    );
+    expect(mayWhereFloorIsOpen(["mentor"], "fill_floor_attendance")).toBe(
+      false,
+    );
+  });
+});

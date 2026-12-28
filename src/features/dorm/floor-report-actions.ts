@@ -1,7 +1,7 @@
 "use server";
 
 import { forbidden } from "next/navigation";
-import { may } from "@/auth/access";
+import { may, mayWhereFloorIsOpen } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
@@ -24,7 +24,12 @@ async function anyFloorReporter(): Promise<Account> {
 /** The signed-in account when its role may fill its own floor; any other is refused. */
 async function commanderReporter(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "fill_floor_attendance")) forbidden();
+  if (
+    !account ||
+    !mayWhereFloorIsOpen(account.roles, "fill_floor_attendance")
+  ) {
+    forbidden();
+  }
   return account;
 }
 

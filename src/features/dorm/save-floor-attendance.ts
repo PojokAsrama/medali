@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may, worshipReachOf } from "@/auth/access";
+import { may, mayWhereFloorIsOpen, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
@@ -207,7 +207,7 @@ async function saveIn(
 /** Whether the actor's roles let it fill a floor at all. */
 function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
   return (
-    may(actor.roles, "fill_floor_attendance") ||
+    mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") ||
     may(actor.roles, "fill_any_floor") ||
     may(actor.roles, "fill_worship_attendance")
   );

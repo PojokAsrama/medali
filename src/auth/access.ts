@@ -66,6 +66,19 @@ export function may(roles: readonly RoleId[], action: Action): boolean {
 }
 
 /**
+ * Whether an account may do an action at least on a floor switched on:
+ * it may anyway, or the switch of a floor gives it back. Which floor is
+ * switched on is read where the floor is known.
+ */
+export function mayWhereFloorIsOpen(
+  roles: readonly RoleId[],
+  action: Action,
+): boolean {
+  if (may(roles, action)) return true;
+  return roles.some((role) => ROLES[role].floorSwitchActions?.includes(action));
+}
+
+/**
  * In which dorms an account may do an action on the floors: every dorm,
  * only the one its own student lives in, or none. Any role of the
  * account that allows the action without that limit gives every dorm.
