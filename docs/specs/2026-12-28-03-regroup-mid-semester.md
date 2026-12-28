@@ -81,5 +81,5 @@ None.
 4. [x] Fix it and cancel it: move everyone at once, keep the old groups.
 5. [x] Open the lists of an old group to its old mentor.
 6. [x] Go on with the meetings in the new group, "Rekap kehadiran" too.
-7. [ ] Show "Kelompok lama" in the list, its page and the student detail.
+7. [x] Show "Kelompok lama" in the list, its page and the student detail.
 8. [ ] The refusals, the warning, the phone layout and sample data.

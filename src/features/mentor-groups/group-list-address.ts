@@ -10,6 +10,8 @@ export interface GroupListFilters {
   studyProgramId: number | null;
   /** The Tahapan, 1 to 4. */
   stage: number | null;
+  /** Set to list the "Kelompok lama" instead of the groups in force. */
+  isOld?: boolean;
 }
 
 export interface GroupListParams {
@@ -30,6 +32,10 @@ export interface GroupListParams {
 
 /** Apart from the list's own page, so paging the members moves nothing else. */
 const MEMBER_PAGE = "hal-anggota";
+
+/** The part of the address that asks for the "Kelompok lama". */
+export const KIND = "jenis";
+export const OLD_KIND = "lama";
 
 export const NO_FILTERS: GroupListFilters = {
   query: "",
@@ -73,6 +79,7 @@ export function readGroupListParams(params: SearchParams): GroupListParams {
         .slice(0, SEARCH_MAX_LENGTH),
       studyProgramId: PROGRAM_ID.test(program) ? Number(program) : null,
       stage: STAGE.test(stage) ? Number(stage) : null,
+      ...(firstParam(params[KIND]) === OLD_KIND && { isOld: true }),
     },
   };
 }
@@ -88,6 +95,7 @@ export function groupListAddress(filters: GroupListFilters, page = 1): string {
     params.set("prodi", String(filters.studyProgramId));
   }
   if (filters.stage !== null) params.set("tahap", String(filters.stage));
+  if (filters.isOld) params.set(KIND, OLD_KIND);
   if (page > 1) params.set("hal", String(page));
   const search = params.toString();
   return search === "" ? GROUP_LIST_ADDRESS : `${GROUP_LIST_ADDRESS}?${search}`;

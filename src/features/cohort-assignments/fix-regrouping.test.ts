@@ -152,6 +152,26 @@ describe("fixAssignment of a regrouping", () => {
     });
   });
 
+  it("marks the old groups of the penetapan and keeps showing who they held", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addFixed(db);
+
+      const { groups } = await testDraftOf(db, made.key);
+
+      const shown = groups.map((group) => [
+        group.members.length,
+        group.regroupedOn,
+      ]);
+      expect(shown.sort()).toEqual(
+        [
+          [20, DAY],
+          [30, DAY],
+          [30, null],
+        ].sort(),
+      );
+    });
+  });
+
   it("is refused without a reason or a number, a second time, and for a role that may not fix", async () => {
     await inTestDatabase(async (db) => {
       const made = await addGroups(db);

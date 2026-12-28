@@ -3,12 +3,14 @@ import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
 import {
   afterGroupCode,
+  afterOldGroupCode,
   BEFORE_GROUP_CODE,
   mentorGroupWords,
   mentorWords,
 } from "./mentor-group-words";
 import styles from "./student-list.module.css";
 import type { ShownMentorGroup } from "./student-mentor-group";
+import type { ShownOldGroup } from "./student-old-groups";
 
 /** The mentor's name, as a link to the mentor's page when there is one to open. */
 function MentorName({
@@ -48,13 +50,34 @@ function GroupWords({
   );
 }
 
+/** One "Kelompok lama" of the student, with its mentor of then. */
+function OldGroupWords({ group }: { group: ShownOldGroup }) {
+  const { address = null } = group;
+  return (
+    <small className={shared.detail}>
+      Kelompok lama{" "}
+      {address === null ? (
+        groupName(group)
+      ) : (
+        <Link href={address} className={`${shared.link} ${shared.inline}`}>
+          {groupName(group)}
+        </Link>
+      )}
+      {afterOldGroupCode(group)}
+    </small>
+  );
+}
+
 /** Who looks after the student, and in which kelompok pengasuhan. */
 export function StudentMentorFact({
   group,
+  oldGroups = [],
   mentorAddress = null,
   groupAddress = null,
 }: {
   group: ShownMentorGroup | null;
+  /** The "Kelompok lama" the student was in, the newest first. */
+  oldGroups?: readonly ShownOldGroup[];
   /**
    * The address of the mentor's page. Without one the mentor is named as
    * plain text: the reader may not open that page.
@@ -76,6 +99,12 @@ export function StudentMentorFact({
             <GroupWords group={group} address={groupAddress} />
           </small>
         )}
+        {oldGroups.map((old) => (
+          <OldGroupWords
+            key={`${groupName(old)} ${old.regroupedOn}`}
+            group={old}
+          />
+        ))}
       </dd>
     </div>
   );

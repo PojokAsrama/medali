@@ -78,7 +78,10 @@ export function OwnProfileScreen({
           <MainFacts student={student} semester={semester} />
           <Fact title="Asrama">{residenceWords(student.residence)}</Fact>
           <OriginAgencyFact student={student} />
-          <StudentMentorFact group={student.mentorGroup} />
+          <StudentMentorFact
+            group={student.mentorGroup}
+            oldGroups={student.oldGroups}
+          />
         </dl>
       </section>
       <p className={styles.source}>

@@ -7,6 +7,7 @@ import {
 } from "@/auth/access";
 import { mentorGroups } from "@/db/schema";
 import { NOT_ENDED } from "@/mentoring/group-in-force";
+import { IS_OLD_GROUP } from "@/mentoring/old-group";
 
 const NO_GROUP = sql`false`;
 
@@ -31,15 +32,21 @@ export function maySeeGroup(limit: RowLimit, studyProgramId: number): boolean {
   return limit.studyProgramIds.includes(studyProgramId);
 }
 
+function inRowsOf(limit: RowLimit): SQL | undefined {
+  if (limit.kind === "all") return undefined;
+  if (limit.studyProgramIds.length === 0) return NO_GROUP;
+  return inArray(mentorGroups.studyProgramId, limit.studyProgramIds);
+}
+
 /**
  * The same rule for the `where` of every read of groups, which also
  * leaves out the groups that are ended.
  */
 export function groupsVisibleTo(limit: RowLimit): SQL | undefined {
-  if (limit.kind === "all") return NOT_ENDED;
-  if (limit.studyProgramIds.length === 0) return NO_GROUP;
-  return and(
-    NOT_ENDED,
-    inArray(mentorGroups.studyProgramId, limit.studyProgramIds),
-  );
+  return and(NOT_ENDED, inRowsOf(limit));
+}
+
+/** The same rule for the reads of the "Kelompok lama", and of no other. */
+export function oldGroupsVisibleTo(limit: RowLimit): SQL | undefined {
+  return and(IS_OLD_GROUP, inRowsOf(limit));
 }

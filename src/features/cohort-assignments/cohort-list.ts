@@ -58,7 +58,13 @@ async function readAssignmentFacts(
     })
     .from(cohortAssignments)
     .leftJoin(cohortAssignmentGroups, seenGroup)
-    .leftJoin(today, eq(today.groupId, cohortAssignmentGroups.id))
+    .leftJoin(
+      today,
+      and(
+        eq(today.groupId, cohortAssignmentGroups.id),
+        eq(today.isPast, false),
+      ),
+    )
     .leftJoin(students, countedMember)
     .where(
       and(

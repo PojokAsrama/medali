@@ -26,6 +26,7 @@ const STUDENT: OwnProfile = {
   sex: "female",
   semester: 3,
   stage: 2,
+  oldGroups: [],
   mentorGroup: null,
   residence: null,
 };
