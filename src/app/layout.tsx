@@ -7,6 +7,7 @@ import { brandFont } from "@/ui/brand-font";
 
 export const metadata: Metadata = {
   title: "MEDALI",
+  appleWebApp: { capable: true, title: "MEDALI" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
