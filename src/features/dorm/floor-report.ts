@@ -82,6 +82,97 @@ function lateCount({ residents, choices }: ReportedFloor): number {
   return residents.filter(({ id }) => choices[id] === "late").length;
 }
 
+/** One floor in "Laporan akumulasi"; null while it is not filled. */
+export interface RecapFloor {
+  floor: number;
+  reported: ReportedFloor | null;
+}
+
+export interface RecapDorm {
+  dorm: CommanderDorm;
+  floors: RecapFloor[];
+}
+
+interface Sum {
+  total: number;
+  present: number;
+  missing: number;
+  late: number;
+  unfilled: number;
+}
+
+const NOTHING: Sum = {
+  total: 0,
+  present: 0,
+  missing: 0,
+  late: 0,
+  unfilled: 0,
+};
+
+function sumOf(reported: ReportedFloor | null): Sum {
+  if (reported === null) return { ...NOTHING, unfilled: 1 };
+  const numbers = floorNumbers(reported.residents, reported.choices);
+  return { ...NOTHING, ...numbers, late: lateCount(reported) };
+}
+
+function added(sums: Sum[]): Sum {
+  const whole = { ...NOTHING };
+  for (const sum of sums) {
+    whole.total += sum.total;
+    whole.present += sum.present;
+    whole.missing += sum.missing;
+    whole.late += sum.late;
+    whole.unfilled += sum.unfilled;
+  }
+  return whole;
+}
+
+function sumWords({ total, present, missing, late }: Sum): string {
+  const words = `Jumlah ${total}, Kurang ${missing}, Hadir ${present}`;
+  return late > 0 ? `${words}, Telat (${late})` : words;
+}
+
+function totalLine(name: string, sum: Sum): string {
+  const line = `Total ${name}: ${sumWords(sum)}`;
+  return sum.unfilled > 0
+    ? `${line} (${sum.unfilled} lantai belum diisi)`
+    : line;
+}
+
+function dormLines({ dorm, floors }: RecapDorm): string[] {
+  const lines = floors.map(({ floor, reported }) => {
+    const words = reported === null ? "Belum diisi" : sumWords(sumOf(reported));
+    return `Lantai ${floor}: ${words}`;
+  });
+  const sum = added(floors.map(({ reported }) => sumOf(reported)));
+  const name = DORM_SHORT_NAMES[dorm];
+  return ["", name, ...lines, totalLine(name, sum)];
+}
+
+/**
+ * "Laporan akumulasi": one line per floor of each dorm with its total,
+ * and the total of the asrama when both dorms are in it. A floor not
+ * filled yet is left out of the totals, which say so.
+ */
+export function recapReportText(
+  activityName: string,
+  maker: ReportMaker,
+  dorms: RecapDorm[],
+): string {
+  const as =
+    maker.coordinatorOf === null
+      ? ""
+      : `, ${coordinatorWords(maker.coordinatorOf)}`;
+  const floors = dorms.flatMap((dorm) => dorm.floors);
+  const whole = added(floors.map(({ reported }) => sumOf(reported)));
+  return [
+    ...headLines(`Laporan akumulasi ${activityName}`, maker.moment),
+    `Izin lapor, saya ${maker.name}${as}`,
+    ...dorms.flatMap(dormLines),
+    ...(dorms.length > 1 ? ["", totalLine("asrama", whole)] : []),
+  ].join("\n");
+}
+
 /** "Laporan" of one floor. */
 export function floorReportText(
   activityName: string,

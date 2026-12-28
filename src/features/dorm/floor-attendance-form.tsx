@@ -38,7 +38,10 @@ import {
   type FloorChoice,
   type FloorChoices,
 } from "./floor-choices";
-import { floorReportAction } from "./floor-report-actions";
+import {
+  anyFloorReportAction,
+  commanderReportAction,
+} from "./floor-report-actions";
 import { ReportButton } from "./floor-report-button";
 
 type Choose = (id: string, choice: FloorChoice) => void;
@@ -157,11 +160,14 @@ function RoomBox({
 function FloorReport({
   view,
   choices,
+  byStaff,
 }: {
+  byStaff: boolean;
   view: Extract<FloorPanelView, { kind: "open" }>;
   choices: FloorChoices;
 }) {
   const { activity, floor, residents, kept } = view;
+  const report = byStaff ? anyFloorReportAction : commanderReportAction;
   const { total, present, missing } = floorNumbers(residents, choices);
   const isFilled =
     kept !== null &&
@@ -181,7 +187,7 @@ function FloorReport({
         words={isFilled ? "Laporan" : "Belum diisi"}
         heading={`Laporan Lantai ${floor.floor}`}
         disabled={!isFilled}
-        make={() => floorReportAction(activity.id, floor.dorm, floor.floor)}
+        make={() => report(activity.id, floor.dorm, floor.floor)}
       />
       {isFilled && isUnsaved && (
         <p className={styles.quietLine}>
@@ -283,7 +289,9 @@ function FloorForm({
       <p className={isFilled ? styles.note : styles.warnNote}>
         {floorStatusWords(kept, residents, view.choices)}
       </p>
-      {mayReport && <FloorReport view={view} choices={choices} />}
+      {mayReport && (
+        <FloorReport view={view} choices={choices} byStaff={byStaff} />
+      )}
       <FloorRooms
         residents={residents}
         choices={choices}

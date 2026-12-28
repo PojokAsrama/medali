@@ -61,4 +61,4 @@ dorm or for the whole asrama.
 
 - [x] 1. The numbers Jumlah · Hadir · Kurang on Presensi lantai.
 - [x] 2. Laporan per floor, with Salin and Kirim ke WhatsApp.
-- [ ] 3. Laporan akumulasi per dorm and for the asrama.
+- [x] 3. Laporan akumulasi per dorm and for the asrama.

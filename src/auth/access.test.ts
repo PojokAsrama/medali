@@ -5702,11 +5702,31 @@ describe("worshipReachOf", () => {
   });
 });
 
+describe("report_all_floors", () => {
+  it.each(["dorm_manager", "bam_kabid_sisfo", "bam_kordum"] satisfies RoleId[])(
+    "lets %s make Laporan akumulasi",
+    (role) => {
+      expect(may([role], "report_all_floors")).toBe(true);
+    },
+  );
+
+  it.each([
+    "bam_bphk",
+    "bam_compliance",
+    "bam_spiritual",
+    "head_of_unit",
+    "student",
+  ] satisfies RoleId[])("refuses it to %s", (role) => {
+    expect(may([role], "report_all_floors")).toBe(false);
+  });
+});
+
 describe("dormReachForAction", () => {
   const dormActions = [
     "change_floor_commanders",
     "fill_any_floor",
     "see_floor_reasons",
+    "report_all_floors",
   ] as const;
 
   it.each(dormActions)(

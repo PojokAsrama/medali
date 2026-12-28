@@ -4,6 +4,7 @@ import { dormReachForAction, may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import {
+  COMMANDER_FLOORS,
   type CommandedFloor,
   type CommanderDorm,
   commanderFloorOf,
@@ -25,8 +26,10 @@ import {
 import {
   floorReportText,
   type LeaveReasons,
+  type RecapDorm,
   type ReportedFloor,
   type ReportMaker,
+  recapReportText,
 } from "./floor-report";
 import { SICK_LEAVE } from "./leave-reach";
 import { readApprovedLeaves, spanOfHeld } from "./leave-store";
@@ -160,4 +163,59 @@ export async function readFloorReport(
     leaves,
   );
   return { ok: true, value: text };
+}
+
+async function readRecapDorm(
+  db: Database,
+  stored: StoredCount | null,
+  participants: Participant[],
+  dorm: CommanderDorm,
+): Promise<RecapDorm> {
+  const floors: RecapDorm["floors"] = [];
+  for (const floor of COMMANDER_FLOORS) {
+    const where = { dorm, floor };
+    // A floor nobody of the activity lives on has nothing to fill.
+    if (floorResidents(participants, where).length === 0) continue;
+    const reported = await readReportedFloor(db, stored, participants, where);
+    floors.push({ floor, reported });
+  }
+  return { dorm, floors };
+}
+
+/**
+ * The text of "Laporan akumulasi" at today's activity: every floor of the
+ * dorms "report_all_floors" reaches, or why there is none. A worship
+ * activity is reported only by staff who may fill it.
+ */
+export async function readRecapReport(
+  db: Database,
+  reporter: Reporter,
+  activityId: string,
+  moment: Date = new Date(),
+): Promise<Parsed<string>> {
+  const activity = await readReportedActivity(db, activityId, moment);
+  if (activity === null) return { ok: false, error: NO_ACTIVITY };
+  const { day } = activity;
+  const dorms = await readCommanderDormsReached(
+    db,
+    reporter,
+    "report_all_floors",
+    day,
+  );
+  const isBarred =
+    isFilledByKerohanian(activity) &&
+    !may(reporter.roles, "fill_worship_attendance");
+  if (dorms.length === 0 || isBarred) return { ok: false, error: NO_REPORT };
+  const stored = await readStoredCount(db, activityId, day);
+  const participants = await readParticipants(db, activity, day);
+  const recap: RecapDorm[] = [];
+  for (const dorm of dorms) {
+    recap.push(await readRecapDorm(db, stored, participants, dorm));
+  }
+  const maker: ReportMaker = {
+    name: reporter.name,
+    coordinatorOf: coordinatorDorm(reporter, dorms),
+    moment,
+  };
+  return { ok: true, value: recapReportText(activity.name, maker, recap) };
 }

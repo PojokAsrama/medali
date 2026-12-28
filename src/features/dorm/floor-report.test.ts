@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Participant } from "./count-view";
-import { floorReportText, missingWords } from "./floor-report";
+import { floorReportText, missingWords, recapReportText } from "./floor-report";
 
 function resident(id: string, room: string): Participant {
   return {
@@ -87,5 +87,43 @@ describe("floorReportText", () => {
     );
     expect(text).toContain("Keterangan: nihil");
     expect(text).not.toContain("Telat");
+  });
+});
+
+describe("recapReportText", () => {
+  const filled = {
+    residents: [resident("a", "202"), resident("b", "203")],
+    choices: { a: "late", b: "menstruation" },
+  } as const;
+  const floors = [
+    { floor: 2, reported: { ...filled, residents: [...filled.residents] } },
+    { floor: 3, reported: null },
+  ];
+
+  it("gives a line per floor, each dorm's total and the asrama's", () => {
+    const text = recapReportText("Apel Malam", MAKER, [
+      { dorm: "dana_rakca", floors },
+      { dorm: "cipta_bakti", floors },
+    ]);
+    expect(text).toContain(
+      "Lantai 2: Jumlah 2, Kurang 1, Hadir 1, Telat (1)\nLantai 3: Belum diisi",
+    );
+    expect(text).toContain(
+      "Total Dana Rakca: Jumlah 2, Kurang 1, Hadir 1, Telat (1) (1 lantai belum diisi)",
+    );
+    expect(text).toContain(
+      "Total asrama: Jumlah 4, Kurang 2, Hadir 2, Telat (2) (2 lantai belum diisi)",
+    );
+    expect(text).not.toMatch(/Haid|Mandi/);
+  });
+
+  it("has no total of the asrama for one dorm", () => {
+    const text = recapReportText(
+      "Apel Malam",
+      { ...MAKER, coordinatorOf: "dana_rakca" },
+      [{ dorm: "dana_rakca", floors }],
+    );
+    expect(text).toContain("Koordinator Umum Dana Rakca");
+    expect(text).not.toContain("Total asrama");
   });
 });

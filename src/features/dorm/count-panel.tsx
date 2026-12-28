@@ -20,6 +20,8 @@ import {
 import type { CountPanelView } from "./count-view";
 import { FloorPart } from "./floor-attendance-form";
 import { floorPlaceWords } from "./floor-attendance-view";
+import { floorRecapAction } from "./floor-report-actions";
+import { ReportButton } from "./floor-report-button";
 
 /** One chip for each activity of the day, the one counted marked. */
 function ActivityChips({
@@ -135,10 +137,19 @@ function FloorsPart({
   params: ActivitiesParams;
   today: string;
 }) {
-  const { activity, dorms, floor, mayReport } = view;
+  const { activity, dorms, floor, mayReport, mayRecap } = view;
   return (
     <>
       <p className={styles.note}>{floorsNote(activity)}</p>
+      {mayRecap && (
+        <ReportButton
+          // Made anew for each activity, so no text of another stays.
+          key={activity.id}
+          words="Laporan akumulasi"
+          heading="Laporan akumulasi"
+          make={() => floorRecapAction(activity.id)}
+        />
+      )}
       <FloorChips
         activityId={activity.id}
         dorms={dorms}

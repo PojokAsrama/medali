@@ -127,6 +127,7 @@ describe("Penghitungan kehadiran", () => {
     const open = panel({
       kind: "floors",
       mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: null,
@@ -148,6 +149,7 @@ describe("Penghitungan kehadiran", () => {
     const shown = panel({
       kind: "floors",
       mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: null,
@@ -167,6 +169,7 @@ describe("Penghitungan kehadiran", () => {
     const shown = panel({
       kind: "floors",
       mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca"],
       floor: null,
@@ -184,6 +187,7 @@ describe("Penghitungan kehadiran", () => {
     const shown = panel({
       kind: "floors",
       mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: {
@@ -218,6 +222,7 @@ describe("Penghitungan kehadiran", () => {
     const shown = panel({
       kind: "floors",
       mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: {
@@ -247,6 +252,7 @@ describe("Penghitungan kehadiran", () => {
       panel({
         kind: "floors",
         mayReport: false,
+        mayRecap: false,
         activity,
         dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_started", activity, floor },
@@ -256,6 +262,7 @@ describe("Penghitungan kehadiran", () => {
       panel({
         kind: "floors",
         mayReport: false,
+        mayRecap: false,
         activity,
         dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_its_day", activity, floor },
