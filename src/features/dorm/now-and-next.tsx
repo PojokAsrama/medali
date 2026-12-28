@@ -5,6 +5,7 @@ import { nowAndNextOf } from "./activity-day-parts";
 import type { WeekLine } from "./activity-week";
 import { hoursWords, placeWords } from "./activity-words";
 import { CategoryLabel } from "./category-label";
+import { timeWords } from "./day-change";
 
 function Box({ title, lines }: { title: string; lines: WeekLine[] }) {
   if (lines.length === 0) return null;
@@ -16,8 +17,8 @@ function Box({ title, lines }: { title: string; lines: WeekLine[] }) {
           <li key={line.id}>
             <b>{line.name}</b> <CategoryLabel category={line.category} />
             <span className={shared.detail}>
-              {hoursWords(line.startTime, line.endTime)} ·{" "}
-              {placeWords(line.location)}
+              {timeWords(hoursWords(line.startTime, line.endTime), line.parts)}{" "}
+              · {placeWords(line.location)}
             </span>
           </li>
         ))}

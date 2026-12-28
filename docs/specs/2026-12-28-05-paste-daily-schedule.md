@@ -71,5 +71,5 @@ None.
   schedule, with checks.
 3. [ ] "Tempel jarkom": the box with the live reading.
 4. [ ] "Kirim", "Edit", "Batalkan" and the sent bubble.
-5. [ ] The daily schedule shows the times, places, clothes and links, on a
+5. [x] The daily schedule shows the times, places, clothes and links, on a
   laptop and a phone.

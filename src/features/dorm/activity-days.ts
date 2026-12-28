@@ -104,7 +104,12 @@ export function hoursOn(
  * activity on that day only and never opens it to "Ubah".
  */
 export function heldOn<Row extends ActivityRow>(row: Row, day: string): Row {
-  return { ...row, ...hoursOn(row, day) };
+  const change = changeOn(row.dayChanges, day);
+
+  const held = { ...row, ...hoursOn(row, day) };
+  return row.dayChanges
+    ? { ...held, dayChanges: change ? [change] : [] }
+    : held;
 }
 
 /** The earliest hour of the day first, then by name. */

@@ -65,6 +65,20 @@ export function changeOn(
   return changes?.find((change) => change.day === day) ?? null;
 }
 
+/**
+ * The time of an activity as the schedule shows it: the words of the
+ * message with their times when one changed the date, else its hours.
+ */
+export function timeWords(
+  hours: string,
+  parts: readonly DayPart[] | undefined,
+): string {
+  if (!parts || parts.length === 0) return hours;
+  return parts
+    .map((part) => `${TIME_KIND_WORDS[part.timeKind]} ${part.time}`)
+    .join(" / ");
+}
+
 /** The parts a resident of a dorm reads; every part without a dorm given. */
 export function partsFor(
   parts: readonly DayPart[],

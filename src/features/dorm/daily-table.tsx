@@ -27,6 +27,8 @@ import type {
 } from "./announced-attendance";
 import { attendanceRate, rateWords } from "./attendance-rate";
 import { CategoryLabel } from "./category-label";
+import { changeOn, type DayPart, timeWords } from "./day-change";
+import { DayParts } from "./day-parts";
 import { stateLook } from "./state-look";
 
 /** The cells of a row, and the one with its buttons, count as columns. */
@@ -35,8 +37,9 @@ const COLUMNS = 6;
 const ATTENDANCE_COLUMNS = 2;
 
 /** The pattern of a repeating one, the place, and "tidak wajib". */
-function kindDetail(activity: ActivityRow): string {
-  const parts = [placeWords(activity.location)];
+function kindDetail(activity: ActivityRow, hasMessage: boolean): string {
+  // The lines of a schedule message give their own places.
+  const parts = hasMessage ? [] : [placeWords(activity.location)];
   if (isRoutine(activity)) parts.unshift(repeatWords(activity));
   if (!activity.isRequired) parts.push("tidak wajib");
   return parts.join(" · ");
@@ -85,8 +88,11 @@ function ActivityCells({
   hours,
   state,
   participants,
+  parts,
 }: {
   activity: ActivityRow;
+  /** What a schedule message says about it on the day. */
+  parts: DayPart[] | undefined;
   /** The hours of the day shown. */
   hours: Hours;
   state: ActivityState;
@@ -95,7 +101,9 @@ function ActivityCells({
   const { startTime, endTime } = hours;
   return (
     <>
-      <td data-title="Waktu">{hoursWords(startTime, endTime)}</td>
+      <td data-title="Waktu">
+        {timeWords(hoursWords(startTime, endTime), parts)}
+      </td>
       <td data-title="Kegiatan">
         <b>{activity.name}</b> <CategoryLabel category={activity.category} />{" "}
         <KindBadge isRoutine={isRoutine(activity)} />
@@ -105,7 +113,10 @@ function ActivityCells({
             <FloorAttendanceBadge activity={activity} />
           </>
         )}
-        <span className={shared.detail}>{kindDetail(activity)}</span>
+        <span className={shared.detail}>
+          {kindDetail(activity, Boolean(parts?.length))}
+        </span>
+        <DayParts parts={parts} />
       </td>
       <td data-title="Penanggung jawab">
         <OrganiserBadge organiser={activity.organiser} />
@@ -200,6 +211,7 @@ export function DailyTable({
                         hours={hours}
                         state={state}
                         participants={participants}
+                        parts={changeOn(activity.dayChanges, day)?.parts}
                       />
                       {attendance && (
                         <AttendanceCells attendance={announced} state={state} />

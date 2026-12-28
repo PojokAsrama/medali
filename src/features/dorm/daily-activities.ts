@@ -6,6 +6,7 @@ import { heldOn, takingPlaceOn } from "./activity-days";
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
 import { DAYS_IN_WEEK, mondayOf } from "./activity-week";
+import { changeOn } from "./day-change";
 
 /** The versions shown for a day from `first` to `last`. */
 function shownIn(first: string, last: string): SQL | undefined {
@@ -55,7 +56,11 @@ export async function readDailyActivities(
     db,
     and(shownIn(day, day), validIn(day, day), keptOn(day)),
   );
-  return takingPlaceOn(rows, day);
+  // Each row keeps its own Mulai and Selesai, and only the change of the day.
+  return takingPlaceOn(rows, day).map((row) => {
+    const change = changeOn(row.dayChanges, day);
+    return { ...row, dayChanges: change ? [change] : [] };
+  });
 }
 
 /**

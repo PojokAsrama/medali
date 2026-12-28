@@ -7,13 +7,18 @@ import { Rundown } from "./activity-detail";
 import type { ActivityRow } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
 import { hoursWords, placeWords } from "./activity-words";
+import { timeWords } from "./day-change";
+import { DayParts } from "./day-parts";
 import { HistoryTable } from "./history-table";
 import type { ResidentActivities } from "./resident-activities";
 import type { OwnAttendance } from "./resident-attendance";
 import { AttendanceNumbers } from "./resident-attendance-view";
 
 function whenAndWhere(activity: ActivityRow): string {
+  const parts = activity.dayChanges?.[0]?.parts;
   const hours = hoursWords(activity.startTime, activity.endTime);
+  // The lines of a schedule message give their own places below.
+  if (parts?.length) return timeWords(hours, parts);
   return `${hours} · ${placeWords(activity.location)}`;
 }
 
@@ -34,6 +39,7 @@ function TodayCard({
         </div>
         <StateBadge state={state} />
       </div>
+      <DayParts parts={activity.dayChanges?.[0]?.parts} />
       <p className={styles.quietLine}>
         Penanggung jawab: <OrganiserBadge organiser={activity.organiser} />{" "}
         {activity.organiserName}
@@ -52,6 +58,7 @@ function ComingItem({ occurrence }: { occurrence: Occurrence<ActivityRow> }) {
         <b>{activity.name}</b> <OrganiserBadge organiser={activity.organiser} />
       </span>
       <span className={shared.detail}>{whenAndWhere(activity)}</span>
+      <DayParts parts={activity.dayChanges?.[0]?.parts} />
     </li>
   );
 }

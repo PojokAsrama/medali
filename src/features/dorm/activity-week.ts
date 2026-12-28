@@ -4,6 +4,7 @@ import { heldOn, takingPlaceOn, weekdayOf } from "./activity-days";
 import type { ActivityCategory } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
 import { ORGANISER_WORDS, religionsWords } from "./activity-words";
+import type { DayPart } from "./day-change";
 
 /** One activity of a day of a week, as the screens show it. */
 export interface WeekLine {
@@ -17,6 +18,8 @@ export interface WeekLine {
   location: string;
   /** Its place, its religions if it is for some only, and who leads it. */
   note: string;
+  /** What a schedule message says about it on the day; none without one. */
+  parts?: DayPart[];
 }
 
 /** One day of a week, Senin to Minggu. */
@@ -56,14 +59,17 @@ export function noteOf(
 
 /** An activity with the hours of its day, as a line of that day. */
 export function lineOf(activity: ActivityRow): WeekLine {
+  // A row given here holds only the change of its own day: see `heldOn`.
+  const parts = activity.dayChanges?.[0]?.parts;
   return {
+    ...(parts && parts.length > 0 ? { parts } : {}),
     id: activity.id,
     startTime: activity.startTime,
     endTime: activity.endTime,
     name: activity.name,
     category: activity.category,
-    location: activity.location,
-    note: noteOf(activity),
+    location: parts?.[0]?.place || activity.location,
+    note: noteOf(parts?.length ? { ...activity, location: "" } : activity),
   };
 }
 
