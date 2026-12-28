@@ -44,4 +44,4 @@ no hint.
 ## Steps
 
 - [x] 1. Add the app's name, icons and full-screen opening.
-- [ ] 2. Show the hint once on an iPhone.
+- [x] 2. Show the hint once on an iPhone.

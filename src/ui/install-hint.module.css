@@ -1,0 +1,9 @@
+.hint {
+  composes: note from "./data-screen.module.css";
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
