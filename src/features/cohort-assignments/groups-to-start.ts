@@ -1,10 +1,12 @@
 import type { Database } from "@/db/connect";
+import { groupName } from "@/ui/group-code";
 import type { AssignmentKey } from "./assignment-key";
 import { whatStopsFix } from "./fix-check";
 import { type GroupToStart, readLiveNumbers } from "./live-groups";
 import { readMentorPool } from "./mentor-pool";
 import { readPlaceableStudents } from "./placeable-students";
 import type { DraftGroup } from "./stored-assignment";
+import { readTakenNames } from "./taken-names";
 import { EVERY_ROW } from "./visible-assignments";
 
 /** A group of a complete draft, as it becomes a kelompok pengasuhan. */
@@ -18,6 +20,7 @@ export function groupToStart(group: DraftGroup): GroupToStart {
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,
+    shownName: groupName(group),
     mentorId: group.mentor.id,
     studentIds: group.members.map((member) => member.id),
   };
@@ -29,15 +32,17 @@ export async function readWhatStops(
   key: AssignmentKey,
   groups: GroupToStart[],
 ): Promise<string | null> {
-  const [{ allowed }, pool, liveNumbers] = await Promise.all([
+  const [{ allowed }, pool, liveNumbers, takenNames] = await Promise.all([
     readPlaceableStudents(tx, EVERY_ROW, key),
     readMentorPool(tx),
     readLiveNumbers(tx, key.stage),
+    readTakenNames(tx, key, []),
   ]);
   return whatStopsFix({
     groups,
     waitingIds: allowed.map((student) => student.id),
     offeredMentorIds: pool.map((mentor) => mentor.id),
     liveNumbers,
+    takenNames,
   });
 }

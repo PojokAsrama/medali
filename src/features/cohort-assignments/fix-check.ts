@@ -1,3 +1,4 @@
+import { nameKey } from "./group-name";
 import type { GroupToSave } from "./replace-draft";
 
 type FormedGroup = Omit<GroupToSave, "name">;
@@ -5,6 +6,8 @@ type FormedGroup = Omit<GroupToSave, "name">;
 /** A group of a complete draft, as its penetapan reads it. */
 export interface GroupToFix extends FormedGroup {
   mentorId: string;
+  /** Its name, or its code while it has none. */
+  shownName: string;
 }
 
 /** The place and number a group holds among the groups in force. */
@@ -22,6 +25,8 @@ export interface FixFacts {
   offeredMentorIds: string[];
   /** The numbers the groups in force of the Tahapan hold. */
   liveNumbers: GroupNumber[];
+  /** The names other groups of the Tahapan are shown by. */
+  takenNames: string[];
 }
 
 const FORM_AGAIN = "Bentuk kelompok lagi, lalu tetapkan lagi.";
@@ -68,12 +73,18 @@ function numbersTaken(facts: FixFacts): number {
   ).length;
 }
 
+function namesTaken(facts: FixFacts): number {
+  const taken = new Set(facts.takenNames.map(nameKey));
+  return facts.groups.filter((group) => taken.has(nameKey(group.shownName)))
+    .length;
+}
+
 /**
  * What stops the penetapan of a complete draft because of something that
  * changed after the draft was saved, or null when nothing does. A member
  * who got a group some other way or moved to another Tahapan would be
  * put in a group wrongly; so would a mentor who became Tidak aktif; and a number that a group in force
- * holds cannot be given twice. No one is named. A member who was removed
+ * holds cannot be given twice, nor can a name. No one is named. A member who was removed
  * or is not Aktif any more stops nothing: the draft is read without them.
  */
 export function whatStopsFix(facts: FixFacts): string | null {
@@ -86,6 +97,10 @@ export function whatStopsFix(facts: FixFacts): string | null {
   const taken = numbersTaken(facts);
   if (taken > 0) {
     return `${taken} kelompok pada draf memakai nomor yang sudah dipakai kelompok lain yang berlaku. ${FORM_AGAIN}`;
+  }
+  const sameNamed = namesTaken(facts);
+  if (sameNamed > 0) {
+    return `${sameNamed} kelompok pada draf memakai nama yang sudah dipakai kelompok lain pada tahapan ini. Ubah namanya, lalu tetapkan lagi.`;
   }
   return null;
 }

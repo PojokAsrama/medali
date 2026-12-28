@@ -28,6 +28,7 @@ import {
   unfinishedRound,
 } from "./regroup-rounds";
 import { replaceDraft } from "./replace-draft";
+import { readTakenNames } from "./taken-names";
 import { testDraftOf } from "./test-drafts";
 import { placeTestMember } from "./test-live-groups";
 import { addTestActor } from "./test-records";
@@ -236,6 +237,52 @@ describe("fixAssignment of a regrouping", () => {
         .from(cohortAssignmentOldGroups)
         .where(eq(cohortAssignmentOldGroups.groupId, made.first));
       expect(kept).toHaveLength(1);
+    });
+  });
+});
+
+describe("the names of the groups after a regrouping", () => {
+  async function name(db: Database, groupId: string, given: string) {
+    await db
+      .update(mentorGroups)
+      .set({ name: given })
+      .where(eq(mentorGroups.id, groupId));
+  }
+
+  it("are not given twice when the old group is unticked after its name was taken", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addGroups(db);
+      const both = [made.first, made.second].map((groupId) => ({
+        groupId,
+        lastMeeting: 0,
+      }));
+      await chooseTestGroups(db, made, both);
+      await formTestRegrouping(db, made, made.regroupKey);
+      const { groups } = await testDraftOf(db, made.regroupKey);
+      await name(db, made.second, groups[0]?.name?.toUpperCase() ?? "");
+      const version = await testVersionOf(db, made.regroupKey);
+      await chooseTestGroups(db, made, both.slice(0, 1), version);
+
+      const fixing = fixFormedRegrouping(db, made, made.regroupKey, DAY);
+
+      await expect(fixing).rejects.toThrow("memakai nama yang sudah dipakai");
+      expect((await testDraftOf(db, made.regroupKey)).status).toBe("draft");
+    });
+  });
+
+  it("are kept for a Kelompok lama of another regrouping, which may come back", async () => {
+    await inTestDatabase(async (db) => {
+      const made = await addGroups(db);
+      await name(db, made.first, "Melati");
+      await fixTestRegrouping(db, made, DAY);
+      const later = { ...made.regroupKey, round: 2 };
+      const other = { ...made, regroupKey: later };
+      const choices = [{ groupId: made.second, lastMeeting: 0 }];
+      await chooseTestGroups(db, other, choices);
+
+      expect(await readTakenNames(db, later, [])).toContain("Melati");
+      const again = { ...made.regroupKey, periodId: crypto.randomUUID() };
+      expect(await readTakenNames(db, again, [])).not.toContain("Melati");
     });
   });
 });
