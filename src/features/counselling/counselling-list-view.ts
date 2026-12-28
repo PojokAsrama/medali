@@ -3,6 +3,7 @@ import type {
   ScheduleStatus,
 } from "@/mental-health/schedule-ids";
 import type { SharingStatus } from "@/mental-health/sharing-ids";
+import type { CaseStatus } from "./case-ids";
 import type { ConsentStatus } from "./consent-ids";
 
 /*
@@ -26,12 +27,22 @@ export interface ListSchedule {
   hour: CounsellingHour | null;
 }
 
+/** The screening of a row: never its answers or its Keterangan. */
+export interface ListScreening {
+  /** "Skor SRQ-20": how many Ya answers, 0 to 20. */
+  score: number;
+  /** Ya to the question about ending one's life. */
+  endingLife: boolean;
+}
+
 /** One student of "Daftar mahasiswa". */
 export interface CounsellingStudentRow {
   studentId: string;
   name: string;
   nim: string;
   program: string;
+  /** "Status": whether their counselling is Open or Closed. */
+  status: CaseStatus;
   /** "Persetujuan": the consent, or null when never asked. */
   consent: ConsentStatus | null;
   /** How many sessions were written down. */
@@ -42,6 +53,10 @@ export interface CounsellingStudentRow {
   schedule: ListSchedule | null;
   /** "Publikasi": the status of the latest sharing, or null for none. */
   sharing: SharingStatus | null;
+  /** The WhatsApp number of the latest registration, digits from 62. */
+  whatsapp: string | null;
+  /** The screening of the latest registration that has one, or null. */
+  screening: ListScreening | null;
 }
 
 export interface CounsellingStudentList {

@@ -20,7 +20,7 @@ const SHOWN: MenteeDashboard = {
   groups: [
     {
       id: "a",
-      cohortYear: 2026,
+      stage: 1,
       entryPath: "regular",
       number: 1,
       programCode: "D3PJK",
@@ -107,7 +107,7 @@ describe("Dashboard anak asuh", () => {
 
     expect(html).toContain("Dashboard anak asuh");
     expect(html).toContain(
-      "Empat aspek penilaian 12 anak asuh Anda di KP 26-D3PJK-01, angkatan 2026.",
+      "Empat aspek penilaian 12 anak asuh Anda di KP T1-D3PJK-01, tahap penanaman.",
     );
   });
 

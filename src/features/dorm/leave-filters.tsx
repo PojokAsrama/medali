@@ -28,9 +28,12 @@ import {
 export function LeaveFilterRow({
   filters,
   ownPage,
+  showsKinds,
 }: {
   filters: LeaveFilters;
   ownPage: number;
+  /** Whether the kind choice shows: not where only one kind is read. */
+  showsKinds: boolean;
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState(filters.query);
@@ -90,18 +93,20 @@ export function LeaveFilterRow({
           </option>
         ))}
       </select>
-      <select
-        className={shared.input}
-        aria-label="Jenis"
-        value={KIND_CHOICES[kind]}
-        onChange={(event) => choose({ kind: kindNamed(event.target.value) })}
-      >
-        {KIND_CHOICE_ORDER.map((choice) => (
-          <option key={choice} value={KIND_CHOICES[choice]}>
-            {KIND_CHOICE_WORDS[choice]}
-          </option>
-        ))}
-      </select>
+      {showsKinds && (
+        <select
+          className={shared.input}
+          aria-label="Jenis"
+          value={KIND_CHOICES[kind]}
+          onChange={(event) => choose({ kind: kindNamed(event.target.value) })}
+        >
+          {KIND_CHOICE_ORDER.map((choice) => (
+            <option key={choice} value={KIND_CHOICES[choice]}>
+              {KIND_CHOICE_WORDS[choice]}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   );
 }

@@ -10,6 +10,14 @@ import {
 const KEY = "00000000-0000-4000-8000-000000000001";
 
 describe("readStaffViolationParams", () => {
+  it("takes the follow-ups not carried out in place of a day, for staff only", () => {
+    const params = readStaffViolationParams({ tgl: "belum" });
+
+    expect(params.day).toBe("belum");
+    expect(staffViolationsAddress(params)).toBe("/asrama/pel?tgl=belum");
+    expect(readOwnViolationParams({ tgl: "belum" }).day).toBeNull();
+  });
+
   it("starts with nothing chosen and every first page", () => {
     expect(readStaffViolationParams({})).toEqual({
       appealPage: 1,
@@ -27,6 +35,9 @@ describe("readStaffViolationParams", () => {
       callPage: 1,
       callStudentId: null,
       reductionPage: 1,
+      untypedPage: 1,
+      removalPage: 1,
+      uploadPage: 1,
     });
   });
 
@@ -48,6 +59,9 @@ describe("readStaffViolationParams", () => {
         panggilan: "8",
         proses: KEY,
         kurang: "9",
+        jenis: "11",
+        hapus: "11",
+        unggah: "12",
       }),
     ).toEqual({
       appealPage: 6,
@@ -65,6 +79,9 @@ describe("readStaffViolationParams", () => {
       callPage: 8,
       callStudentId: KEY,
       reductionPage: 9,
+      untypedPage: 11,
+      removalPage: 11,
+      uploadPage: 12,
     });
   });
 
@@ -113,6 +130,9 @@ describe("staffViolationsAddress", () => {
       panggilan: "3",
       proses: KEY,
       kurang: "4",
+      jenis: "5",
+      hapus: "5",
+      unggah: "6",
     });
     const address = staffViolationsAddress(params);
     const search = Object.fromEntries(

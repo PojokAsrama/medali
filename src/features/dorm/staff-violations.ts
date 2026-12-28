@@ -7,9 +7,13 @@ import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import type { Database } from "@/db/connect";
 import { type ReductionList, readReductionList } from "./reduction-list";
 import type { SemesterChoice } from "./rekap-filters";
+import { type RemovalList, readRemovalList } from "./removal-list";
 import { readStudentLetters, type ShownLetter } from "./student-letters";
 import type { StaffViolationParams } from "./violation-address";
-import { type Announcement, readAnnouncement } from "./violation-announcement";
+import {
+  readStaffAnnouncement,
+  type StaffAnnouncement,
+} from "./violation-announcement";
 import {
   type Rekap,
   readStudentViolations,
@@ -26,7 +30,7 @@ import type { WarningLevel } from "./warning-ids";
 /** What the staff screen of Pelanggaran shows, but Jadwal publikasi. */
 export interface StaffViolations {
   numbers: ViolationNumbers;
-  announcement: Announcement;
+  announcement: StaffAnnouncement;
   rekap: Rekap;
   semesters: SemesterChoice[];
   /** The semester shown, or null while no period is stored. */
@@ -42,6 +46,11 @@ export interface StaffViolations {
    * account that does not read reductions, or while no period is stored.
    */
   reductions: ReductionList | null;
+  /**
+   * "Riwayat penghapusan" of the semester, or null for an account that
+   * does not read removals, or while no period is stored.
+   */
+  removals: RemovalList | null;
 }
 
 const NO_REKAP: Rekap = { rows: [], matching: 0, page: 1 };
@@ -64,7 +73,8 @@ function semesterOf(
  * note only `withResults`. A reduced violation shows, as Dikurangi with
  * its reason, and "Riwayat pengurangan pelanggaran" is read, only
  * `withReductions`; to anyone else a reduced violation is gone, as it is
- * from the announcement.
+ * from the announcement. "Riwayat penghapusan" is read only
+ * `withRemovals`; a removed violation is gone everywhere else.
  */
 export async function readStaffViolations(
   db: Database,
@@ -73,6 +83,7 @@ export async function readStaffViolations(
   now: Date,
   withResults: boolean,
   withReductions: boolean,
+  withRemovals = false,
 ): Promise<StaffViolations> {
   const visible = withReductions
     ? visibleStudents
@@ -82,9 +93,15 @@ export async function readStaffViolations(
   const days = period === null ? null : periodDays(periods, period.id);
   const { studentId } = params;
   // Read side by side: none of them waits for another.
-  const [announcement, numbers, rekap, student, reductions] = await Promise.all(
-    [
-      readAnnouncement(db, visible, now, params.day, params.announcementPage),
+  const [announcement, numbers, rekap, student, reductions, removals] =
+    await Promise.all([
+      readStaffAnnouncement(
+        db,
+        visible,
+        now,
+        params.day,
+        params.announcementPage,
+      ),
       readViolationNumbers(db, visible, now, days),
       days === null
         ? NO_REKAP
@@ -102,8 +119,10 @@ export async function readStaffViolations(
       days === null || !withReductions
         ? null
         : readReductionList(db, visible, days, params.reductionPage),
-    ],
-  );
+      days === null || !withRemovals
+        ? null
+        : readRemovalList(db, visibleStudents, days, params.removalPage),
+    ]);
   const semesters = periods.map((each) => ({
     id: each.id,
     title: periodTitle(each),
@@ -124,6 +143,7 @@ export async function readStaffViolations(
     marks,
     letters,
     reductions,
+    removals,
   };
 }
 

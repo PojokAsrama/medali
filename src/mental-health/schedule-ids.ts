@@ -115,6 +115,14 @@ export type ScheduleStep = (typeof SCHEDULE_STEPS)[number];
 /** The longest "Ceritakan singkat" kept. */
 export const STORY_MAX = 1000;
 
+/**
+ * How many digits a kept WhatsApp number has, counted with its leading
+ * 62: an Indonesian mobile number with its country code, and never more
+ * than the 15 digits an international number may have.
+ */
+export const WHATSAPP_DIGITS_MIN = 10;
+export const WHATSAPP_DIGITS_MAX = 15;
+
 /** The longest "Pesan untuk mahasiswa" and "Alasan" kept. */
 export const NOTE_MAX = 500;
 

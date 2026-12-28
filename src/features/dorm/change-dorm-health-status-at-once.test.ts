@@ -6,7 +6,10 @@ import { withOwnTestDatabase } from "@/db/test-database-at-once";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import { STARTING_LIMITS } from "@/health-notes/fitness-ids";
 import { addTestNote } from "@/health-notes/test-health";
+import type { Parsed } from "@/parsed";
+import { ROOM_OCCUPIED } from "./care-room-words";
 import { changeDormHealthStatus } from "./change-dorm-health-status";
+import { addCareRoom, removeCareRoom } from "./keep-care-rooms";
 import { addHealthActor } from "./test-health";
 
 /*
@@ -88,5 +91,37 @@ describe("a status changed by two people for one resident at the same moment", (
       { before: null, after: "dorm_isolation" },
       { before: "dorm_isolation", after: "hospital_inpatient" },
     ]);
+  });
+});
+
+describe("a room given to a resident at the moment it is removed", () => {
+  it("is not removed, as the resident is in it by then", async () => {
+    const studentId = await addListedResident("9985820002");
+    const kepala = await addHealthActor(own.db, "Kepala Ruang Berdua", [
+      "head_of_unit",
+    ]);
+    const room = await addCareRoom(own.db, kepala, {
+      name: "Ruang Uji Berdua",
+      kind: "isolation",
+    });
+    if (!room.ok) throw new Error(room.error);
+    const { id } = room.value;
+
+    const both = await own.atOnce<Parsed<unknown>>(
+      (db) =>
+        changeDormHealthStatus(
+          db,
+          kepala,
+          studentId,
+          "dorm_isolation",
+          STARTING_LIMITS,
+          TODAY,
+          id,
+        ),
+      (db) => removeCareRoom(db, kepala, id, TODAY),
+    );
+
+    expect(both.sooner).toMatchObject({ ok: true });
+    expect(both.later).toEqual(ROOM_OCCUPIED);
   });
 });

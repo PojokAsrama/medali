@@ -81,7 +81,7 @@ const NOT_FOUND = { kind: "not_found" } as const;
 const EVERY_MENTOR: RowLimit = { kind: "all" };
 
 const GROUP_CODE = {
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,
@@ -129,7 +129,7 @@ function readAssignments(
     )
     .orderBy(
       desc(mentorGroupMentors.startsOn),
-      desc(mentorGroups.cohortYear),
+      asc(mentorGroups.stage),
       asc(studyPrograms.code),
       asc(mentorGroups.number),
     );

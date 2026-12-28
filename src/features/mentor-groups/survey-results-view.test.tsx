@@ -34,7 +34,7 @@ const PERIOD: ResultPeriod = {
 function group(number: number, members = 3): SurveyGroup {
   return {
     id: `kelompok-${number}`,
-    cohortYear: 2025,
+    stage: 2,
     entryPath: "regular",
     number,
     programCode: "D3PJK",
@@ -135,12 +135,12 @@ describe("SurveyResultsView", () => {
     }
   });
 
-  it("shows each group with its code, program and angkatan, mentor, Responden and numbers, lowest first", () => {
+  it("shows each group with its code, program and Tahapan, mentor, Responden and numbers, lowest first", () => {
     const view = shown();
 
     for (const words of [
-      "KP 25-D3PJK-01",
-      "D3 Pajak · angkatan 2025",
+      "KP T2-D3PJK-01",
+      "D3 Pajak · tahap penumbuhan",
       "Pengasuh Uji 1",
       "3/3",
       "100%",
@@ -152,10 +152,10 @@ describe("SurveyResultsView", () => {
     ]) {
       expect(view).toContain(words);
     }
-    const first = view.indexOf("KP 25-D3PJK-01");
-    expect(first).toBeLessThan(view.indexOf("KP 25-D3PJK-02"));
-    expect(view.indexOf("KP 25-D3PJK-02")).toBeLessThan(
-      view.indexOf("KP 25-D3PJK-04"),
+    const first = view.indexOf("KP T2-D3PJK-01");
+    expect(first).toBeLessThan(view.indexOf("KP T2-D3PJK-02"));
+    expect(view.indexOf("KP T2-D3PJK-02")).toBeLessThan(
+      view.indexOf("KP T2-D3PJK-04"),
     );
   });
 
@@ -217,16 +217,16 @@ describe("SurveyResultsView", () => {
     expect(view).toContain("Rata-rata per pernyataan");
     expect(view).toContain("Saran mahasiswa (tanpa nama)");
     expect(view).toContain("Atur jadwal lebih awal.");
-    expect(view).toContain("Buka kelompok KP 25-D3PJK-01");
+    expect(view).toContain("Buka kelompok KP T2-D3PJK-01");
     expect(view).toContain(
       'href="/pengasuh/survei?periode=periode-uji&amp;kelompok=kelompok-2&amp;pengasuh=pengasuh-2"',
     );
     expect(view).toContain('href="/pengasuh/survei?periode=periode-uji"');
     expect(view.indexOf("Rata-rata per pernyataan")).toBeGreaterThan(
-      view.indexOf("KP 25-D3PJK-01"),
+      view.indexOf("KP T2-D3PJK-01"),
     );
     expect(view.indexOf("Rata-rata per pernyataan")).toBeLessThan(
-      view.indexOf("KP 25-D3PJK-02"),
+      view.indexOf("KP T2-D3PJK-02"),
     );
   });
 

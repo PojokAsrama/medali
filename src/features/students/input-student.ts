@@ -1,3 +1,5 @@
+import { campusDay } from "@/academic-periods/campus-day";
+import { enteredOn } from "@/academic-periods/entered-semester";
 import { may } from "@/auth/access";
 import { refusedWhenEmailInUse } from "@/auth/account-email";
 import type { RoleId } from "@/auth/role-ids";
@@ -20,7 +22,7 @@ export const NOT_ALLOWED = {
 } as const;
 
 /**
- * Adds a student through Pengguna baru mahasiswa, with their account. A
+ * Adds a student through Pengguna mahasiswa, with their account. A
  * NIM stays taken after its student is removed, because the record is
  * kept. An address another account holds is refused, and nobody is added.
  * `mentorGroupId` is the kelompok pengasuhan chosen for the student, or
@@ -36,6 +38,7 @@ export async function inputStudent(
   if (!may(actor.roles, "input_new_students")) return NOT_ALLOWED;
   const newStudent: NewStudent = {
     ...student,
+    ...enteredOn(student, null, campusDay()),
     inputAt: new Date(),
     inputBy: actor.id,
     inputSource: "form",

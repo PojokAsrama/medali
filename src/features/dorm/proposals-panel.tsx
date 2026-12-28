@@ -105,8 +105,8 @@ function ProposalRow({
       <td data-title="Pelanggaran">
         <b>{proposal.counted.toLocaleString("id-ID")}</b>
       </td>
-      <td data-title="Klarifikasi SP 2">
-        {shownDay(proposal.clarifiedOn)}
+      <td data-title="Klarifikasi SP">
+        SP {proposal.level} · {shownDay(proposal.clarifiedOn)}
         <p className={styles.note}>{proposal.result}</p>
       </td>
       <td data-title="Pengajuan">
@@ -140,7 +140,7 @@ function ProposalTable({
           <tr>
             <th>Mahasiswa</th>
             <th>Pelanggaran</th>
-            <th>Klarifikasi SP 2</th>
+            <th>Klarifikasi SP</th>
             <th>Pengajuan</th>
             <th>Status</th>
           </tr>
@@ -161,7 +161,7 @@ function ProposalTable({
 
 /**
  * "Pengajuan hukuman disiplin dari Pengelola Asrama", for Pengelola
- * Asrama and Kepala Unit: each SP 2 with its proposal, 20 a page, and
+ * Asrama and Kepala Unit: each SP with a proposal, 20 a page, and
  * whether it is Diajukan or Diproses. Kepala Unit also gets "Catatan
  * tindak lanjut" and "Proses" on a row still Diajukan, but not on the
  * row of their own student, and "Catat hukuman disiplin" on every row.
@@ -181,7 +181,7 @@ export function ProposalsPanel({
         Pengajuan hukuman disiplin dari Pengelola Asrama
       </h2>
       <p className={styles.sub}>
-        Mahasiswa dengan SP 2 yang diajukan untuk proses hukuman disiplin
+        Mahasiswa yang diajukan untuk proses hukuman disiplin
       </p>
       {/* Made anew for each page, so a note typed on one is not kept on another. */}
       <ProposalTable

@@ -61,12 +61,17 @@ async function addRecords(db: Database) {
   const ciptaBakti = [await add(), await add(), await add()];
   const danaRakca = await add({ sex: "male" });
   const wismantara = [
-    await add({ cohortYear: 3360, isSeedling: true }),
-    await add({ cohortYear: 3360, sex: "male", isInternational: true }),
+    await add({ cohortYear: 3360, stage: 2, isSeedling: true }),
+    await add({
+      cohortYear: 3360,
+      stage: 2,
+      sex: "male",
+      isInternational: true,
+    }),
   ];
   const outside = [];
   for (let place = 0; place < 5; place += 1) {
-    outside.push(await add({ cohortYear: 3360 }));
+    outside.push(await add({ cohortYear: 3360, stage: 2 }));
   }
   await add({ status: "on_leave" });
   await addTestStudent(db, otherProgramId, {

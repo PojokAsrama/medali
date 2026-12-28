@@ -38,19 +38,24 @@ async function photoReachOf(
 /**
  * Where the photo of an attendance is kept, when the attendance is within
  * reach and its schedule is not removed. Null otherwise, and for an
- * attendance without a photo.
+ * attendance without a photo; "removed" once the photo was removed
+ * after its decision.
  */
 async function photoKeyWithin(
   db: Database,
   reach: PhotoReach,
   attendanceId: string,
-): Promise<string | null> {
+): Promise<string | "removed" | null> {
   const ofStudent =
     reach.kind === "own"
       ? eq(activityAttendances.studentId, reach.studentId)
       : undefined;
   const [attendance] = await db
-    .select({ photoKey: activityAttendances.photoKey })
+    .select({
+      photoKey: activityAttendances.photoKey,
+      removedAt: activityAttendances.fileRemovedAt,
+      removedFor: activityAttendances.fileRemovedFor,
+    })
     .from(activityAttendances)
     .innerJoin(
       activitySchedules,
@@ -59,12 +64,14 @@ async function photoKeyWithin(
     .where(
       and(
         eq(activityAttendances.id, attendanceId),
-        isNull(activityAttendances.fileRemovedAt),
         ofStudent,
         isNull(activitySchedules.deletedAt),
       ),
     );
-  return attendance?.photoKey ?? null;
+  if (!attendance) return null;
+  if (attendance.removedAt === null) return attendance.photoKey;
+  // One removed as old proof answers as before, as if it did not exist.
+  return attendance.removedFor === null ? null : "removed";
 }
 
 /**
@@ -106,6 +113,7 @@ export async function openAttendancePhoto(
 
   const photoKey = await photoKeyWithin(db, reach, id);
   if (photoKey === null) return refused("not-found");
+  if (photoKey === "removed") return refused("removed");
   const bytes = await keptBytes(store, photoKey);
   if (bytes === "unreachable") return refused("unreachable");
   if (bytes === null) return refused("not-found");

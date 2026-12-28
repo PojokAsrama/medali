@@ -9,7 +9,8 @@ import {
 
 /**
  * The switch between Jadwal harian, Kegiatan rutin, Kegiatan non rutin
- * and, for those who may see it, Komandan lantai.
+ * and, for those who may see it, Komandan lantai. Mingguan is a look of
+ * Jadwal harian, with a switch of its own there.
  */
 export function ViewSwitch({
   params,
@@ -20,18 +21,24 @@ export function ViewSwitch({
   views: readonly ActivityView[];
   today: string;
 }) {
+  const open = params.view === "mingguan" ? "harian" : params.view;
   return (
     <nav className={styles.switch} aria-label="Daftar kegiatan">
-      {views.map((view) => (
-        <Link
-          key={view}
-          href={activitiesAddress({ ...params, view, page: 1 }, today)}
-          className={styles.choice}
-          aria-current={view === params.view ? "true" : undefined}
-        >
-          {VIEW_WORDS[view]}
-        </Link>
-      ))}
+      {views
+        .filter((view) => view !== "mingguan")
+        .map((view) => (
+          <Link
+            key={view}
+            href={activitiesAddress(
+              { ...params, day: params.from ?? params.day, view, page: 1 },
+              today,
+            )}
+            className={styles.choice}
+            aria-current={view === open ? "true" : undefined}
+          >
+            {VIEW_WORDS[view]}
+          </Link>
+        ))}
     </nav>
   );
 }

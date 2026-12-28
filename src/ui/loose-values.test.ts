@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import { findLooseValues } from "./loose-values";
 import { sourceFilesEndingWith } from "./source-files";
 
-const TOKENS_FILE = "src/ui/tokens.css";
+/** The files that name the values, so they hold them. */
+const NAMING_FILES = ["src/ui/tokens.css", "src/ui/dorm-colours.css"];
 
 function screenStylesheets(): string[] {
-  return sourceFilesEndingWith(".css").filter((path) => path !== TOKENS_FILE);
+  return sourceFilesEndingWith(".css").filter(
+    (path) => !NAMING_FILES.includes(path),
+  );
 }
 
 describe("findLooseValues", () => {

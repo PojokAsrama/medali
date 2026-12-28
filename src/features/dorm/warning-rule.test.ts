@@ -1,115 +1,114 @@
 import { describe, expect, it } from "vitest";
 import {
   causesOf,
-  letterMark,
   neededLevel,
   progressOf,
   type WarningStanding,
 } from "./warning-rule";
 
 function standing(more: Partial<WarningStanding> = {}): WarningStanding {
-  return {
-    counted: 0,
-    rejected: 0,
-    hasFirst: false,
-    hasSecond: false,
-    ...more,
-  };
+  return { counted: 0, points: 0, rejected: 0, issued: null, ...more };
 }
 
 describe("neededLevel", () => {
-  it("calls for nothing under 7 counted violations and with no rejected clarification", () => {
+  it("calls for nothing under 31 points and with no rejected clarification", () => {
     expect(neededLevel(standing())).toBeNull();
-    expect(neededLevel(standing({ counted: 6 }))).toBeNull();
+    expect(neededLevel(standing({ points: 30, counted: 20 }))).toBeNull();
   });
 
-  it("calls for SP 1 at 7 counted violations or one rejected clarification", () => {
-    expect(neededLevel(standing({ counted: 7 }))).toBe(1);
+  it("calls for SP 1 at 31 points or one rejected clarification, however many violations", () => {
+    expect(neededLevel(standing({ points: 31, counted: 1 }))).toBe(1);
     expect(neededLevel(standing({ rejected: 1 }))).toBe(1);
-    expect(neededLevel(standing({ counted: 15, rejected: 3 }))).toBe(1);
   });
 
-  it("after SP 1, calls for SP 2 at 12 counted violations in all or a second rejected clarification", () => {
-    const afterFirst = { hasFirst: true };
-    expect(neededLevel(standing({ ...afterFirst, counted: 11 }))).toBeNull();
-    expect(neededLevel(standing({ ...afterFirst, rejected: 1 }))).toBeNull();
-    expect(neededLevel(standing({ ...afterFirst, counted: 12 }))).toBe(2);
-    expect(neededLevel(standing({ ...afterFirst, rejected: 2 }))).toBe(2);
+  it("calls for one SP at a time, however many points", () => {
+    expect(neededLevel(standing({ points: 90, rejected: 3 }))).toBe(1);
+    expect(neededLevel(standing({ issued: 1, points: 90 }))).toBe(2);
+    expect(neededLevel(standing({ issued: 2, points: 90 }))).toBe(3);
   });
 
-  it("calls for nothing more once SP 2 is issued", () => {
+  it("after SP 1, calls for SP 2 at 46 points in all or a second rejected clarification", () => {
+    expect(neededLevel(standing({ issued: 1, points: 45 }))).toBeNull();
+    expect(neededLevel(standing({ issued: 1, rejected: 1 }))).toBeNull();
+    expect(neededLevel(standing({ issued: 1, points: 46 }))).toBe(2);
+    expect(neededLevel(standing({ issued: 1, rejected: 2 }))).toBe(2);
+  });
+
+  it("after SP 2, calls for SP 3 at 61 points in all or a third rejected clarification", () => {
+    expect(neededLevel(standing({ issued: 2, points: 60 }))).toBeNull();
+    expect(neededLevel(standing({ issued: 2, rejected: 2 }))).toBeNull();
+    expect(neededLevel(standing({ issued: 2, points: 61 }))).toBe(3);
+    expect(neededLevel(standing({ issued: 2, rejected: 3 }))).toBe(3);
+  });
+
+  it("calls for nothing more once SP 3 is issued", () => {
     expect(
-      neededLevel(
-        standing({ hasFirst: true, hasSecond: true, counted: 30, rejected: 5 }),
-      ),
+      neededLevel(standing({ issued: 3, points: 300, rejected: 5 })),
     ).toBeNull();
   });
 });
 
 describe("causesOf", () => {
-  it("names the violations and the rejected clarification behind SP 1", () => {
-    expect(causesOf(standing({ counted: 7 }), 1)).toEqual([
-      "7 pelanggaran tercatat",
+  it("names the points and the rejected clarification behind SP 1", () => {
+    expect(causesOf(standing({ points: 31, counted: 4 }), 1)).toEqual([
+      "31 poin pelanggaran",
     ]);
-    expect(causesOf(standing({ counted: 3, rejected: 1 }), 1)).toEqual([
+    expect(causesOf(standing({ points: 12, rejected: 1 }), 1)).toEqual([
       "klarifikasi kehadiran ditolak",
     ]);
-    expect(causesOf(standing({ counted: 8, rejected: 2 }), 1)).toEqual([
-      "8 pelanggaran tercatat",
+    expect(causesOf(standing({ points: 40, rejected: 2 }), 1)).toEqual([
+      "40 poin pelanggaran",
       "klarifikasi kehadiran ditolak",
     ]);
   });
 
   it("names what came again behind SP 2, with how many times a clarification was rejected", () => {
-    const afterFirst = { hasFirst: true };
-    expect(causesOf(standing({ ...afterFirst, counted: 12 }), 2)).toEqual([
-      "12 pelanggaran tercatat",
+    expect(causesOf(standing({ issued: 1, points: 46 }), 2)).toEqual([
+      "46 poin pelanggaran",
     ]);
     expect(
-      causesOf(standing({ ...afterFirst, counted: 9, rejected: 2 }), 2),
+      causesOf(standing({ issued: 1, points: 40, rejected: 2 }), 2),
     ).toEqual(["klarifikasi kehadiran ditolak lagi (2 kali)"]);
   });
 });
 
 describe("progressOf", () => {
-  it("counts toward the call for SP 1 out of 7, with how many are left", () => {
-    expect(progressOf(standing({ counted: 3 }))).toEqual({
+  it("counts points toward the call for SP 1 out of 31, with how many are left", () => {
+    expect(progressOf(standing({ points: 20 }))).toEqual({
       label: "Menuju panggilan SP 1",
-      amount: "3/7",
-      note: "4 pelanggaran lagi",
+      amount: "20/31",
+      note: "11 poin lagi",
     });
-    expect(progressOf(standing({ counted: 9 }))).toEqual({
+    expect(progressOf(standing({ points: 35 }))).toEqual({
       label: "Menuju panggilan SP 1",
-      amount: "7/7",
+      amount: "31/31",
       note: "panggilan aktif",
     });
   });
 
-  it("after SP 1, counts toward SP 2 out of 12 in all, and says when SP 2 is issued", () => {
-    expect(progressOf(standing({ hasFirst: true, counted: 8 }))).toEqual({
+  it("after SP 1, counts toward SP 2 out of 46 in all", () => {
+    expect(progressOf(standing({ issued: 1, points: 40 }))).toEqual({
       label: "Menuju SP 2",
-      amount: "8/12",
-      note: "4 pelanggaran lagi",
+      amount: "40/46",
+      note: "6 poin lagi",
     });
-    expect(progressOf(standing({ hasFirst: true, counted: 12 }))).toEqual({
+    expect(progressOf(standing({ issued: 1, points: 46 }))).toEqual({
       label: "Menuju SP 2",
-      amount: "12/12",
+      amount: "46/46",
       note: "panggilan aktif",
     });
-    expect(
-      progressOf(standing({ hasFirst: true, hasSecond: true, counted: 13 })),
-    ).toEqual({
-      label: "Menuju SP 2",
-      amount: "12/12",
-      note: "SP 2 sudah terbit",
-    });
   });
-});
 
-describe("letterMark", () => {
-  it("is the highest SP issued, or none", () => {
-    expect(letterMark(standing())).toBeNull();
-    expect(letterMark(standing({ hasFirst: true }))).toBe(1);
-    expect(letterMark(standing({ hasFirst: true, hasSecond: true }))).toBe(2);
+  it("after SP 2, counts toward SP 3 out of 61 in all, and says when SP 3 is issued", () => {
+    expect(progressOf(standing({ issued: 2, points: 50 }))).toEqual({
+      label: "Menuju SP 3",
+      amount: "50/61",
+      note: "11 poin lagi",
+    });
+    expect(progressOf(standing({ issued: 3, points: 130 }))).toEqual({
+      label: "Menuju SP 3",
+      amount: "61/61",
+      note: "SP 3 sudah terbit",
+    });
   });
 });

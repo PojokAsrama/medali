@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, type SQL, sql } from "drizzle-orm";
 import { type AccountForAccess, rowLimitForAction } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
@@ -39,7 +39,7 @@ export async function readFitnessGroupChoices(
   const rows = await db
     .select({
       id: mentorGroups.id,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,
@@ -51,7 +51,7 @@ export async function readFitnessGroupChoices(
     .where(and(NOT_ENDED, gt(MEMBERS, 0)))
     .orderBy(
       asc(studyPrograms.code),
-      asc(mentorGroups.cohortYear),
+      desc(mentorGroups.stage),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),
     );

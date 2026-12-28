@@ -5,7 +5,6 @@ const PAJAK = {
   studyProgramId: 1,
   programName: "D3 Pajak",
   programCode: "D3PJK",
-  cohortYear: 2026,
 } as const;
 
 const GROUPS = [
@@ -33,20 +32,40 @@ describe("nextNumber", () => {
 });
 
 describe("groupPlaces", () => {
-  it("gives each program studi and jalur of the draft once, with the code its next group gets", () => {
-    expect(groupPlaces([...GROUPS], [])).toEqual([
+  it("gives each program studi and jalur of the draft once, with the code its next group of the Tahapan gets", () => {
+    expect(groupPlaces(2, [...GROUPS], [])).toEqual([
       {
         studyProgramId: 1,
         entryPath: "regular",
         label: "D3 Pajak",
-        nextName: "KP 26-D3PJK-03",
+        nextName: "KP T2-D3PJK-03",
       },
       {
         studyProgramId: 1,
         entryPath: "transfer",
         label: "D3 Pajak (alih program)",
-        nextName: "KP 26-D3PJK-AJ-02",
+        nextName: "KP T2-D3PJK-AJ-02",
       },
     ]);
+  });
+
+  it("adds after them each place of a waiting student the draft does not hold, once", () => {
+    const waiting = { ...PAJAK, studyProgramId: 2, programCode: "D3AKT" };
+    const placed = { ...waiting, entryPath: "regular" } as const;
+    const live = { ...placed, number: 3 };
+
+    const places = groupPlaces(1, [...GROUPS], [live], [placed, placed]);
+
+    expect(places.map((place) => place.nextName)).toEqual([
+      "KP T1-D3PJK-03",
+      "KP T1-D3PJK-AJ-02",
+      "KP T1-D3AKT-04",
+    ]);
+  });
+
+  it("adds no place for a waiting student whose place the draft holds", () => {
+    const waiting = { ...PAJAK, entryPath: "transfer" } as const;
+
+    expect(groupPlaces(1, [...GROUPS], [], [waiting])).toHaveLength(2);
   });
 });

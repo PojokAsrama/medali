@@ -6,6 +6,7 @@ import type { Database } from "@/db/connect";
 import {
   academicPeriods,
   dormCleaningDuties,
+  dormCleaningPhotos,
   dormCleaningPlaces,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
@@ -15,6 +16,7 @@ import {
   addTestStudent,
   placeTestResident,
 } from "@/dorms/test-records";
+import { type MemoryStore, memoryStore } from "@/files/memory-store";
 import { assignOwnRooms, assignPlaceDuty, cancelDuty } from "./cleaning-duties";
 import { removeCleaningPlace } from "./cleaning-places";
 import { OWN_RECORD } from "./own-record";
@@ -102,6 +104,29 @@ async function setUp(db: Database): Promise<Setting> {
     "dorm_manager",
   ]);
   return { manager, placeId: place.id, full, empty, single, singleResident };
+}
+
+/** A photo before of a duty, sent by `sentBy`, with its file kept in a new store. */
+async function addKeptPhoto(
+  db: Database,
+  dutyId: string,
+  sentBy: string,
+): Promise<MemoryStore> {
+  const store = memoryStore();
+  const photoKey = `cleaning-photos/${crypto.randomUUID()}`;
+  await store.put(photoKey, {
+    bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]),
+    contentType: "image/jpeg",
+  });
+  await db.insert(dormCleaningPhotos).values({
+    id: crypto.randomUUID(),
+    dutyId,
+    side: "before",
+    sentBy,
+    photoKey,
+    sentAt: new Date(),
+  });
+  return store;
 }
 
 async function dutiesKept(db: Database) {
@@ -401,6 +426,25 @@ describe("cancelDuty", () => {
     return duty.id;
   }
 
+  it("removes the photos sent for a cancelled duty from the file storage", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const dutyId = await dutyOn(db, setting, TODAY);
+      const store = await addKeptPhoto(db, dutyId, setting.singleResident);
+
+      const cancelled = await cancelDuty(
+        db,
+        setting.manager,
+        dutyId,
+        TODAY,
+        store,
+      );
+
+      expect(cancelled.ok).toBe(true);
+      expect(store.files.size).toBe(0);
+    });
+  });
+
   it("removes a duty of today, and keeps one gone by as history", async () => {
     await inTestDatabase(async (db) => {
       const setting = await setUp(db);
@@ -520,6 +564,36 @@ describe("cancelDuty", () => {
 });
 
 describe("a room removed on Ploting kamar", () => {
+  it("removes the photos sent for the duties it takes with it from the file storage", async () => {
+    await inTestDatabase(async (db) => {
+      const { manager, placeId, empty, singleResident } = await setUp(db);
+      const [duty] = await db
+        .insert(dormCleaningDuties)
+        .values({
+          day: TODAY,
+          dorm: DORM,
+          placeId,
+          roomId: empty,
+          roomNumber: "BD102",
+          createdBy: manager.id,
+        })
+        .returning({ id: dormCleaningDuties.id });
+      if (!duty) throw new Error("The duty was not added.");
+      const store = await addKeptPhoto(db, duty.id, singleResident);
+
+      const removed = await removeRoom(
+        db,
+        { roles: ["dorm_manager"] },
+        empty,
+        TODAY,
+        store,
+      );
+
+      expect(removed.ok).toBe(true);
+      expect(store.files.size).toBe(0);
+    });
+  });
+
   it("takes its duties from today on with it, and its past duties keep the room number", async () => {
     await inTestDatabase(async (db) => {
       const { manager, placeId, empty } = await setUp(db);

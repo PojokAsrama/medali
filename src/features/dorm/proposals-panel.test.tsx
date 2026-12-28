@@ -18,6 +18,7 @@ const BEA = "00000000-0000-4000-8000-0000000000b1";
 
 function proposal(more: Partial<DisciplineProposal> = {}): DisciplineProposal {
   return {
+    level: 3,
     letterId: "00000000-0000-4000-8000-0000000000c1",
     studentId: ANI,
     name: "Ani Uji Pengajuan",
@@ -126,7 +127,7 @@ describe("Pengajuan hukuman disiplin dari Pengelola Asrama", () => {
     for (const title of [
       "Mahasiswa",
       "Pelanggaran",
-      "Klarifikasi SP 2",
+      "Klarifikasi SP",
       "Pengajuan",
       "Status",
     ]) {

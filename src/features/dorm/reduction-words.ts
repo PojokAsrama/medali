@@ -50,14 +50,16 @@ export function reduceManyQuestion(
 /** Where a resident stands toward an SP after a reduction. */
 export interface CallAfter {
   counted: number;
+  /** Points of the violations still counted. */
+  points: number;
   /** The SP they are still called for, or null when no call is active. */
   level: WarningLevel | null;
 }
 
 /**
  * Said once the ticked violations are reduced: how many, and whether the
- * call of the resident is still active, with the violations still
- * counted. Without a stored period nothing is said of the call.
+ * call of the resident is still active, with the violations and points
+ * still counted. Without a stored period nothing is said of the call.
  */
 export function manyReducedWords(
   reduced: number,
@@ -66,7 +68,11 @@ export function manyReducedWords(
   const said = `${reduced} pelanggaran dikurangi.`;
   if (after === null) return said;
   if (after.level === null) {
-    return `${said} ${CALL_ENDED} (${after.counted} pelanggaran tercatat).`;
+    return `${said} ${CALL_ENDED} (${stillCounted(after)}).`;
   }
-  return `${said} Panggilan SP ${after.level} masih aktif (${after.counted} pelanggaran tercatat).`;
+  return `${said} Panggilan SP ${after.level} masih aktif (${stillCounted(after)}).`;
+}
+
+function stillCounted(after: CallAfter): string {
+  return `${after.counted} pelanggaran tercatat, ${after.points} poin`;
 }

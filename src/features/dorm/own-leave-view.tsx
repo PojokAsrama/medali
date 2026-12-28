@@ -174,6 +174,11 @@ function OwnLeaveRow({
         <td data-title="Berangkat">{row.start}</td>
         <td data-title="Kembali">
           {row.end}
+          {row.extendedFrom !== null && (
+            <p className={styles.quietLine}>
+              Diperpanjang dari {row.extendedFrom}
+            </p>
+          )}
           <ReturnTime state={row.return} />
         </td>
         <td data-title="Keperluan">
@@ -186,6 +191,9 @@ function OwnLeaveRow({
                 attachment={row.attachment}
               />
             </p>
+          )}
+          {row.attachmentRemoved && (
+            <p className={styles.quietLine}>{row.attachmentRemoved}</p>
           )}
         </td>
         <td data-title="Status">

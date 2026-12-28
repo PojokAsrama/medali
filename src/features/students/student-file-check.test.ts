@@ -1,4 +1,5 @@
-// Sample NIMs of this file: 9900000700 to 9900000799.
+// Sample NIMs of this file: 9900000700 to 9900000799, and 9941000000 to
+// 9941069999 for one file of many rows.
 import { describe, expect, it } from "vitest";
 import { ROLE_IDS, type RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
@@ -29,14 +30,14 @@ function fileOf(...rows: string[]): UploadedFile {
 
 /** A valid row with a Kelas and an address, which may be empty. */
 function rowWith(nim: string, className: string, email: string): string {
-  return `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,${className},,,,,,,${email},Islam,08/17/2005,Kota Contoh`;
+  return `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,${className},,,,,,,${email},Islam,08/17/2005,Kota Contoh,1,Penanaman`;
 }
 
 function csvFile(name: string, ...nims: string[]): UploadedFile {
   const titles = FILE_COLUMNS.map((column) => column.title).join(",");
   const rows = nims.map(
     (nim) =>
-      `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,,,,,,,,,Islam,08/17/2005,Kota Contoh`,
+      `${nim},Pratinjau Uji,${PROGRAM},Reguler,L,2026,,,,,,,,,Islam,08/17/2005,Kota Contoh,1,Penanaman`,
   );
   const text = [titles, ...rows].join("\n");
   return { name, bytes: new TextEncoder().encode(text) };
@@ -141,6 +142,23 @@ describe("previewStudentFile", () => {
       });
     });
   });
+});
+
+describe("checkStudentFile, for a file of many short rows", () => {
+  it("checks a file of 70.000 rows of only a NIM, under 1 MB", async () => {
+    await inTestDatabase(async (db) => {
+      const context = await contextWithProgram(db);
+      const nims = Array.from({ length: 70_000 }, (_, index) =>
+        String(9941000000 + index),
+      );
+      const file = fileOf(...nims);
+      expect(file.bytes.length).toBeLessThan(1024 * 1024);
+
+      const checked = await checkStudentFile(db, file, context);
+
+      expect(checked.ok).toBe(true);
+    });
+  }, 60_000);
 });
 
 describe("checkStudentFile, for the rows of registered students", () => {

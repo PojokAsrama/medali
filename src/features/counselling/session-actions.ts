@@ -48,7 +48,7 @@ function sentSessionOf(form: FormData): SentSession {
 function drawnAgainIfKept<Outcome extends SessionOutcome | ChangeOutcome>(
   outcome: Outcome,
 ): Outcome {
-  if (outcome.kind === "kept") revalidatePath(COUNSELLING_ADDRESS);
+  if (outcome.kind === "kept") revalidatePath(COUNSELLING_ADDRESS, "layout");
   return outcome;
 }
 

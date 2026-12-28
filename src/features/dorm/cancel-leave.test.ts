@@ -32,16 +32,17 @@ async function addRecords(db: Database) {
   ]);
   if (!ani || !bea) throw new Error("The residents were not added.");
   const id = crypto.randomUUID();
+  const store = memoryStore();
   const saved = await askLeave(
     db,
-    memoryStore(),
+    store,
     ani,
     id,
     sentOuting("2860-10-13"),
     MOMENT,
   );
   if (!saved.ok) throw new Error(saved.error);
-  return { ani, bea, id };
+  return { ani, bea, id, store };
 }
 
 describe("cancelLeave", () => {
@@ -49,7 +50,7 @@ describe("cancelLeave", () => {
     await inTestDatabase(async (db) => {
       const { ani, id } = await addRecords(db);
 
-      const cancelled = await cancelLeave(db, ani, id, MOMENT);
+      const cancelled = await cancelLeave(db, null, ani, id, MOMENT);
 
       expect(cancelled).toEqual({ ok: true, value: null });
       const kept = await leaveById(db, id);
@@ -62,7 +63,7 @@ describe("cancelLeave", () => {
     await inTestDatabase(async (db) => {
       const { bea, id } = await addRecords(db);
 
-      const cancelled = await cancelLeave(db, bea, id, MOMENT);
+      const cancelled = await cancelLeave(db, null, bea, id, MOMENT);
 
       expect(cancelled).toEqual(LEAVE_NOT_FOUND);
       expect((await leaveById(db, id))?.status).toBe("submitted");
@@ -77,7 +78,7 @@ describe("cancelLeave", () => {
         .set({ status: "cancelled", cancelledAt: new Date() })
         .where(eq(dormLeaves.id, id));
 
-      const cancelled = await cancelLeave(db, ani, id, MOMENT);
+      const cancelled = await cancelLeave(db, null, ani, id, MOMENT);
 
       expect(cancelled).toEqual(tooLateToCancel("cancelled"));
       expect(cancelled).toEqual({
@@ -93,9 +94,15 @@ describe("cancelLeave", () => {
       const { ani, id } = await addRecords(db);
 
       expect(
-        await cancelLeave(db, { ...ani, roles: ["dorm_manager"] }, id, MOMENT),
+        await cancelLeave(
+          db,
+          null,
+          { ...ani, roles: ["dorm_manager"] },
+          id,
+          MOMENT,
+        ),
       ).toEqual(ASK_NOT_ALLOWED);
-      expect(await cancelLeave(db, ani, "bukan-kunci", MOMENT)).toEqual(
+      expect(await cancelLeave(db, null, ani, "bukan-kunci", MOMENT)).toEqual(
         LEAVE_NOT_FOUND,
       );
       expect((await leaveById(db, id))?.status).toBe("submitted");
@@ -111,7 +118,7 @@ describe("cancelLeave", () => {
       const moved = await makeNonResident(db, manager, ani.studentId, DAY);
       if (!moved.ok) throw new Error(moved.error);
 
-      const cancelled = await cancelLeave(db, ani, id, MOMENT);
+      const cancelled = await cancelLeave(db, null, ani, id, MOMENT);
 
       expect(cancelled).toEqual(CANCEL_NOT_A_RESIDENT);
       expect(cancelled).toEqual({
@@ -120,7 +127,7 @@ describe("cancelLeave", () => {
           "Izin asrama hanya dapat dibatalkan oleh mahasiswa yang tinggal di asrama.",
       });
       expect((await leaveById(db, id))?.status).toBe("submitted");
-      expect(await decideLeave(db, manager, id, "approve", "")).toEqual({
+      expect(await decideLeave(db, null, manager, id, "approve", "")).toEqual({
         ok: true,
         value: "approved",
       });
@@ -133,6 +140,7 @@ describe("cancelLeave", () => {
 
       const cancelled = await cancelLeave(
         db,
+        null,
         { roles: ["student"], studentId: null },
         id,
         MOMENT,
@@ -140,6 +148,21 @@ describe("cancelLeave", () => {
 
       expect(cancelled).toEqual(CANCEL_NOT_A_RESIDENT);
       expect((await leaveById(db, id))?.status).toBe("submitted");
+    });
+  });
+});
+
+describe("the picture of a cancelled request", () => {
+  it("is removed from the file storage once the request is cancelled", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, id, store } = await addRecords(db);
+
+      await cancelLeave(db, store, ani, id, MOMENT);
+
+      expect(store.files.size).toBe(0);
+      const kept = await leaveById(db, id);
+      expect(kept?.fileKey).toBeNull();
+      expect(kept?.fileRemovedAt).toBeInstanceOf(Date);
     });
   });
 });

@@ -5,7 +5,7 @@ import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import type { AttendanceStatus } from "./attendance-status";
 import { meantStudents } from "./meant-students";
 import { newestAt } from "./newest-attendances";
-import type { CohortCount } from "./participants";
+import type { ParticipantCounts } from "./participants";
 import {
   type AttendanceCount,
   type AttendanceCounts,
@@ -25,7 +25,7 @@ const NOBODY: AttendanceCount = {
 /** The students one schedule is meant for, for the join of a read of many. */
 function meantBy(
   schedule: Counted,
-  cohorts: readonly CohortCount[],
+  cohorts: ParticipantCounts,
 ): SQL | undefined {
   const meant = meantStudents(schedule, cohorts);
   if (meant === undefined) return undefined;
@@ -44,7 +44,7 @@ export async function readAttendanceCounts(
   db: Database,
   visible: SQL,
   schedules: readonly Counted[],
-  cohorts: readonly CohortCount[],
+  cohorts: ParticipantCounts,
   today: string,
 ): Promise<AttendanceCounts> {
   const started = schedules.filter((schedule) => hasStarted(schedule, today));

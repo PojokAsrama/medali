@@ -1,0 +1,1 @@
+ALTER TABLE "proof_file_removals" ALTER COLUMN "keep_days" DROP NOT NULL;

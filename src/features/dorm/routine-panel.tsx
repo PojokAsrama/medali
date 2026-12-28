@@ -8,10 +8,10 @@ import type { ActivityRow } from "./activity-row";
 import {
   audienceWords,
   CATEGORY_WORDS,
-  hoursWords,
   PATTERN_WORDS,
   placeWords,
   repeatWords,
+  routineHoursWords,
   validityWords,
 } from "./activity-words";
 
@@ -53,9 +53,7 @@ function RoutineRow({
       <td data-title="Pola">
         <Pattern activity={activity} />
       </td>
-      <td data-title="Waktu">
-        {hoursWords(activity.startTime, activity.endTime)}
-      </td>
+      <td data-title="Waktu">{routineHoursWords(activity)}</td>
       <td data-title="Penanggung jawab">
         <OrganiserBadge organiser={activity.organiser} />
       </td>
@@ -76,9 +74,12 @@ function RoutineRow({
 export function RoutinePanel({
   routines,
   actionsOf,
+  children,
 }: {
   routines: ActivityRow[];
   actionsOf: ((activity: ActivityRow) => ReactNode) | null;
+  /** What stands beside the heading, such as a button. */
+  children?: ReactNode;
 }) {
   return (
     <section className={shared.panel}>
@@ -93,6 +94,7 @@ export function RoutinePanel({
             kegiatan.
           </p>
         </div>
+        {children}
       </div>
       {routines.length === 0 ? (
         <p className={shared.empty}>Belum ada kegiatan rutin.</p>

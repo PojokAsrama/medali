@@ -72,6 +72,15 @@ export const SPECIAL_REASONS = [
 
 export type SpecialReason = (typeof SPECIAL_REASONS)[number];
 
+/**
+ * Who checks a request that waits before Pengelola Asrama does, and may
+ * recommend it: BAM - KI any request, BAM - Kesehatan only Izin khusus
+ * for "Sakit atau berobat".
+ */
+export const LEAVE_REVIEWERS = ["compliance", "health"] as const;
+
+export type LeaveReviewer = (typeof LEAVE_REVIEWERS)[number];
+
 /** The fewest letters Keperluan holds, and the most. */
 export const PURPOSE_MIN_LENGTH = 5;
 export const PURPOSE_MAX_LENGTH = 500;
@@ -89,3 +98,10 @@ export const LEAVE_MAX_DAYS = 30;
 
 /** How far ahead a leave may start, in days. */
 export const LEAVE_MAX_DAYS_AHEAD = 366;
+
+/** How many hours after the return time now one extension reaches at most. */
+export const EXTENSION_MAX_HOURS = 24;
+
+/** The fewest letters the reason of an extension holds, and the most. */
+export const EXTENSION_REASON_MIN_LENGTH = 5;
+export const EXTENSION_REASON_MAX_LENGTH = 300;

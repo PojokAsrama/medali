@@ -2,7 +2,7 @@ import type { CampusMoment } from "@/academic-periods/campus-clock";
 import { daysAfter } from "@/academic-periods/days-after";
 import type { DormId } from "@/dorms/dorms";
 import { countParticipants, type ResidentGroup } from "./activity-audience";
-import { takingPlaceOn } from "./activity-days";
+import { heldOn, takingPlaceOn } from "./activity-days";
 import type { Organiser } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
@@ -78,7 +78,8 @@ export function linesOf(
   const lines: ActivityLine[] = [];
   for (let back = 0; back <= DAYS_BACK; back++) {
     const day = daysAfter(now.day, -back);
-    for (const activity of takingPlaceOn(rows, day).reverse()) {
+    for (const row of takingPlaceOn(rows, day).reverse()) {
+      const activity = heldOn(row, day);
       lines.push({
         day,
         activity,

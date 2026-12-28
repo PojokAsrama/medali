@@ -53,6 +53,32 @@ describe("addActivity", () => {
     });
   });
 
+  it("keeps Boleh Haid and Boleh Mandi wajib of an activity with Presensi oleh komandan lantai", async () => {
+    await inTestDatabase(async (db) => {
+      const manager = await addTestActor(db, "Pengelola Haid", [
+        "dorm_manager",
+      ]);
+
+      await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...SENT_ONE_OFF,
+        byFloorCommanders: true,
+        allowsMenstruation: true,
+        allowsGhusl: true,
+      });
+
+      const [version] = await db.select().from(dormActivityVersions);
+      expect(version).toMatchObject({
+        allowsMenstruation: true,
+        allowsGhusl: true,
+      });
+      const [shown] = await readDailyActivities(db, "2026-10-20");
+      expect(shown).toMatchObject({
+        allowsMenstruation: true,
+        allowsGhusl: true,
+      });
+    });
+  });
+
   it("adds a one-off activity to Kegiatan non rutin and to its day only", async () => {
     await inTestDatabase(async (db) => {
       const manager = await addTestActor(db, "Pengelola Sekali", [
@@ -84,6 +110,41 @@ describe("addActivity", () => {
         error: "Nama kegiatan paling sedikit 3 huruf.",
       });
       expect(await db.select().from(dormActivities)).toEqual([]);
+    });
+  });
+
+  it("keeps Jam lain pada hari tertentu, and refuses a hand-made row of a day the activity does not take place on", async () => {
+    await inTestDatabase(async (db) => {
+      const manager = await addTestActor(db, "Pengelola Jam Lain", [
+        "dorm_manager",
+      ]);
+      const weekend = {
+        otherWeekdays: ["0:0", "0:6"],
+        otherStartTimes: ["07:30"],
+        otherEndTimes: ["08:30"],
+      };
+
+      const refused = await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...SENT_ROUTINE,
+        pattern: "weekly",
+        weekdays: ["1", "6"],
+        ...weekend,
+      });
+      const added = await addActivity(db, manager, NEW_ACTIVITY_ID, {
+        ...SENT_ROUTINE,
+        ...weekend,
+      });
+
+      expect(refused).toEqual({
+        ok: false,
+        error:
+          "Minggu bukan hari kegiatan ini. Hapus centang Minggu di jam lain.",
+      });
+      expect(added.ok).toBe(true);
+      const [version] = await db.select().from(dormActivityVersions);
+      expect(version?.otherHours).toEqual([
+        { weekdays: [0, 6], startTime: "07:30", endTime: "08:30" },
+      ]);
     });
   });
 

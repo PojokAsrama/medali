@@ -51,7 +51,6 @@ import { StudentNotesPanel } from "@/features/mentoring/student-notes-panel";
 import { noteRowsFor } from "@/features/mentoring/visible-notes";
 import { StudentSikuPanel } from "@/features/siku/student-siku-panel";
 import { askedDetailOrBrief } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 import { activeAmong } from "@/mentoring/active-member";
 
@@ -216,7 +215,6 @@ export default async function CharacterGradePage(
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={await runningPeriodNow()}
           openedFrom="grade_list"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

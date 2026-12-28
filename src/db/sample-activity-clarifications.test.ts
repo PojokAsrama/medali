@@ -46,19 +46,23 @@ describe("takesClarifications", () => {
     expect(takesClarifications(schedule, lastUploadDay)).toBe(false);
   });
 
-  it("is yes from the day after the last upload day to the seventh day after it", () => {
+  it("is yes from the day after the last upload day to the last day of its semester, more than seven days after", () => {
+    const { endsOn } = schedule.period;
+
+    expect(lastUploadDay <= endsOn).toBe(true);
     expect(takesClarifications(schedule, daysAfter(lastUploadDay, 1))).toBe(
       true,
     );
-    expect(takesClarifications(schedule, daysAfter(lastUploadDay, 7))).toBe(
+    expect(takesClarifications(schedule, daysAfter(lastUploadDay, 8))).toBe(
       true,
     );
+    expect(takesClarifications(schedule, endsOn)).toBe(true);
   });
 
-  it("is no from the eighth day on", () => {
-    expect(takesClarifications(schedule, daysAfter(lastUploadDay, 8))).toBe(
-      false,
-    );
+  it("is no from the day after its semester ends", () => {
+    const { endsOn } = schedule.period;
+
+    expect(takesClarifications(schedule, daysAfter(endsOn, 1))).toBe(false);
   });
 });
 
@@ -142,12 +146,28 @@ describe("sampleClarifications", () => {
     const open = ofFirst.filter(({ schedule }) =>
       takesClarifications(schedule, DAY),
     );
+    const statuses = new Set(open.map(({ status }) => status));
 
-    expect(open.map(({ status }) => status).sort()).toEqual([
-      "rejected",
-      "submitted",
-    ]);
-    expect(ofFirst.some(({ status }) => status === "accepted")).toBe(true);
+    expect([...statuses].sort()).toEqual(["accepted", "rejected", "submitted"]);
+    expect(open.filter(({ status }) => status === "rejected")).toHaveLength(1);
+    expect(open.filter(({ status }) => status === "submitted")).toHaveLength(1);
+  });
+
+  it("leaves rejected photos never clarified whose clarification time is over, so a row says the time is over", () => {
+    const asked = new Set(
+      clarifications.map(
+        ({ nim, schedule }) => `${nim} ${schedules.indexOf(schedule)}`,
+      ),
+    );
+    const left = attendances.filter(
+      ({ nim, schedule, status }) =>
+        status === "rejected" &&
+        uploadDeadline(schedule) < DAY &&
+        !takesClarifications(schedule, DAY) &&
+        !asked.has(`${nim} ${schedules.indexOf(schedule)}`),
+    );
+
+    expect(left.length).toBeGreaterThan(0);
   });
 
   it("leaves the first second-year student a schedule they can still ask a clarification for", () => {

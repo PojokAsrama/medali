@@ -1,0 +1,50 @@
+/* Four beside each other, and two by two on a phone. */
+.parts {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(var(--dorm-part-min-width), 1fr)
+    );
+  gap: var(--space-md);
+}
+
+.part {
+  composes: card from "../../ui/data-screen.module.css";
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.part:hover {
+  border-color: var(--navy3);
+}
+
+.iconBox {
+  display: grid;
+  place-items: center;
+  width: var(--dorm-logo-size);
+  height: var(--dorm-logo-size);
+  border-radius: var(--radius-md);
+  background: var(--goldsoft);
+  color: var(--navy);
+}
+
+.icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.name {
+  color: var(--navy);
+  font-size: var(--text-base);
+  font-weight: var(--weight-heavy);
+}
+
+.note {
+  color: var(--muted);
+  font-size: var(--text-md);
+}

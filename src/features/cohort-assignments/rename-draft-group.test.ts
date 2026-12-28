@@ -1,3 +1,4 @@
+// Sample Tahun akademik of this file: 6034 to 6034.
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
@@ -8,25 +9,40 @@ import { GROUP_NOT_IN_DRAFT } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
 import { addCompleteTestDraft, fixTestDraft, testDraftOf } from "./test-drafts";
 import { testLiveGroupsOf } from "./test-live-groups";
-import { addTestActor, addTestLiveGroup } from "./test-records";
+import { addTestActor, addTestKey, addTestLiveGroup } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
+
+const PERIOD_YEAR = 6034;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
 
 const YEAR = 2034;
 const FIRST_NIM = 9983100001;
 /** A complete draft stands at version 2: formed, then its mentors filled. */
-const KEY = { cohortYear: YEAR, version: 2 };
+async function sentKey(db: Database) {
+  return { ...(await keyOf(db)), version: 2 };
+}
 
 async function addDraft(db: Database) {
-  const draft = await addCompleteTestDraft(db, YEAR, FIRST_NIM, "UJINAMA");
-  const shown = await testDraftOf(db, YEAR);
+  const draft = await addCompleteTestDraft(
+    db,
+    await keyOf(db),
+    YEAR,
+    FIRST_NIM,
+    "UJINAMA",
+  );
+  const shown = await testDraftOf(db, await keyOf(db));
   const [first, second] = shown.groups;
   if (!first || !second) throw new Error("The draft has three groups.");
   return { ...draft, first, second };
 }
 
 async function names(db: Database): Promise<string[]> {
-  const draft = await testDraftOf(db, YEAR);
+  const draft = await testDraftOf(db, await keyOf(db));
   return draft.groups.map(groupName);
 }
 
@@ -36,13 +52,13 @@ describe("renameDraftGroup", () => {
       const { actor, first } = await addDraft(db);
 
       const renamed = await renameDraftGroup(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId: first.id,
         name: "  Kelompok Uji Garuda ",
       });
 
       expect(renamed).toEqual({ ok: true, value: null });
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft.groups.map(groupName)).toContain("Kelompok Uji Garuda");
       expect(draft.version).toBe(3);
       expect(draft.log.map((line) => line.action)).toContain("group_renamed");
@@ -54,13 +70,13 @@ describe("renameDraftGroup", () => {
       const { actor, first } = await addDraft(db);
       const head = await addTestActor(db, ["head_of_unit"], "Kepala Uji Nama");
       await renameDraftGroup(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId: first.id,
         name: "Kelompok Uji Garuda",
       });
 
       const fixed = await fixAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 3,
         decreeNumber: "KEP-UJINAMA",
         effectiveOn: `${YEAR}-09-01`,
@@ -78,7 +94,7 @@ describe("renameDraftGroup", () => {
       const { actor, first } = await addDraft(db);
 
       const renamed = await renameDraftGroup(db, actor, {
-        ...KEY,
+        ...(await sentKey(db)),
         groupId: first.id,
         name: groupName(first),
       });
@@ -92,8 +108,9 @@ describe("renameDraftGroup", () => {
       const { actor, first, second, large } = await addDraft(db);
       await addTestLiveGroup(db, large, { cohortYear: YEAR, number: 9 });
       const before = await names(db);
+      const key = await sentKey(db);
       const rename = (name: string) =>
-        renameDraftGroup(db, actor, { ...KEY, groupId: first.id, name });
+        renameDraftGroup(db, actor, { ...key, groupId: first.id, name });
 
       expect(await rename("")).toEqual({ ok: false, error: NAME_MISSING });
       expect(await rename("x".repeat(41))).toEqual({
@@ -104,25 +121,29 @@ describe("renameDraftGroup", () => {
         ok: false,
         error: NAME_TAKEN,
       });
-      expect(await rename("KP 34-UJINAMA Pajak-09")).toEqual({
+      expect(await rename("KP T1-UJINAMA Pajak-09")).toEqual({
         ok: false,
         error: NAME_TAKEN,
       });
       expect(await names(db)).toEqual(before);
-      expect((await testDraftOf(db, YEAR)).version).toBe(2);
+      expect((await testDraftOf(db, await keyOf(db))).version).toBe(2);
     });
   });
 
   it("refuses a group that is not of the draft, and a fixed angkatan", async () => {
     await inTestDatabase(async (db) => {
       const { actor, first } = await addDraft(db);
-      const input = { ...KEY, groupId: first.id, name: "Kelompok Uji Baru" };
+      const input = {
+        ...(await sentKey(db)),
+        groupId: first.id,
+        name: "Kelompok Uji Baru",
+      };
 
       const unknown = await renameDraftGroup(db, actor, {
         ...input,
         groupId: "11111111-1111-4111-8111-111111111111",
       });
-      await fixTestDraft(db, YEAR);
+      await fixTestDraft(db, await keyOf(db));
       const fixed = await renameDraftGroup(db, actor, input);
 
       expect(unknown).toEqual(GROUP_NOT_IN_DRAFT);

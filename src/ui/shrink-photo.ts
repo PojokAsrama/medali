@@ -32,6 +32,9 @@ function drawnSmaller(
   canvas.height = size.height;
   const context = canvas.getContext("2d");
   if (context === null) return Promise.resolve(null);
+  // A JPEG has no see-through parts: without this they would turn black.
+  context.fillStyle = "white";
+  context.fillRect(0, 0, size.width, size.height);
   context.drawImage(picture, 0, 0, size.width, size.height);
   return new Promise((resolve) => {
     canvas.toBlob(resolve, JPEG.contentType, JPEG_QUALITY);

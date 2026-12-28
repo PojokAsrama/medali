@@ -4,9 +4,10 @@ import type {
   ActivityPattern,
   Audience,
   Organiser,
-  Religion,
+  OtherHours,
   RundownLine,
 } from "@/features/dorm/activity-ids";
+import type { Religion } from "@/religions";
 
 /*
  * Made-up dorm activities only. Every name, hour and place is invented.
@@ -26,6 +27,8 @@ export interface SampleActivityVersion {
   endsOn: string | null;
   startTime: string;
   endTime: string;
+  /** "Jam lain pada hari tertentu"; empty for none. */
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -35,6 +38,8 @@ export interface SampleActivityVersion {
   studyPrograms: string[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   rundown: RundownLine[];
 }
 
@@ -81,11 +86,14 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     monthDay: null,
     startsOn: daysAfter(day, ROUTINES_BEGAN),
     endsOn: null,
+    otherHours: [],
     audience: "all",
     religions: [],
     studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
+    allowsMenstruation: false,
+    allowsGhusl: false,
     ...parts,
   };
 }
@@ -101,11 +109,14 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     monthDay: null,
     startsOn: on,
     endsOn: on,
+    otherHours: [],
     audience: "all",
     religions: [],
     studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
+    allowsMenstruation: false,
+    allowsGhusl: false,
     ...parts,
   };
   return { versions: [version], daysOff: [] };
@@ -155,6 +166,16 @@ function routines(day: string): SampleDormActivity[] {
         { time: "19:30", activity: "Belajar mandiri dan kelompok" },
         { time: "20:45", activity: "Refleksi harian" },
       ],
+    }),
+    routine(day, {
+      name: "Kebersihan kamar",
+      category: "cleaning",
+      location: "Kamar masing-masing",
+      startTime: "05:00",
+      endTime: "06:00",
+      otherHours: [{ weekdays: [0, 6], startTime: "07:30", endTime: "08:30" }],
+      ...BAM,
+      rundown: [],
     }),
     routine(day, {
       name: "Apel malam dan pengecekan kamar",
@@ -243,6 +264,8 @@ function routines(day: string): SampleDormActivity[] {
       ...BAM,
       religions: ["islam"],
       byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: true,
       rundown: [],
     }),
     routine(day, {
@@ -322,6 +345,41 @@ function oneOffs(day: string): SampleDormActivity[] {
       ...BAM,
       religions: ["islam"],
       byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: true,
+      rundown: [],
+    }),
+    oneOff(day, 0, {
+      name: "Persembahyangan pagi bersama",
+      category: "worship",
+      location: "Ruang serbaguna asrama",
+      startTime: "05:30",
+      endTime: "06:00",
+      ...BAM,
+      religions: ["hindu", "buddhist", "confucian"],
+      byFloorCommanders: true,
+      rundown: [],
+    }),
+    oneOff(day, 0, {
+      name: "Doa bersama penghuni asrama",
+      category: "worship",
+      location: "Aula asrama",
+      startTime: "06:00",
+      endTime: "06:30",
+      ...BAM,
+      byFloorCommanders: true,
+      allowsMenstruation: true,
+      allowsGhusl: true,
+      rundown: [],
+    }),
+    oneOff(day, 0, {
+      name: "Apel lantai",
+      category: "roll_call",
+      location: "Koridor tiap lantai",
+      startTime: "06:30",
+      endTime: "07:00",
+      ...BAM,
+      byFloorCommanders: true,
       rundown: [],
     }),
     oneOff(day, -10, {
@@ -377,9 +435,10 @@ function oneOffs(day: string): SampleDormActivity[] {
 /**
  * The made-up dorm activities around a day: repeating ones of every
  * pattern and for every kind of Peserta, one of them changed two weeks
- * ago and with a day off, and one-off ones that are over, today and to
- * come, Sholat Dhuhur of today among them, whose attendance the floor
- * commanders fill. `day` is today on campus.
+ * ago and with a day off, one with other hours on Sabtu and Minggu, and one-off ones that are over, today and to
+ * come. Those of today hold one each BAM - Kerohanian fills by floor for
+ * Islam, for Hindu, Buddha and Konghucu, and for Semua agama, and one the
+ * floor commanders fill. `day` is today on campus.
  */
 export function sampleDormActivities(day: string): SampleDormActivity[] {
   return [...routines(day), ...oneOffs(day)];

@@ -43,7 +43,7 @@ export type ShownMentorGroup = Omit<
 /** A group with only what the Pengasuh line says of it. */
 export function shownPartOf(group: StudentMentorGroup): ShownMentorGroup {
   return {
-    cohortYear: group.cohortYear,
+    stage: group.stage,
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,
@@ -71,7 +71,7 @@ export type MentorAddressOf = (
 const LINE = {
   id: mentorGroups.id,
   studyProgramId: mentorGroups.studyProgramId,
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,
@@ -141,7 +141,7 @@ export function mentorGroupOf(
     id: group.id,
     studyProgramId: group.studyProgramId,
     mentorId: today === null ? null : today.mentorId,
-    cohortYear: group.cohortYear,
+    stage: group.stage,
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,

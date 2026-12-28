@@ -4,7 +4,7 @@ import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { deleteGroupAction } from "./actions";
 import { changeForm } from "./change-form";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { useChangeAnswer, useOneSave } from "./one-save";
 import { MOVE_MEMBERS_FIRST } from "./refusals";
 
@@ -23,7 +23,7 @@ export function DeleteGroupButton({
   hasMembers,
 }: {
   /** The draft the button is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groupId: string;
   /** The name the group is shown by, for the question and a screen reader. */
   name: string;

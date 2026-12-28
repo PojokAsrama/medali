@@ -6,13 +6,14 @@ import type { CountMarks } from "./count-ids";
  */
 
 /**
- * The participants who are absent or have a note, as a log line keeps
- * them: every other one was Hadir without a note.
+ * The participants who are absent, have a note or a reason, as a log
+ * line keeps them: every other one was Hadir without a note.
  */
 export function loggedMarks(marks: CountMarks): CountMarks {
   const logged: CountMarks = {};
   for (const [id, mark] of Object.entries(marks)) {
-    if (mark.isAbsent || mark.note !== "") logged[id] = mark;
+    const isPlain = !mark.isAbsent && mark.note === "" && !mark.reason;
+    if (!isPlain) logged[id] = mark;
   }
   return logged;
 }

@@ -15,17 +15,20 @@ function sendWhenChosen(event: ChangeEvent<HTMLFormElement>) {
 /**
  * A form that puts its fields in the address, and sends itself as soon as
  * a choice is made from a list or a box is ticked. A typed text is sent
- * with its button.
+ * with its button. With `keepsPlace` the screen stays where it is
+ * scrolled to, as for a list far down a page.
  */
 export function AutoSubmitForm({
   action,
+  keepsPlace = false,
   children,
 }: {
   action: string;
+  keepsPlace?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Form action={action} onChange={sendWhenChosen}>
+    <Form action={action} scroll={!keepsPlace} onChange={sendWhenChosen}>
       {children}
     </Form>
   );

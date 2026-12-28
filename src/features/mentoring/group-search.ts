@@ -5,7 +5,7 @@ import type { AttendanceGroup } from "./attendance-groups";
 /** A group as "Kelompok pengasuhan" offers it. */
 export interface GroupChoice {
   id: string;
-  /** Such as "KP 24-D3PJK-01". */
+  /** Such as "KP T3-D3PJK-01". */
   code: string;
   /** The mentor of today with the gelar, or a dash for a group without one. */
   mentor: string;

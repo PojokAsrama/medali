@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { withTestDatabase } from "@/db/test-database";
-import type { FormedGroup } from "./form-groups";
 import { numberAfterLive, readHighestNumbers } from "./number-groups";
+import type { GroupToSave } from "./replace-draft";
 import { addTestLiveGroup, addTestProgram } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
-function formed(more: Partial<FormedGroup>): FormedGroup {
+function formed(more: Partial<GroupToSave>): GroupToSave {
   return {
     studyProgramId: 1,
     entryPath: "regular",
     number: 1,
+    name: null,
     studentIds: [],
     ...more,
   };
@@ -43,19 +44,15 @@ describe("numberAfterLive", () => {
 });
 
 describe("readHighestNumbers", () => {
-  it("gives the highest number of each program and jalur of the angkatan, without ended groups", async () => {
+  it("gives the highest number of each program and jalur of the Tahapan asked for, of any angkatan, without ended groups", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, "UJINOMOR");
       await addTestLiveGroup(db, program, { cohortYear: 2041, number: 1 });
-      await addTestLiveGroup(db, program, { cohortYear: 2041, number: 2 });
-      await addTestLiveGroup(db, program, { cohortYear: 2042, number: 7 });
-      await addTestLiveGroup(db, program, {
-        cohortYear: 2041,
-        number: 9,
-        isEnded: true,
-      });
+      await addTestLiveGroup(db, program, { cohortYear: 2040, number: 2 });
+      await addTestLiveGroup(db, program, { stage: 2, number: 7 });
+      await addTestLiveGroup(db, program, { number: 9, isEnded: true });
 
-      const highest = await readHighestNumbers(db, 2041);
+      const highest = await readHighestNumbers(db, 1);
 
       expect(highest).toEqual([
         { studyProgramId: program, entryPath: "regular", highest: 2 },

@@ -34,12 +34,12 @@ const HOLDS_A_GROUP = sql`exists (
   where ${and(eq(mentorGroupMentors.mentorId, accounts.id), HELD_TODAY)}
 )`;
 
-/** The angkatan of every group held today, with who holds it. */
-function readHeldCohorts(db: Database) {
+/** The Tahapan of every group held today, with who holds it. */
+function readHeldStages(db: Database) {
   return db
     .select({
       mentorId: mentorGroupMentors.mentorId,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
     })
     .from(mentorGroupMentors)
     .innerJoin(mentorGroups, eq(mentorGroups.id, mentorGroupMentors.groupId))
@@ -71,13 +71,13 @@ function readMentors(db: Database) {
 export async function readMentorPool(db: Database): Promise<PoolMentor[]> {
   const [mentors, held] = await Promise.all([
     readMentors(db),
-    readHeldCohorts(db),
+    readHeldStages(db),
   ]);
   const candidates = mentors.map((mentor) => ({
     ...mentor,
-    heldCohortYears: held
+    heldStages: held
       .filter((line) => line.mentorId === mentor.id)
-      .map((line) => line.cohortYear),
+      .map((line) => line.stage),
   }));
   return mentorsToChoose(candidates);
 }

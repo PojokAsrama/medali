@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { accounts, students } from "@/db/schema";
@@ -16,6 +16,17 @@ import {
 import type { InputContext } from "./student-input";
 import type { RegisteredStudent } from "./student-update";
 
+/**
+ * Whether a text column is one of these values. They go as one list, since
+ * a file may hold more rows than PostgreSQL takes values in one request.
+ */
+function oneOf(
+  column: typeof students.nim | typeof accounts.email,
+  values: string[],
+) {
+  return sql`${column} = any(${sql.param([...new Set(values)])}::text[])`;
+}
+
 /** A file as the browser sends it: nothing in it is trusted. */
 export interface UploadedFile {
   name: string;
@@ -24,8 +35,8 @@ export interface UploadedFile {
 
 /**
  * The students who have one of these NIMs, by NIM, with their account
- * and its address. A removed student counts: the record is kept, so the
- * NIM stays taken.
+ * and its address, and the Semester and Tahapan they are in now. A
+ * removed student counts: the record is kept, so the NIM stays taken.
  */
 async function registeredAmong(
   db: Database,
@@ -48,10 +59,14 @@ async function registeredAmong(
       className: students.className,
       province: students.province,
       originAgency: students.originAgency,
+      status: students.status,
+      semester: students.semester,
+      stage: students.stage,
+      semesterInStage: students.semesterInStage,
     })
     .from(students)
     .leftJoin(accounts, eq(accounts.studentId, students.id))
-    .where(inArray(students.nim, nims));
+    .where(oneOf(students.nim, nims));
   return new Map(
     found.map(({ deletedAt, ...student }) => [
       student.nim,
@@ -72,7 +87,7 @@ async function emailsInUseAmong(
   const found = await db
     .select({ email: accounts.email })
     .from(accounts)
-    .where(and(inArray(accounts.email, emails), isNull(accounts.deletedAt)));
+    .where(and(oneOf(accounts.email, emails), isNull(accounts.deletedAt)));
   return new Set(found.flatMap(({ email }) => (email === null ? [] : [email])));
 }
 
@@ -100,7 +115,7 @@ export async function checkStudentFile(
     ...rows.value.incomplete.map((row) => row.nim),
   ];
   const registered = await registeredAmong(db, nims);
-  const sorted = sortRegistered(rows.value, registered);
+  const sorted = sortRegistered(rows.value, registered, context.today);
   const emails = rowEmailsOf(sorted).map(({ email }) => email);
   const inUse = await emailsInUseAmong(db, emails);
   return { ok: true, value: skipUsedEmails(sorted, inUse) };

@@ -251,7 +251,7 @@ leave "Testing". It is the app's link followed by `/privasi`: the public
   computer.
 - Pengguna dan peran accepts any well-formed email. Once
   `CAMPUS_EMAIL_ENDING` is filled, a new account's email must end with it.
-  The same goes for a student's "Email kampus" on Pengguna baru
+  The same goes for a student's "Email kampus" on Pengguna
   mahasiswa.
 
 ### On the campus server
@@ -279,6 +279,15 @@ the line that says where to get help. It is optional and empty at the
 start: while it is empty, nothing more shows. It is set in the Vercel
 dashboard for a preview, and in the settings file of the package on the
 campus server.
+
+## The reading by the BAM web
+
+`BAM_READ_KEY` is the key the BAM web reads approved leave and the dorm
+health status with. It is optional and empty at the start: while it is
+empty, the reading is off. At Render it is added by hand on the page of
+the app `medali`, under "Environment", and on the campus server in the
+settings file of the package. `docs/BAM-READING.md` says how to make it,
+when it may be set, and what is read.
 
 ## Render
 
@@ -317,11 +326,13 @@ and gives them to the app. No key or password is written in the repo.
 2. In the Render dashboard, choose "New", then "Blueprint", and pick the
    repo `PojokAsrama/medali`.
 3. Render asks for the settings marked to fill in by hand:
-   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING` and
-   `CAMPUS_COUNSELLING_CONTACT`. Leave each one empty while it is not
-   known yet. If Render does not accept an empty one, remove that setting
-   from the form; it can be added later on the app's page. Render asks
-   only this first time; later they are changed on the app's page.
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING`,
+   `CAMPUS_COUNSELLING_CONTACT` and `BAM_READ_KEY`. Leave each one empty
+   while it is not known yet, and `BAM_READ_KEY` until it may be set, as
+   in "The reading by the BAM web" above. If Render does not accept an
+   empty one, remove that setting from the form; it can be added later on
+   the app's page. Render asks only this first time; later they are
+   changed on the app's page.
 4. Render makes the three parts and builds the app. Once the deploy is
    done, the app's Render link, ending in `onrender.com`, opens "Masuk".
    If the first deploy fails because the database or the file storage

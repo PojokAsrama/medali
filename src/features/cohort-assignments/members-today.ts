@@ -10,7 +10,7 @@ import {
  * The members each group of a penetapan has today, as a part of a read.
  * A group that became a kelompok pengasuhan in force, which is every
  * group of a fixed penetapan and no other, has the members of that
- * kelompok: a student placed, moved or taken out on Pengguna baru
+ * kelompok: a student placed, moved or taken out on Pengguna
  * mahasiswa after the penetapan is read where they are now. Any other
  * group has the members that were prepared for it, with the program studi
  * and jalur those added by hand had then.

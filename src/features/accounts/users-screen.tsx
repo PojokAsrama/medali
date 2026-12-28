@@ -19,6 +19,7 @@ import { listBamStudents } from "./list-bam-students";
 import { ListPager } from "./list-pager";
 import { listManagedAccounts, PAGE_SIZE } from "./manage-accounts";
 import { LISTED_ROLES } from "./managed-roles";
+import { OutsideReadersTable } from "./outside-readers-table";
 
 function Filters({ params }: { params: ListParams }) {
   return (
@@ -110,6 +111,14 @@ export async function UsersScreen({
           Menu dan tindakan yang dapat dilakukan setiap peran.
         </p>
         <AccessMatrix />
+      </section>
+      <section className={styles.panel}>
+        <h2 className={styles.heading}>Hak akses aplikasi lain</h2>
+        <p className={styles.detail}>
+          Aplikasi di luar MEDALI yang boleh membaca data dengan kunci. Tidak
+          ada yang dapat mengubah data.
+        </p>
+        <OutsideReadersTable />
       </section>
     </>
   );

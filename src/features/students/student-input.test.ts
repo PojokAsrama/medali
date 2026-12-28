@@ -31,6 +31,8 @@ const valid: StudentFields = {
   province: "Jawa Barat",
   originAgency: "Direktorat Jenderal Pajak",
   status: "on_leave",
+  semester: "3",
+  stage: "1",
   categories: ["isAffirmation", "isBlended"],
 };
 
@@ -67,6 +69,8 @@ describe("parseStudent", () => {
         province: "Jawa Barat",
         originAgency: "Direktorat Jenderal Pajak",
         status: "on_leave",
+        semester: 3,
+        stage: 1,
         isAffirmation: true,
         isSeedling: false,
         isInternational: false,
@@ -118,6 +122,11 @@ describe("parseStudent", () => {
       context,
     );
     expect(parsed.ok && parsed.value.birthPlace).toBe("K".repeat(60));
+  });
+
+  it.each(["9", "10", "11", "12"])("accepts Semester %s", (semester) => {
+    const parsed = parseStudent({ ...valid, semester }, context);
+    expect(parsed.ok && parsed.value.semester).toBe(Number(semester));
   });
 
   it.each([
@@ -183,6 +192,19 @@ describe("parseStudent", () => {
       "Jenis kelamin harus Laki-laki atau Perempuan.",
     ],
     ["no Agama", { religion: "" }, "Agama wajib dipilih."],
+    ["no Semester", { semester: "" }, "Semester wajib dipilih."],
+    [
+      "Semester 13",
+      { semester: "13" },
+      "Semester harus Semester 1 sampai Semester 12.",
+    ],
+    [
+      "Semester 0",
+      { semester: "0" },
+      "Semester harus Semester 1 sampai Semester 12.",
+    ],
+    ["no Tahapan", { stage: "" }, "Tahapan wajib dipilih."],
+    ["an unknown Tahapan", { stage: "5" }, "Tahapan tidak dikenal."],
     ["an unknown Agama", { religion: "other" }, "Agama tidak dikenal."],
     ["no Tanggal lahir", { birthDate: "" }, "Tanggal lahir wajib diisi."],
     [
@@ -228,8 +250,8 @@ describe("parseStudent", () => {
     ],
     [
       "a class that is too long",
-      { className: "1".repeat(21) },
-      "Kelas akademik paling banyak 20 karakter.",
+      { className: "1".repeat(51) },
+      "Kelas akademik paling banyak 50 karakter.",
     ],
     [
       "an unknown province",
@@ -256,5 +278,11 @@ describe("parseStudent", () => {
       ok: false,
       error,
     });
+  });
+
+  it("accepts a class of 50 characters", () => {
+    const className = "1".repeat(50);
+    const result = parseStudent({ ...valid, className }, context);
+    expect(result.ok && result.value.className).toBe(className);
   });
 });

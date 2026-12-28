@@ -4,11 +4,11 @@ import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { fillMentorsAction } from "./actions";
 import { changeForm } from "./change-form";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { useChangeAnswer, useOneSave } from "./one-save";
 
 /** "Isi otomatis yang kosong", with what it answers under it. */
-export function FillMentorsButton({ shown }: { shown: DraftKey }) {
+export function FillMentorsButton({ shown }: { shown: ShownKey }) {
   const [state, sendChange] = useChangeAnswer(fillMentorsAction);
   const { isSaving, save } = useOneSave();
   return (

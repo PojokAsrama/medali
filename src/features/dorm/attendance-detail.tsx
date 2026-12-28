@@ -7,14 +7,27 @@ import type {
   MarkedParticipant,
   PresenceStatus,
 } from "./announced-attendance";
+import type { MarkReason } from "./count-ids";
+import { FLOOR_CHOICE_WORDS } from "./floor-choices";
 
-/** Hadir, Tidak hadir in the look of an absence, or Izin. */
-export function PresenceBadge({ status }: { status: PresenceStatus }) {
+/**
+ * Hadir, Tidak hadir in the look of an absence, or Izin; named Telat,
+ * Haid or Mandi wajib where the server sent that reason.
+ */
+export function PresenceBadge({
+  status,
+  reason,
+}: {
+  status: PresenceStatus;
+  reason?: MarkReason | undefined;
+}) {
   if (status === "leave") {
-    return <span className={toneBadge("plain")}>Izin</span>;
+    const words = reason ? FLOOR_CHOICE_WORDS[reason] : "Izin";
+    return <span className={toneBadge("plain")}>{words}</span>;
   }
   if (status === "present") {
-    return <span className={toneBadge("good")}>Hadir</span>;
+    const words = reason === "late" ? FLOOR_CHOICE_WORDS.late : "Hadir";
+    return <span className={toneBadge("good")}>{words}</span>;
   }
   return <span className={toneBadge("bad")}>Tidak hadir</span>;
 }
@@ -33,7 +46,7 @@ function MarkedList({ marked }: { marked: MarkedParticipant[] }) {
             <b>{row.name}</b>
             <span className={shared.detail}>{row.nim}</span>
           </span>
-          <PresenceBadge status={row.status} />
+          <PresenceBadge status={row.status} reason={row.reason} />
           <span className={styles.markedNote}>{row.note || "-"}</span>
         </li>
       ))}

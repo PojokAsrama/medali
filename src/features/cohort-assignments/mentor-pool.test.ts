@@ -55,7 +55,7 @@ describe("readMentorPool", () => {
           hasMentorRole: true,
           leftAsInactive: false,
           isPromised: false,
-          heldCohortYears: [],
+          heldStages: [],
         },
         expect.objectContaining({
           name: "Uji Pilih Yuni",

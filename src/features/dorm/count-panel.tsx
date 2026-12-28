@@ -3,14 +3,20 @@ import { DORM_SHORT_NAMES } from "@/dorms/dorms";
 import {
   COMMANDER_FLOORS,
   type CommandedFloor,
+  type CommanderDorm,
 } from "@/dorms/floor-commanders";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import { type ActivitiesParams, activitiesAddress } from "./activities-address";
-import type { ActivityRow } from "./activity-row";
+import { hoursOn } from "./activity-days";
+import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
 import { SHOWN_DORMS } from "./commander-words";
 import { CountForm } from "./count-form";
-import { BY_FLOOR_COMMANDERS_WORDS, NOT_STARTED_WORDS } from "./count-messages";
+import {
+  BY_FLOOR_COMMANDERS_WORDS,
+  BY_KEROHANIAN_WORDS,
+  NOT_STARTED_WORDS,
+} from "./count-messages";
 import type { CountPanelView } from "./count-view";
 import { FloorPart } from "./floor-attendance-form";
 import { floorPlaceWords } from "./floor-attendance-view";
@@ -41,7 +47,7 @@ function ActivityChips({
               aria-current={activity.id === chosenId ? "true" : undefined}
               scroll={false}
             >
-              {activity.startTime} · {activity.name}
+              {hoursOn(activity, params.day).startTime} · {activity.name}
             </Link>
           </li>
         ))}
@@ -51,23 +57,25 @@ function ActivityChips({
 }
 
 /**
- * A chip for each floor with floor commanders, by dorm, the one picked
- * marked, for staff who may fill any floor.
+ * A chip for each floor with floor commanders of the dorms given, by
+ * dorm, the one picked marked, for staff who may fill any floor.
  */
 function FloorChips({
   activityId,
+  dorms,
   picked,
   params,
   today,
 }: {
   activityId: string;
+  dorms: readonly CommanderDorm[];
   picked: CommandedFloor | null;
   params: ActivitiesParams;
   today: string;
 }) {
   return (
     <>
-      {SHOWN_DORMS.map((dorm) => (
+      {SHOWN_DORMS.filter((dorm) => dorms.includes(dorm)).map((dorm) => (
         <nav key={dorm} aria-label={`Lantai ${DORM_SHORT_NAMES[dorm]}`}>
           <p className={styles.quietLine}>{DORM_SHORT_NAMES[dorm]}</p>
           <ul className={styles.chips}>
@@ -102,7 +110,22 @@ function FloorChips({
   );
 }
 
-/** For staff who may fill any floor: the floors to pick from, and the one picked. */
+/** Who fills the attendance of an activity filled by floor. */
+function fillerWords(activity: ActivityRow): string {
+  if (isFilledByKerohanian(activity)) return BY_KEROHANIAN_WORDS;
+  return BY_FLOOR_COMMANDERS_WORDS;
+}
+
+/** What one who may fill floors is told above them. */
+function floorsNote(activity: ActivityRow): string {
+  const filler = fillerWords(activity);
+  if (isFilledByKerohanian(activity)) {
+    return `${filler}. Pilih asrama dan lantai.`;
+  }
+  return `${filler}. Anda juga dapat mengisinya: pilih asrama dan lantai.`;
+}
+
+/** For those who may fill floors: the floors to pick from, and the one picked. */
 function FloorsPart({
   view,
   params,
@@ -112,15 +135,13 @@ function FloorsPart({
   params: ActivitiesParams;
   today: string;
 }) {
-  const { activity, floor } = view;
+  const { activity, dorms, floor } = view;
   return (
     <>
-      <p className={styles.note}>
-        {BY_FLOOR_COMMANDERS_WORDS}. Anda juga dapat mengisinya: pilih asrama
-        dan lantai.
-      </p>
+      <p className={styles.note}>{floorsNote(activity)}</p>
       <FloorChips
         activityId={activity.id}
+        dorms={dorms}
         picked={floor?.floor ?? null}
         params={params}
         today={today}
@@ -181,7 +202,7 @@ export function CountPanel({
         <FloorsPart view={view} params={params} today={today} />
       )}
       {view.kind === "by_commanders" && (
-        <p className={styles.note}>{BY_FLOOR_COMMANDERS_WORDS}.</p>
+        <p className={styles.note}>{fillerWords(activity)}.</p>
       )}
       {view.kind === "not_started" && (
         <p className={styles.warnNote}>{NOT_STARTED_WORDS}</p>

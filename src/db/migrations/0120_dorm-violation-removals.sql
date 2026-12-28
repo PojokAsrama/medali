@@ -1,0 +1,8 @@
+ALTER TYPE "public"."dorm_violation_change_action" ADD VALUE 'removed';--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD COLUMN "removed_by" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD COLUMN "removed_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD COLUMN "removal_reason" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_removed_by_accounts_id_fk" FOREIGN KEY ("removed_by") REFERENCES "public"."accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_removal_is_whole" CHECK (("dorm_violations"."removed_by" is null) = ("dorm_violations"."removed_at" is null) and ("dorm_violations"."removed_at" is null) = ("dorm_violations"."removal_reason" = ''));--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_removal_reason_length" CHECK ("dorm_violations"."removal_reason" = '' or char_length("dorm_violations"."removal_reason") between 5 and 500);--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_removed_announced_not_cancelled_or_reduced" CHECK ("dorm_violations"."removed_at" is null or ("dorm_violations"."removed_at" >= "dorm_violations"."announced_at" and "dorm_violations"."cancelled_at" is null and "dorm_violations"."reduced_at" is null));

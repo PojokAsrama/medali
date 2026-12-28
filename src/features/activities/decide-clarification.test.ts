@@ -13,6 +13,8 @@ import {
   activitySchedules,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import type { FileStore } from "@/files/file-store";
+import { memoryStore, unreachableStore } from "@/files/memory-store";
 import { decideClarification } from "./decide-clarification";
 import { historyRowOf } from "./history-row";
 import { readStudentActivities } from "./student-activities";
@@ -91,9 +93,24 @@ function decide(
   kind: unknown,
   note: unknown = "",
   account: AccountForAccess = records.assessor,
+  store: FileStore = memoryStore(),
 ) {
   const sent = { clarificationId: records.clarificationId, kind, note };
-  return decideClarification(db, account, sent, NOW, true);
+  return decideClarification(db, account, sent, NOW, store);
+}
+
+const FILE_KEY = "attendance-clarifications/uji-putusan.pdf";
+
+/** Keeps a made-up file for the clarification of the records. */
+async function keepFile(db: Database, records: Records, store: FileStore) {
+  await store.put(FILE_KEY, {
+    bytes: new Uint8Array([1]),
+    contentType: "application/pdf",
+  });
+  await db
+    .update(activityClarifications)
+    .set({ fileKey: FILE_KEY })
+    .where(eq(activityClarifications.id, records.clarificationId));
 }
 
 async function keptClarification(db: Database, records: Records) {
@@ -217,7 +234,7 @@ describe("accepting a clarification", () => {
     });
   });
 
-  it("as a dispensation changes the newest attendance in place, a rejected photo keeping its picture, and keeps the Catatan written with it", async () => {
+  it("as a dispensation changes the newest attendance in place, removes its rejected photo as the clarification is closed, and keeps the Catatan written with it", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       const attendanceId = await addTestAttendance(db, records.assessor.id, {
@@ -243,7 +260,8 @@ describe("accepting a clarification", () => {
           id: attendanceId,
           status: "dispensation",
           note: "Klarifikasi: Sakit",
-          photoKey: "attendance-photos/uji-putusan.jpg",
+          photoKey: null,
+          fileRemovedFor: "clarification_closed",
           decidedBy: records.assessor.id,
         },
       ]);
@@ -436,15 +454,19 @@ describe("rejecting a clarification", () => {
       if (!schedule) throw new Error("The history holds no schedule.");
       const newest = shown.clarifications[schedule.id] ?? null;
       expect(schedule.id).toBe(records.scheduleId);
-      expect(historyRowOf(schedule, TODAY, newest).clarification).toEqual({
+      const { semesters } = shown;
+      expect(
+        historyRowOf(schedule, TODAY, newest, semesters).clarification,
+      ).toEqual({
         badge: "rejected",
         note: "Lampiran tidak terbaca.",
         file: null,
         removed: null,
         action: "ask_again",
       });
+      // Ganjil 2340 ends on 31 January 2341.
       expect(
-        historyRowOf(schedule, daysAfter(TODAY, 6), newest).clarification
+        historyRowOf(schedule, "2341-02-01", newest, semesters).clarification
           .action,
       ).toBeNull();
     });
@@ -521,7 +543,7 @@ describe("a decision that is refused", () => {
           records.assessor,
           { clarificationId, kind: "present", note: "" },
           NOW,
-          true,
+          memoryStore(),
         );
 
         expect(answer).toEqual(notFound);
@@ -591,6 +613,85 @@ describe("a decision that is refused", () => {
       });
       expect(await keptAttendances(db, records)).toEqual([]);
       expect(await clarificationLines(db, records)).toHaveLength(1);
+    });
+  });
+});
+
+describe("the file of a decided clarification", () => {
+  it.each([
+    ["Terima sebagai hadir", "present"],
+    ["Terima sebagai dispensasi", "dispensation"],
+    ["Tolak", "reject"],
+  ])(
+    "removes the file of the clarification on %s, and the card says so",
+    async (_press, kind) => {
+      await inTestDatabase(async (db) => {
+        const records = await addRecords(db);
+        const store = memoryStore();
+        await keepFile(db, records, store);
+
+        const answer = await decide(
+          db,
+          records,
+          kind,
+          "Catatan.",
+          undefined,
+          store,
+        );
+
+        expect(answer.state.done).not.toBeNull();
+        expect(answer.card).toMatchObject({
+          file: null,
+          removed: "Lampiran dihapus setelah klarifikasi diputuskan",
+        });
+        expect(await keptClarification(db, records)).toMatchObject({
+          fileKey: null,
+          fileRemovedFor: "clarification_decided",
+        });
+        expect(store.files.has(FILE_KEY)).toBe(false);
+      });
+    },
+  );
+
+  it("still decides when the file storage does not answer: the file is marked, never served again, and left for the next start", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await keepFile(db, records, memoryStore());
+
+      const answer = await decide(
+        db,
+        records,
+        "reject",
+        "Catatan.",
+        undefined,
+        unreachableStore(),
+      );
+
+      expect(answer.state.done).not.toBeNull();
+      expect(answer.card?.removed).toBe(
+        "Lampiran dihapus setelah klarifikasi diputuskan",
+      );
+      expect(await keptClarification(db, records)).toMatchObject({
+        status: "rejected",
+        fileKey: FILE_KEY,
+        fileRemovedFor: "clarification_decided",
+      });
+    });
+  });
+
+  it("keeps the file while the clarification waits", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const store = memoryStore();
+      await keepFile(db, records, store);
+
+      await decide(db, records, "present", "", records.student, store);
+
+      expect(await keptClarification(db, records)).toMatchObject({
+        fileKey: FILE_KEY,
+        fileRemovedAt: null,
+      });
+      expect(store.files.has(FILE_KEY)).toBe(true);
     });
   });
 });

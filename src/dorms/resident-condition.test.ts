@@ -1,7 +1,7 @@
 // Sample Tahun akademik of this file: 2460 to 2460.
 import { eq, sql } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { studentSemester } from "@/academic-periods/student-semester";
 import type { Database } from "@/db/connect";
 import {
   academicPeriods,
@@ -11,11 +11,12 @@ import {
   students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { readDormCohorts } from "./dorm-cohorts";
+import { readDormDay } from "./dorm-day";
 import { DORM_IDS, type DormId } from "./dorms";
 import {
   dormInSql,
   livesIn,
+  roomDormInSql,
   takesRoomIn,
   usualDormInSql,
 } from "./resident-condition";
@@ -24,7 +25,7 @@ import { addTestProgram, addTestStudent } from "./test-records";
 
 const inTestDatabase = withTestDatabase();
 
-/** The period the checks run in: angkatan 2460 is in semester 1. */
+/** The period the checks run in. */
 const ODD_2460 = {
   startYear: 2460,
   term: "odd",
@@ -36,7 +37,17 @@ const DAY = "2460-10-12";
 const STATUSES = ["active", "on_leave", "inactive"] as const;
 const PATHS = ["regular", "transfer"] as const;
 const SEXES = ["female", "male"] as const;
-const COHORTS = [2460, 2459, 2457];
+/**
+ * Each Tahapan a student may be in, first or second in it, set before the
+ * period began: Penanaman second moves on to Penumbuhan in it.
+ */
+const PLACES = [
+  { stage: 1, semesterInStage: 1 },
+  { stage: 1, semesterInStage: 2 },
+  { stage: 2, semesterInStage: 1 },
+  { stage: 4, semesterInStage: 2 },
+];
+const SET_BEFORE = "2460-07-01";
 const YES_NO = [false, true];
 
 /** The dorm a kakak pendamping of each jenis kelamin serves. */
@@ -52,7 +63,7 @@ function everyKindOfStudent(): NewStudent[] {
   for (const status of STATUSES) {
     for (const entryPath of PATHS) {
       for (const sex of SEXES) {
-        for (const cohortYear of COHORTS) {
+        for (const entered of PLACES) {
           for (const isInternational of YES_NO) {
             for (const isSeedling of YES_NO) {
               const place = String(kinds.length).padStart(4, "0");
@@ -62,7 +73,10 @@ function everyKindOfStudent(): NewStudent[] {
                 status,
                 entryPath,
                 sex,
-                cohortYear,
+                cohortYear: 2460,
+                ...entered,
+                semester: entered.stage * 2,
+                semesterSetOn: SET_BEFORE,
                 isInternational,
                 isSeedling,
               });
@@ -106,36 +120,18 @@ async function addChooser(db: Database): Promise<string> {
   return account.id;
 }
 
-describe("readDormCohorts", () => {
-  it("gives the angkatan in semester 1 or 2 of the running period", async () => {
-    await inTestDatabase(async (db) => {
-      await db.insert(academicPeriods).values(ODD_2460);
-      const program = await addTestProgram(db, "Prodi Uji Asrama B");
-      await addTestStudent(db, program, {
-        nim: "9922260001",
-        name: "Uji A",
-        cohortYear: 2460,
-      });
-      await addTestStudent(db, program, {
-        nim: "9922250001",
-        name: "Uji B",
-        cohortYear: 2459,
-      });
-
-      const cohorts = await readDormCohorts(db, DAY);
-
-      expect(cohorts).toContain(2460);
-      expect(cohorts).not.toContain(2459);
-    });
-  });
-
-  it("gives null, not an empty list, when no period runs", async () => {
-    await inTestDatabase(async (db) => {
-      const program = await addTestProgram(db, "Prodi Uji Asrama B");
-      await addTestStudent(db, program, { nim: "9922260001", name: "Uji A" });
-
-      expect(await readDormCohorts(db, DAY)).toBeNull();
-    });
+describe("the dorm rule in the database", () => {
+  it("reads each student's kept Tahapan, and counts no academic periods for each student", () => {
+    const dialect = new PgDialect();
+    for (const rule of [
+      dormInSql("2460-10-12"),
+      usualDormInSql("2460-10-12"),
+      roomDormInSql("2460-10-12"),
+    ]) {
+      const text = dialect.sqlToQuery(rule).sql;
+      expect(text).not.toContain("academic_periods");
+      expect(text).toContain('"students"."stage"');
+    }
   });
 });
 
@@ -148,17 +144,20 @@ describe("dormInSql", () => {
       await db
         .insert(students)
         .values(kinds.map((kind) => ({ ...kind, studyProgramId })));
-      const cohorts = (await readDormCohorts(db, DAY)) ?? [];
+      const dormDay = await readDormDay(db, DAY);
 
       const rows = await db
-        .select({ student: students, dorm: dormInSql(cohorts) })
+        .select({
+          student: students,
+          stage: students.stage,
+          dorm: dormInSql(dormDay),
+        })
         .from(students)
         .where(eq(students.studyProgramId, studyProgramId));
 
       expect(rows).toHaveLength(kinds.length);
-      for (const { student, dorm } of rows) {
-        const semester = studentSemester(student.cohortYear, ODD_2460);
-        expect(dorm).toBe(dormOf(student, semester, null, null));
+      for (const { student, stage, dorm } of rows) {
+        expect(dorm).toBe(dormOf(student, stage, null, null));
       }
     });
   });
@@ -179,23 +178,23 @@ describe("dormInSql", () => {
         isActive: place % 2 === 0,
       }));
       await db.insert(dormCompanions).values(duties);
-      const cohorts = (await readDormCohorts(db, DAY)) ?? [];
+      const dormDay = await readDormDay(db, DAY);
 
       const rows = await db
         .select({
           student: students,
           isActive: dormCompanions.isActive,
-          dorm: dormInSql(cohorts),
+          stage: students.stage,
+          dorm: dormInSql(dormDay),
         })
         .from(students)
         .innerJoin(dormCompanions, eq(dormCompanions.studentId, students.id))
         .where(eq(students.studyProgramId, studyProgramId));
 
       expect(rows).toHaveLength(kinds.length);
-      for (const { student, isActive, dorm } of rows) {
-        const semester = studentSemester(student.cohortYear, ODD_2460);
+      for (const { student, isActive, stage, dorm } of rows) {
         const served = isActive ? servedBy(student.sex) : null;
-        expect(dorm).toBe(dormOf(student, semester, served, null));
+        expect(dorm).toBe(dormOf(student, stage, served, null));
       }
     });
   });
@@ -226,10 +225,14 @@ describe("dormInSql", () => {
         ];
       });
       await db.insert(dormCompanions).values(duties);
-      const cohorts = (await readDormCohorts(db, DAY)) ?? [];
+      const dormDay = await readDormDay(db, DAY);
 
       const rows = await db
-        .select({ student: students, dorm: dormInSql(cohorts) })
+        .select({
+          student: students,
+          stage: students.stage,
+          dorm: dormInSql(dormDay),
+        })
         .from(students)
         .where(eq(students.studyProgramId, studyProgramId));
 
@@ -237,12 +240,11 @@ describe("dormInSql", () => {
       const placeOf = new Map(
         added.map((student, place) => [student.id, place]),
       );
-      for (const { student, dorm } of rows) {
+      for (const { student, stage, dorm } of rows) {
         const place = placeOf.get(student.id) ?? -1;
-        const semester = studentSemester(student.cohortYear, ODD_2460);
         const served = place % 3 === 0 ? servedBy(student.sex) : null;
         const chosen = mixes[place]?.chosen ?? null;
-        expect(dorm).toBe(dormOf(student, semester, served, chosen));
+        expect(dorm).toBe(dormOf(student, stage, served, chosen));
       }
     });
   });
@@ -257,7 +259,7 @@ describe("dormInSql", () => {
       });
 
       const [row] = await db
-        .select({ dorm: dormInSql([2026]) })
+        .select({ dorm: dormInSql(DAY) })
         .from(students)
         .where(eq(students.id, id));
 
@@ -265,7 +267,7 @@ describe("dormInSql", () => {
     });
   });
 
-  it("gives a Reguler student no dorm when no angkatan lives there", async () => {
+  it("gives a Reguler student no dorm while no academic period runs", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, "Prodi Uji Asrama B");
       const id = await addTestStudent(db, program, {
@@ -274,7 +276,7 @@ describe("dormInSql", () => {
       });
 
       const [row] = await db
-        .select({ dorm: dormInSql([]) })
+        .select({ dorm: dormInSql(null) })
         .from(students)
         .where(eq(students.id, id));
 
@@ -282,7 +284,7 @@ describe("dormInSql", () => {
     });
   });
 
-  it("puts Internasional and Pembibitan students of an angkatan that lives there in Dana Rakca or Cipta Bakti", async () => {
+  it("puts Internasional and Pembibitan students in Tahapan Penanaman in Dana Rakca or Cipta Bakti", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, "Prodi Uji Asrama B");
       const man = await addTestStudent(db, program, {
@@ -298,7 +300,7 @@ describe("dormInSql", () => {
       });
 
       const rows = await db
-        .select({ id: students.id, dorm: dormInSql([2026]) })
+        .select({ id: students.id, dorm: dormInSql(DAY) })
         .from(students)
         .where(eq(students.studyProgramId, program));
       const dormOfRow = new Map(rows.map((row) => [row.id, row.dorm]));
@@ -308,7 +310,7 @@ describe("dormInSql", () => {
     });
   });
 
-  it("keeps Internasional and Pembibitan students in Wismantara when no angkatan lives there", async () => {
+  it("keeps Internasional and Pembibitan students in Wismantara while no academic period runs", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, "Prodi Uji Asrama B");
       const man = await addTestStudent(db, program, {
@@ -324,7 +326,7 @@ describe("dormInSql", () => {
       });
 
       const rows = await db
-        .select({ id: students.id, dorm: dormInSql([]) })
+        .select({ id: students.id, dorm: dormInSql(null) })
         .from(students)
         .where(eq(students.studyProgramId, program));
       const dormOfRow = new Map(rows.map((row) => [row.id, row.dorm]));
@@ -352,7 +354,7 @@ describe("livesIn", () => {
       const found = await db
         .select({ id: students.id })
         .from(students)
-        .where(livesIn("cipta_bakti", [2026]));
+        .where(livesIn("cipta_bakti", DAY));
 
       const ids = found.map((row) => row.id);
       expect(ids).toContain(woman);
@@ -361,22 +363,24 @@ describe("livesIn", () => {
   });
 });
 
-/** A Reguler woman of semester 3, who lives in no dorm by the usual rule. */
+/** A Reguler woman in Penumbuhan, who lives in no dorm by the usual rule. */
 async function addSenior(db: Database, program: number, nim: string) {
   return addTestStudent(db, program, {
     nim,
     name: "Uji Kakak",
     cohortYear: 2025,
+    semester: 3,
+    stage: 2,
   });
 }
 
 async function dormsOf(db: Database, id: string) {
   const [row] = await db
     .select({
-      dorm: dormInSql([2026]),
-      usual: usualDormInSql([2026]),
-      livesThere: livesIn("cipta_bakti", [2026]),
-      takesRoom: sql`coalesce(${takesRoomIn("cipta_bakti", [2026])}, false)`,
+      dorm: dormInSql(DAY),
+      usual: usualDormInSql(DAY),
+      livesThere: livesIn("cipta_bakti", DAY),
+      takesRoom: sql`coalesce(${takesRoomIn("cipta_bakti", DAY)}, false)`,
     })
     .from(students)
     .where(eq(students.id, id));
@@ -408,6 +412,7 @@ describe("a kakak pendamping", () => {
         nim: "9922260102",
         name: "Uji Kakak",
         cohortYear: 2025,
+        stage: 2,
         isInternational: true,
       });
       await db

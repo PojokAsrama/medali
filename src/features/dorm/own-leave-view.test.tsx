@@ -28,8 +28,11 @@ const ROW: OwnLeaveRow = {
   decisionNote: "",
   covered: [],
   attachment: null,
+  attachmentRemoved: null,
+  photosRemoved: null,
   departure: { kind: "none" },
   return: { kind: "none" },
+  extendedFrom: null,
 };
 
 const APPROVED: OwnLeaveRow = { ...ROW, status: "approved" };
@@ -112,6 +115,14 @@ describe("the pages of Riwayat izin saya", () => {
 });
 
 describe("Riwayat izin saya", () => {
+  it("says that the return time was extended, and from when", () => {
+    const words = "Diperpanjang dari 15 Okt 2026, 12.00";
+    const row = { ...APPROVED, extendedFrom: "15 Okt 2026, 12.00" };
+
+    expect(table([row], null)).toContain(words);
+    expect(table([APPROVED], null)).not.toContain("Diperpanjang");
+  });
+
   it("offers Batalkan on a request that waits", () => {
     expect(table([ROW], null)).toContain(">Batalkan</button>");
   });
@@ -140,6 +151,21 @@ describe("Riwayat izin saya", () => {
     expect(withPicture).toContain("Lampiran: ");
     expect(withPicture).toContain(">bukti-izin.jpg</button>");
     expect(without).not.toContain("Lampiran:");
+  });
+
+  it("says why the picture was removed in place of it", () => {
+    const removed = table(
+      [
+        {
+          ...APPROVED,
+          attachmentRemoved: "Lampiran dihapus setelah izin disetujui",
+        },
+      ],
+      null,
+    );
+
+    expect(removed).toContain("Lampiran dihapus setelah izin disetujui");
+    expect(removed).not.toContain("<button");
   });
 });
 

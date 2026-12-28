@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { healthRecapReadings } from "@/db/schema";
+import { dormHealthStatuses, healthRecapReadings } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestProgram,
@@ -145,6 +145,26 @@ describe("readHealthRecap", () => {
         medical: 2,
         medicalWithoutNote: 2,
       });
+    });
+  });
+
+  it("neither lists nor counts a student for a live dorm health status alone", async () => {
+    await inTestDatabase(async (db) => {
+      const { kepala, programId } = await addRecap(db);
+      const hesti = await addTestStudent(db, programId, {
+        nim: "9986300408",
+        name: "Hesti Rekap",
+        isSeedling: true,
+      });
+      const before = await read(db, kepala);
+      await db.insert(dormHealthStatuses).values({
+        studentId: hesti,
+        status: "dorm_isolation",
+        changedBy: kepala.id,
+        changedAt: new Date("2026-10-13T03:00:00Z"),
+      });
+
+      expect(await read(db, kepala)).toEqual(before);
     });
   });
 

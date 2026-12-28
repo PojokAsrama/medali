@@ -1,4 +1,3 @@
-import { daysAfter } from "@/academic-periods/days-after";
 import type { AttendanceStatus } from "./attendance-status";
 import type { ClarificationStatus } from "./clarification-reasons";
 import { historyStatus } from "./history-status";
@@ -9,27 +8,53 @@ import { type UploadRange, uploadDeadline } from "./upload-range";
  * from the database code.
  */
 
-/** How many days after the last upload day a clarification can be sent. */
-export const CLARIFICATION_DAYS = 7;
+/** A semester, as far as the clarification time of its schedules goes by it. */
+export interface ClarificationSemester {
+  startsOn: string;
+  endsOn: string;
+  /** The day on campus it was closed with "Tutup semester", or null. */
+  closedOn: string | null;
+}
 
 /**
- * The last day a clarification can be sent for a schedule: the seventh
- * day after the last day a photo may be uploaded.
+ * The semester a schedule belongs to: the one that holds its last upload
+ * day, or the next one when that day falls between two. Null when no
+ * semester is stored on or after that day. Semesters never overlap, so
+ * it is the first one that has not ended by that day.
  */
-export function clarificationDeadline(range: UploadRange): string {
-  return daysAfter(uploadDeadline(range), CLARIFICATION_DAYS);
+export function semesterOfSchedule<
+  Semester extends Pick<ClarificationSemester, "startsOn" | "endsOn">,
+>(semesters: readonly Semester[], range: UploadRange): Semester | null {
+  const lastUploadDay = uploadDeadline(range);
+  let found: Semester | null = null;
+  for (const semester of semesters) {
+    if (semester.endsOn < lastUploadDay) continue;
+    if (found === null || semester.startsOn < found.startsOn) {
+      found = semester;
+    }
+  }
+  return found;
 }
 
 /**
  * Whether the clarification time of a schedule is open on a day on
- * campus: up to the end of its last day. It has no first day of its own:
- * whether there is something to clarify is told from the attendance.
+ * campus: up to the end of the last day of its semester, unless that
+ * semester was closed with "Tutup semester" by then. A closing is only
+ * stored once made, so from the day it was made the time is over. With
+ * no semester stored for the schedule yet, no end is known, and it stays
+ * open. It has no first day of its own: whether there is something to
+ * clarify is told from the attendance.
  */
 export function clarificationTimeOpen(
   range: UploadRange,
   today: string,
+  semesters: readonly ClarificationSemester[],
 ): boolean {
-  return today <= clarificationDeadline(range);
+  const semester = semesterOfSchedule(semesters, range);
+  if (semester === null) return true;
+  const isClosed = semester.closedOn !== null && semester.closedOn <= today;
+  if (isClosed) return false;
+  return today <= semester.endsOn;
 }
 
 /**
@@ -61,7 +86,7 @@ export interface ShownClarification {
   note: string;
   /** Null when no file of it is kept here. */
   file: SentClarificationFile | null;
-  /** What the row says once the file was removed as old proof, or null. */
+  /** What the row says once the file was removed, or null. */
   removed: string | null;
 }
 
@@ -76,7 +101,7 @@ export interface ClarificationCell {
   note: string;
   /** The file of the newest clarification, or null with none to open. */
   file: SentClarificationFile | null;
-  /** What the cell says once that file was removed as old proof, or null. */
+  /** What the cell says once that file was removed, or null. */
   removed: string | null;
   action: ClarificationAction | null;
 }
@@ -105,10 +130,11 @@ export function clarificationCell(parts: {
   schedule: UploadRange;
   today: string;
   newest: ShownClarification | null;
+  semesters: readonly ClarificationSemester[];
 }): ClarificationCell {
-  const { attendance, schedule, today, newest } = parts;
+  const { attendance, schedule, today, newest, semesters } = parts;
   const mayAsk = mayBeClarified(attendance, schedule, today);
-  const isOpen = clarificationTimeOpen(schedule, today);
+  const isOpen = clarificationTimeOpen(schedule, today, semesters);
   if (newest === null) {
     const nothingSent = { badge: null, note: "", file: null, removed: null };
     if (!mayAsk) return { ...nothingSent, action: null };

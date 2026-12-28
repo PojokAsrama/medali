@@ -20,7 +20,7 @@ export function StudentActivitiesScreen({
   return (
     <>
       <PageHead title="Kegiatan karakter">
-        {ledeWords(activities.semester)}
+        {ledeWords(activities.stage)}
       </PageHead>
       <StudentNumbers activities={activities} />
       <CurrentActivities
@@ -30,6 +30,7 @@ export function StudentActivitiesScreen({
       <AttendanceHistory
         history={history}
         clarifications={activities.clarifications}
+        semesters={activities.semesters}
         today={now.day}
       />
     </>

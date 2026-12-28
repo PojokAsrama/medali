@@ -2,7 +2,6 @@ import {
   and,
   asc,
   count,
-  desc,
   eq,
   ilike,
   isNull,
@@ -50,7 +49,7 @@ const MENTOR_LINES = sql`(
 
 const ROW = {
   id: mentorGroups.id,
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,
@@ -68,7 +67,7 @@ const ROW = {
  * keeps the two the same.
  */
 const SHOWN_NAME = sql`coalesce(${mentorGroups.name}, (
-  'KP ' || right(${mentorGroups.cohortYear}::text, 2) || '-'
+  'KP T' || ${mentorGroups.stage}::text || '-'
   || ${studyPrograms.code}
   || case when ${mentorGroups.entryPath} = 'transfer' then '-AJ-' else '-' end
   || case when ${mentorGroups.number} < 10 then '0' else '' end
@@ -86,8 +85,8 @@ function inProgram(id: number | null): SQL | undefined {
   return id === null ? undefined : eq(mentorGroups.studyProgramId, id);
 }
 
-function inCohort(year: number | null): SQL | undefined {
-  return year === null ? undefined : eq(mentorGroups.cohortYear, year);
+function inStage(stage: number | null): SQL | undefined {
+  return stage === null ? undefined : eq(mentorGroups.stage, stage);
 }
 
 /** The groups an account may see that match every filter. */
@@ -96,7 +95,7 @@ function found(limit: RowLimit, filters: GroupListFilters): SQL | undefined {
     groupsVisibleTo(limit),
     matchesSearch(filters.query),
     inProgram(filters.studyProgramId),
-    inCohort(filters.cohortYear),
+    inStage(filters.stage),
   );
 }
 
@@ -129,7 +128,7 @@ function readRows(db: Database, condition: SQL | undefined, page: number) {
     .leftJoin(accounts, eq(accounts.id, mentorToday.mentorId))
     .where(condition)
     .orderBy(
-      desc(mentorGroups.cohortYear),
+      asc(mentorGroups.stage),
       asc(studyPrograms.name),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),
@@ -148,7 +147,7 @@ export interface GroupPage {
 
 /**
  * One page of the groups an account may see that match the filters: the
- * newest angkatan first, then by program studi and number.
+ * first Tahapan first, then by program studi, jalur and number.
  */
 export async function listGroups(
   db: Database,

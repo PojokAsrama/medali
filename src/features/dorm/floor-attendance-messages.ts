@@ -4,19 +4,28 @@
  */
 
 /**
- * What a save answers to an account that is not a floor commander of
- * that floor, BAM among them.
+ * What a save answers for an activity not of Kategori Ibadah to an
+ * account that is not a floor commander of that floor and may not fill
+ * it as staff, BAM - Kerohanian among them.
  */
 export const NOT_FLOOR_COMMANDER = {
   ok: false,
   error: "Presensi lantai ini hanya diisi oleh komandan lantainya.",
 } as const;
 
+/**
+ * What a save answers for an activity of Kategori Ibadah to an account
+ * that may not fill those, the floor commander among them.
+ */
+export const NOT_WORSHIP_FILLER = {
+  ok: false,
+  error: "Presensi kegiatan ibadah ini hanya diisi oleh BAM - Kerohanian.",
+} as const;
+
 /** What a save answers for an activity whose attendance BAM counts. */
 export const NOT_BY_COMMANDERS = {
   ok: false,
-  error:
-    "Presensi kegiatan ini tidak diisi oleh komandan lantai. Muat ulang halaman.",
+  error: "Presensi kegiatan ini tidak diisi per lantai. Muat ulang halaman.",
 } as const;
 
 /**
@@ -40,4 +49,21 @@ export const FLOOR_NOT_STARTED_WORDS =
 export const FLOOR_NOT_STARTED = {
   ok: false,
   error: FLOOR_NOT_STARTED_WORDS,
+} as const;
+
+/**
+ * What a save answers for Haid or Mandi wajib where the activity does not
+ * allow it, or for a resident of the other dorm.
+ */
+export const REASON_NOT_ALLOWED = {
+  ok: false,
+  error:
+    "Haid atau Mandi wajib tidak dapat dipilih untuk penghuni ini pada kegiatan ini. Muat ulang halaman.",
+} as const;
+
+/** What a save answers for a Mandi wajib beyond the month's limit. */
+export const GHUSL_USED_UP = {
+  ok: false,
+  error:
+    "Mandi wajib sudah dipakai 2 kali bulan ini oleh penghuni yang dipilih. Pilih kehadiran lain.",
 } as const;

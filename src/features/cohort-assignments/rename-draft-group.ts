@@ -26,18 +26,13 @@ export function renameDraftGroup(
     db,
     actor,
     input,
-    async (tx, stored) => {
-      const draft = await readAssignment(tx, EVERY_ROW, stored.cohortYear);
+    async (tx) => {
+      const draft = await readAssignment(tx, EVERY_ROW, input);
       const groups = draft?.groups ?? [];
       if (!groups.some((group) => group.id === groupId)) {
         return GROUP_NOT_IN_DRAFT;
       }
-      const taken = await readTakenNames(
-        tx,
-        stored.cohortYear,
-        groups,
-        groupId,
-      );
+      const taken = await readTakenNames(tx, input.stage, groups, groupId);
       const problem = nameProblem(input.name, taken);
       if (problem !== null) return { ok: false, error: problem };
       await tx

@@ -1,6 +1,6 @@
 // Sample Tahun akademik of this file: 7612 to 7612.
 // Sample NIMs of this file: 9976120000 to 9976120099.
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { addTestResidents } from "@/features/dorm/test-leave";
 import { addTestActor } from "@/features/dorm/test-records";
@@ -11,7 +11,7 @@ import {
 import { memoryStore } from "@/files/memory-store";
 import type { Database } from "./connect";
 import { samplePhotoBytes } from "./sample-attendance-photo";
-import { dormDepartureReports } from "./schema";
+import { dormDepartureReports, dormLeaves } from "./schema";
 import {
   addSampleDeparturePhotos,
   sampleDeparturePhotosAdded,
@@ -70,6 +70,25 @@ async function photoKeyOf(db: Database, id: string): Promise<string | null> {
 }
 
 describe("addSampleDeparturePhotos", () => {
+  it("gives none to the reports of leave whose photos were removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const leaves = db
+        .select({ id: dormDepartureReports.leaveId })
+        .from(dormDepartureReports)
+        .where(
+          inArray(dormDepartureReports.id, [records.firstId, records.secondId]),
+        );
+      await db
+        .update(dormLeaves)
+        .set({ photosRemovedAt: new Date() })
+        .where(inArray(dormLeaves.id, leaves));
+
+      expect(await addSampleDeparturePhotos(db, memoryStore())).toBe(0);
+      expect(await photoKeyOf(db, records.firstId)).toBeNull();
+    });
+  });
+
   it("gives the drawn picture to each report without a photo, each a copy of its own, and leaves a sent photo as it is", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

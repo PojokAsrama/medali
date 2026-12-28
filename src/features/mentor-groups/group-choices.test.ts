@@ -15,14 +15,14 @@ function onlyPrograms(studyProgramIds: number[]): RowLimit {
 }
 
 describe("listGroupChoices", () => {
-  it("offers the program studi by name and the angkatan newest first, each once", async () => {
+  it("offers the program studi by name and the Tahapan in order, each once", async () => {
     await inTestDatabase(async (db) => {
       const later = await addTestProgram(db, "UJIPILIH B");
       const first = await addTestProgram(db, "UJIPILIH A");
-      await addTestGroup(db, later, { cohortYear: 2024 });
-      await addTestGroup(db, later, { cohortYear: 2025 });
-      await addTestGroup(db, first, { cohortYear: 2025 });
-      await addTestGroup(db, first, { cohortYear: 2025, number: 2 });
+      await addTestGroup(db, later, { stage: 3 });
+      await addTestGroup(db, later, { stage: 2 });
+      await addTestGroup(db, first, { stage: 2 });
+      await addTestGroup(db, first, { stage: 2, number: 2 });
 
       const choices = await listGroupChoices(db, onlyPrograms([later, first]));
 
@@ -31,7 +31,7 @@ describe("listGroupChoices", () => {
           { id: first, name: "UJIPILIH A" },
           { id: later, name: "UJIPILIH B" },
         ],
-        cohortYears: [2025, 2024],
+        stages: [2, 3],
       });
     });
   });
@@ -40,14 +40,14 @@ describe("listGroupChoices", () => {
     await inTestDatabase(async (db) => {
       const own = await addTestProgram(db, "UJIPILIH A");
       const other = await addTestProgram(db, "UJIPILIH B");
-      await addTestGroup(db, own, { cohortYear: 2025 });
-      await addTestGroup(db, other, { cohortYear: 2024 });
+      await addTestGroup(db, own, { stage: 2 });
+      await addTestGroup(db, other, { stage: 3 });
 
       const choices = await listGroupChoices(db, onlyPrograms([own]));
 
       expect(choices).toEqual({
         programs: [{ id: own, name: "UJIPILIH A" }],
-        cohortYears: [2025],
+        stages: [2],
       });
     });
   });
@@ -56,14 +56,14 @@ describe("listGroupChoices", () => {
     await inTestDatabase(async (db) => {
       const live = await addTestProgram(db, "UJIPILIH A");
       const ended = await addTestProgram(db, "UJIPILIH B");
-      await addTestGroup(db, live, { cohortYear: 2025 });
-      await addTestEndedGroup(db, ended, { cohortYear: 2024 });
+      await addTestGroup(db, live, { stage: 2 });
+      await addTestEndedGroup(db, ended, { stage: 3 });
 
       const choices = await listGroupChoices(db, onlyPrograms([live, ended]));
 
       expect(choices).toEqual({
         programs: [{ id: live, name: "UJIPILIH A" }],
-        cohortYears: [2025],
+        stages: [2],
       });
     });
   });
@@ -75,7 +75,7 @@ describe("listGroupChoices", () => {
 
       const choices = await listGroupChoices(db, onlyPrograms([]));
 
-      expect(choices).toEqual({ programs: [], cohortYears: [] });
+      expect(choices).toEqual({ programs: [], stages: [] });
     });
   });
 });

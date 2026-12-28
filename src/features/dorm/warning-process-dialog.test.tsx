@@ -33,6 +33,7 @@ const CALL: WarningCall = {
   ...STUDENT,
   room: "Asrama Dana Rakca, kamar 101",
   counted: 2,
+  points: 3,
   level: 1,
   causes: ["klarifikasi kehadiran ditolak"],
   mark: null,
@@ -79,12 +80,15 @@ function counted(day: string): AnnouncedViolation {
     nim: PROCESS.student.nim,
     dorm: "dana_rakca",
     reason: "Terlambat apel pagi",
+    points: 1,
     punishment: "warning",
     otherPunishment: "",
     announcedAt: new Date(`${day}T21:00:00+07:00`),
+    fromFile: false,
     appeal: null,
     reduced: false,
     reductionReason: "",
+    followUp: null,
   };
 }
 
@@ -102,7 +106,7 @@ describe("the ticks Kurangi in Proses", () => {
       "Dasar pengurangan (hasil klarifikasi yang diterima)",
     );
     expect(shown).toContain(">Kurangi pelanggaran terpilih</button>");
-    expect(shown).toContain("2 pelanggaran tercatat semester ini");
+    expect(shown).toContain("2 pelanggaran tercatat semester ini, 2 poin");
   });
 
   it("are not drawn for an account that does not reduce", () => {
@@ -176,15 +180,15 @@ describe("WarningProcessDialog", () => {
     expect(shown).not.toContain("Catatan pengajuan hukuman disiplin");
   });
 
-  it("asks for the proposal note with SP 2", () => {
+  it("asks for the proposal note with SP 3", () => {
     const shown = box({
       ...PROCESS,
-      call: { ...CALL, level: 2, mark: 1 },
+      call: { ...CALL, level: 3, mark: 2 },
     });
 
-    expect(shown).toContain("2. Catat klarifikasi dan terbitkan SP 2");
+    expect(shown).toContain("2. Catat klarifikasi dan terbitkan SP 3");
     expect(shown).toContain("Catatan pengajuan hukuman disiplin ke Kepala UPK");
-    expect(shown).toContain(">Terbitkan SP 2 dan ajukan hukuman disiplin<");
+    expect(shown).toContain(">Terbitkan SP 3 dan ajukan hukuman disiplin<");
   });
 
   it("shows the call already sent, with Ubah jadwal", () => {

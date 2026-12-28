@@ -7,7 +7,7 @@ import {
   dormRooms,
   students,
 } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import {
   COMMANDER_DORMS,
   COMMANDER_FLOORS,
@@ -45,8 +45,8 @@ async function readOccupiedRooms(
   day: string,
   floor: CommandedFloor | null,
 ): Promise<Map<string, string[]>> {
-  const dormCohorts = (await readDormCohorts(db, day)) ?? [];
-  const dorm = dormInSql(dormCohorts);
+  const dormDay = await readDormDay(db, day);
+  const dorm = dormInSql(dormDay);
   const rows = await db
     .selectDistinct({
       dorm: dormRooms.dorm,

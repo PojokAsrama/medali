@@ -38,6 +38,7 @@ export function inputOf(
     daysOff,
     startTime: hourAndMinute(version.startTime),
     endTime: hourAndMinute(version.endTime),
+    otherHours: version.otherHours,
     organiser: version.organiser,
     organiserName: version.organiserName,
     audience: version.audience,
@@ -45,6 +46,8 @@ export function inputOf(
     studyProgramIds: version.studyProgramIds,
     isRequired: version.isRequired,
     byFloorCommanders: version.byFloorCommanders,
+    allowsMenstruation: version.allowsMenstruation,
+    allowsGhusl: version.allowsGhusl,
     rundown: version.rundown,
   };
 }

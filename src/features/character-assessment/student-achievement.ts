@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { runningPeriodOn } from "@/academic-periods/running-period";
 import { readAcademicPeriods } from "@/academic-periods/stored-periods";
-import { studentSemester } from "@/academic-periods/student-semester";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Scores } from "@/character-scores/assessment-score";
@@ -52,7 +51,7 @@ type AchievementParts = Pick<
 
 export type ShownStudent = Pick<
   typeof students.$inferSelect,
-  "cohortYear" | "status"
+  "cohortYear" | "status" | "semester"
 >;
 
 /** A student within the rows of the character panels, or null. */
@@ -63,7 +62,11 @@ export async function readShownStudent(
 ): Promise<ShownStudent | null> {
   const rows = rowLimitForAction(account, "view_student_character_panels");
   const [found] = await db
-    .select({ cohortYear: students.cohortYear, status: students.status })
+    .select({
+      cohortYear: students.cohortYear,
+      status: students.status,
+      semester: students.semester,
+    })
     .from(students)
     .where(and(eq(students.id, studentId), visibleTo(rows)));
   return found ?? null;
@@ -110,7 +113,7 @@ export async function semesterOn(
   if (student.status === "inactive") return null;
   const running = runningPeriodOn(await readAcademicPeriods(db), today);
   if (!running) return null;
-  return studentSemester(student.cohortYear, running);
+  return student.semester;
 }
 
 /**

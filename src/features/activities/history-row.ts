@@ -1,5 +1,6 @@
 import {
   type ClarificationCell,
+  type ClarificationSemester,
   clarificationCell,
   type ShownClarification,
 } from "./clarification-time";
@@ -31,12 +32,14 @@ export interface HistoryRow {
 
 /**
  * The row of a schedule in the history of a student on a day on campus.
- * `newest` is their newest clarification for it, or null with none sent.
+ * `newest` is their newest clarification for it, or null with none sent;
+ * `semesters` tell until when a clarification may be sent.
  */
 export function historyRowOf(
   schedule: StudentSchedule,
   today: string,
   newest: ShownClarification | null,
+  semesters: readonly ClarificationSemester[],
 ): HistoryRow {
   const attendance = schedule.attendance?.status ?? null;
   const status = historyStatus(attendance, schedule, today);
@@ -48,6 +51,12 @@ export function historyRowOf(
     status,
     uploadUntil: status === "not_sent" ? lastUploadDay(schedule) : null,
     note: schedule.attendance?.note ?? "",
-    clarification: clarificationCell({ attendance, schedule, today, newest }),
+    clarification: clarificationCell({
+      attendance,
+      schedule,
+      today,
+      newest,
+      semesters,
+    }),
   };
 }

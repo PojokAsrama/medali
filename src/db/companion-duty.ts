@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
-import { studentSemester } from "@/academic-periods/student-semester";
 import type { DormId } from "@/dorms/dorms";
 import { dormOf, type ResidentFacts } from "@/dorms/resident-rule";
 import {
@@ -27,7 +27,8 @@ export type DutyBar =
 
 /**
  * Why a student cannot be, or go on being, kakak pendamping of a dorm in
- * a semester, or null when they can: the one rule that ends a duty and
+ * their own Tahapan, null while no academic period runs, or null when
+ * they can: the one rule that ends a duty and
  * that refuses to start one again. A resident of a dorm that has kakak
  * pendamping cannot be one. A resident of Wismantara can. The dorm they
  * live in is that of the usual rule, as if they were no kakak pendamping.
@@ -35,27 +36,27 @@ export type DutyBar =
 export function dutyBar(
   student: DutyFacts,
   dorm: DormId,
-  semester: number | null,
+  stage: number | null,
 ): DutyBar | null {
   if (student.deletedAt !== null) return "removed";
   if (student.status !== "active") return "not_active";
-  const home = dormOf(student, semester, null, null);
+  const home = dormOf(student, stage, null, null);
   if (home !== null && hasCompanions(home)) return "lives_with_companions";
   if (dorm !== companionDormOf(student.sex)) return "wrong_dorm";
   return null;
 }
 
 /**
- * The semester a student of an angkatan is in on a day, today when none
- * is given. Null while no academic period runs.
+ * A student's own Tahapan as the dorm rule reads it on a day, today when
+ * none is given: null while no academic period runs.
  */
-export async function readSemester(
+export async function dutyStageOn(
   db: Database,
-  cohortYear: number,
+  stage: number,
   day?: string,
 ): Promise<number | null> {
   const period = await readRunningPeriod(db, day);
-  return period ? studentSemester(cohortYear, period) : null;
+  return period ? stage : null;
 }
 
 /**
@@ -67,39 +68,74 @@ export async function endCompanionDuty(
   db: Database,
   studentId: string,
 ): Promise<void> {
-  await db
-    .update(dormCompanions)
-    .set({ isActive: false, roomId: null })
-    .where(
-      and(
-        eq(dormCompanions.studentId, studentId),
-        eq(dormCompanions.isActive, true),
-      ),
-    );
+  await endCompanionDuties(db, [studentId]);
 }
 
-async function readActiveDuty(db: Database, studentId: string) {
-  const [duty] = await db
+/**
+ * The active duties of these students, with what the rule needs to know
+ * of each student, in one read.
+ */
+async function readActiveDuties(db: Database, studentIds: readonly string[]) {
+  return db
     .select({
+      studentId: dormCompanions.studentId,
       dorm: dormCompanions.dorm,
       status: students.status,
       entryPath: students.entryPath,
       sex: students.sex,
       isInternational: students.isInternational,
       isSeedling: students.isSeedling,
-      cohortYear: students.cohortYear,
+      stage: students.stage,
       deletedAt: students.deletedAt,
     })
     .from(dormCompanions)
     .innerJoin(students, eq(students.id, dormCompanions.studentId))
     .where(
       and(
-        eq(dormCompanions.studentId, studentId),
+        inArray(dormCompanions.studentId, [...studentIds]),
         eq(dormCompanions.isActive, true),
       ),
-    )
-    .limit(1);
-  return duty ?? null;
+    );
+}
+
+/** Ends the duties of these kakak pendamping at once, as `endCompanionDuty`. */
+async function endCompanionDuties(
+  db: Database,
+  studentIds: readonly string[],
+): Promise<void> {
+  if (studentIds.length === 0) return;
+  await db
+    .update(dormCompanions)
+    .set({ isActive: false, roomId: null })
+    .where(
+      and(
+        inArray(dormCompanions.studentId, [...studentIds]),
+        eq(dormCompanions.isActive, true),
+      ),
+    );
+}
+
+/**
+ * Ends the duty of each active kakak pendamping among these students whose
+ * data no longer fits it, as `settleCompanionDuty` does for one, in a few
+ * requests whatever their number.
+ */
+export async function settleCompanionDuties(
+  db: Database,
+  studentIds: readonly string[],
+  day: string = campusDay(),
+): Promise<void> {
+  if (studentIds.length === 0) return;
+  const duties = await readActiveDuties(db, studentIds);
+  if (duties.length === 0) return;
+  const period = await readRunningPeriod(db, day);
+  const ending = duties.filter((duty) => {
+    return dutyBar(duty, duty.dorm, period ? duty.stage : null) !== null;
+  });
+  await endCompanionDuties(
+    db,
+    ending.map(({ studentId }) => studentId),
+  );
 }
 
 /**
@@ -115,10 +151,5 @@ export async function settleCompanionDuty(
   studentId: string,
   day?: string,
 ): Promise<void> {
-  const duty = await readActiveDuty(db, studentId);
-  if (!duty) return;
-  const semester = await readSemester(db, duty.cohortYear, day);
-  if (dutyBar(duty, duty.dorm, semester) !== null) {
-    await endCompanionDuty(db, studentId);
-  }
+  await settleCompanionDuties(db, [studentId], day);
 }

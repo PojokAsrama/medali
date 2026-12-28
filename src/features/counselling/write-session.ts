@@ -114,6 +114,7 @@ async function write(tx: Database, writing: Writing): Promise<SessionOutcome> {
       studentId: writing.studentId,
       scheduleId,
       ...writing.content,
+      asksEvaluation: true,
       writtenBy: writing.actorId,
       writtenAt: writing.now,
       changedBy: writing.actorId,
@@ -136,7 +137,8 @@ async function write(tx: Database, writing: Writing): Promise<SessionOutcome> {
  * "Simpan sesi": keeps a counselling session of a student whose consent
  * is Disetujui, as the work of Konselor, with its log line in the same
  * transaction, and for the schedule marked Selesai it was opened from,
- * when it was. Refused, keeping nothing, for any role without the right,
+ * when it was. The student is asked to evaluate it, whatever its Tindak
+ * lanjut. Refused, keeping nothing, for any role without the right,
  * for what the rules refuse, for a student not found, while the consent
  * is not Disetujui, and for a schedule that is not the student's,
  * not Selesai, or has its session. A form sent twice is kept once, and

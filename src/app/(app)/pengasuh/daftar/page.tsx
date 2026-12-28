@@ -29,7 +29,6 @@ import { StudentNotesPanel } from "@/features/mentoring/student-notes-panel";
 import { noteRowsFor } from "@/features/mentoring/visible-notes";
 import { StudentSikuPanel } from "@/features/siku/student-siku-panel";
 import { askedDetail } from "@/features/students/asked-detail";
-import { runningPeriodNow } from "@/features/students/running-period-now";
 import { StudentDetailDialog } from "@/features/students/student-detail-dialog";
 
 /**
@@ -71,7 +70,6 @@ async function MentorPage({
       {detail && (
         <StudentDetailDialog
           detail={detail}
-          period={await runningPeriodNow()}
           openedFrom="mentor_page"
           headTagsOf={(studentId) => (
             <StudentSanctionBadge account={account} studentId={studentId} />

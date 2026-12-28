@@ -6,20 +6,23 @@ import { ownProfileLine } from "./own-profile-words";
 const STUDENT = { nim: "9900002301", studyProgram: "D-IV Akuntansi" };
 
 describe("ownProfileLine", () => {
-  it("says the NIM, the program studi, the semester and its tahap in small letters", () => {
-    expect(ownProfileLine({ ...STUDENT, status: "active" }, 3)).toBe(
+  it("says the NIM, the program studi, the semester and the student's own tahap in small letters", () => {
+    const active = { ...STUDENT, status: "active" } as const;
+
+    expect(ownProfileLine(active, { semester: 3, stage: 2 })).toBe(
       "9900002301 · D-IV Akuntansi · Semester 3, tahap penumbuhan",
     );
-    expect(ownProfileLine({ ...STUDENT, status: "active" }, 8)).toBe(
+    expect(ownProfileLine(active, { semester: 3, stage: 1 })).toBe(
+      "9900002301 · D-IV Akuntansi · Semester 3, tahap penanaman",
+    );
+    expect(ownProfileLine(active, { semester: 8, stage: 4 })).toBe(
       "9900002301 · D-IV Akuntansi · Semester 8, tahap pematangan",
     );
   });
 
   it("says a student on Cuti is not active, whatever their semester", () => {
-    expect(ownProfileLine({ ...STUDENT, status: "on_leave" }, 3)).toBe(
-      "9900002301 · D-IV Akuntansi · Tidak aktif",
-    );
-    expect(ownProfileLine({ ...STUDENT, status: "on_leave" }, null)).toBe(
+    const third = { semester: 3, stage: 2 };
+    expect(ownProfileLine({ ...STUDENT, status: "on_leave" }, third)).toBe(
       "9900002301 · D-IV Akuntansi · Tidak aktif",
     );
   });
@@ -27,12 +30,6 @@ describe("ownProfileLine", () => {
   it("says a Non aktif student is not active", () => {
     expect(ownProfileLine({ ...STUDENT, status: "inactive" }, null)).toBe(
       "9900002301 · D-IV Akuntansi · Tidak aktif",
-    );
-  });
-
-  it("leaves the semester out for an Aktif student while no period runs", () => {
-    expect(ownProfileLine({ ...STUDENT, status: "active" }, null)).toBe(
-      "9900002301 · D-IV Akuntansi",
     );
   });
 });

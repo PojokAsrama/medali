@@ -23,6 +23,10 @@ export interface StudentFacts {
   /** Null for a student saved before Tempat lahir was asked. */
   birthPlace: string | null;
   sex: Student["sex"];
+  /** The Semester the student is in now. */
+  semester: number;
+  /** The Tahapan the student is in now. */
+  stage: number;
 }
 
 const FACTS = {
@@ -42,6 +46,8 @@ const FACTS = {
   province: students.province,
   birthPlace: students.birthPlace,
   sex: students.sex,
+  semester: students.semester,
+  stage: students.stage,
 };
 
 /** The read of those facts, for the caller to say which students. */

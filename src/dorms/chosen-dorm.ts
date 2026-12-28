@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormResidentChoices } from "@/db/schema";
-import { DORM_SEXES } from "./dorms";
+import { DORM_SEXES, type DormId } from "./dorms";
 import type { ChosenDorm, ResidentFacts } from "./resident-rule";
 
 /*
@@ -40,6 +40,48 @@ export async function endChosenDorm(
     .where(eq(dormResidentChoices.studentId, studentId));
 }
 
+/** A saved student, with what decides whether a dorm chosen fits them. */
+export type ChoiceFacts = Pick<ResidentFacts, "status" | "sex"> & {
+  id: string;
+};
+
+/** Whether a dorm chosen by hand, or "Non asrama" (null), fits a student. */
+function choiceFits(student: ChoiceFacts, dorm: DormId | null): boolean {
+  if (student.status !== "active") return false;
+  return dorm === null || DORM_SEXES[dorm] === student.sex;
+}
+
+/**
+ * Ends each choice made by hand that no longer fits its student as
+ * saved, as `settleChosenDorm` does for one, in two requests whatever
+ * their number.
+ */
+export async function settleChosenDorms(
+  db: Database,
+  saved: readonly ChoiceFacts[],
+): Promise<void> {
+  if (saved.length === 0) return;
+  const byId = new Map(saved.map((student) => [student.id, student]));
+  const chosen = await db
+    .select({
+      studentId: dormResidentChoices.studentId,
+      dorm: dormResidentChoices.dorm,
+    })
+    .from(dormResidentChoices)
+    .where(inArray(dormResidentChoices.studentId, [...byId.keys()]));
+  const ending = chosen.filter(({ studentId, dorm }) => {
+    const student = byId.get(studentId);
+    return student !== undefined && !choiceFits(student, dorm);
+  });
+  if (ending.length === 0) return;
+  await db.delete(dormResidentChoices).where(
+    inArray(
+      dormResidentChoices.studentId,
+      ending.map(({ studentId }) => studentId),
+    ),
+  );
+}
+
 /**
  * Ends the choice made by hand of where a student lives once it no longer
  * fits the student as saved: their status is not Aktif, or their jenis
@@ -51,10 +93,5 @@ export async function settleChosenDorm(
   studentId: string,
   student: Pick<ResidentFacts, "status" | "sex">,
 ): Promise<void> {
-  if (student.status !== "active") return endChosenDorm(db, studentId);
-  const chosen = await readChosenDorm(db, studentId);
-  if (chosen?.dorm == null) return;
-  if (DORM_SEXES[chosen.dorm] !== student.sex) {
-    await endChosenDorm(db, studentId);
-  }
+  await settleChosenDorms(db, [{ id: studentId, ...student }]);
 }

@@ -16,6 +16,7 @@ import type { CountInput } from "./count-input";
 import {
   ANNOUNCED_ALREADY,
   BY_FLOOR_COMMANDERS,
+  BY_KEROHANIAN,
   COUNT_CHANGED,
   COUNT_NOT_ALLOWED,
   NOT_A_PARTICIPANT,
@@ -61,14 +62,14 @@ interface Records {
 async function addRecords(db: Database, roles: RoleId[] = ["bam_bphk"]) {
   await db.insert(academicPeriods).values(ODD_2710);
   const program = await addTestProgram(db, "Prodi Uji Hitung Kehadiran");
-  const student = (nim: string, name: string, cohortYear = 2710) =>
-    addTestStudent(db, program, { nim, name, cohortYear });
+  const student = (nim: string, name: string, stage = 1) =>
+    addTestStudent(db, program, { nim, name, stage });
   const counter = await addTestActor(db, "BAM Uji Hitung", roles);
   const records: Records = {
     counter,
     ani: await student("9937720001", "Ani Penghuni Uji"),
     cici: await student("9937720002", "Cici Penghuni Uji"),
-    senior: await student("9937720003", "Senior Uji", 2709),
+    senior: await student("9937720003", "Senior Uji", 2),
     activityId: await addTestActivity(db, counter.id, { versions: [FROM] }),
   };
   return records;
@@ -293,6 +294,26 @@ describe("saveCount", () => {
     });
   });
 
+  it("opens the count by the other hours of the day, not by Mulai", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      // 12 October 2710 is a Wednesday: 19:00 today, 05:30 on other days.
+      const other = { weekdays: [3], startTime: "19:00", endTime: "21:00" };
+      const later = await addTestActivity(db, records.counter.id, {
+        versions: [{ ...FROM, otherHours: [other] }],
+      });
+
+      const saved = await saveCount(
+        db,
+        records.counter,
+        countOf(records, { activityId: later }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(NOT_STARTED);
+    });
+  });
+
   it("refuses an activity that does not take place on the day, and one that does not exist", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
@@ -345,6 +366,33 @@ describe("saveCount", () => {
         expect(saved).toEqual(BY_FLOOR_COMMANDERS);
       }
       expect(await readStoredCount(db, byCommanders, DAY)).toBeNull();
+    });
+  });
+
+  it("refuses a hand-made count of a worship activity filled by floor, as one BAM - Kerohanian fills", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const worship = await addTestActivity(db, records.counter.id, {
+        versions: [
+          {
+            category: "worship",
+            pattern: "once",
+            startsOn: DAY,
+            endsOn: DAY,
+            byFloorCommanders: true,
+          },
+        ],
+      });
+
+      const saved = await saveCount(
+        db,
+        records.counter,
+        countOf(records, { activityId: worship }),
+        MOMENT,
+      );
+
+      expect(saved).toEqual(BY_KEROHANIAN);
+      expect(await readStoredCount(db, worship, DAY)).toBeNull();
     });
   });
 
@@ -468,10 +516,10 @@ describe("saveCount", () => {
         ["student", "bam_spiritual"],
         records.ani,
       );
-      // Semester 3 from now on, so she lives in no dorm any more.
+      // Penumbuhan from now on, so she lives in no dorm any more.
       await db
         .update(students)
-        .set({ cohortYear: 2709 })
+        .set({ stage: 2 })
         .where(eq(students.id, records.ani));
 
       const saved = await saveCount(

@@ -6,7 +6,7 @@ import type { PpksActivity } from "./ppks-activities";
 import { type FormTarget, PpksPanel } from "./ppks-panel";
 import { stageBreakdown, type TahapBreakdown } from "./stage-breakdown";
 import { StagesSection } from "./stages-section";
-import { type SemesterCounts, semesterCounts } from "./student-numbers";
+import { type StageCounts, stageCounts } from "./student-numbers";
 import type { TahapScores } from "./tahap-scores";
 
 const VALUES = mainIndicators(new Map());
@@ -17,11 +17,11 @@ const BREAKDOWNS: TahapBreakdown[] = [1, 2, 3, 4].map((tahapNo) => ({
   note: "Isi awal.",
 }));
 
-/** Semester 1 holds 1.250 students and semester 3 holds 110. */
-const COUNTS = semesterCounts(
+/** Penanaman holds 1.250 students and Penumbuhan holds 110. */
+const COUNTS = stageCounts(
   [
-    { cohortYear: 2026, students: 1250 },
-    { cohortYear: 2025, students: 110 },
+    { stage: 1, students: 1250 },
+    { stage: 2, students: 110 },
   ],
   { startYear: 2026, term: "odd" },
 );
@@ -69,7 +69,7 @@ function section({
   activities = [],
   scores = SCORES,
 }: {
-  counts?: SemesterCounts;
+  counts?: StageCounts;
   activities?: PpksActivity[];
   scores?: (TahapScores | null)[];
 } = {}) {
@@ -83,7 +83,7 @@ function section({
       mayChange={false}
       mayManage={false}
       newActivityId="7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
-      semesterCounts={counts}
+      stageCounts={counts}
       scores={scores}
     />,
   );
@@ -109,7 +109,7 @@ describe("the tahap boxes", () => {
   });
 
   it("show 0 for every tahap while no period runs", () => {
-    const html = section({ counts: semesterCounts([], null) });
+    const html = section({ counts: stageCounts([], null) });
 
     expect(html.match(/>0 mahasiswa aktif/g)).toHaveLength(4);
   });

@@ -24,10 +24,9 @@ import {
 import { escalatedBy, inPeriodDays } from "./violation-conditions";
 import { type PeriodDays, periodDays } from "./violation-periods";
 import {
-  SP1_REJECTIONS,
-  SP1_VIOLATIONS,
-  SP2_REJECTIONS,
-  SP2_VIOLATIONS,
+  SP_POINTS,
+  SP_REJECTIONS,
+  WARNING_LEVELS,
   type WarningLevel,
 } from "./warning-ids";
 import type { WarningStanding } from "./warning-rule";
@@ -61,12 +60,18 @@ function ofSemesterDay(days: PeriodDays): SQL | undefined {
   return and(from, lt(dormAttendanceCounts.day, days.before));
 }
 
-/** How many violations of each student went up to Pengelola Asrama in the semester. */
+/**
+ * How many violations of each student went up to Pengelola Asrama in the
+ * semester, and the points they keep.
+ */
 function countedViolations(db: Database, semester: WarningSemester, now: Date) {
   return db
     .select({
       studentId: dormViolations.studentId,
       amount: sql<number>`count(*)::int`.as("counted_amount"),
+      points: sql<number>`sum(${dormViolations.points})::int`.as(
+        "counted_points",
+      ),
     })
     .from(dormViolations)
     .where(and(escalatedBy(now), inPeriodDays(semester.days)))
@@ -121,14 +126,14 @@ function rejectedClarifications(db: Database, semester: WarningSemester) {
     .as("rejected");
 }
 
-/** Which SPs of the semester each student was issued. */
+/** The highest SP of the semester each student was issued. */
 function issuedLetters(db: Database, semester: WarningSemester) {
-  const { level } = dormWarningLetters;
   return db
     .select({
       studentId: dormWarningLetters.studentId,
-      hasFirst: sql<boolean>`bool_or(${level} = 1)`.as("has_first"),
-      hasSecond: sql<boolean>`bool_or(${level} = 2)`.as("has_second"),
+      highest: sql<WarningLevel>`max(${dormWarningLetters.level})::int`.as(
+        "highest",
+      ),
     })
     .from(dormWarningLetters)
     .where(
@@ -156,28 +161,28 @@ export function standingsOf(
   const rejected = rejectedClarifications(db, semester);
   const issued = issuedLetters(db, semester);
   const amount = sql<number>`coalesce(${counted.amount}, 0)`;
+  const points = sql<number>`coalesce(${counted.points}, 0)`;
   const rejections = sql<number>`coalesce(${rejected.amount}, 0)`;
-  const hasFirst = sql<boolean>`coalesce(${issued.hasFirst}, false)`;
-  const hasSecond = sql<boolean>`coalesce(${issued.hasSecond}, false)`;
-  const callsFirst = and(
-    sql`not ${hasFirst}`,
-    or(gte(amount, SP1_VIOLATIONS), gte(rejections, SP1_REJECTIONS)),
-  );
-  const callsSecond = and(
-    hasFirst,
-    sql`not ${hasSecond}`,
-    or(gte(amount, SP2_VIOLATIONS), gte(rejections, SP2_REJECTIONS)),
-  );
+  // One case for each SP: the one before it is the highest issued, and
+  // the points or the rejections reach it.
+  const calls = WARNING_LEVELS.map((level) => {
+    const isNext = sql`coalesce(${issued.highest}, 0) = ${level - 1}`;
+    const isReached = or(
+      gte(points, SP_POINTS[level]),
+      gte(rejections, SP_REJECTIONS[level]),
+    );
+    return sql`when ${and(isNext, isReached)} then ${level}::int`;
+  });
   return db
     .select({
       studentId: students.id,
       counted: sql<number>`${amount}::int`.as("counted"),
+      points: sql<number>`${points}::int`.as("points"),
       rejected: sql<number>`${rejections}::int`.as("rejected"),
-      hasFirst: hasFirst.as("has_first"),
-      hasSecond: hasSecond.as("has_second"),
+      issued: sql<WarningLevel | null>`${issued.highest}`.as("issued_level"),
       // The same answer `neededLevel` gives, which a check confirms.
       level:
-        sql<WarningLevel | null>`(case when ${callsFirst} then 1 when ${callsSecond} then 2 end)::int`.as(
+        sql<WarningLevel | null>`(case ${sql.join(calls, sql` `)} end)::int`.as(
           "level",
         ),
     })
@@ -240,9 +245,9 @@ export async function readStandingOf(
   const [found] = await db
     .select({
       counted: sql<number>`coalesce(${standing.counted}, 0)::int`,
+      points: sql<number>`coalesce(${standing.points}, 0)::int`,
       rejected: sql<number>`coalesce(${standing.rejected}, 0)::int`,
-      hasFirst: sql<boolean>`coalesce(${standing.hasFirst}, false)`,
-      hasSecond: sql<boolean>`coalesce(${standing.hasSecond}, false)`,
+      issued: standing.issued,
       level: standing.level,
     })
     .from(students)
@@ -255,8 +260,8 @@ export async function readStandingOf(
 export function standingOf(row: WarningStanding): WarningStanding {
   return {
     counted: row.counted,
+    points: row.points,
     rejected: row.rejected,
-    hasFirst: row.hasFirst,
-    hasSecond: row.hasSecond,
+    issued: row.issued,
   };
 }

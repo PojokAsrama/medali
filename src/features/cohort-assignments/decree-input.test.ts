@@ -9,8 +9,11 @@ import {
 } from "./decree-input";
 import { NOT_UNDERSTOOD } from "./refusals";
 
+const PERIOD = "33333333-3333-4333-8333-333333333333";
+
 const SENT = {
-  cohortYear: "2026",
+  stage: "1",
+  periodId: PERIOD,
   version: "3",
   decreeNumber: "  KEP-12/UJI/2026 ",
   effectiveOn: "2026-09-01",
@@ -21,7 +24,8 @@ describe("parseDecree", () => {
     expect(parseDecree(SENT)).toEqual({
       ok: true,
       value: {
-        cohortYear: 2026,
+        stage: 1,
+        periodId: PERIOD,
         version: 3,
         decreeNumber: "KEP-12/UJI/2026",
         effectiveOn: "2026-09-01",
@@ -53,7 +57,7 @@ describe("parseDecree", () => {
 
   it("refuses a form that names no draft", () => {
     expect(parseDecree({ ...SENT, version: "" })).toEqual(NOT_UNDERSTOOD);
-    expect(parseDecree({ ...SENT, cohortYear: "x" })).toEqual(NOT_UNDERSTOOD);
+    expect(parseDecree({ ...SENT, stage: "x" })).toEqual(NOT_UNDERSTOOD);
   });
 });
 

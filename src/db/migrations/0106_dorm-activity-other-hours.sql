@@ -1,0 +1,2 @@
+ALTER TABLE "dorm_activity_versions" ADD COLUMN "other_hours" jsonb DEFAULT '[]' NOT NULL;--> statement-breakpoint
+ALTER TABLE "dorm_activity_versions" ADD CONSTRAINT "dorm_activity_versions_other_hours_daily_or_weekly" CHECK (jsonb_typeof("dorm_activity_versions"."other_hours") = 'array' and ("dorm_activity_versions"."pattern" in ('daily', 'weekly') or "dorm_activity_versions"."other_hours" = '[]'::jsonb));

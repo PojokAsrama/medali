@@ -3,7 +3,7 @@ import { groupName } from "@/ui/group-code";
 import { AddGroupButton } from "./add-group-button";
 import styles from "./cohort-assignments.module.css";
 import { DeleteGroupButton } from "./delete-group-button";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import type { DraftCheck } from "./draft-check";
 import { DraftCheckNote } from "./draft-check-note";
 import { FillMentorsButton } from "./fill-mentors-button";
@@ -19,14 +19,20 @@ import {
 } from "./mentor-options";
 import { MentorSelect } from "./mentor-select";
 import { RenameGroupButton } from "./rename-group-button";
-import type { DraftGroup, StoredAssignment } from "./stored-assignment";
+import type {
+  DraftGroup,
+  DraftMember,
+  StoredAssignment,
+} from "./stored-assignment";
 
 const COLUMNS = 5;
 
 interface StepProps {
   /** The draft the step is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groups: DraftGroup[];
+  /** The new students of the Tahapan who are in no group of the draft. */
+  outside: Pick<DraftMember, "id" | "name" | "nim">[];
   /** The mentors that may be chosen for the angkatan. */
   pool: PoolMentor[];
   /** The group whose members are shown, if any. */
@@ -34,7 +40,7 @@ interface StepProps {
 }
 
 function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
-  const { shown, groups, pool, openGroupId } = step;
+  const { shown, groups, outside, pool, openGroupId } = step;
   const isOpen = group.id === openGroupId;
   return (
     <>
@@ -57,7 +63,7 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
         <td>
           <div className={styles.groupActions}>
             <MembersLink
-              cohortYear={shown.cohortYear}
+              stage={shown.stage}
               groupId={group.id}
               isOpen={isOpen}
             />
@@ -78,7 +84,7 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
       {isOpen && (
         <tr>
           <td colSpan={COLUMNS}>
-            <GroupMembers group={group} move={{ shown, groups }} />
+            <GroupMembers group={group} move={{ shown, groups, outside }} />
           </td>
         </tr>
       )}
@@ -118,18 +124,22 @@ export function MentorStepPanel({
   check,
   pool,
   places,
+  outside,
   openGroupId,
 }: {
-  assignment: Pick<StoredAssignment, "cohortYear" | "version" | "groups">;
+  assignment: Pick<StoredAssignment, "stage" | "version" | "groups">;
   /** What the note under the groups says of the draft. */
   check: DraftCheck;
   pool: PoolMentor[];
   /** Where "Tambah kelompok" may add a group. */
   places: GroupPlace[];
+  /** The waiting students of the Tahapan who are in no group of the draft. */
+  outside: Pick<DraftMember, "id" | "name" | "nim">[];
   openGroupId: string | null;
 }) {
-  const { cohortYear, version, groups } = assignment;
-  const step = { shown: { cohortYear, version }, groups, pool, openGroupId };
+  const { stage, version, groups } = assignment;
+  const shown = { stage, version };
+  const step = { shown, groups, outside, pool, openGroupId };
   return (
     <section className={shared.panel}>
       <div className={styles.panelHead}>

@@ -26,10 +26,7 @@ function sharingOf(status: SharingStatus): SharingView {
 
 function pageOf(sharing: SharingView | null): string {
   return renderToStaticMarkup(
-    <CounsellingScreen
-      own={{ consent: null, registration: null, sharing }}
-      mayManage={false}
-    />,
+    <CounsellingScreen own={{ consent: null, registration: null, sharing }} />,
   );
 }
 

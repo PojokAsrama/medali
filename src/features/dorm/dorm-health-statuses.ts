@@ -30,6 +30,16 @@ export async function readStatusesOf(
   return byStudent;
 }
 
+/** A student's status not removed, for an exists() on the students. */
+const KEPT_STATUS = sql`select 1 from ${dormHealthStatuses}
+  where ${dormHealthStatuses.studentId} = ${students.id}
+    and ${dormHealthStatuses.removedAt} is null`;
+
+/** The students still cared for: with a status other than Sembuh. */
+export function inCareSql(): SQL {
+  return sql`exists (${KEPT_STATUS} and ${dormHealthStatuses.status} <> 'recovered')`;
+}
+
 /**
  * The students the filter "Status" lets through: with that status, or
  * with none for "Belum diisi", a removed status counting as none.
@@ -38,9 +48,6 @@ export function statusFilterSql(
   status: DormHealthParams["status"],
 ): SQL | undefined {
   if (status === "all") return undefined;
-  const kept = sql`select 1 from ${dormHealthStatuses}
-    where ${dormHealthStatuses.studentId} = ${students.id}
-      and ${dormHealthStatuses.removedAt} is null`;
-  if (status === "none") return sql`not exists (${kept})`;
-  return sql`exists (${kept} and ${dormHealthStatuses.status} = ${status})`;
+  if (status === "none") return sql`not exists (${KEPT_STATUS})`;
+  return sql`exists (${KEPT_STATUS} and ${dormHealthStatuses.status} = ${status})`;
 }

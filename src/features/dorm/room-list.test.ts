@@ -24,7 +24,7 @@ const inTestDatabase = withTestDatabase();
 
 const DANA_RAKCA: ResidentScope = {
   dorm: "cipta_bakti",
-  dormCohorts: [2026],
+  dormDay: "2026-10-12",
   visible: EVERYONE,
 };
 
@@ -59,6 +59,7 @@ async function addTestRows(db: Database): Promise<TestRows> {
     nim: "9924260004",
     name: "Bukan Penghuni Uji",
     cohortYear: 2024,
+    stage: 2,
   });
   const roomId = await addTestRoom(db, { number: "L101" });
   await placeTestResident(db, roomId, placed);
@@ -80,7 +81,7 @@ describe("readRooms", () => {
       await addTestRoom(db, { number: "L100" });
       await addTestRoom(db, { number: "L101", dorm: "dana_rakca" });
 
-      const rooms = await readRooms(db, "cipta_bakti", [2026]);
+      const rooms = await readRooms(db, "cipta_bakti", "2026-10-12");
 
       expect(rooms.map((room) => room.number)).toEqual([
         "L100",
@@ -166,6 +167,7 @@ describe("countResidents", () => {
         nim: "9924260006",
         name: "Kakak Menunggu Uji",
         cohortYear: 2025,
+        stage: 2,
       });
       await addTestCompanion(db, waiting);
 

@@ -8,7 +8,7 @@ export interface GroupToFill {
   mentorId: string | null;
 }
 
-type PoolMentor = Pick<MentorCandidate, "id" | "unit" | "heldCohortYears">;
+type PoolMentor = Pick<MentorCandidate, "id" | "unit" | "heldStages">;
 
 function firstFree(
   pool: PoolMentor[],
@@ -16,7 +16,7 @@ function firstFree(
   programName: string,
 ): PoolMentor | null {
   const free = pool.filter(
-    (mentor) => mentor.heldCohortYears.length === 0 && !used.has(mentor.id),
+    (mentor) => mentor.heldStages.length === 0 && !used.has(mentor.id),
   );
   const sameJurusan = free.find((mentor) =>
     isOfJurusan(mentor.unit, programName),

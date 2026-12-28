@@ -7,20 +7,20 @@ import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import { isToldAbove } from "./answer-place";
 import { changeForm } from "./change-form";
 import { cancelAction } from "./decree-actions";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import { cancelQuestion } from "./fix-words";
 import { useOneSave } from "./one-save";
 
 /**
- * "Batalkan penetapan" on a fixed angkatan, for an account that may fix.
+ * "Batalkan penetapan" on a fixed Tahapan, for an account that may fix.
  * It asks first, and says that the students go back to having no group.
  */
-export function CancelButton({ shown }: { shown: DraftKey }) {
+export function CancelButton({ shown }: { shown: ShownKey }) {
   const { isSaving, save, announce } = useOneSave();
   const [error, setError] = useState<string | null>(null);
 
   function cancel() {
-    if (!window.confirm(cancelQuestion(shown.cohortYear))) return;
+    if (!window.confirm(cancelQuestion(shown.stage))) return;
     save(async () => {
       const after = await sentOr(
         () => cancelAction(changeForm(shown)),

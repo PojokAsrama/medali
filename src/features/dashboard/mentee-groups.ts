@@ -1,13 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNull,
-  type SQL,
-} from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   mentorGroupMentors,
@@ -31,7 +22,7 @@ export function readMenteeGroups(
   return db
     .select({
       id: mentorGroups.id,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,
@@ -50,7 +41,7 @@ export function readMenteeGroups(
       ),
     )
     .orderBy(
-      desc(mentorGroups.cohortYear),
+      asc(mentorGroups.stage),
       asc(studyPrograms.name),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),

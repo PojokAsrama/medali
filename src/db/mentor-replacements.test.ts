@@ -35,6 +35,7 @@ async function addGroup(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId,
       cohortYear: 2061,
       entryPath: "regular",
@@ -130,13 +131,13 @@ describe("a mentor replacement", () => {
     });
   });
 
-  it("is refused when cancelled without who", async () => {
+  it("is kept when cancelled without who, as the app does with the group it ends", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
 
       await expect(
         addReplacement(db, records, { cancelledAt: AT }),
-      ).rejects.toThrow();
+      ).resolves.toBeDefined();
     });
   });
 

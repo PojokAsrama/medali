@@ -136,6 +136,21 @@ describe("Ubah on a session", () => {
     });
   });
 
+  it("asks no new evaluation, also of a session written before evaluations were asked", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, id } = await written(db, "9986215090");
+      await db
+        .update(counsellingSessions)
+        .set({ asksEvaluation: false })
+        .where(eq(counsellingSessions.id, id));
+
+      await changeSession(db, counsellor, id, VERSION, CHANGED, NOW);
+
+      const [kept] = await sessionOf(db, id);
+      expect(kept?.asksEvaluation).toBe(false);
+    });
+  });
+
   it("says in its log line when the notes did not change", async () => {
     await inTestDatabase(async (db) => {
       const { counsellor, id } = await written(db, "9986215008");

@@ -1,5 +1,6 @@
 import { isDay } from "@/db/is-day";
 import type { Parsed } from "@/parsed";
+import { RELIGIONS, type Religion } from "@/religions";
 import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_PATTERNS,
@@ -11,8 +12,7 @@ import {
   ONE_OFF,
   ORGANISERS,
   type Organiser,
-  RELIGIONS,
-  type Religion,
+  type OtherHours,
   type RundownLine,
 } from "./activity-ids";
 import {
@@ -25,9 +25,14 @@ import {
   RUNDOWN_MAX_LINES,
   RUNDOWN_TIME_MAX_LENGTH,
 } from "./activity-limits";
+import {
+  HOUR_AND_MINUTE,
+  parseOtherHours,
+  type SentOtherHours,
+} from "./other-hours-input";
 
 /** An activity form as the browser sends it: nothing in it is trusted. */
-export interface SentActivity {
+export interface SentActivity extends SentOtherHours {
   name: string;
   category: string;
   location: string;
@@ -54,6 +59,9 @@ export interface SentActivity {
   isRequired: boolean;
   /** "Presensi oleh komandan lantai". */
   byFloorCommanders: boolean;
+  /** "Boleh Haid" and "Boleh Mandi wajib". */
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   daysOff: string[];
   rundownTimes: string[];
   rundownActivities: string[];
@@ -76,6 +84,8 @@ export interface ActivityInput extends Days {
   location: string;
   startTime: string;
   endTime: string;
+  /** "Jam lain pada hari tertentu"; empty for none. */
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -85,10 +95,12 @@ export interface ActivityInput extends Days {
   studyProgramIds: number[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  /** Both are off on an activity without "Presensi oleh komandan lantai". */
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
   rundown: RundownLine[];
 }
 
-const HOUR_AND_MINUTE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const WEEKDAY = /^[0-6]$/;
 const MONTH_DAY = /^\d{1,2}$/;
 const PROGRAM_ID = /^[1-9]\d{0,8}$/;
@@ -396,6 +408,8 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
     endTime: sent.endTime,
   });
   if (!hours.ok) return hours;
+  const otherHours = parseOtherHours(sent, days.value);
+  if (!otherHours.ok) return otherHours;
   const people = parsePeople(sent);
   if (!people.ok) return people;
   const rundown = parseRundown(sent.rundownTimes, sent.rundownActivities);
@@ -409,9 +423,12 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       location: location.value,
       ...days.value,
       ...hours.value,
+      otherHours: otherHours.value,
       ...people.value,
       isRequired: sent.isRequired,
       byFloorCommanders: sent.byFloorCommanders,
+      allowsMenstruation: sent.byFloorCommanders && sent.allowsMenstruation,
+      allowsGhusl: sent.byFloorCommanders && sent.allowsGhusl,
       rundown: rundown.value,
     },
   };

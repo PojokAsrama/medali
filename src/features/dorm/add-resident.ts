@@ -4,7 +4,7 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormRoomPlaces } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import {
   DORM_IDS,
   DORM_NAMES,
@@ -12,6 +12,7 @@ import {
   DORM_SEXES,
   type DormId,
 } from "@/dorms/dorms";
+import type { DormDay } from "@/dorms/resident-condition";
 import type { Parsed } from "@/parsed";
 import { NO_PERIOD } from "./place-resident";
 import { holdStudent, saveChosenDorm } from "./resident-choice";
@@ -71,10 +72,10 @@ export function parseResident(sent: SentResident): Parsed<NewResident> {
 async function save(
   tx: Database,
   by: string,
-  dormCohorts: number[],
+  dormDay: DormDay,
   resident: NewResident,
 ): Promise<Parsed<string>> {
-  const student = await holdStudent(tx, dormCohorts, resident.studentId);
+  const student = await holdStudent(tx, dormDay, resident.studentId);
   if (!student?.isActive) return NOT_ACTIVE;
   if (DORM_SEXES[resident.dorm] !== student.sex) {
     return wrongDorm(resident.dorm);
@@ -114,9 +115,7 @@ export async function addResident(
   if (!may(actor.roles, "set_dorm_residents")) return RESIDENTS_NOT_ALLOWED;
   const resident = parseResident(sent);
   if (!resident.ok) return resident;
-  const dormCohorts = await readDormCohorts(db, day);
-  if (dormCohorts === null) return NO_PERIOD;
-  return db.transaction((tx) =>
-    save(tx, actor.id, dormCohorts, resident.value),
-  );
+  const dormDay = await readDormDay(db, day);
+  if (dormDay === null) return NO_PERIOD;
+  return db.transaction((tx) => save(tx, actor.id, dormDay, resident.value));
 }

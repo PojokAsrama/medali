@@ -8,6 +8,7 @@ import {
   dormViolationAppeals,
   dormViolationChanges,
   dormViolations,
+  dormViolationTypes,
 } from "@/db/schema";
 import { addTestProgram, addTestStudent } from "@/dorms/test-records";
 import type { SentViolationRow, SentViolations } from "./violation-input";
@@ -19,8 +20,26 @@ export interface ViolationSetting {
   residents: string[];
   /** A Reguler man of that angkatan, who lives in Dana Rakca. */
   otherDorm: string;
-  /** A student of an angkatan five years before, who lives in no dorm. */
+  /** A student in Pematangan, of an angkatan five years before, who lives in no dorm. */
   outsider: string;
+  /** A type of the starting list of "Jenis pelanggaran", of 1 point. */
+  typeId: string;
+}
+
+/** The type of the starting list the checks record with, of 1 point. */
+export const TEST_TYPE_NAME = "Terlambat apel dan/atau pengecekan";
+
+/** The key of a type of the starting list, which every database has. */
+export async function startingTypeId(
+  db: Database,
+  name: string = TEST_TYPE_NAME,
+): Promise<string> {
+  const [type] = await db
+    .select({ id: dormViolationTypes.id })
+    .from(dormViolationTypes)
+    .where(eq(dormViolationTypes.name, name));
+  if (!type) throw new Error("The starting list has no such type.");
+  return type.id;
 }
 
 /**
@@ -59,7 +78,10 @@ export async function addViolationSetting(
       nim: old,
       name: "Euis Uji Pelanggaran",
       cohortYear: year - 5,
+      semester: 7,
+      stage: 4,
     }),
+    typeId: await startingTypeId(db),
   };
 }
 
@@ -78,14 +100,15 @@ export async function addViolationActor(
   return { id: account.id, roles, studyProgramId: null, studentId };
 }
 
-/** A row of the list with nothing wrong in it. */
+/** A row of the list with nothing wrong in it, of a type of the list. */
 export function sentRow(
   studentId: string,
+  typeId: string,
   more: Partial<SentViolationRow> = {},
 ): SentViolationRow {
   return {
     studentId,
-    reason: "Terlambat apel pagi",
+    typeId,
     punishment: "warning",
     otherPunishment: "",
     ...more,

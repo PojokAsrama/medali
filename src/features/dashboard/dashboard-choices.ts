@@ -1,10 +1,9 @@
 import { and, asc, count, isNotNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
-import { heldByStage } from "@/academic-periods/stage-cohorts";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql } from "@/dorms/resident-condition";
+import { type DormDay, dormInSql } from "@/dorms/resident-condition";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { type DashboardFilters, NO_AGENCY } from "./dashboard-address";
 import { type DashboardCohorts, dashboardStudents } from "./dashboard-students";
@@ -12,7 +11,6 @@ import { type DormChoice, heldByDormChoice } from "./dorm-choices";
 
 /** What the Aktif students an account sees hold, before any filter. */
 export interface HeldChoices {
-  cohortYears: number[];
   /** In alphabetical order. */
   provinces: string[];
   /** In alphabetical order, without `NO_AGENCY`. */
@@ -41,7 +39,7 @@ async function distinctOf<T>(
 }
 
 /**
- * The angkatan, provinsi and instansi the Aktif students an account sees
+ * The provinsi and instansi the Aktif students an account sees
  * hold: the choices it may make in the filter.
  */
 export async function readHeldChoices(
@@ -49,12 +47,11 @@ export async function readHeldChoices(
   visible: SQL,
 ): Promise<HeldChoices> {
   const seen = and(visible, ACTIVE_MEMBER);
-  const [cohortYears, provinces, agencies] = await Promise.all([
-    distinctOf<number>(db, students.cohortYear, seen),
+  const [provinces, agencies] = await Promise.all([
     distinctOf<string>(db, students.province, seen),
     distinctOf<string>(db, students.originAgency, seen),
   ]);
-  return { cohortYears, provinces, agencies };
+  return { provinces, agencies };
 }
 
 /** How many students each choice of the filter would give. */
@@ -118,10 +115,10 @@ async function countAgencies(
 async function countDorms(
   db: Database,
   where: SQL,
-  dormCohorts: number[],
+  dormDay: DormDay,
 ): Promise<Map<DormChoice, number>> {
   const lived = db
-    .select({ dorm: dormInSql(dormCohorts).as("dorm") })
+    .select({ dorm: dormInSql(dormDay).as("dorm") })
     .from(students)
     .where(where)
     .as("lived");
@@ -132,6 +129,25 @@ async function countDorms(
   return heldByDormChoice(
     new Map<DormId | null, number>(rows.map((row) => [row.dorm, row.held])),
   );
+}
+
+/**
+ * How many students each Tahapan of their own holds, while an academic
+ * period runs: `stageDay` is null while none runs, and nobody is in a
+ * tahap then.
+ */
+async function countStages(
+  db: Database,
+  where: SQL,
+  stageDay: string | null,
+): Promise<Map<number, number>> {
+  if (stageDay === null) return new Map();
+  const rows = await db
+    .select({ stage: students.stage, held: count() })
+    .from(students)
+    .where(where)
+    .groupBy(students.stage);
+  return new Map(rows.map((row) => [row.stage, row.held]));
 }
 
 /**
@@ -150,7 +166,7 @@ export async function countChoices(
     dashboardStudents(visible, { ...filters, ...left }, cohorts);
   const [
     matching,
-    byCohort,
+    stages,
     programs,
     entryPaths,
     provinces,
@@ -161,7 +177,7 @@ export async function countChoices(
     dorms,
   ] = await Promise.all([
     countMatching(db, without({})),
-    countEach<number>(db, students.cohortYear, without({ stageNo: null })),
+    countStages(db, without({ stageNo: null }), cohorts.stages),
     countEach<number>(
       db,
       students.studyProgramId,
@@ -189,7 +205,7 @@ export async function countChoices(
   ]);
   return {
     matching,
-    stages: heldByStage(byCohort, cohorts.stages),
+    stages,
     programs,
     entryPaths,
     provinces,

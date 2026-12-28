@@ -6,7 +6,7 @@ const GROUP: StudentMentorGroup = {
   id: "00000000-0000-4000-8000-000000000001",
   studyProgramId: 7,
   mentorId: "00000000-0000-4000-8000-000000000002",
-  cohortYear: 2024,
+  stage: 3,
   entryPath: "regular",
   number: 1,
   programCode: "D3PJK",
@@ -32,7 +32,7 @@ describe("mentorWords", () => {
 describe("mentorGroupWords", () => {
   it("says the group and since when its mentor holds it", () => {
     expect(mentorGroupWords(GROUP)).toBe(
-      "Kelompok pengasuhan KP 24-D3PJK-01, diasuh sejak 1 Sep 2025.",
+      "Kelompok pengasuhan KP T3-D3PJK-01, diasuh sejak 1 Sep 2025.",
     );
   });
 
@@ -40,13 +40,13 @@ describe("mentorGroupWords", () => {
     const group = { ...GROUP, earlierMentors: ["Awal Uji", "Tengah Uji"] };
 
     expect(mentorGroupWords(group)).toBe(
-      "Kelompok pengasuhan KP 24-D3PJK-01, diasuh sejak 1 Sep 2025. Sebelumnya: Awal Uji, Tengah Uji.",
+      "Kelompok pengasuhan KP T3-D3PJK-01, diasuh sejak 1 Sep 2025. Sebelumnya: Awal Uji, Tengah Uji.",
     );
   });
 
   it("says the group alone when it is left without a mentor", () => {
     expect(mentorGroupWords({ ...GROUP, mentor: null })).toBe(
-      "Kelompok pengasuhan KP 24-D3PJK-01.",
+      "Kelompok pengasuhan KP T3-D3PJK-01.",
     );
   });
 
@@ -54,7 +54,7 @@ describe("mentorGroupWords", () => {
     const group = { ...GROUP, mentor: null, earlierMentors: ["Awal Uji"] };
 
     expect(mentorGroupWords(group)).toBe(
-      "Kelompok pengasuhan KP 24-D3PJK-01. Sebelumnya: Awal Uji.",
+      "Kelompok pengasuhan KP T3-D3PJK-01. Sebelumnya: Awal Uji.",
     );
   });
 });

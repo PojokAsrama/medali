@@ -116,8 +116,10 @@ describe("readOwnProfile", () => {
           province: "Bali",
           birthPlace: "Kota Contoh",
           sex: "female",
+          semester: 1,
+          stage: 1,
           mentorGroup: {
-            cohortYear: 2026,
+            stage: 1,
             entryPath: "regular",
             number: 1,
             programCode: "Prodi Uji Profil",
@@ -198,7 +200,7 @@ describe("readOwnProfile", () => {
         mentor: { name: "Profil Uji Pengasuh" },
       });
       expect((await ownProfileOf(db, own))?.mentorGroup).toStrictEqual({
-        cohortYear: 2026,
+        stage: 1,
         entryPath: "regular",
         number: 2,
         programCode: "Prodi Uji Profil",
@@ -284,6 +286,7 @@ describe("readOwnProfile", () => {
         nim: "9900002205",
         name: "Profil Uji Pembibitan",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
       });
       const man = await addTestStudent(db, program, {
@@ -291,6 +294,7 @@ describe("readOwnProfile", () => {
         name: "Profil Uji Internasional",
         sex: "male",
         cohortYear: 2023,
+        stage: 2,
         isInternational: true,
       });
       const room = await addTestRoom(db, {
@@ -317,6 +321,7 @@ describe("readOwnProfile", () => {
         nim: "9900002208",
         name: "Profil Uji Pendamping",
         cohortYear: 2023,
+        stage: 2,
         isSeedling: true,
       });
       const room = await addTestRoom(db, { number: COMPANION_ROOM_NUMBER });
@@ -367,6 +372,7 @@ describe("readOwnProfile", () => {
         nim: "9900002207",
         name: "Profil Uji Semester Lanjut",
         cohortYear: 2023,
+        stage: 2,
       });
 
       const profile = await ownProfileOf(db, senior);

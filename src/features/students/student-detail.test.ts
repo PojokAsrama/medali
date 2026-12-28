@@ -92,6 +92,8 @@ describe("readStudentDetail", () => {
           province: "Bali",
           birthPlace: "Kota Contoh",
           sex: "female",
+          semester: 1,
+          stage: 1,
           mentorGroup: null,
           residence: null,
         },

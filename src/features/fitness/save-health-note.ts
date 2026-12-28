@@ -1,5 +1,6 @@
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { FitnessLimits } from "@/health-notes/fitness-ids";
 import type { SentNote } from "@/health-notes/health-input";
 import {
@@ -8,7 +9,7 @@ import {
   saveNote,
 } from "@/health-notes/save-note";
 import type { Parsed } from "@/parsed";
-import { dormCohortsOn, writableFor } from "./health-subject";
+import { writableFor } from "./health-subject";
 
 export const NOT_ALLOWED_TO_WRITE = {
   ok: false,
@@ -30,7 +31,7 @@ export const NOT_WRITABLE = {
 /** Penilaian jasmani: Aktif students who live in no dorm. */
 const PENILAIAN: NotePlace = {
   writable: async (db, actor, day) =>
-    writableFor(actor, await dormCohortsOn(db, day)),
+    writableFor(actor, await readDormDay(db, day)),
   notWritable: NOT_WRITABLE,
 };
 

@@ -95,8 +95,11 @@ describe("makeNonResident", () => {
   });
 
   it.each([
-    ["Internasional", { isInternational: true, cohortYear: 3502 }],
-    ["Pembibitan", { isSeedling: true, cohortYear: 3502, sex: "male" }],
+    ["Internasional", { isInternational: true, cohortYear: 3502, stage: 2 }],
+    [
+      "Pembibitan",
+      { isSeedling: true, cohortYear: 3502, stage: 2, sex: "male" },
+    ],
   ] as const)("works for a student of %s", async (_, more) => {
     await inTestDatabase(async (db) => {
       const id = await addFirstYear(db, "9935000402", more);
@@ -132,7 +135,10 @@ describe("makeNonResident", () => {
 
   it("refuses an Aktif kakak pendamping, and changes nothing", async () => {
     await inTestDatabase(async (db) => {
-      const id = await addFirstYear(db, "9935000404", { cohortYear: 3502 });
+      const id = await addFirstYear(db, "9935000404", {
+        cohortYear: 3502,
+        stage: 2,
+      });
       await addTestCompanion(db, id);
       const manager = await addManager(db);
 
@@ -152,6 +158,7 @@ describe("makeNonResident", () => {
     await inTestDatabase(async (db) => {
       const id = await addFirstYear(db, "9935000405", {
         cohortYear: 3502,
+        stage: 2,
         isInternational: true,
       });
       await addTestCompanion(db, id, { isActive: false });
@@ -184,7 +191,10 @@ describe("makeNonResident", () => {
 
   it("tells a student who already lives in no dorm", async () => {
     await inTestDatabase(async (db) => {
-      const id = await addFirstYear(db, "9935000407", { cohortYear: 3502 });
+      const id = await addFirstYear(db, "9935000407", {
+        cohortYear: 3502,
+        stage: 2,
+      });
       const manager = await addManager(db);
 
       expect(await makeNonResident(db, manager, id, DAY)).toEqual({

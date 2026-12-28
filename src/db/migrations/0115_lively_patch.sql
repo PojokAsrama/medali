@@ -1,0 +1,3 @@
+ALTER TYPE "public"."dorm_violation_punishment" ADD VALUE 'bam_clarification';--> statement-breakpoint
+ALTER TABLE "dorm_violations" DROP CONSTRAINT "dorm_violations_reason_length";--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_reason_length" CHECK (char_length("dorm_violations"."reason") between 3 and (case when "dorm_violations"."punishment"::text = 'bam_clarification' then 525 else 200 end));

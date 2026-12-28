@@ -42,6 +42,7 @@ async function addSenior(db: Database): Promise<string> {
     nim: "9934240001",
     name: "Sinta Uji",
     cohortYear: 2024,
+    stage: 2,
   });
 }
 
@@ -278,6 +279,7 @@ describe("restartCompanion for a student who no longer fits the duty", () => {
       nim: "9939630001",
       name: "Sinta Uji",
       cohortYear: 2499,
+      stage: 2,
       ...facts,
     });
     await addTestCompanion(db, studentId, { isActive: false });
@@ -297,7 +299,10 @@ describe("restartCompanion for a student who no longer fits the duty", () => {
 
   it("refuses a Reguler student in semester 1, who lives in Cipta Bakti now", async () => {
     await inTestDatabase(async (db) => {
-      const studentId = await addStoppedWith(db, { cohortYear: 2500 });
+      const studentId = await addStoppedWith(db, {
+        cohortYear: 2500,
+        stage: 1,
+      });
 
       const restarted = await restartCompanion(db, MANAGER, studentId, DAY);
 

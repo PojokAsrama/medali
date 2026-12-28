@@ -221,3 +221,57 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* "Skrining Kondisimu (SRQ-20)" of the registration form. */
+.srq {
+  display: grid;
+  gap: var(--space-md);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.srq > legend {
+  padding: 0;
+  margin-bottom: var(--space-sm);
+}
+
+/* The questions, each with its Ya and Tidak beside it, under it on a phone. */
+.srqList {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.srqQuestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * "Daftar mahasiswa" has nine columns. Its long badges fold at computer
+ * width too, or the last button stands out of sight on a usual laptop.
+ */
+.studentList {
+  --stacked-badge-wrap: normal;
+}
+
+/* The buttons of a row of "Daftar mahasiswa": four do not fit beside each other on a phone. */
+.rowButtons {
+  flex-wrap: wrap;
+}
+
+/* The ticks of Senin to Jumat of a Konselor with "Simpan", folding on a phone. */
+.dutyForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  align-items: center;
+}

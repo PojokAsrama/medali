@@ -23,7 +23,7 @@ describe("Jadwal pembersihan on a phone", () => {
 
   it("shows each place as a card that names every value", () => {
     expect(BOARD).toMatch(/<table className=.*shared\.stacked/);
-    for (const title of ["Tempat", "Kamar bertugas", "Status"]) {
+    for (const title of ["Tempat", "Kamar bertugas", "Status", "Bukti"]) {
       expect(BOARD).toContain(`data-title="${title}"`);
     }
   });
@@ -33,6 +33,12 @@ describe("Jadwal pembersihan on a phone", () => {
     expect(ruleOf(".assign")).toContain("min-width: 0;");
     expect(ruleOf(".assign select")).toContain("max-width: 100%;");
     expect(ruleOf(".ownLine")).toContain("flex-wrap: wrap;");
+  });
+
+  it("shows Sebelum and Sesudah side by side, each half of the card, and folds who was ticked", () => {
+    expect(read("cleaning-proof-photos.tsx")).toContain("leave.photoPair");
+    expect(ruleOf(".ticked")).toContain("overflow-wrap: anywhere;");
+    expect(ruleOf(".ticks")).toContain("flex-wrap: wrap;");
   });
 
   it("names the judgement of each duty on its card", () => {

@@ -46,17 +46,21 @@ async function addTestRows(db: Database): Promise<TestRows> {
     nim: "9931590002",
     name: "Sinta Uji",
     cohortYear: 2509,
+    semester: 3,
+    stage: 2,
   });
   const man = await addTestStudent(db, otherProgram, {
     nim: "9931590001",
     name: "Bima Uji",
     sex: "male",
     cohortYear: 2509,
+    stage: 2,
   });
   const stopped = await addTestStudent(db, ownProgram, {
     nim: "9931590003",
     name: "Ajeng Uji",
     cohortYear: 2509,
+    stage: 2,
   });
   await addTestCompanion(db, stopped, { isActive: false });
   await addTestCompanion(db, man, { dorm: "dana_rakca" });
@@ -176,6 +180,7 @@ describe("listCompanions", () => {
           nim: `99315800${number}`,
           name: `Kakak Uji ${number}`,
           cohortYear: 2508,
+          stage: 2,
         });
         await addTestCompanion(db, id);
       }

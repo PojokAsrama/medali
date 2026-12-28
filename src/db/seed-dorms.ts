@@ -1,10 +1,8 @@
 import { eq, inArray } from "drizzle-orm";
-import { studentSemester } from "@/academic-periods/student-semester";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS, type CommanderDorm } from "@/dorms/floor-commanders";
 import { dormOf } from "@/dorms/resident-rule";
 import type { Database } from "./connect";
-import type { SamplePeriod } from "./sample-data";
 import {
   SAMPLE_COMPANIONS,
   SAMPLE_ROOMS,
@@ -40,16 +38,12 @@ async function addSampleRooms(db: Database): Promise<Map<string, string>> {
   );
 }
 
-async function residentsByDorm(
-  db: Database,
-  period: SamplePeriod,
-): Promise<Map<DormId, Residents>> {
+async function residentsByDorm(db: Database): Promise<Map<DormId, Residents>> {
   const found = new Map<DormId, Residents>();
   for (const student of await db.select().from(students)) {
-    const semester = studentSemester(student.cohortYear, period);
     // The sample kakak pendamping live in no dorm by the usual rule, so
     // they get no place as residents.
-    const dorm = dormOf(student, semester, null, null);
+    const dorm = dormOf(student, student.stage, null, null);
     if (dorm === null) continue;
     const residents = found.get(dorm) ?? new Map<string, string>();
     residents.set(student.nim, student.id);
@@ -137,12 +131,9 @@ async function addSampleCompanions(db: Database): Promise<void> {
  * residents of the running sample period into them, and names the sample
  * kakak pendamping.
  */
-export async function addSampleDorms(
-  db: Database,
-  period: SamplePeriod,
-): Promise<void> {
+export async function addSampleDorms(db: Database): Promise<void> {
   const roomIds = await addSampleRooms(db);
-  const residents = await residentsByDorm(db, period);
+  const residents = await residentsByDorm(db);
   const muslims = await muslimNims(db);
   const places = DORM_IDS.flatMap((dorm) =>
     placesIn(

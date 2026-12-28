@@ -16,10 +16,10 @@ const EMPTY_CONSTANT = new RegExp(
 /**
  * Lines that say "Belum ada" or "Tidak ada" the check leaves alone, by
  * file, because they are not a list or a section with nothing in it: the
- * hint inside a name picker while typing, a note or a warning, the
- * sign-in page, a choice in a list of choices, a line inside a number
- * card, the parts a grade still waits for, and a page that cannot be used
- * until a period runs.
+ * hint inside a name picker while typing or under a field, a note or a
+ * warning, the sign-in page, a choice in a list of choices, a line inside
+ * a number card, the parts a grade still waits for, and a page that
+ * cannot be used until a period runs.
  */
 const LEFT_ALONE: Record<string, string[]> = {
   "src/app/(app)/page.tsx": [
@@ -34,7 +34,9 @@ const LEFT_ALONE: Record<string, string[]> = {
   "src/features/activities/record-student-field.tsx": ["NOBODY_FOUND"],
   "src/features/character-assessment/student-picker.tsx": ["NOBODY_FOUND"],
   "src/features/character-grades/student-grade-view.tsx": ["Belum ada:"],
+  "src/features/cohort-assignments/group-file-upload.tsx": ["NO_GROUP_IN_FILE"],
   "src/features/counselling/consent-student-picker.tsx": ["NOBODY_FOUND"],
+  "src/features/counselling/counsellor-field.tsx": ["NO_COUNSELLOR_ON_DAY"],
   "src/features/counselling/counsellor-sharing-panel.tsx": [
     "NO_SCREENING_OR_SESSION",
   ],
@@ -66,8 +68,10 @@ const LEFT_ALONE: Record<string, string[]> = {
 
 /** The table cells with no value, by file, which take the empty cell look. */
 const CELLS: Record<string, string[]> = {
+  "src/features/counselling/published-panel.tsx": ["NOT_SCREENED"],
   "src/features/counselling/referral-panel.tsx": ["NO_ACTIVE_SCHEDULE"],
   "src/features/counselling/shared-table.tsx": ["NOT_SCREENED"],
+  "src/features/dorm/care-history-panel.tsx": ["NOTE_MISSING"],
   "src/features/dorm/cleaning-schedule-board.tsx": ["Belum ada kamar bertugas"],
   "src/features/fitness/fitness-list-table.tsx": ["NOTE_MISSING", "NO_NOTE"],
   "src/features/skpm/skpm-list-table.tsx": ["NO_DATA"],

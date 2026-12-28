@@ -53,7 +53,7 @@ const ROW = {
   group: {
     id: mentorGroups.id,
     studyProgramId: mentorGroups.studyProgramId,
-    cohortYear: mentorGroups.cohortYear,
+    stage: mentorGroups.stage,
     entryPath: mentorGroups.entryPath,
     number: mentorGroups.number,
     name: mentorGroups.name,

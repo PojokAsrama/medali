@@ -6,6 +6,7 @@ import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormLeaves } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
+import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import {
   ASK_NOT_ALLOWED,
@@ -13,6 +14,7 @@ import {
   LEAVE_NOT_FOUND,
   tooLateToCancel,
 } from "./leave-messages";
+import { removeLeaveAttachments } from "./remove-leave-pictures";
 import { readStudentDorm } from "./student-dorm";
 
 /**
@@ -22,10 +24,11 @@ import { readStudentDorm } from "./student-dorm";
  * answered as one that is not there, and for a request that no longer
  * waits. The database changes it only while it waits, so a cancel and a
  * decision at the same moment never both win: the second waits for the
- * first, then is refused.
+ * first, then is refused. A cancelled request loses its picture at once.
  */
 export async function cancelLeave(
   db: Database,
+  store: FileStore | null,
   actor: Pick<Account, "roles" | "studentId">,
   id: string,
   moment: Date = new Date(),
@@ -42,7 +45,10 @@ export async function cancelLeave(
     .set({ status: "cancelled", cancelledAt: WRITTEN_NOW })
     .where(and(own, eq(dormLeaves.status, "submitted")))
     .returning({ id: dormLeaves.id });
-  if (cancelled.length > 0) return { ok: true, value: null };
+  if (cancelled.length > 0) {
+    await removeLeaveAttachments(db, store, eq(dormLeaves.id, id));
+    return { ok: true, value: null };
+  }
   const [kept] = await db
     .select({ status: dormLeaves.status })
     .from(dormLeaves)

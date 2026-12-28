@@ -33,6 +33,7 @@ export async function readOwnStudent(
       id: students.id,
       cohortYear: students.cohortYear,
       status: students.status,
+      semester: students.semester,
     })
     .from(students)
     .where(own)

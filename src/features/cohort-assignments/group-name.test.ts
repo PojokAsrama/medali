@@ -7,7 +7,7 @@ import {
   nameProblem,
 } from "./group-name";
 
-const TAKEN = ["KP 26-D3PJK-01", "Kelompok Garuda"];
+const TAKEN = ["KP T1-D3PJK-01", "Kelompok Garuda"];
 
 describe("nameProblem", () => {
   it("finds nothing wrong with a new name of up to 40 characters", () => {
@@ -28,6 +28,6 @@ describe("nameProblem", () => {
 
   it("refuses a name another group holds, in any letter case and with blanks around it", () => {
     expect(nameProblem("kelompok garuda", TAKEN)).toBe(NAME_TAKEN);
-    expect(nameProblem("  KP 26-D3PJK-01 ", TAKEN)).toBe(NAME_TAKEN);
+    expect(nameProblem("  KP T1-D3PJK-01 ", TAKEN)).toBe(NAME_TAKEN);
   });
 });

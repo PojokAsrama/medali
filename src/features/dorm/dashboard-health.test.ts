@@ -5,7 +5,7 @@ import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { academicPeriods, students } from "@/db/schema";
+import { academicPeriods, dormHealthStatuses, students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import {
   addTestProgram,
@@ -111,7 +111,7 @@ async function addRecords(db: Database) {
     b(90),
     b(90),
     b(40, { status: "on_leave" }),
-    b(40, { cohortYear: 3909 }),
+    b(40, { cohortYear: 3909, stage: 2 }),
   ]);
   return { programA, programB, kepala, idsA, idsB };
 }
@@ -171,7 +171,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
       if (!firstMan || !secondMan) throw new Error("No resident was added.");
       await db
         .update(students)
-        .set({ cohortYear: 3909 })
+        .set({ cohortYear: 3909, stage: 2 })
         .where(inArray(students.id, [firstMan, secondMan]));
       const actor = await actorWith(db, ["head_of_unit"]);
 
@@ -240,7 +240,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
       if (secondMan === undefined) throw new Error("No resident was added.");
       await db
         .update(students)
-        .set({ cohortYear: 3909 })
+        .set({ cohortYear: 3909, stage: 2 })
         .where(eq(students.id, secondMan));
       const headA = await actorWith(db, ["head_of_program"], programA);
 
@@ -261,7 +261,7 @@ describe("loadDormHealth: Kesehatan jasmani penghuni", () => {
       }
       await db
         .update(students)
-        .set({ cohortYear: 3909 })
+        .set({ cohortYear: 3909, stage: 2 })
         .where(inArray(students.id, [firstMan, secondMan]));
       await db
         .update(students)
@@ -377,6 +377,25 @@ describe("loadDormHealth: Perlu perhatian dan tindak lanjut medis", () => {
       });
     },
   );
+
+  it("names nobody for a live status alone", async () => {
+    await inTestDatabase(async (db) => {
+      const { kepala, idsA } = await addCareRecords(db);
+      const attentionA = idsA[4];
+      if (attentionA === undefined) throw new Error("No resident was added.");
+      const before = await loadDormHealth(db, kepala, MOMENT);
+      await db.insert(dormHealthStatuses).values({
+        studentId: attentionA,
+        status: "dorm_isolation",
+        changedBy: kepala.id,
+        changedAt: MOMENT,
+      });
+
+      const after = await loadDormHealth(db, kepala, MOMENT);
+
+      expect(after.physical).toEqual(before.physical);
+    });
+  });
 
   it("counts and lists only the residents of the chosen dorms", async () => {
     await inTestDatabase(async (db) => {

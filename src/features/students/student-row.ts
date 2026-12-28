@@ -1,3 +1,4 @@
+import { STAGES } from "@/academic-periods/stages";
 import type { StudyProgram } from "@/db/study-programs";
 import { ORIGIN_AGENCIES, PROVINCES } from "./fixed-lists";
 import { type CategoryField, RELIGION_LABELS } from "./labels";
@@ -58,11 +59,23 @@ function listed(list: readonly string[], text: string): string {
   return list.find((entry) => plain(entry) === plain(text)) ?? text;
 }
 
+/** A Status is read without its spaces, so "nonaktif" is Non Aktif. */
 function status(text: string): string {
-  const named = plain(text);
+  const named = plain(text).replaceAll(" ", "");
   if (named === "" || named === "aktif") return "active";
   if (named === "cuti") return "on_leave";
   return named.includes("non") ? "inactive" : NOT_A_CHOICE;
+}
+
+/** A Semester may be written as its number alone or after "Semester". */
+function semester(text: string): string {
+  return plain(text).replace(/^semester ?/, "");
+}
+
+/** A Tahapan is written by its name, in any letters. */
+function stage(text: string): string {
+  const place = STAGES.findIndex((name) => plain(name) === plain(text));
+  return place === -1 ? NOT_A_CHOICE : String(place + 1);
 }
 
 function categories(cells: FileCells): string[] {
@@ -96,6 +109,8 @@ export function rowFields(
     province: listed(PROVINCES, cells.provinsi),
     originAgency: listed(ORIGIN_AGENCIES, cells.instansi_asal),
     status: status(cells.status),
+    semester: semester(cells.semester),
+    stage: stage(cells.tahapan),
     categories: categories(cells),
   };
 }

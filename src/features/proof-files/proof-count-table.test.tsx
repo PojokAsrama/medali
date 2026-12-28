@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import {
+  noCounts,
+  PROOF_KIND_TITLES,
+  PROOF_KINDS,
+} from "@/proof-files/proof-kinds";
 import shared from "@/ui/data-screen.module.css";
 import { ProofCountTable } from "./proof-count-table";
-import { noCounts, PROOF_KIND_TITLES, PROOF_KINDS } from "./proof-kinds";
 
 describe("ProofCountTable", () => {
   const html = renderToStaticMarkup(

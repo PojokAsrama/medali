@@ -4,6 +4,7 @@ import shared from "@/ui/data-screen.module.css";
 import { ListPager } from "@/ui/list-pager";
 import { ModalDialog } from "@/ui/modal-dialog";
 import { PressableRow } from "@/ui/pressable-row";
+import type { FollowUpCloser } from "./follow-up-note";
 import { ReducibleTable } from "./reducible-table";
 import { RekapFilterRow, type SemesterChoice } from "./rekap-filters";
 import type { ShownLetter } from "./student-letters";
@@ -19,6 +20,7 @@ import { LetterMark } from "./warning-calls-panel";
 import type { WarningLevel } from "./warning-ids";
 import { issuedWords } from "./warning-words";
 import warnings from "./warnings.module.css";
+import { ZoneBadge } from "./zone-badge";
 
 export const NO_REKAP = "Belum ada pelanggaran pada semester ini.";
 export const NO_REKAP_MATCHES = "Tidak ada pelanggaran pada filter ini.";
@@ -51,6 +53,7 @@ function RekapTable({
             <th>Mahasiswa</th>
             <th>Asrama</th>
             <th>Tercatat</th>
+            <th>Poin dan zona</th>
             <th>Proses advokasi</th>
             <th>Advokasi diterima</th>
             <th>Status</th>
@@ -79,6 +82,9 @@ function RekapTable({
                 <td data-title="Asrama">{DORM_SHORT_NAMES[row.dorm]}</td>
                 <td data-title="Tercatat">
                   <b>{shownCount(row.escalated)}</b>
+                </td>
+                <td data-title="Poin dan zona">
+                  <ZoneBadge points={row.points} />
                 </td>
                 <td data-title="Proses advokasi">{shownCount(row.inAppeal)}</td>
                 <td data-title="Advokasi diterima">
@@ -155,6 +161,7 @@ export function StudentViolationsDialog({
   semesterTitle,
   now,
   reduces,
+  closer = null,
 }: {
   student: StudentViolations;
   /** Their SPs of the semester, with what the account may read of them. */
@@ -164,6 +171,8 @@ export function StudentViolationsDialog({
   now: Date;
   /** Whether the account reduces this student's violations: Pengelola Asrama, never for their own. */
   reduces: boolean;
+  /** The account as one that closes follow-ups, or null when it does not. */
+  closer?: FollowUpCloser | null;
 }) {
   return (
     <ModalDialog
@@ -193,6 +202,7 @@ export function StudentViolationsDialog({
           studentId={student.studentId}
           name={student.name}
           now={now}
+          closer={closer}
         />
       ) : (
         <AnnouncedTable
@@ -200,6 +210,7 @@ export function StudentViolationsDialog({
           now={now}
           reader="staff"
           withStudent={false}
+          closer={closer}
         />
       )}
       <ListPager

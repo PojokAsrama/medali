@@ -23,6 +23,17 @@ describe("the sample dorm health statuses", () => {
     expect(residents.some((resident) => resident < 2)).toBe(true);
   });
 
+  it("put a room with Isolasi Asrama alone, and what stood before each status before it", () => {
+    for (const { earlier = [], ...now } of SAMPLE_DORM_HEALTH_STATUSES) {
+      const places = [...earlier, now];
+      for (const { status, room } of places) {
+        expect(room !== undefined).toBe(status === "dorm_isolation");
+      }
+      const days = places.map((place) => place.daysAgo);
+      expect(days).toEqual([...new Set(days)].sort((a, b) => b - a));
+    }
+  });
+
   it("are set by each of the three roles that may change them", () => {
     const setters = new Set(SAMPLE_DORM_HEALTH_STATUSES.map((s) => s.savedAs));
     expect([...setters].sort()).toEqual([

@@ -8,6 +8,7 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { sentOr } from "@/ui/save-not-sent";
 import styles from "./counselling.module.css";
 import { CounsellorScheduleCardView } from "./counsellor-schedule-card";
+import { onlyChosenMay } from "./duty-words";
 import type { CounsellorMoveOutcome } from "./move-schedule";
 import { refusedOutcome } from "./not-sent";
 import {
@@ -75,7 +76,8 @@ const TIME_FORMS = {
 
 /**
  * One request on Konselor's "Jadwal konseling", with "Setujui waktu ini"
- * and "Usulkan waktu lain" while it is Diajukan, "Tetapkan jadwal" while
+ * and "Usulkan waktu lain" while it is Diajukan, or instead who alone may
+ * answer it when the student picked another Konselor, "Tetapkan jadwal" while
  * an assignment is Menunggu jadwal, "Setujui waktu ini" and "Tetapkan
  * jadwal" while it is Minta jadwal ulang, and "Tandai selesai",
  * "Tidak hadir" and "Ubah jadwal" once it is Dijadwalkan. Marking asks
@@ -164,6 +166,8 @@ export function CounsellorScheduleItem({
   }
 
   const waits = card.status === "submitted";
+  const forOther =
+    card.isForOther === true && card.forName ? card.forName : null;
   const isScheduled = card.status === "scheduled";
   const toSet =
     card.status === "awaiting" || card.status === "reschedule_asked";
@@ -193,7 +197,10 @@ export function CounsellorScheduleItem({
           </button>
         </div>
       )}
-      {waits && openForm === null && (
+      {waits && forOther !== null && (
+        <p className={styles.sub}>{onlyChosenMay(forOther)}</p>
+      )}
+      {waits && forOther === null && openForm === null && (
         <div className={shared.actions}>
           <button
             type="button"

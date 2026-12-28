@@ -8,7 +8,7 @@ export type DraftActor = StepActor;
 
 /**
  * Saves one change to a draft, and nothing when the change is refused.
- * Refused for a role that may not prepare a penetapan, for an angkatan
+ * Refused for a role that may not prepare a penetapan, for a Tahapan
  * without groups or with fixed ones, and for a change made from an older
  * draft. A saved change raises the version of the draft, makes a
  * cancelled one a draft again and adds a line to "Riwayat proses": "Menyimpan

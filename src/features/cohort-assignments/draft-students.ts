@@ -1,10 +1,12 @@
-import type { NewStudent } from "./form-groups";
+import type { students } from "@/db/schema";
+
+type Student = typeof students.$inferSelect;
 
 /** Where a student belongs and a group stands: the program studi and jalur. */
-type Place = Pick<NewStudent, "studyProgramId" | "entryPath">;
+type Place = Pick<Student, "studyProgramId" | "entryPath">;
 
 /** What the count reads of a student who waits for a group. */
-export type PlacedStudent = Place & Pick<NewStudent, "id">;
+export type PlacedStudent = Place & Pick<Student, "id">;
 
 /** What the count reads of a member of a group of a draft. */
 interface PlacedMember {
@@ -22,7 +24,7 @@ export interface PlacedGroup extends Place {
   members: PlacedMember[];
 }
 
-/** The students of an angkatan that its draft does not place rightly. */
+/** The students of a Tahapan that its draft does not place rightly. */
 export interface DraftStudentCounts {
   /** Waiting students who are in no group of the draft. */
   outsideDraft: number;
@@ -52,11 +54,11 @@ function isInPlace(student: Place, group: Place): boolean {
  * Counts the students who wait for a group and whom the draft would leave
  * out, or holds in a group though their program studi or jalur changed
  * after they were placed there. Both happen only after the groups were
- * formed: a student joined the angkatan or became Aktif again, or their
+ * formed: a student joined the Tahapan or became Aktif again, or their
  * program studi or jalur was changed. A member added by hand to a group
  * of another program studi or jalur is in place while their own stays as
- * it was then. A member who does not wait any more is not counted here:
- * the penetapan itself checks that.
+ * it was then. A group may hold any angkatan. A member who does not wait
+ * any more is not counted here: the penetapan itself checks that.
  */
 export function countDraftStudents(
   groups: PlacedGroup[],
@@ -65,12 +67,21 @@ export function countDraftStudents(
   const placeOf = placeOfEachMember(groups);
   const counts = { outsideDraft: 0, inWrongGroup: 0 };
   for (const student of waiting) {
-    const place = placeOf.get(student.id);
-    if (place === undefined) {
+    const placed = placeOf.get(student.id);
+    if (placed === undefined) {
       counts.outsideDraft += 1;
       continue;
     }
-    if (!isInPlace(student, place)) counts.inWrongGroup += 1;
+    if (!isInPlace(student, placed)) counts.inWrongGroup += 1;
   }
   return counts;
+}
+
+/** The waiting students that no group of the draft holds, in their order. */
+export function studentsOutside<S extends PlacedStudent>(
+  groups: PlacedGroup[],
+  waiting: S[],
+): S[] {
+  const placeOf = placeOfEachMember(groups);
+  return waiting.filter((student) => !placeOf.has(student.id));
 }
