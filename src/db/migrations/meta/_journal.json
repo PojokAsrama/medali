@@ -1009,6 +1009,13 @@
       "when": 1798458417653,
       "tag": "0143_dorm-damage",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798465867536,
+      "tag": "0144_daily-schedule-message",
+      "breakpoints": true
     }
   ]
 }

@@ -67,7 +67,7 @@ None.
 ## Steps
 
 1. [x] The rules that read the message, with checks.
-2. [ ] The changes of one date are kept and used by every reader of the
+2. [x] The changes of one date are kept and used by every reader of the
   schedule, with checks.
 3. [ ] "Tempel jarkom": the box with the live reading.
 4. [ ] "Kirim", "Edit", "Batalkan" and the sent bubble.

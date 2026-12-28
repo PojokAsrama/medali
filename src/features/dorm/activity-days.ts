@@ -1,5 +1,6 @@
 import { daysAfter } from "@/academic-periods/days-after";
 import type { ActivityRow } from "./activity-row";
+import { changeOn } from "./day-change";
 
 /** What tells the days a version of an activity takes place on. */
 export type DayFacts = Pick<
@@ -13,6 +14,7 @@ export type DayFacts = Pick<
   | "startsOn"
   | "endsOn"
   | "daysOff"
+  | "dayChanges"
 >;
 
 /** How far ahead the next activities are looked for: one year. */
@@ -56,6 +58,7 @@ export function takesPlaceOn(facts: DayFacts, day: string): boolean {
   if (facts.removedFrom !== null && day >= facts.removedFrom) return false;
   if (!isWithin(day, facts.startsOn, facts.endsOn)) return false;
   if (facts.daysOff.includes(day)) return false;
+  if (changeOn(facts.dayChanges, day)?.isCancelled) return false;
   return repeatsOn(facts, day);
 }
 
@@ -72,14 +75,22 @@ export interface Hours {
 }
 
 /**
- * The hours an activity is held on a day: those of its row of "Jam lain
+ * The hours an activity is held on a day: those a schedule message gave
+ * the date, else those of its row of "Jam lain
  * pada hari tertentu" that holds the day of the week, or else Mulai and
  * Selesai.
  */
 export function hoursOn(
-  activity: Pick<ActivityRow, "startTime" | "endTime" | "otherHours">,
+  activity: Pick<
+    ActivityRow,
+    "startTime" | "endTime" | "otherHours" | "dayChanges"
+  >,
   day: string,
 ): Hours {
+  const change = changeOn(activity.dayChanges, day);
+  if (change?.startTime && change.endTime) {
+    return { startTime: change.startTime, endTime: change.endTime };
+  }
   const weekday = weekdayOf(day);
   const other = activity.otherHours.find((row) =>
     row.weekdays.includes(weekday),

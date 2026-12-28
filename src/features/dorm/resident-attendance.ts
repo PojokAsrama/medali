@@ -24,7 +24,7 @@ import {
   dormAttendanceMarks,
   students,
 } from "@/db/schema";
-import { readVersions, storedHoursOn } from "./activity-reads";
+import { dayChangesOf, readVersions, storedHoursOn } from "./activity-reads";
 import {
   historyWithClarifications,
   tallyWithClarifications,
@@ -143,6 +143,7 @@ async function readOwnMarks(
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
       otherHours: dormActivityVersions.otherHours,
+      dayChanges: dayChangesOf(dormActivityVersions.activityId),
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,

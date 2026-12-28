@@ -9,6 +9,7 @@ import { momentOf } from "@/db/row-version";
 import {
   dormActivityVersions,
   dormAttendanceCounts,
+  dormDayActivities,
   dormFloorAttendances,
 } from "@/db/schema";
 import type { Parsed } from "@/parsed";
@@ -163,6 +164,12 @@ interface Change {
   today: string;
 }
 
+async function dropDayChanges(tx: Database, id: string): Promise<void> {
+  await tx
+    .delete(dormDayActivities)
+    .where(eq(dormDayActivities.activityId, id));
+}
+
 async function save(
   tx: Database,
   change: Change,
@@ -193,6 +200,8 @@ async function save(
   const daysOff = daysOffToKeep(stored, parsed.value.daysOff, change.today);
   if (!daysOff.ok) return daysOff;
   await writeVersion(tx, current, parsed.value, change.today);
+  // A one-off takes the hours just saved, not those of an earlier jarkom.
+  if (!isRoutine(current)) await dropDayChanges(tx, change.id);
   await putDaysOff(tx, change.id, daysOff.value);
   await markChanged(tx, change.id, change.actorId);
   return { ok: true, value: { ...parsed.value, daysOff: daysOff.value } };

@@ -8,6 +8,7 @@ import {
   type OtherHours,
   type RundownLine,
 } from "./activity-ids";
+import type { DayChange } from "./day-change";
 
 /*
  * Read by the screen parts in the browser, so nothing here may take from
@@ -60,6 +61,8 @@ export interface ActivityRow {
   absentTypeId: string | null;
   rundown: RundownLine[];
   daysOff: string[];
+  /** What schedule messages change on single dates; none when left out. */
+  dayChanges?: DayChange[];
 }
 
 /**
