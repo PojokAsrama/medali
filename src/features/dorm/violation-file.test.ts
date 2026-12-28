@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_FILE_ROWS } from "@/files/csv-file";
 import { absenceKey } from "./absence-key";
 import {
+  ALREADY_RECORDED,
   BAD_ANNOUNCEMENT,
   BAD_DAY,
   BAD_ID_BAM,
@@ -9,7 +10,6 @@ import {
   type FileFacts,
   type FileResident,
   type FileType,
-  FROM_PROPOSAL,
   fileIdBams,
   fileNims,
   NOT_RESIDENT,
@@ -49,7 +49,7 @@ function facts(more: Partial<FileFacts> = {}): FileFacts {
     residents: RESIDENTS,
     types: TYPES,
     savedIdBams: new Set(),
-    proposedAbsences: new Set(),
+    recordedAbsences: new Set(),
     ownStudentId: "own",
     now: NOW,
     ...more,
@@ -243,7 +243,7 @@ describe("readViolationFile and violationFileRows", () => {
     ]);
   });
 
-  it("skips a row whose absence was scheduled from Usulan otomatis already: the same student, type and day", () => {
+  it("skips a row whose absence was recorded by the form or Usulan otomatis already: the same student, type and day", () => {
     const rows = read(
       [
         TITLES,
@@ -251,12 +251,12 @@ describe("readViolationFile and violationFileRows", () => {
         "L-2,4121230002,r_apel,2026-12-28,2026-12-28 21:00,5,TKS",
         "L-3,4121230001,t_makan,2026-12-28,2026-12-28 21:00,5,TKS",
       ],
-      { proposedAbsences: new Set([absenceKey("a", "apel", "2026-12-28")]) },
+      { recordedAbsences: new Set([absenceKey("a", "apel", "2026-12-28")]) },
     );
 
     expect(rows.ready.map((row) => row.idBam)).toEqual(["L-2", "L-3"]);
     expect(rows.skipped).toEqual([
-      { row: 2, nim: "4121230001", reason: FROM_PROPOSAL },
+      { row: 2, nim: "4121230001", reason: ALREADY_RECORDED },
     ]);
   });
 
@@ -268,7 +268,7 @@ describe("readViolationFile and violationFileRows", () => {
       UNKNOWN_CODE,
       BAD_DAY,
       BAD_ANNOUNCEMENT,
-      FROM_PROPOSAL,
+      ALREADY_RECORDED,
       BAD_POINTS,
       UNKNOWN_FOLLOW_UP,
       REPEATED_IN_FILE,

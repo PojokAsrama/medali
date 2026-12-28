@@ -22,7 +22,7 @@ import {
 } from "./test-proposals";
 import { EVERYONE } from "./test-records";
 import { addViolationActor, linesOf, violationsUnder } from "./test-violations";
-import { FROM_PROPOSAL } from "./violation-file";
+import { ALREADY_RECORDED } from "./violation-file";
 import { previewViolationFile } from "./violation-file-check";
 import {
   LIST_ALREADY_SENT,
@@ -109,7 +109,7 @@ describe("scheduleViolationProposals", () => {
       const preview = await previewViolationFile(db, actor, file, NOW);
 
       expect(preview.ok && preview.value.firstSkipped).toMatchObject([
-        { reason: FROM_PROPOSAL },
+        { reason: ALREADY_RECORDED },
       ]);
     });
   });

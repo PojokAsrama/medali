@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
@@ -65,10 +65,11 @@ async function readSavedIdBams(
 }
 
 /**
- * The absences of the students that a violation in force, scheduled from
- * "Usulan otomatis", holds already.
+ * The absences of the students that a violation in force holds already,
+ * recorded by the form or scheduled from "Usulan otomatis": one from no
+ * file. Those of a file are told apart by their id_bam.
  */
-async function readProposedAbsences(
+async function readRecordedAbsences(
   db: Database,
   studentIds: string[],
 ): Promise<Set<string>> {
@@ -83,16 +84,16 @@ async function readProposedAbsences(
     .where(
       and(
         inArray(dormViolations.studentId, studentIds),
-        isNotNull(dormViolations.attendanceCountId),
+        isNull(dormViolations.uploadId),
         isNull(dormViolations.removedAt),
         isNull(dormViolations.cancelledAt),
       ),
     );
-  const proposed = new Set<string>();
+  const recorded = new Set<string>();
   for (const { studentId, typeId, day } of rows) {
-    if (typeId !== null) proposed.add(absenceKey(studentId, typeId, day));
+    if (typeId !== null) recorded.add(absenceKey(studentId, typeId, day));
   }
-  return proposed;
+  return recorded;
 }
 
 /**
@@ -123,7 +124,7 @@ export async function checkViolationFile(
     residents,
     types,
     savedIdBams: await readSavedIdBams(db, fileIdBams(lines.value)),
-    proposedAbsences: await readProposedAbsences(db, studentIds),
+    recordedAbsences: await readRecordedAbsences(db, studentIds),
     ownStudentId: actor.studentId,
     now,
   };

@@ -38,9 +38,10 @@ announced at 19.45, as in the BAM system.
 - When the form or a BAM file already recorded the same type for the
   resident on that day, then no proposal is offered. Confirmed by a
   check.
-- When a proposal was scheduled, then a later BAM file skips its row for
-  the same resident, type and day, with "Sudah tercatat dari Usulan
-  otomatis." Confirmed by a check.
+- When a violation was scheduled from a proposal or recorded by the
+  form, then a later BAM file skips its row for the same resident, type
+  and day, with "Sudah tercatat di Medali dengan jenis yang sama pada
+  hari itu." Confirmed by a check.
 - When a proposal is not ticked, then it is never announced and gives no
   points.
 - When anyone else sends a hand-made tick, or a proposal for a resident
