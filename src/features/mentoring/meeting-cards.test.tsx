@@ -61,6 +61,26 @@ describe("MeetingCards", () => {
     expect(card).not.toContain("Terlaksana");
   });
 
+  it("leaves a meeting of a Kelompok lama after its last one to the new mentor", () => {
+    const [card = ""] = cardsOf(
+      [{ number: 3, stored: null, isPassedOn: true }],
+      true,
+    );
+
+    expect(card).toContain("Dilanjutkan oleh pengasuh baru.");
+    expect(card).not.toContain("Belum diisi");
+    expect(card).not.toContain("href=");
+  });
+
+  it("offers nothing to fill in on a meeting nobody has with the group", () => {
+    const [card = ""] = cardsOf(
+      [{ number: 1, stored: null, mayFillIn: false }],
+      true,
+    );
+
+    expect(card).not.toContain("Isi daftar hadir");
+  });
+
   it("offers Isi daftar hadir on a meeting without a list, to an account that may fill in for the group", () => {
     const [, card = ""] = cardsOf(CARDS, true);
 

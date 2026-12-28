@@ -4,6 +4,11 @@ import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
 import { MEETINGS_PER_PERIOD } from "@/mentoring/meeting-ids";
+import {
+  membersWithMeeting,
+  readOldGroupLines,
+} from "@/mentoring/meeting-owner";
+import { shownDay } from "@/ui/day";
 import type { TabLinksProps } from "@/ui/tab-links";
 import {
   type AttendanceGroup,
@@ -16,6 +21,7 @@ import { AttendanceView } from "./attendance-view";
 import {
   type GroupMember,
   listActiveMembers,
+  listOldMembers,
   readMarks,
   readMeetings,
 } from "./group-meetings";
@@ -35,15 +41,23 @@ import {
 } from "./meetings-overview";
 import styles from "./mentoring.module.css";
 import { MentoringHead } from "./mentoring-head";
+import {
+  listOldAttendanceGroups,
+  type OldAttendanceGroup,
+  type OldGroupTerms,
+} from "./old-attendance-groups";
 
 /** The numbers and the cards of one group in the running period. */
 async function GroupMeetings({
   group,
+  old,
   period,
   mayFillIn,
   openNumber,
 }: {
   group: GroupChoice;
+  /** What the group still takes as a "Kelompok lama", or null for none. */
+  old: OldGroupTerms | null;
   period: AcademicPeriod;
   /** Whether the account may fill in the lists of this group. */
   mayFillIn: boolean;
@@ -52,20 +66,32 @@ async function GroupMeetings({
 }) {
   const db = database();
   const [members, meetings] = await Promise.all([
-    listActiveMembers(db, group.id),
+    old === null
+      ? listActiveMembers(db, group.id)
+      : listOldMembers(db, group.id),
     readMeetings(db, group.id, period.id),
   ]);
-  const marks = await readMarks(
-    db,
-    meetings.map((meeting) => meeting.id),
-  );
-  const overview = meetingsOverview(
-    members.map((member) => member.id),
-    meetings,
-    marks,
-  );
+  const memberIds = members.map((member) => member.id);
+  const [marks, lines] = await Promise.all([
+    readMarks(
+      db,
+      meetings.map((meeting) => meeting.id),
+    ),
+    readOldGroupLines(db, memberIds, period.id),
+  ]);
+  const overview = meetingsOverview(memberIds, meetings, marks);
+  const shown = { id: group.id, isOld: old !== null };
+  const cards = overview.cards.map((card) => {
+    const own = membersWithMeeting(members, lines, shown, card.number);
+    const isPassedOn = old !== null && card.number > old.lastMeeting;
+    // A group without members keeps its cards open, as before.
+    const isOthers = members.length > 0 && own.length === 0;
+    return { ...card, own, isPassedOn, mayFillIn: mayFillIn && !isOthers };
+  });
+  const open = cards.find((card) => card.number === openNumber);
   return (
     <>
+      {old !== null && <OldGroupNote old={old} />}
       <MeetingNumbers
         held={overview.held}
         periodTitle={periodTitle(period)}
@@ -74,19 +100,16 @@ async function GroupMeetings({
         average={overview.average}
         mentor={group.mentor}
       />
-      <MeetingCards
-        cards={overview.cards}
-        groupId={group.id}
-        mayFillIn={mayFillIn}
-      />
-      {openNumber !== null && (
+      <MeetingCards cards={cards} groupId={group.id} mayFillIn={mayFillIn} />
+      {open && !open.isPassedOn && (
         <OpenList
           groupId={group.id}
           period={period}
-          number={openNumber}
-          members={members}
-          kept={keptListOf(openNumber, meetings, marks)}
-          mayFillIn={mayFillIn}
+          old={old}
+          number={open.number}
+          members={open.own}
+          kept={keptListOf(open.number, meetings, marks)}
+          mayFillIn={open.mayFillIn}
         />
       )}
     </>
@@ -101,6 +124,7 @@ async function GroupMeetings({
 function OpenList({
   groupId,
   period,
+  old,
   number,
   members,
   kept,
@@ -108,6 +132,7 @@ function OpenList({
 }: {
   groupId: string;
   period: AcademicPeriod;
+  old: OldGroupTerms | null;
   number: number;
   members: GroupMember[];
   kept: KeptList | null;
@@ -118,6 +143,7 @@ function OpenList({
       <AttendancePanel
         groupId={groupId}
         period={period}
+        old={old}
         number={number}
         members={members}
         kept={kept}
@@ -135,6 +161,21 @@ function OpenList({
   );
 }
 
+/** Says that the group was formed anew, and what its mentor still fills in. */
+function OldGroupNote({ old }: { old: OldGroupTerms }) {
+  const { lastMeeting, regroupedOn } = old;
+  const still =
+    lastMeeting === 0
+      ? "Semua pertemuannya dilanjutkan oleh pengasuh baru."
+      : `Anda masih mengisi dan memperbaiki daftar hadir sampai Pertemuan ${lastMeeting}, selama semester ini berjalan. Pertemuan sesudahnya dilanjutkan oleh pengasuh baru.`;
+  return (
+    <p className={styles.quiet}>
+      <b className={styles.chosen}>Kelompok lama</b> · dirombak pada{" "}
+      {shownDay(regroupedOn)}. {still}
+    </p>
+  );
+}
+
 /** What the tab shows under its head, for the groups an account may read. */
 function Groups({
   groups,
@@ -142,7 +183,7 @@ function Groups({
   fillLimit,
   params,
 }: {
-  groups: AttendanceGroup[];
+  groups: (AttendanceGroup & Partial<Pick<OldAttendanceGroup, "old">>)[];
   period: AcademicPeriod | null;
   /** The groups the account may fill in for, or null for one that only reads. */
   fillLimit: RowLimit | null;
@@ -181,6 +222,7 @@ function Groups({
       )}
       <GroupMeetings
         group={chosen}
+        old={shown.old ?? null}
         period={period}
         mayFillIn={mayFillInFor(fillLimit, shown.mentor?.id ?? null)}
         openNumber={params.number}
@@ -207,10 +249,12 @@ export async function MeetingsScreen({
   params: MeetingsParams;
 }) {
   const db = database();
-  const [groups, period] = await Promise.all([
+  const [inForce, period] = await Promise.all([
     listAttendanceGroups(db, limit),
     readRunningPeriod(db),
   ]);
+  const old =
+    period === null ? [] : await listOldAttendanceGroups(db, limit, period.id);
   return (
     <>
       <MentoringHead
@@ -227,7 +271,7 @@ export async function MeetingsScreen({
       />
       <div className={styles.meetings}>
         <Groups
-          groups={groups}
+          groups={[...inForce, ...old]}
           period={period}
           fillLimit={fillLimit}
           params={params}

@@ -17,6 +17,7 @@ function CardAction({
   groupId: string;
   mayFillIn: boolean;
 }) {
+  if (card.isPassedOn) return null;
   const isFilledIn = card.stored !== null;
   // An account that only reads has nothing to open on an empty meeting.
   if (!mayFillIn && !isFilledIn) return null;
@@ -44,6 +45,9 @@ function CardAction({
 
 function CardLines({ card }: { card: MeetingCard }) {
   const { stored } = card;
+  if (card.isPassedOn) {
+    return <p className={styles.cardLine}>Dilanjutkan oleh pengasuh baru.</p>;
+  }
   if (stored === null) {
     return <p className={styles.cardLine}>Daftar hadir belum diisi.</p>;
   }
@@ -81,10 +85,14 @@ export function MeetingCards({
         <article key={card.number} className={styles.card}>
           <div className={styles.cardHead}>
             <h2 className={styles.cardTitle}>Pertemuan {card.number}</h2>
-            <StateBadge isHeld={card.stored !== null} />
+            {!card.isPassedOn && <StateBadge isHeld={card.stored !== null} />}
           </div>
           <CardLines card={card} />
-          <CardAction card={card} groupId={groupId} mayFillIn={mayFillIn} />
+          <CardAction
+            card={card}
+            groupId={groupId}
+            mayFillIn={card.mayFillIn ?? mayFillIn}
+          />
         </article>
       ))}
     </div>

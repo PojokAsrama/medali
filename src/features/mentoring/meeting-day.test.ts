@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { lastMeetingDay, meetingDayFault } from "./meeting-day";
+import { lastMeetingDay, meetingDayFault, oldGroupFault } from "./meeting-day";
 
 const PERIOD = { startsOn: "2026-08-01", endsOn: "2027-01-31" };
 const TODAY = "2026-10-13";
+
+describe("oldGroupFault", () => {
+  const OLD = { lastMeeting: 2, regroupedOn: "2026-10-01" };
+
+  it("takes a meeting up to the last one, held up to the day of the regrouping", () => {
+    const heldOn = OLD.regroupedOn;
+
+    expect(oldGroupFault({ number: 2, heldOn }, OLD)).toBeNull();
+    expect(lastMeetingDay(PERIOD, TODAY, OLD)).toBe(heldOn);
+  });
+
+  it("refuses a later meeting and a later day", () => {
+    const later = oldGroupFault({ number: 3, heldOn: "2026-09-01" }, OLD);
+
+    expect(later).toContain("dilanjutkan oleh pengasuh baru");
+    const day = oldGroupFault({ number: 1, heldOn: "2026-10-02" }, OLD);
+    expect(day).toContain("1 Okt 2026");
+  });
+});
 
 describe("meetingDayFault", () => {
   it.each(["2026-08-01", "2026-09-15", "2026-10-13"])(

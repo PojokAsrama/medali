@@ -27,6 +27,13 @@ export interface MeetingCard {
   number: number;
   /** Null for a meeting that is not filled in. */
   stored: (StoredMeeting & { counts: MarkCounts }) | null;
+  /** Whether a "Kelompok lama" leaves the meeting to the new mentor. */
+  isPassedOn?: boolean;
+  /**
+   * Whether the account may fill in this meeting, when that is not the
+   * same for every card of the group.
+   */
+  mayFillIn?: boolean;
 }
 
 export interface MeetingsOverview {

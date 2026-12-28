@@ -21,6 +21,24 @@ export async function lockGroup(
   return group !== undefined;
 }
 
+/**
+ * Holds a group as `lockGroup` does, also one that is ended, and tells
+ * which it is. It does not ask for a group in force: a save that waited
+ * for a regrouping then finds the group as that one left it, a "Kelompok
+ * lama" whose lists its mentor may still fill in.
+ */
+export async function lockAnyGroup(
+  tx: Database,
+  groupId: string,
+): Promise<{ isEnded: boolean } | null> {
+  const [group] = await tx
+    .select({ endedAt: mentorGroups.endedAt })
+    .from(mentorGroups)
+    .where(eq(mentorGroups.id, groupId))
+    .for("no key update");
+  return group === undefined ? null : { isEnded: group.endedAt !== null };
+}
+
 /** The account that holds a group today, or null for a group without a mentor. */
 export async function readMentorOfToday(
   tx: Database,
