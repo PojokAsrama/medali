@@ -50,5 +50,5 @@ None.
 
 1. [x] Keep the switch of each floor with its history, and give the two
    actions back to students on an open floor.
-2. [ ] Turn floors on and off on "Komandan lantai".
+2. [x] Turn floors on and off on "Komandan lantai".
 3. [ ] Show a resident of an open floor their attendance without Klarifikasi.
