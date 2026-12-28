@@ -4462,6 +4462,7 @@ describe("may", () => {
       "view_own_dorm_activities",
       "view_own_dorm_attendance",
       "fill_floor_attendance",
+      "fill_switched_floor_attendance",
       "see_own_floor_reasons",
       "ask_dorm_leave",
       "report_dorm_return",
@@ -5855,4 +5856,16 @@ describe("dormReachForAction", () => {
       }
     },
   );
+});
+
+describe("turning floor attendance on in MEDALI", () => {
+  const switchers: RoleId[] = ["dorm_manager", "bam_kabid_sisfo"];
+
+  it("is for Pengelola Asrama and BAM - Kabid Sisfo only", () => {
+    for (const role of Object.keys(ROLES) as RoleId[]) {
+      expect(may([role], "open_floor_attendance")).toBe(
+        switchers.includes(role),
+      );
+    }
+  });
 });

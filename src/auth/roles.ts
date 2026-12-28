@@ -39,6 +39,7 @@ export const ACTIONS = [
   "view_dorm_attendance",
   "view_own_dorm_attendance",
   "fill_floor_attendance",
+  "fill_switched_floor_attendance",
   "fill_any_floor",
   "fill_worship_attendance",
   "report_all_floors",
@@ -46,6 +47,7 @@ export const ACTIONS = [
   "see_own_floor_reasons",
   "view_floor_commanders",
   "change_floor_commanders",
+  "open_floor_attendance",
   "view_dorm_leave",
   "decide_dorm_leave",
   "review_dorm_leave",
@@ -220,6 +222,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_own_dorm_attendance: "Melihat kehadiran kegiatan asrama sendiri",
   fill_floor_attendance:
     "Mengisi presensi lantai sendiri sebagai komandan lantai, kecuali kegiatan ibadah",
+  fill_switched_floor_attendance:
+    "Mengisi presensi lantai sendiri sebagai komandan lantai, bila lantainya sudah dinyalakan di MEDALI",
   fill_any_floor: "Mengisi presensi lantai mana pun, kecuali kegiatan ibadah",
   fill_worship_attendance:
     "Mengisi presensi lantai kegiatan ibadah; BAM - Kerohanian hanya untuk penghuni agamanya",
@@ -231,6 +235,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat dan memilih Haid dan Mandi wajib di lantai yang dikomandani",
   view_floor_commanders: "Melihat kamar komandan lantai",
   change_floor_commanders: "Mengganti kamar komandan lantai",
+  open_floor_attendance:
+    "Menyalakan dan mematikan presensi lantai di MEDALI, per lantai",
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
   review_sick_dorm_leave:
@@ -477,6 +483,8 @@ export interface Role {
   opensDormOnCards?: boolean;
   /** Those of its actions refused while `ACTIONS_PAUSED` is on. */
   pausedActions?: readonly Action[];
+  /** Those of its paused actions a floor switched on gives back to those who live on it. */
+  floorSwitchActions?: readonly Action[];
   /** Those of its tabs closed while its actions are paused. */
   pausedTabs?: RoleTabs;
   rows: RowRule;
@@ -846,6 +854,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_own_dorm_activities",
       "view_own_dorm_attendance",
       "fill_floor_attendance",
+      "fill_switched_floor_attendance",
       "see_own_floor_reasons",
       "ask_dorm_leave",
       "report_dorm_return",
@@ -876,6 +885,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
     ],
+    floorSwitchActions: ["view_own_dorm_attendance", "fill_floor_attendance"],
     pausedTabs: { dorm: ["cleaning"] },
     rows: "self",
   },
@@ -903,6 +913,7 @@ export const ROLES: Record<RoleId, Role> = {
       "edit_dorm_activities",
       "view_dorm_attendance",
       "view_floor_commanders",
+      "open_floor_attendance",
       "change_floor_commanders",
       "fill_any_floor",
       "fill_worship_attendance",
@@ -953,6 +964,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_all_dorm_damage",
       "cancel_any_dorm_damage",
       "extend_dorm_leave",
+      "open_floor_attendance",
       "change_floor_commanders",
       "erase_dorm_activities",
       "manage_dorm_violation_types",

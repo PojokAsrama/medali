@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may, worshipReachOf } from "@/auth/access";
+import { may, mayWhereFloorIsOpen, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
@@ -23,6 +23,7 @@ import {
 } from "./floor-attendance-input";
 import {
   FLOOR_CHANGED,
+  FLOOR_CLOSED,
   FLOOR_NOT_STARTED,
   GHUSL_USED_UP,
   NOT_BY_COMMANDERS,
@@ -49,6 +50,7 @@ import {
   type KeptChoices,
   seesFloor,
 } from "./floor-choices";
+import { isFloorOpen } from "./floor-switches";
 import { readReasonSight } from "./reason-sight";
 
 type Commander = Pick<Account, "id" | "roles" | "studentId">;
@@ -88,7 +90,13 @@ async function wrongFiller(
   );
   if (dorms.includes(floor.dorm)) return null;
   const commanded = await readCommandedFloor(tx, actor, day);
-  return sameFloor(commanded, floor) ? null : NOT_FLOOR_COMMANDER;
+  if (sameFloor(commanded, floor)) return null;
+  // Said apart: a commander whose floor was turned off is still its commander.
+  const isClosed =
+    mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") &&
+    !may(actor.roles, "fill_floor_attendance") &&
+    !(await isFloorOpen(tx, floor, day));
+  return isClosed ? FLOOR_CLOSED : NOT_FLOOR_COMMANDER;
 }
 
 /** Where a floor save happens, and what the floor kept before it. */
@@ -207,7 +215,7 @@ async function saveIn(
 /** Whether the actor's roles let it fill a floor at all. */
 function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
   return (
-    may(actor.roles, "fill_floor_attendance") ||
+    mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") ||
     may(actor.roles, "fill_any_floor") ||
     may(actor.roles, "fill_worship_attendance")
   );

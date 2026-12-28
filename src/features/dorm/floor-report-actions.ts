@@ -24,7 +24,8 @@ async function anyFloorReporter(): Promise<Account> {
 /** The signed-in account when its role may fill its own floor; any other is refused. */
 async function commanderReporter(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "fill_floor_attendance")) forbidden();
+  if (!account || !may(account.roles, "fill_switched_floor_attendance"))
+    forbidden();
   return account;
 }
 
