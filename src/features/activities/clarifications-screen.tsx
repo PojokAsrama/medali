@@ -56,6 +56,7 @@ export function ClarificationsScreen({
         <h2 className={shared.heading}>Klarifikasi kehadiran</h2>
         <ClarificationFilterRow
           filters={filters}
+          page={askedPage}
           choices={clarifications.choices}
         />
         <RemoveAllButton

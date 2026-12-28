@@ -107,9 +107,12 @@ export function ClarificationFiltersView({
  */
 export function ClarificationFilterRow({
   filters,
+  page,
   choices,
 }: {
   filters: ClarificationFilters;
+  /** The page of the cards the address asked for. */
+  page: number;
   choices: ScheduleChoice[];
 }) {
   const router = useRouter();
@@ -119,15 +122,17 @@ export function ClarificationFilterRow({
    * adds to it, not to what the page shows, which may still be loading.
    */
   const [asked, setAsked] = useState(filters);
-  const heldAddress = clarificationListAddress(filters);
+  const heldAddress = clarificationListAddress(filters, page);
   const [held, setHeld] = useState(heldAddress);
 
   // The address changed. When that was not asked here, as on going back,
   // the fields show what the address holds; the answer to an earlier text
-  // must not replace a later one that is still being typed.
+  // must not replace a later one that is still being typed. The page counts
+  // too: stepping to one gives up a choice that was still loading.
   if (held !== heldAddress) {
     setHeld(heldAddress);
-    if (heldAddress !== clarificationListAddress(asked)) {
+    const heldFilters = clarificationListAddress(filters);
+    if (heldFilters !== clarificationListAddress(asked)) {
       setAsked(filters);
       setTyped(filters.query);
     }
