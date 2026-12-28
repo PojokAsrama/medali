@@ -55,6 +55,11 @@ describe("may", () => {
     );
     expect(openers).toEqual(["dorm_manager"]);
     expect(mayOpenTab(["dorm_manager"], "settings", "users")).toBe(false);
+    // Pengaturan still opens on its first tab, as before.
+    expect(paths(tabsFor(["dorm_manager"], "settings"))).toEqual([
+      "mahasiswa",
+      "bam",
+    ]);
   });
 
   it("lets only Kepala Unit and Pegawai UPK manage the posters of Pengumuman", () => {

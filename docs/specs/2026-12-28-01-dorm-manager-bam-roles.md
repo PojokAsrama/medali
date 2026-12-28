@@ -51,6 +51,8 @@ get only that panel: staff accounts and staff roles stay with Kepala Unit.
 1. Pengelola Asrama may give every BAM role that Kepala Unit may give.
 2. The panel is a tab of its own for Pengelola Asrama, since the tab
    "Pengguna dan peran" also shows the staff accounts.
+3. An account that is both Kepala Unit and Pengelola Asrama has the panel
+   in both places, as tabs add up over all roles of an account.
 
 ## Steps
 

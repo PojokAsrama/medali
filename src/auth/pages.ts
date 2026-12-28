@@ -115,12 +115,12 @@ export const PAGES = [
     title: "Pengaturan",
     tabs: [
       { id: "users", path: "pengguna", title: "Pengguna dan peran" },
-      { id: "bam_roles", path: "bam", title: "Peran BAM" },
       {
         id: "new_students",
         path: "mahasiswa",
         title: "Pengguna mahasiswa",
       },
+      { id: "bam_roles", path: "bam", title: "Peran BAM" },
       { id: "academic_periods", path: "periode", title: "Periode akademik" },
       { id: "proof_files", path: "berkas", title: "Berkas bukti" },
     ],
