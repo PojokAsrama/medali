@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { database } from "@/db/database";
 import type { OutsideStudent } from "./add-member";
 import styles from "./cohort-assignments.module.css";
@@ -57,10 +58,13 @@ export function DraftSteps({
   needed,
   mayFix,
   openGroupId,
+  children,
 }: PlaceableStudents & {
   assignment: StoredAssignment;
   mayFix: boolean;
   openGroupId: string | null;
+  /** What stands between the two steps. */
+  children?: ReactNode;
 }) {
   const check = checkOfGroups(assignment.groups, allowed, needed);
   const neededIds = new Set(needed.map((student) => student.id));
@@ -81,6 +85,7 @@ export function DraftSteps({
         outside={studentsOutside(assignment.groups, students)}
         openGroupId={openGroupId}
       />
+      {children}
       <FixingPanel
         assignment={assignment}
         isComplete={check.isComplete}

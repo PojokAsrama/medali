@@ -9,11 +9,13 @@ import { statusAfter } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
 import { DraftSteps } from "./draft-steps";
 import { FormingPanel } from "./forming-panel";
-import { readGroupsToRegroup } from "./old-groups";
+import { chosenGroups, readGroupsToRegroup } from "./old-groups";
 import { OldGroupsPanel } from "./old-groups-panel";
 import { OneSaveAtATime } from "./one-save";
 import { readPlaceableStudents } from "./placeable-students";
+import { readRegroupSummary } from "./read-regroup-summary";
 import { roundTitle } from "./regroup-links";
+import { RegroupSummaryPanel } from "./regroup-summary-panel";
 import { readAssignment } from "./stored-assignment";
 
 function RegroupHead({ stage, round }: AssignmentKey) {
@@ -63,6 +65,15 @@ export async function OpenRegroup({
     ? await readPlaceableStudents(db, limit, assignmentKey)
     : null;
   const formed = assignment && assignment.groups.length > 0 ? assignment : null;
+  const summary =
+    formed && showsSteps
+      ? await readRegroupSummary(
+          db,
+          assignmentKey.periodId,
+          chosenGroups(groups),
+          formed.groups,
+        )
+      : null;
   return (
     <OneSaveAtATime key={`${stage} ${round}`}>
       <RegroupHead {...assignmentKey} />
@@ -87,7 +98,9 @@ export async function OpenRegroup({
           {...placeable}
           mayFix={mayFix}
           openGroupId={openGroupId}
-        />
+        >
+          {summary && <RegroupSummaryPanel summary={summary} />}
+        </DraftSteps>
       )}
     </OneSaveAtATime>
   );
