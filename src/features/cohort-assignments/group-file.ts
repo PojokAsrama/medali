@@ -18,20 +18,21 @@ export const MIXED_GROUP = "Kelompok berisi prodi/jalur berbeda.";
 export const NO_GROUP_IN_FILE =
   "Tidak ada kelompok yang bisa disimpan dari berkas ini. Perbaiki baris yang dilewati, lalu unggah lagi.";
 
-const REPLACE_DRAFT =
-  "Ganti draf dengan isi berkas ini? Susunan dan pengasuh pada draf akan diganti.";
-const REPLACE_SUBMITTED =
-  "Ganti draf dengan isi berkas ini? Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf, dan susunan serta pengasuhnya diganti.";
+const REPLACES_DRAFT = "Susunan dan pengasuh pada draf akan diganti.";
+const REPLACES_SUBMITTED =
+  "Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf, dan susunan serta pengasuhnya diganti.";
 
 /**
- * What "Simpan" asks before a file replaces what the Tahapan holds, or
- * null for a Tahapan without a penetapan, where nothing is replaced.
+ * What "Simpan" asks before new groups, those of a file when nothing else
+ * is named, replace what the Tahapan holds, or null for a Tahapan without a penetapan, where nothing is replaced.
  */
 export function askBeforeReplacing(
   status: AssignmentStatus | null,
+  by = "isi berkas ini",
 ): string | null {
   if (status === null) return null;
-  return status === "submitted" ? REPLACE_SUBMITTED : REPLACE_DRAFT;
+  const replaced = status === "submitted" ? REPLACES_SUBMITTED : REPLACES_DRAFT;
+  return `Ganti draf dengan ${by}? ${replaced}`;
 }
 
 /** Why a known student who does not wait for a group of the Tahapan is skipped. */
