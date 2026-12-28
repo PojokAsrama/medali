@@ -114,45 +114,47 @@ export function ClarificationFilterRow({
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState(filters.query);
-  /** The text the address was last asked to hold by the typing here. */
-  const [asked, setAsked] = useState(filters.query);
-  const [held, setHeld] = useState(filters.query);
+  /**
+   * What the address was last asked to hold from here. The next choice
+   * adds to it, not to what the page shows, which may still be loading.
+   */
+  const [asked, setAsked] = useState(filters);
+  const heldAddress = clarificationListAddress(filters);
+  const [held, setHeld] = useState(heldAddress);
 
-  // The address changed. When that was not the typing here, as on going
-  // back, the field shows what the address holds; the answer to an
-  // earlier text must not replace a later one that is still being typed.
-  if (held !== filters.query) {
-    setHeld(filters.query);
-    if (filters.query !== asked) setTyped(filters.query);
+  // The address changed. When that was not asked here, as on going back,
+  // the fields show what the address holds; the answer to an earlier text
+  // must not replace a later one that is still being typed.
+  if (held !== heldAddress) {
+    setHeld(heldAddress);
+    if (heldAddress !== clarificationListAddress(asked)) {
+      setAsked(filters);
+      setTyped(filters.query);
+    }
   }
 
-  const { query: heldQuery, status, stage, scheduleId } = filters;
   useEffect(() => {
     const query = searchText(typed) ?? "";
-    if (query === heldQuery) return;
+    if (query === asked.query) return;
     const timer = setTimeout(() => {
-      setAsked(query);
-      router.replace(
-        clarificationListAddress({ query, status, stage, scheduleId }),
-      );
+      const next = { ...asked, query };
+      setAsked(next);
+      router.replace(clarificationListAddress(next));
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [typed, heldQuery, status, stage, scheduleId, router]);
+  }, [typed, asked, router]);
 
   return (
     <ClarificationFiltersView
       typed={typed}
-      chosen={{ status, stage, scheduleId }}
+      chosen={asked}
       choices={choices}
       onTyped={setTyped}
-      onChosen={(chosen) =>
-        router.push(
-          clarificationListAddress({
-            ...chosen,
-            query: searchText(typed) ?? "",
-          }),
-        )
-      }
+      onChosen={(chosen) => {
+        const next = { ...chosen, query: searchText(typed) ?? "" };
+        setAsked(next);
+        router.push(clarificationListAddress(next));
+      }}
     />
   );
 }
