@@ -11,6 +11,7 @@ import { hoursWords } from "./activity-words";
 import { NOT_COUNTED_YET, type Participant } from "./count-view";
 import {
   saveAnyFloorAttendanceAction,
+  saveDutyAttendanceAction,
   saveFloorAttendanceAction,
   saveWorshipAttendanceAction,
 } from "./floor-attendance-actions";
@@ -239,9 +240,11 @@ function FloorRooms({
 
 /** The "Simpan" for the activity, by the right each asks for. */
 function saveActionOf(activity: ActivityRow, byStaff: boolean) {
-  if (!byStaff) return saveFloorAttendanceAction;
-  if (isFilledByKerohanian(activity)) return saveWorshipAttendanceAction;
-  return saveAnyFloorAttendanceAction;
+  // A commander never fills a worship activity: there it is the officer.
+  if (isFilledByKerohanian(activity)) {
+    return byStaff ? saveWorshipAttendanceAction : saveDutyAttendanceAction;
+  }
+  return byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction;
 }
 
 /**

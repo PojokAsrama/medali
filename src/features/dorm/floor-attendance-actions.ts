@@ -33,19 +33,22 @@ async function anyFloorFiller(): Promise<Account> {
 }
 
 /**
- * The signed-in account when its role may fill the worship attendance,
- * or may be an officer; whether it is on duty is decided by the save.
+ * The signed-in account when its role may fill the worship attendance;
+ * any other is refused.
  */
 async function worshipFiller(): Promise<Account> {
   const account = await currentAccount();
-  if (
-    !account ||
-    !(
-      may(account.roles, "fill_worship_attendance") ||
-      may(account.roles, "fill_worship_duty")
-    )
-  )
-    forbidden();
+  if (!account || !may(account.roles, "fill_worship_attendance")) forbidden();
+  return account;
+}
+
+/**
+ * The signed-in account when it may be a Kerohanian officer; whether it
+ * is on duty is decided by the save.
+ */
+async function officer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_worship_duty")) forbidden();
   return account;
 }
 
@@ -77,6 +80,15 @@ export async function saveWorshipAttendanceAction(
   form: FormData,
 ): Promise<FloorFormState> {
   const actor = await worshipFiller();
+  return saveAs(actor, before, form);
+}
+
+/** "Simpan" of a floor at a worship activity, by the officer on duty. */
+export async function saveDutyAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await officer();
   return saveAs(actor, before, form);
 }
 
