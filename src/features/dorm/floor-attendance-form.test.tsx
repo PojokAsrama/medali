@@ -155,7 +155,12 @@ describe("Presensi lantai", () => {
     expect(fillAll).toBeGreaterThan(-1);
     expect(fillAll).toBeLessThan(room334);
     expect(empty).toBeGreaterThan(room334);
-    expect(shown.match(/<button type="button"/g)).toHaveLength(2);
+    expect(shown.match(/<button type="button"/g)).toHaveLength(3);
+    // The third is the report, which waits for the floor to be saved.
+    expect(shown).toMatch(
+      /<button type="button"[^>]* disabled="">Belum diisi</,
+    );
+    expect(shown).toContain("Jumlah 3 · Hadir 1 · Kurang 2");
     expect(shown).toContain('aria-label="Hadir semua Kamar 301"');
     expect(shown).toContain('aria-label="Kosongkan Kamar 334"');
   });

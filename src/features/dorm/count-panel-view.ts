@@ -43,6 +43,8 @@ export async function loadCountPanel(
       dorms: readonly CommanderDorm[];
       religions: ReligionReach;
     };
+    /** The dorms the account may make "Laporan akumulasi" of; none when left out. */
+    recap?: readonly CommanderDorm[];
     /** Where the account sees Haid and Mandi wajib; nowhere when left out. */
     sight?: ReasonSight;
   } | null = null,
@@ -56,8 +58,23 @@ export async function loadCountPanel(
       ? (floors.worship ?? NO_WORSHIP)
       : { dorms: floors.dorms, religions: "every_religion" as const };
     if (dorms.length === 0) return { kind: "by_commanders", activity };
+    // A report names the whole floor, so it needs every religion.
+    const fillsAll = religions === "every_religion";
+    // The same floors as for a report of one: those it fills, once started.
+    const mayRecap =
+      fillsAll &&
+      day === now.day &&
+      hasStarted({ ...activity, day }, now) &&
+      dorms.some((dorm) => floors.recap?.includes(dorm));
     if (floor === null || !dorms.includes(floor.dorm)) {
-      return { kind: "floors", activity, dorms, floor: null };
+      return {
+        mayRecap,
+        kind: "floors",
+        activity,
+        dorms,
+        floor: null,
+        mayReport: false,
+      };
     }
     const sight = floors.sight ?? NO_SIGHT;
     const panel = await readFloorPanel(
@@ -69,7 +86,16 @@ export async function loadCountPanel(
       sight,
       religions,
     );
-    return { kind: "floors", activity, dorms, floor: panel };
+    // A report is for staff who may fill any floor, of a floor they fill.
+    const mayReport = fillsAll && floors.dorms.includes(floor.dorm);
+    return {
+      kind: "floors",
+      activity,
+      dorms,
+      floor: panel,
+      mayReport,
+      mayRecap,
+    };
   }
   if (activity.byFloorCommanders) return { kind: "by_commanders", activity };
   const held = { ...activity, day };

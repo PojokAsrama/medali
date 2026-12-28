@@ -3,6 +3,7 @@ import type { Participant } from "./count-view";
 import {
   choicesIn,
   floorMarks,
+  floorNumbers,
   floorResidents,
   floorRooms,
   floorStatusWords,
@@ -45,6 +46,18 @@ describe("floorRooms", () => {
 
   it("gives no rooms for a floor without residents", () => {
     expect(floorRooms([])).toEqual([]);
+  });
+});
+
+describe("floorNumbers", () => {
+  it("counts Telat as Hadir, and Izin and Tidak hadir as Kurang", () => {
+    const residents = [ON_3, ALSO_ON_3, ON_4, OTHER_DORM];
+    const choices = { a: "present", b: "late", c: "excused" } as const;
+    expect(floorNumbers(residents, choices)).toEqual({
+      total: 4,
+      present: 2,
+      missing: 2,
+    });
   });
 });
 
