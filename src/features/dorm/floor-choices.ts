@@ -55,6 +55,17 @@ const MENSTRUATION_DORM: DormId = "cipta_bakti";
 /** Mandi wajib is for the residents of Dana Rakca, putra. */
 const GHUSL_DORM: DormId = "dana_rakca";
 
+/**
+ * Whether those filled are of no Muslim, as for the other groups of
+ * Kerohanian: they choose Haid for their residents, never Mandi wajib.
+ */
+export function fillsHaidOnly(
+  religions: "every_religion" | readonly string[],
+): boolean {
+  if (religions === "every_religion") return false;
+  return religions.length > 0 && !religions.includes("islam");
+}
+
 /** What an activity allows beyond Hadir, Telat and Tidak hadir. */
 export interface AllowedReasons {
   allowsMenstruation: boolean;

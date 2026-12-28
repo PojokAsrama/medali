@@ -19,6 +19,7 @@ import {
 } from "./floor-attendance-view";
 import {
   type FloorChoices,
+  fillsHaidOnly,
   GHUSL_MONTHLY_LIMIT,
   type KeptChoices,
   type ReasonSight,
@@ -27,11 +28,19 @@ import {
 } from "./floor-choices";
 import { readReasonSight } from "./reason-sight";
 
-/** The kept choices as an account is shown them: Izin for a reason it may not see. */
-function shownChoices(choices: KeptChoices, sees: boolean): FloorChoices {
+/**
+ * The kept choices as an account is shown them: Izin for a reason it may
+ * not see, Mandi wajib among them for one that chooses Haid only.
+ */
+function shownChoices(
+  choices: KeptChoices,
+  sees: boolean,
+  haidOnly: boolean,
+): FloorChoices {
   const shown: FloorChoices = {};
   for (const [id, choice] of Object.entries(choices)) {
-    shown[id] = shownChoice(choice, sees);
+    const isHidden = haidOnly && choice === "ghusl";
+    shown[id] = shownChoice(choice, sees && !isHidden);
   }
   return shown;
 }
@@ -62,15 +71,20 @@ async function panelOf(
   residents: Participant[],
   day: string,
   sight: ReasonSight,
+  haidOnly = false,
 ): Promise<FloorPanelView> {
   const stored = await readStoredCount(db, activity.id, day);
   const kept = await readKeptFloor(db, stored?.id ?? null, floor);
-  const seesReasons = seesFloor(sight, floor);
+  const seesReasons = haidOnly || seesFloor(sight, floor);
   // A floor not filled yet starts with everybody Tidak hadir.
   const choices =
     kept === null
       ? {}
-      : shownChoices(choicesIn(stored?.marks ?? {}, residents), seesReasons);
+      : shownChoices(
+          choicesIn(stored?.marks ?? {}, residents),
+          seesReasons,
+          haidOnly,
+        );
   const countId = stored?.id ?? null;
   const ghuslUsedUp = await readGhuslUsedUp(
     db,
@@ -114,7 +128,9 @@ export async function readFloorPanel(
   }
   const participants = await readParticipants(db, activity, day, religions);
   const residents = floorResidents(participants, floor);
-  return panelOf(db, activity, floor, residents, day, sight);
+  const haidOnly = isFilledByKerohanian(activity) && fillsHaidOnly(religions);
+  const offered = haidOnly ? { ...activity, allowsGhusl: false } : activity;
+  return panelOf(db, offered, floor, residents, day, sight, haidOnly);
 }
 
 /**

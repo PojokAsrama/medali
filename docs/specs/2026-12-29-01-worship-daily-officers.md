@@ -52,4 +52,4 @@ None.
    "Salin hari sebelumnya", for the managers only.
 2. [x] Let the officer on duty fill, and refuse everyone else.
 3. [x] "Petugas Kerohanian" for the managers, and what the officer fills.
-4. [ ] Haid for the residents of the other groups.
+4. [x] Haid for the residents of the other groups.

@@ -44,6 +44,7 @@ import {
   choicesFor,
   type FloorChoice,
   type FloorChoices,
+  fillsHaidOnly,
   GHUSL_MONTHLY_LIMIT,
   isExcused,
   type KeptChoice,
@@ -203,12 +204,15 @@ async function saveIn(
   }
 
   const sight = await readReasonSight(tx, actor, sent.day);
+  const haidOnly = fill !== null && fillsHaidOnly(fill.religions);
   const kept = await keptChoicesOf(tx, residents, choices, {
-    activity: held,
+    activity: haidOnly ? { ...held, allowsGhusl: false } : held,
     day: sent.day,
     kept: keptCount,
     seesReasons:
-      seesFloor(sight, sent.floor) || (fill?.dutySeesReasons ?? false),
+      haidOnly ||
+      seesFloor(sight, sent.floor) ||
+      (fill?.dutySeesReasons ?? false),
   });
   if (!kept.ok) return kept;
 
