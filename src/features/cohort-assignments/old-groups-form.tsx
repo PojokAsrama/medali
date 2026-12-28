@@ -155,8 +155,8 @@ export function OldGroupsForm({
       </div>
       {isNoneTicked && hasSaved && (
         <p className={styles.held} role="status">
-          Tidak ada kelompok yang dicentang. Jika disimpan, perombakan ini
-          dikosongkan dan kelompok barunya tidak punya anggota lagi.
+          Semua centang sudah dihapus. Jika disimpan, perombakan ini dikosongkan
+          dan kelompok barunya tidak punya anggota lagi.
         </p>
       )}
       <div className={shared.actions}>
