@@ -16,7 +16,7 @@ export function AttendanceNumbers({
   todayCount: number;
   dorm: DormId;
 }) {
-  const { present, absent } = attendance;
+  const { present, absent, mayClarify } = attendance;
   const announced = present + absent;
   const rate = attendanceRate(present, announced) ?? 0;
   return (
@@ -26,9 +26,9 @@ export function AttendanceNumbers({
         Badan Asrama Mahasiswa. Setelah kegiatan, BAM mengumumkan
         ketidakhadiran. Kegiatan yang belum diumumkan belum dihitung. Kegiatan
         pada waktu izin pesiar atau izin khusus yang disetujui tercatat Izin dan
-        tidak dihitung; pada waktu ITMK yang disetujui tercatat Hadir. Bila Anda
-        tercatat tidak hadir, ajukan klarifikasi dari tabel riwayat paling
-        lambat {CLARIFICATION_DAYS} hari setelah kegiatan.
+        tidak dihitung; pada waktu ITMK yang disetujui tercatat Hadir.
+        {mayClarify &&
+          ` Bila Anda tercatat tidak hadir, ajukan klarifikasi dari tabel riwayat paling lambat ${CLARIFICATION_DAYS} hari setelah kegiatan.`}
       </p>
       <NumberCards>
         <NumberCard
@@ -39,18 +39,24 @@ export function AttendanceNumbers({
         <NumberCard
           label="Tercatat tidak hadir"
           amount={absent}
-          note="dapat diklarifikasi, kecuali presensi per lantai"
+          note={
+            mayClarify
+              ? "dapat diklarifikasi, kecuali presensi per lantai"
+              : "dari kegiatan yang diumumkan"
+          }
         />
         <NumberCard
           label="Kegiatan hari ini"
           amount={todayCount}
           note={DORM_NAMES[dorm]}
         />
-        <NumberCard
-          label="Klarifikasi aktif"
-          amount={attendance.waitingClarifications}
-          note="menunggu BAM atau pengelola"
-        />
+        {mayClarify && (
+          <NumberCard
+            label="Klarifikasi aktif"
+            amount={attendance.waitingClarifications}
+            note="menunggu BAM atau pengelola"
+          />
+        )}
       </NumberCards>
     </>
   );

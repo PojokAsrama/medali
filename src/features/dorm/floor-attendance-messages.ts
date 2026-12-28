@@ -8,6 +8,11 @@
  * account that is not a floor commander of that floor and may not fill
  * it as staff, BAM - Kerohanian among them.
  */
+export const FLOOR_CLOSED = {
+  ok: false,
+  error: "Presensi lantai ini belum dibuka di MEDALI. Isi di web BAM.",
+} as const;
+
 export const NOT_FLOOR_COMMANDER = {
   ok: false,
   error: "Presensi lantai ini hanya diisi oleh komandan lantainya.",

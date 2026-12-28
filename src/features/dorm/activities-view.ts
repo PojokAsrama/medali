@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
-import { worshipReachOf } from "@/auth/access";
+import { may, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
@@ -16,6 +16,8 @@ import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities, readWeekActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
+import type { FloorSwitch } from "./floor-switch-words";
+import { readFloorSwitches } from "./floor-switches";
 import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
 import { mayUploadSchedule } from "./schedule-file-check";
@@ -68,6 +70,8 @@ export type ActivitiesView =
       floors: FloorCommander[];
       /** The dorms whose commander rooms the account may change that day. */
       changeable: readonly CommanderDorm[];
+      /** The switch of each floor ever changed; null for an account that may not turn floors on. */
+      switches: FloorSwitch[] | null;
     };
 
 /** Who reads the screen, and when. */
@@ -155,7 +159,7 @@ export async function loadActivitiesView(
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
   }
   if (params.view === "komandan") {
-    const [floors, changeable] = await Promise.all([
+    const [floors, changeable, switches] = await Promise.all([
       readFloorCommanders(db, params.day),
       readCommanderDormsReached(
         db,
@@ -163,8 +167,12 @@ export async function loadActivitiesView(
         "change_floor_commanders",
         params.day,
       ),
+      may(reader.actor.roles, "open_floor_attendance")
+        ? readFloorSwitches(db)
+        : null,
     ]);
-    return { view: "komandan", day: params.day, floors, changeable };
+    const day = params.day;
+    return { view: "komandan", day, floors, changeable, switches };
   }
   const { attendanceVisible } = reader;
   const [activities, groups, attendance] = await Promise.all([

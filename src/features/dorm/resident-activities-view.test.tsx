@@ -42,6 +42,7 @@ function view(
 const ATTENDANCE: OwnAttendance = {
   present: 11,
   absent: 1,
+  mayClarify: true,
   history: [
     {
       activityId: "a",
@@ -100,7 +101,13 @@ describe("the attendance of a resident", () => {
   it("shows 0% before anything was announced", () => {
     const shown = view(
       {},
-      { present: 0, absent: 0, history: [], waitingClarifications: 0 },
+      {
+        present: 0,
+        absent: 0,
+        history: [],
+        waitingClarifications: 0,
+        mayClarify: true,
+      },
     );
 
     expect(shown).toContain(">0%</dd>");
@@ -177,5 +184,19 @@ describe("Kegiatan asrama for a resident", () => {
 
     expect(shown).not.toContain("<button");
     expect(shown).not.toContain("<form");
+  });
+});
+
+describe("the attendance of a resident who may not send a clarification", () => {
+  it("shows the numbers and Riwayat with nothing about Klarifikasi", () => {
+    const shown = view({}, { ...ATTENDANCE, mayClarify: false });
+
+    expect(shown).toContain("Riwayat");
+    expect(shown).toContain("Apel pagi uji");
+    expect(shown).not.toContain("<th>Klarifikasi</th>");
+    expect(shown).not.toContain("Ajukan klarifikasi");
+    expect(shown).not.toContain("ajukan klarifikasi");
+    expect(shown).not.toContain("Klarifikasi aktif");
+    expect(shown).not.toContain("diverifikasi");
   });
 });

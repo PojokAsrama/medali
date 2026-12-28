@@ -134,7 +134,10 @@ export function ResidentActivitiesView({
         <section className={styles.part}>
           <h2 className={shared.heading}>Riwayat</h2>
           <div className={shared.panel}>
-            <HistoryTable history={attendance.history} />
+            <HistoryTable
+              history={attendance.history}
+              mayClarify={attendance.mayClarify}
+            />
           </div>
         </section>
       )}

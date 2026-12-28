@@ -120,6 +120,7 @@ function OpenList({
         floors={view.floors}
         now={now}
         changeable={view.changeable}
+        switches={view.switches}
       />
     );
   }
