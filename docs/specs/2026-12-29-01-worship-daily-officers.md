@@ -48,8 +48,8 @@ None.
 
 ## Steps
 
-1. [ ] Keep the staff of each group with its history.
-2. [ ] Keep the duties of each date, with "Salin hari sebelumnya".
-3. [ ] Let the officer on duty fill, and refuse everyone else.
-4. [ ] Show the officer what to fill.
-5. [ ] Haid for the residents of the other groups.
+1. [x] Keep the staff and the duties of each group with their history, with
+   "Salin hari sebelumnya", for the managers only.
+2. [ ] Let the officer on duty fill, and refuse everyone else.
+3. [ ] "Petugas Kerohanian" for the managers, and what the officer fills.
+4. [ ] Haid for the residents of the other groups.

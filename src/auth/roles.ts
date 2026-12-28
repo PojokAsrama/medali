@@ -42,6 +42,7 @@ export const ACTIONS = [
   "fill_switched_floor_attendance",
   "fill_any_floor",
   "fill_worship_attendance",
+  "manage_worship_officers",
   "report_all_floors",
   "see_floor_reasons",
   "see_own_floor_reasons",
@@ -227,6 +228,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   fill_any_floor: "Mengisi presensi lantai mana pun, kecuali kegiatan ibadah",
   fill_worship_attendance:
     "Mengisi presensi lantai kegiatan ibadah; BAM - Kerohanian hanya untuk penghuni agamanya",
+  manage_worship_officers:
+    "Mengatur petugas harian Kerohanian; BAM - Kerohanian hanya untuk agamanya",
   report_all_floors:
     "Membuat Laporan akumulasi presensi lantai; BAM - Kordum hanya asramanya",
   see_floor_reasons:
@@ -574,6 +577,7 @@ const KEROHANIAN_ACTIONS = [
   ...BAM_DORM_ACTIVITY_ACTIONS,
   ...BAM_VIOLATION_ACTIONS,
   "fill_worship_attendance",
+  "manage_worship_officers",
 ] as const satisfies readonly Action[];
 
 /** What BAM - BPHK and BAM - KI may do with the clarifications of dorm absences. */
@@ -917,6 +921,7 @@ export const ROLES: Record<RoleId, Role> = {
       "change_floor_commanders",
       "fill_any_floor",
       "fill_worship_attendance",
+      "manage_worship_officers",
       "report_all_floors",
       "see_floor_reasons",
       "view_dorm_leave",
@@ -973,6 +978,7 @@ export const ROLES: Record<RoleId, Role> = {
       "upload_dorm_violation_files",
       "close_dorm_follow_ups",
       "fill_worship_attendance",
+      "manage_worship_officers",
       "report_all_floors",
       "see_floor_reasons",
     ],

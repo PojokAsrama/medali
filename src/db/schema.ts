@@ -41,6 +41,7 @@ import {
   type PenaltyLevel,
 } from "@/discipline-penalties/penalty-kinds";
 import { DORM_IDS } from "@/dorms/dorms";
+import { WORSHIP_GROUPS } from "@/dorms/worship-groups";
 import { POSTER_CATEGORIES } from "@/features/announcements/poster-ids";
 import {
   NOTE_MAX_LENGTH as ASSESSMENT_NOTE_MAX_LENGTH,
@@ -1648,6 +1649,60 @@ export const dormFloorAttendanceSwitches = pgTable(
       "dorm_floor_attendance_switches_floor_in_range",
       sql`${table.floor} between 2 and 8`,
     ),
+  ],
+);
+
+export const worshipGroup = pgEnum("worship_group", WORSHIP_GROUPS);
+
+/**
+ * The daily officers of each group of Kerohanian. One taken off keeps the
+ * row, with who and when; put on again is a new row.
+ */
+export const dormWorshipStaff = pgTable(
+  "dorm_worship_staff",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    group: worshipGroup().notNull(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_worship_staff_one_active")
+      .on(table.group, table.studentId)
+      .where(sql`${table.removedAt} is null`),
+  ],
+);
+
+/**
+ * The dates each officer is on duty, kept the same way.
+ */
+export const dormWorshipDuties = pgTable(
+  "dorm_worship_duties",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    group: worshipGroup().notNull(),
+    day: date().notNull(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_worship_duties_one_active")
+      .on(table.group, table.day, table.studentId)
+      .where(sql`${table.removedAt} is null`),
   ],
 );
 
