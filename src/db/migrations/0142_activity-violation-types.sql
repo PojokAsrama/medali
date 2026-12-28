@@ -1,0 +1,7 @@
+ALTER TABLE "dorm_activity_versions" ADD COLUMN "late_type_id" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_activity_versions" ADD COLUMN "absent_type_id" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD COLUMN "attendance_count_id" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_activity_versions" ADD CONSTRAINT "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk" FOREIGN KEY ("late_type_id") REFERENCES "public"."dorm_violation_types"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "dorm_activity_versions" ADD CONSTRAINT "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk" FOREIGN KEY ("absent_type_id") REFERENCES "public"."dorm_violation_types"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "dorm_violations" ADD CONSTRAINT "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk" FOREIGN KEY ("attendance_count_id") REFERENCES "public"."dorm_attendance_counts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "dorm_violations_one_per_attendance" ON "dorm_violations" USING btree ("attendance_count_id","student_id") WHERE "dorm_violations"."cancelled_at" is null;

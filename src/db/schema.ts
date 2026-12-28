@@ -1289,6 +1289,12 @@ export const dormActivityVersions = pgTable(
     allowsMenstruation: boolean().notNull().default(false),
     /** "Boleh Mandi wajib": a commander may mark a Dana Rakca resident Mandi wajib. */
     allowsGhusl: boolean().notNull().default(false),
+    /**
+     * "Pelanggaran bila telat" and "Pelanggaran bila tidak hadir": the
+     * types proposed for a resident marked so; empty for "Tidak ada".
+     */
+    lateTypeId: uuid().references(() => dormViolationTypes.id),
+    absentTypeId: uuid().references(() => dormViolationTypes.id),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
@@ -2288,8 +2294,11 @@ export const dormViolationUploads = pgTable(
  * undone reduction takes the mark away, and the log keeps both. One
  * removed as a wrong entry after its announcement keeps its row too,
  * marked with the reason, who and when, and is never shown or counted
- * again. The reason of Klarifikasi ke BAM holds the whole note of BAM -
- * KI, so it may be longer than one BAM types.
+ * again. One scheduled from "Usulan otomatis" names the count of the
+ * activity it came from: a resident has one not cancelled at most for a
+ * count, and it stays when that count is erased. The reason of
+ * Klarifikasi ke BAM holds the whole note of BAM - KI, so it may be
+ * longer than one BAM types.
  */
 export const dormViolations = pgTable(
   "dorm_violations",
@@ -2314,6 +2323,13 @@ export const dormViolations = pgTable(
     punishment: dormViolationPunishment().notNull(),
     /** What Hukuman lainnya is; empty for every other punishment. */
     otherPunishment: text().notNull().default(""),
+    /**
+     * The count of the activity whose Telat or Tidak hadir proposed it;
+     * none for one recorded by hand, and once that count is erased.
+     */
+    attendanceCountId: uuid().references(() => dormAttendanceCounts.id, {
+      onDelete: "set null",
+    }),
     announcedAt: timestamp({ withTimezone: true }).notNull(),
     enteredBy: uuid()
       .notNull()
@@ -2339,6 +2355,9 @@ export const dormViolations = pgTable(
   },
   (table) => [
     index("dorm_violations_batch").on(table.batchId),
+    uniqueIndex("dorm_violations_one_per_attendance")
+      .on(table.attendanceCountId, table.studentId)
+      .where(sql`${table.cancelledAt} is null`),
     index("dorm_violations_upload").on(table.uploadId),
     uniqueIndex("dorm_violations_bam_id_in_force")
       .on(table.bamId)

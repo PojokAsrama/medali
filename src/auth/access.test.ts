@@ -3029,6 +3029,37 @@ describe("may", () => {
     }
   });
 
+  const proposalSchedulers: RoleId[] = ["bam_compliance", "bam_kabid_sisfo"];
+
+  it.each(proposalSchedulers)(
+    "lets %s schedule the violations proposed from Presensi lantai, on the tab Pelanggaran",
+    (role) => {
+      expect(may([role], "schedule_dorm_violation_proposals")).toBe(true);
+      expect(mayOpenTab([role], "dorm", "violations")).toBe(true);
+    },
+  );
+
+  it("refuses every other role to schedule proposed violations, BAM - BPHK, Pengelola Asrama, Kepala Unit and Mahasiswa among them", () => {
+    const others = ROLE_IDS.filter(
+      (role) => !proposalSchedulers.includes(role),
+    );
+    expect(others).toEqual(
+      expect.arrayContaining([
+        "bam_bphk",
+        "bam_spiritual",
+        "dorm_manager",
+        "head_of_unit",
+        "student",
+      ]),
+    );
+    for (const role of others) {
+      expect(may([role], "schedule_dorm_violation_proposals")).toBe(false);
+    }
+    expect(ACTION_TITLES.schedule_dorm_violation_proposals).toBe(
+      "Menjadwalkan pengumuman usulan pelanggaran dari presensi lantai",
+    );
+  });
+
   it("lets only Mahasiswa appeal a violation of their own", () => {
     expect(may(["student"], "appeal_own_dorm_violation")).toBe(true);
     for (const role of ROLE_IDS.filter((each) => each !== "student")) {
