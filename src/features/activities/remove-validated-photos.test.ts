@@ -476,6 +476,7 @@ describe("the log of removed photos", () => {
           dormClarificationFiles: 0,
           appealProofs: 0,
           cleaningPhotos: 0,
+          damagePhotos: 0,
         },
       ]);
       expect(JSON.stringify(lines)).not.toContain("Mahasiswa Uji Hapus Foto");

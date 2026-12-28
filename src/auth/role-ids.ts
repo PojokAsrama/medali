@@ -21,6 +21,7 @@ export const ROLE_IDS = [
   "bam_catering",
   "bam_arts_sports",
   "bam_health",
+  "bam_asset",
   "upk_staff",
   "counsellor",
   "discipline_officer",

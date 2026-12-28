@@ -12,6 +12,7 @@ export const PROOF_KINDS = [
   "dorm_clarification",
   "appeal_proof",
   "cleaning_photo",
+  "damage_photo",
 ] as const;
 
 export type ProofKind = (typeof PROOF_KINDS)[number];
@@ -24,6 +25,7 @@ export const PROOF_KIND_TITLES: Record<ProofKind, string> = {
   dorm_clarification: "Lampiran klarifikasi asrama",
   appeal_proof: "Bukti advokasi pelanggaran",
   cleaning_photo: "Foto bukti pembersihan asrama",
+  damage_photo: "Foto kerusakan aset asrama",
 };
 
 /** A number for each kind of proof file. */
@@ -38,6 +40,7 @@ export function noCounts(): CountsByKind {
     dorm_clarification: 0,
     appeal_proof: 0,
     cleaning_photo: 0,
+    damage_photo: 0,
   };
 }
 

@@ -104,6 +104,12 @@ import {
   MARK_REASONS,
   NOTE_MAX_LENGTH,
 } from "@/features/dorm/count-ids";
+import {
+  DAMAGE_LEVELS,
+  DAMAGE_PHOTO_SIDES,
+  DAMAGE_STATUSES,
+  PLACE_KINDS,
+} from "@/features/dorm/damage-words";
 import { DORM_HEALTH_STATUSES } from "@/features/dorm/dorm-health-status-ids";
 import {
   CONTACT_MAX_LENGTH,
@@ -396,6 +402,17 @@ export const dormCleaningStep = pgEnum("dorm_cleaning_step", CLEANING_STEPS);
 export const dormCleaningPhotoSide = pgEnum(
   "dorm_cleaning_photo_side",
   CLEANING_PHOTO_SIDES,
+);
+
+export const dormDamagePlaceKind = pgEnum(
+  "dorm_damage_place_kind",
+  PLACE_KINDS,
+);
+export const dormDamageLevel = pgEnum("dorm_damage_level", DAMAGE_LEVELS);
+export const dormDamageStatus = pgEnum("dorm_damage_status", DAMAGE_STATUSES);
+export const dormDamagePhotoSide = pgEnum(
+  "dorm_damage_photo_side",
+  DAMAGE_PHOTO_SIDES,
 );
 
 export const dormViolationPunishment = pgEnum(
@@ -938,6 +955,7 @@ export const proofFileRemovals = pgTable("proof_file_removals", {
   dormClarificationFiles: integer().notNull(),
   appealProofs: integer().notNull(),
   cleaningPhotos: integer().notNull().default(0),
+  damagePhotos: integer().notNull().default(0),
 });
 
 /**
@@ -2182,6 +2200,95 @@ export const dormCleaningPhotoTicks = pgTable(
       .references(() => students.id),
   },
   (table) => [primaryKey({ columns: [table.photoId, table.studentId] })],
+);
+
+/**
+ * A resident's report of a damaged dorm asset. The key is made by the
+ * form that sent it, so a report sent twice is kept once. The database
+ * keeps one open report per asset and place; `placeKey` and `assetKey`
+ * are the names without case and extra spaces. A cancelled report keeps
+ * its row. `floor` is empty for a place outside the building.
+ */
+export const dormDamageReports = pgTable(
+  "dorm_damage_reports",
+  {
+    id: uuid().primaryKey(),
+    dorm: dorm().notNull(),
+    floor: smallint(),
+    placeKind: dormDamagePlaceKind().notNull(),
+    placeName: text().notNull(),
+    placeKey: text().notNull(),
+    asset: text().notNull(),
+    assetKey: text().notNull(),
+    level: dormDamageLevel().notNull(),
+    note: text().notNull().default(""),
+    status: dormDamageStatus().notNull().default("open"),
+    reportedBy: uuid()
+      .notNull()
+      .references(() => students.id),
+    /** The asset staff the reporter picked for an outside place. */
+    receiverId: uuid().references(() => students.id),
+    /** When the report arrived, by the server's clock. */
+    reportedAt: timestamp({ withTimezone: true }).notNull(),
+    /** Who cancelled it as a mistake, and when; empty unless cancelled. */
+    cancelledBy: uuid().references(() => accounts.id),
+    cancelledAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_damage_reports_one_open")
+      .on(
+        table.dorm,
+        sql`coalesce(${table.floor}, 0)`,
+        table.placeKind,
+        table.placeKey,
+        table.assetKey,
+      )
+      .where(sql`${table.status} = 'open'`),
+    index("dorm_damage_reports_dorm").on(table.dorm, table.reportedAt),
+    check(
+      "dorm_damage_reports_floor_in_range",
+      sql`${table.floor} between 1 and 8`,
+    ),
+    check(
+      "dorm_damage_reports_receiver_when_outside",
+      sql`(${table.placeKind} = 'outside') = (${table.receiverId} is not null)`,
+    ),
+    check(
+      "dorm_damage_reports_outside_without_floor",
+      sql`(${table.placeKind} = 'outside') = (${table.floor} is null)`,
+    ),
+  ],
+);
+
+/**
+ * The photo of a damage and the photo of its repair, one of each at
+ * most. A file may be removed as old proof once the report is repaired
+ * or cancelled, marked with when.
+ */
+export const dormDamagePhotos = pgTable(
+  "dorm_damage_photos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    reportId: uuid()
+      .notNull()
+      .references(() => dormDamageReports.id, { onDelete: "cascade" }),
+    side: dormDamagePhotoSide().notNull(),
+    sentBy: uuid()
+      .notNull()
+      .references(() => students.id),
+    /** Where the photo is in the file storage. Empty once removed as old proof. */
+    photoKey: text().unique(),
+    /** When the photo was removed as old proof; from then on it is never served. */
+    fileRemovedAt: timestamp({ withTimezone: true }),
+    /** When the photo arrived, by the server's clock. */
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("dorm_damage_photos_one_per_side").on(
+      table.reportId,
+      table.side,
+    ),
+  ],
 );
 
 /**

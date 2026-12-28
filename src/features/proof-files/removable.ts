@@ -5,6 +5,7 @@ import type {
   activityClarificationStatus,
   dormClarificationStatus,
   dormCleaningStatus,
+  dormDamageStatus,
   dormReturnReportStatus,
   dormViolationAppealStatus,
   sikuRequestStatus,
@@ -44,6 +45,10 @@ const DORM_CLARIFICATION_DECIDED: DormClarificationStatus[] = [
 ];
 const APPEAL_DECIDED: AppealStatus[] = ["accepted", "rejected"];
 const CLEANING_DECIDED: CleaningStatus[] = ["validated"];
+const DAMAGE_DECIDED: StatusOf<typeof dormDamageStatus>[] = [
+  "repaired",
+  "cancelled",
+];
 
 /**
  * The statuses of each kind of record that no longer wait for anyone: a
@@ -59,6 +64,7 @@ export const DECIDED_STATUSES: Record<ProofKind, readonly string[]> = {
   dorm_clarification: DORM_CLARIFICATION_DECIDED,
   appeal_proof: APPEAL_DECIDED,
   cleaning_photo: CLEANING_DECIDED,
+  damage_photo: DAMAGE_DECIDED,
 };
 
 /** A kept file as the rule sees it: what record it belongs to and when it was sent. */

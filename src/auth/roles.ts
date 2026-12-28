@@ -15,6 +15,11 @@ export const ACTIONS = [
   "view_dorm_rooms",
   "manage_dorm_rooms",
   "set_dorm_residents",
+  "view_dorm_damage",
+  "view_all_dorm_damage",
+  "report_dorm_damage",
+  "repair_dorm_damage",
+  "cancel_any_dorm_damage",
   "view_dorm_companions",
   "manage_dorm_companions",
   "view_dorm_cleaning",
@@ -189,6 +194,11 @@ export const ACTION_TITLES: Record<Action, string> = {
   manage_dorm_rooms: "Mengelola ploting kamar",
   set_dorm_residents:
     "Menambah penghuni asrama dan menjadikan mahasiswa non asrama",
+  view_dorm_damage: "Melihat laporan kerusakan aset asrama",
+  view_all_dorm_damage: "Melihat laporan kerusakan aset semua asrama",
+  report_dorm_damage: "Melaporkan kerusakan aset asrama",
+  repair_dorm_damage: "Menutup laporan kerusakan aset dengan foto perbaikan",
+  cancel_any_dorm_damage: "Membatalkan laporan kerusakan aset siapa pun",
   view_dorm_companions: "Melihat kakak pendamping",
   manage_dorm_companions: "Mengelola kakak pendamping",
   view_dorm_cleaning: "Melihat pembersihan asrama",
@@ -503,9 +513,15 @@ const ALL_DORM = [
   "cleaning",
   "violations",
   "health",
+  "damage",
 ] as const;
 
-const ALL_DORM_BUT_VIOLATIONS = ALL_DORM.filter((tab) => tab !== "violations");
+const ALL_DORM_BUT_DAMAGE = ALL_DORM.filter((tab) => tab !== "damage");
+
+/** The staff tabs of the roles that see neither of these two. */
+const ALL_DORM_BUT_VIOLATIONS = ALL_DORM_BUT_DAMAGE.filter(
+  (tab) => tab !== "violations",
+);
 
 const ALL_MENTORS = [
   "groups",
@@ -526,7 +542,10 @@ const VIEW_ALL_TABS: RoleTabs = {
   dorm: ALL_DORM_BUT_VIOLATIONS,
 };
 
-/** What every BAM role may do with the dorm activities, and Dashboard asrama. */
+/**
+ * What every BAM role but Aset & Logistik may do with the dorm activities,
+ * and Dashboard asrama.
+ */
 const BAM_DORM_ACTIVITY_ACTIONS = [
   "view_dorm_dashboard",
   "view_dorm_activities",
@@ -606,6 +625,8 @@ export const ROLES: Record<RoleId, Role> = {
       "close_semesters",
       "manage_proof_files",
       "view_dorm_rooms",
+      "view_dorm_damage",
+      "view_all_dorm_damage",
       "view_dorm_companions",
       "view_dorm_cleaning",
       "view_dorm_cleaning_photos",
@@ -808,10 +829,12 @@ export const ROLES: Record<RoleId, Role> = {
     residentPages: ["dorm"],
     tabs: {
       assessment: ["siku"],
-      dorm: ["activities", "leave", "cleaning", "violations"],
+      dorm: ["activities", "leave", "cleaning", "violations", "damage"],
     },
     actions: [
       "view_own_profile",
+      "view_dorm_damage",
+      "report_dorm_damage",
       "view_own_character_achievement",
       "view_own_character_grade",
       "view_own_discipline_penalties",
@@ -865,6 +888,8 @@ export const ROLES: Record<RoleId, Role> = {
       "manage_bam_roles",
       "input_new_students",
       "view_dorm_rooms",
+      "view_dorm_damage",
+      "view_all_dorm_damage",
       "manage_dorm_rooms",
       "set_dorm_residents",
       "view_dorm_companions",
@@ -913,7 +938,7 @@ export const ROLES: Record<RoleId, Role> = {
     title: "BAM - BPHK",
     initials: "BA",
     pages: ["dorm"],
-    tabs: { dorm: ALL_DORM },
+    tabs: { dorm: ALL_DORM_BUT_DAMAGE },
     actions: BPHK_ACTIONS,
     rows: "all",
   },
@@ -924,6 +949,9 @@ export const ROLES: Record<RoleId, Role> = {
     tabs: { dorm: ALL_DORM },
     actions: [
       ...BPHK_ACTIONS,
+      "view_dorm_damage",
+      "view_all_dorm_damage",
+      "cancel_any_dorm_damage",
       "extend_dorm_leave",
       "change_floor_commanders",
       "erase_dorm_activities",
@@ -1069,6 +1097,16 @@ export const ROLES: Record<RoleId, Role> = {
       "view_mental_health_marks",
       "see_floor_reasons",
     ],
+    rows: "all",
+  },
+  bam_asset: {
+    title: "BAM - Aset & Logistik",
+    initials: "BG",
+    pages: ["dorm"],
+    tabs: { dorm: ["damage"] },
+    // So a student keeps their own Asrama screen of cards.
+    opensDormOnCards: true,
+    actions: ["view_dorm_damage", "repair_dorm_damage"],
     rows: "all",
   },
   upk_staff: {
