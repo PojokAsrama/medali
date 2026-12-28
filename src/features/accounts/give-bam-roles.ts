@@ -25,7 +25,7 @@ export async function giveBamRoles(
   manager: Manager,
   change: BamRoleChange,
 ): Promise<Parsed<string>> {
-  if (!may(manager.roles, "manage_users")) return NOT_ALLOWED;
+  if (!may(manager.roles, "manage_bam_roles")) return NOT_ALLOWED;
   return db.transaction(async (tx) => {
     const student = await lockStudentAccount(tx, change.accountId);
     if (!student?.isActive) return NOT_ACTIVE;
