@@ -1,11 +1,12 @@
 import type { Database } from "@/db/connect";
-import { accountRoles, accounts } from "@/db/schema";
+import { accountRoles, accounts, dormResidentChoices } from "@/db/schema";
 import { addTestRoom } from "@/dorms/test-records";
 import type { FileStore } from "@/files/file-store";
 import type { DamageFields } from "./damage-input";
 import { DAMAGE_PHOTO_FILE_NAMES } from "./damage-words";
 import { sendDamageReport } from "./send-damage-report";
 import { addTestResidents } from "./test-leave";
+import { addTestActor } from "./test-records";
 
 /* Made-up residents, rooms and damage for the checks of damage reports. */
 
@@ -63,6 +64,18 @@ export async function addDamageSetting(
     setting.nims,
   );
   if (!first || !second) throw new Error("The residents were not added.");
+  // Placed by hand, so both live in the dorm of the room.
+  const manager = await addTestActor(db, "Pengelola Uji Rusak", [
+    "dorm_manager",
+  ]);
+  await db.insert(dormResidentChoices).values(
+    [first, second].map(({ studentId }) => ({
+      studentId,
+      dorm: "cipta_bakti" as const,
+      setBy: manager.id,
+      setAt: DAMAGE_AT,
+    })),
+  );
   await addTestRoom(db, { number: room, floor: 2 });
   const report = (
     actor: typeof first,
