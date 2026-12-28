@@ -40,7 +40,8 @@ export interface ScheduleListParams {
 const LEVEL = /^[1-9]$/;
 const PAGE = /^[1-9]\d{0,5}$/;
 
-function readLevel(sent: string): number | null {
+/** The tahap an address names by its number, or null for any other. */
+export function readLevel(sent: string): number | null {
   if (!LEVEL.test(sent)) return null;
   const level = Number(sent);
   return level <= STAGES.length ? level : null;

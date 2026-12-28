@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { STAGES } from "@/academic-periods/stages";
 import shared from "@/ui/data-screen.module.css";
 import { SEARCH_TEXT_MAX, searchText } from "@/ui/search-text";
 import { SEARCH_DELAY_MS } from "@/ui/use-found";
@@ -9,23 +10,26 @@ import {
   CLARIFICATION_CHOICE_ORDER,
   CLARIFICATION_CHOICE_WORDS,
   CLARIFICATION_CHOICES,
-  type ClarificationChoice,
   type ClarificationFilters,
   choiceNamed,
   clarificationListAddress,
 } from "./clarification-list-address";
+import { readLevel } from "./schedule-list-address";
 
-/** The search and the status choice as they are drawn for one state. */
+/** What is chosen in the lists beside the search. */
+type ChosenFilters = Omit<ClarificationFilters, "query">;
+
+/** The search and the choices as they are drawn for one state. */
 export function ClarificationFiltersView({
   typed,
-  status,
+  chosen,
   onTyped,
-  onStatus,
+  onChosen,
 }: {
   typed: string;
-  status: ClarificationChoice;
+  chosen: ChosenFilters;
   onTyped: (typed: string) => void;
-  onStatus: (status: ClarificationChoice) => void;
+  onChosen: (chosen: ChosenFilters) => void;
 }) {
   return (
     <div className={shared.filters}>
@@ -41,9 +45,26 @@ export function ClarificationFiltersView({
       />
       <select
         className={shared.input}
+        aria-label="Tahapan"
+        value={chosen.stage ?? ""}
+        onChange={(event) =>
+          onChosen({ ...chosen, stage: readLevel(event.target.value) })
+        }
+      >
+        <option value="">Semua tahapan</option>
+        {STAGES.map((name, place) => (
+          <option key={name} value={place + 1}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={shared.input}
         aria-label="Status"
-        value={CLARIFICATION_CHOICES[status]}
-        onChange={(event) => onStatus(choiceNamed(event.target.value))}
+        value={CLARIFICATION_CHOICES[chosen.status]}
+        onChange={(event) =>
+          onChosen({ ...chosen, status: choiceNamed(event.target.value) })
+        }
       >
         {CLARIFICATION_CHOICE_ORDER.map((choice) => (
           <option key={choice} value={CLARIFICATION_CHOICES[choice]}>
@@ -56,9 +77,8 @@ export function ClarificationFiltersView({
 }
 
 /**
- * "Cari nama atau NIM" and the status choice above the clarification
- * cards. Both are kept in the address of the page: a status at once, and
- * a typed text after a pause in the typing, in place of the address
+ * "Cari nama atau NIM" and the choices above the clarification cards.
+ * All are kept in the address of the page: a choice at once, and a typed text after a pause in the typing, in place of the address
  * before it, so going back does not step through every letter.
  */
 export function ClarificationFilterRow({
@@ -80,27 +100,27 @@ export function ClarificationFilterRow({
     if (filters.query !== asked) setTyped(filters.query);
   }
 
-  const { query: heldQuery, status } = filters;
+  const { query: heldQuery, status, stage } = filters;
   useEffect(() => {
     const query = searchText(typed) ?? "";
     if (query === heldQuery) return;
     const timer = setTimeout(() => {
       setAsked(query);
-      router.replace(clarificationListAddress({ query, status }));
+      router.replace(clarificationListAddress({ query, status, stage }));
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [typed, heldQuery, status, router]);
+  }, [typed, heldQuery, status, stage, router]);
 
   return (
     <ClarificationFiltersView
       typed={typed}
-      status={status}
+      chosen={{ status, stage }}
       onTyped={setTyped}
-      onStatus={(chosen) =>
+      onChosen={(chosen) =>
         router.push(
           clarificationListAddress({
+            ...chosen,
             query: searchText(typed) ?? "",
-            status: chosen,
           }),
         )
       }

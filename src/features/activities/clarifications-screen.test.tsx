@@ -105,12 +105,25 @@ describe("ClarificationsScreen", () => {
     expect(screen).toContain('<option value="ditolak">Ditolak</option>');
   });
 
+  it("offers every tahap by its name, none chosen at the start", () => {
+    const screen = shown();
+
+    expect(screen).toContain(
+      '<option value="" selected="">Semua tahapan</option><option value="1">Penanaman</option><option value="2">Penumbuhan</option><option value="3">Pengembangan</option><option value="4">Pematangan</option>',
+    );
+  });
+
   it("shows in the fields what the address holds", () => {
-    const screen = shown({ filters: { query: "Citra", status: "all" } });
+    const screen = shown({
+      filters: { query: "Citra", status: "all", stage: 3 },
+    });
 
     expect(screen).toContain('value="Citra"');
     expect(screen).toContain(
       '<option value="semua" selected="">Semua status</option>',
+    );
+    expect(screen).toContain(
+      '<option value="3" selected="">Pengembangan</option>',
     );
   });
 
@@ -123,13 +136,13 @@ describe("ClarificationsScreen", () => {
 
   it("counts the cards under them and steps to the next page with the filters kept", () => {
     const screen = shown({
-      filters: { query: "uji", status: "all" },
+      filters: { query: "uji", status: "all", stage: 2 },
       ...listOf([TEST_CLARIFICATION], 21),
     });
 
     expect(screen).toContain("1–20 dari 21 klarifikasi");
     expect(screen).toContain(
-      'href="/kegiatan/klarifikasi?cari=uji&amp;status=semua&amp;hal=2"',
+      'href="/kegiatan/klarifikasi?cari=uji&amp;status=semua&amp;tahap=2&amp;hal=2"',
     );
   });
 
@@ -232,28 +245,38 @@ describe("ClarificationFileDialog", () => {
 });
 
 describe("ClarificationFiltersView", () => {
-  it("tells what is typed and which status is chosen", () => {
-    const told: string[] = [];
+  it("tells what is typed and what is chosen, with the other choices kept", () => {
+    const told: unknown[] = [];
     const drawn = draw(
       <ClarificationFiltersView
         typed=""
-        status="submitted"
+        chosen={{ status: "accepted", stage: 1 }}
         onTyped={(typed) => told.push(typed)}
-        onStatus={(status) => told.push(status)}
+        onChosen={(chosen) => told.push(chosen)}
       />,
     );
-    const change = (type: string, value: string) => {
-      const field = drawn.find((element) => element.type === type);
-      if (!field) throw new Error(`No ${type} is shown.`);
+    const change = (label: string, value: string) => {
+      const field = drawn.find(
+        (element) => element.props["aria-label"] === label,
+      );
+      if (!field) throw new Error(`No ${label} is shown.`);
       (field.props.onChange as (event: unknown) => void)({
         target: { value },
       });
     };
 
-    change("input", "Cit");
-    change("select", "ditolak");
-    change("select", "bukan pilihan");
+    change("Cari nama atau NIM", "Cit");
+    change("Status", "ditolak");
+    change("Status", "bukan pilihan");
+    change("Tahapan", "2");
+    change("Tahapan", "");
 
-    expect(told).toEqual(["Cit", "rejected", "submitted"]);
+    expect(told).toEqual([
+      "Cit",
+      { status: "rejected", stage: 1 },
+      { status: "submitted", stage: 1 },
+      { status: "accepted", stage: 2 },
+      { status: "accepted", stage: null },
+    ]);
   });
 });

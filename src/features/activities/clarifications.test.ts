@@ -6,7 +6,7 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { activitySchedules } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import type { ClarificationChoice } from "./clarification-list-address";
+import type { ClarificationFilters } from "./clarification-list-address";
 import { type Clarifications, readClarifications } from "./clarifications";
 import {
   addTestActivity,
@@ -35,6 +35,7 @@ interface Records {
   scheduleId: string;
   /** Held on 1 September. */
   earlierScheduleId: string;
+  academicPeriodId: string;
   students: TestStudentAccount[];
 }
 
@@ -76,8 +77,27 @@ async function addRecords(db: Database, studentCount = 3): Promise<Records> {
       ...schedule,
       startsOn: "2330-09-01",
     }),
+    academicPeriodId: periods.oddId,
     students,
   };
+}
+
+/** A schedule on 5 September of a new activity of a semester, or of none. */
+async function addScheduleOf(
+  db: Database,
+  records: Records,
+  semester: number | null,
+): Promise<string> {
+  const activityId = await addTestActivity(db, records.assessor.id, {
+    name: `Kegiatan uji semester ${semester}`,
+    semester,
+  });
+  return addTestSchedule(db, {
+    activityId,
+    academicPeriodId: records.academicPeriodId,
+    changedBy: records.assessor.id,
+    startsOn: "2330-09-05",
+  });
 }
 
 function studentAt(records: Records, place: number): TestStudentAccount {
@@ -105,15 +125,16 @@ function addSent(
 async function read(
   db: Database,
   account: AccountForAccess,
-  more: { status?: ClarificationChoice; query?: string; page?: number } = {},
+  more: Partial<ClarificationFilters> & { page?: number } = {},
   keepsFiles = true,
 ): Promise<Clarifications> {
+  const { page = 1, ...filters } = more;
   const answer = await readClarifications(
     db,
     account,
     {
-      filters: { status: more.status ?? "submitted", query: more.query ?? "" },
-      page: more.page ?? 1,
+      filters: { ...TEST_FILTERS, ...filters },
+      page,
     },
     keepsFiles,
   );
@@ -121,7 +142,11 @@ async function read(
   return answer.clarifications;
 }
 
-const TEST_FILTERS = { status: "submitted", query: "" } as const;
+const TEST_FILTERS: ClarificationFilters = {
+  status: "submitted",
+  query: "",
+  stage: null,
+};
 
 function namesOf(clarifications: Clarifications): string[] {
   return clarifications.list.cards.map((card) => card.name);
@@ -184,7 +209,7 @@ describe("readClarifications", () => {
       const answer = await readClarifications(
         db,
         { ...student, roles: [role] },
-        { filters: { status: "all", query: "" }, page: 1 },
+        { filters: { ...TEST_FILTERS, status: "all" }, page: 1 },
         true,
       );
 
@@ -339,6 +364,33 @@ describe("readClarifications", () => {
       expect(namesOf(byName)).toEqual(["Mahasiswa Uji Klarifikasi 1"]);
       expect(namesOf(byNim)).toEqual(["Mahasiswa Uji Klarifikasi 0"]);
       expect(bySign.list).toEqual({ cards: [], matching: 0, page: 1 });
+    });
+  });
+
+  it("narrows to the activities of a tahap; one without a semester shows under every tahap only", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const extraId = await addScheduleOf(db, records, null);
+      const fourthId = await addScheduleOf(db, records, 4);
+      const fifthId = await addScheduleOf(db, records, 5);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1, { scheduleId: extraId });
+      await addSent(db, records, 1, { scheduleId: fourthId });
+      await addSent(db, records, 2, { scheduleId: fifthId });
+      const { assessor } = records;
+      const query = "Mahasiswa Uji Klarifikasi";
+
+      const second = await read(db, assessor, { query, stage: 2 });
+      const third = await read(db, assessor, { query, stage: 3 });
+      const every = await read(db, assessor, { query });
+
+      expect(namesOf(second)).toEqual([
+        "Mahasiswa Uji Klarifikasi 1",
+        "Mahasiswa Uji Klarifikasi 0",
+      ]);
+      expect(second.list.matching).toBe(2);
+      expect(namesOf(third)).toEqual(["Mahasiswa Uji Klarifikasi 2"]);
+      expect(every.list.matching).toBe(4);
     });
   });
 
