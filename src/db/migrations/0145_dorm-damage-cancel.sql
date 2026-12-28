@@ -1,0 +1,3 @@
+ALTER TABLE "dorm_damage_reports" ADD COLUMN "cancelled_by" uuid;--> statement-breakpoint
+ALTER TABLE "dorm_damage_reports" ADD COLUMN "cancelled_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "dorm_damage_reports" ADD CONSTRAINT "dorm_damage_reports_cancelled_by_accounts_id_fk" FOREIGN KEY ("cancelled_by") REFERENCES "public"."accounts"("id") ON DELETE no action ON UPDATE no action;

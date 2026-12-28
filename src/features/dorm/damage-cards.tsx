@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DORM_NAMES } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
+import { DamageCardActions } from "./damage-card-actions";
 import type { DamageCard, DamageList, DamagePhoto } from "./damage-list";
 import {
   DAMAGE_ADDRESS,
@@ -74,6 +75,13 @@ function Card({ card }: { card: DamageCard }) {
           />
         </div>
       </details>
+      {(card.canRepair || card.canCancel) && (
+        <DamageCardActions
+          reportId={card.id}
+          canRepair={card.canRepair}
+          canCancel={card.canCancel}
+        />
+      )}
     </article>
   );
 }

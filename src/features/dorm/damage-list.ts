@@ -38,7 +38,8 @@ export type DamageCard = Place & {
   responsible: string[];
   /** Whether the reader is one of them. */
   isMine: boolean;
-  reportedBy: string;
+  canRepair: boolean;
+  canCancel: boolean;
 };
 
 export interface DamageList {
@@ -48,6 +49,19 @@ export interface DamageList {
 }
 
 const EMPTY: DamageList = { cards: [], page: 1, hasMore: false };
+
+/** What the account may do with open reports: close them in one dorm, cancel some. */
+async function rightsOf(db: Database, account: AccountForAccess, day: string) {
+  const { studentId, roles } = account;
+  const repairs = studentId !== null && may(roles, "repair_dorm_damage");
+  const repairDorm = repairs ? await readStudentDorm(db, studentId, day) : null;
+  const cancelsAny = may(roles, "cancel_any_dorm_damage");
+  const cancelsOwn = may(roles, "report_dorm_damage");
+  return (report: { dorm: DormId; reportedBy: string }) => ({
+    canRepair: report.dorm === repairDorm,
+    canCancel: cancelsAny || (cancelsOwn && report.reportedBy === studentId),
+  });
+}
 
 /**
  * What sorts first for one of the asset staff: the open damage of their
@@ -104,6 +118,7 @@ export async function readDamageList(
   const reach = await damageReach(db, account, day);
   if (reach === null) return EMPTY;
   const mine = await ownTurn(db, account, day);
+  const rights = await rightsOf(db, account, day);
   const open = sql`(${dormDamageReports.status} = 'open')`;
   const found = await db
     .select({
@@ -152,7 +167,8 @@ export async function readDamageList(
     level: report.level,
     note: report.note,
     status: report.status,
-    reportedBy: report.reportedBy,
+    canRepair: report.status === "open" && rights(report).canRepair,
+    canCancel: report.status === "open" && rights(report).canCancel,
     damage: photo(report.id, "damage"),
     repair: photo(report.id, "repair"),
     responsible:

@@ -56,5 +56,5 @@ the same dorm may close a report; Pengelola Asrama and Kepala Unit only view.
   same is refused.
 - [x] 3. The responsible staff and the receiver of an outside report.
 - [x] 4. The list and the detail of reports.
-- [ ] 5. The repair photo and cancelling.
+- [x] 5. The repair photo and cancelling.
 - [ ] 6. Sample data.

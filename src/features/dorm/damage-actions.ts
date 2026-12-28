@@ -10,13 +10,17 @@ import { database } from "@/db/database";
 import { fileStorage } from "@/files/file-storage";
 import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
+import { cancelDamageReport } from "./cancel-damage-report";
 import { DAMAGE_ADDRESS, DAMAGE_PHOTO_FILE_NAMES } from "./damage-words";
+import { sendDamageRepair } from "./send-damage-repair";
 import { sendDamageReport } from "./send-damage-report";
 import { sentCameraPhoto } from "./sent-camera-photo";
 
-async function allowed(action: Action): Promise<Account> {
+async function allowed(...actions: Action[]): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, action)) forbidden();
+  if (!account || !actions.some((action) => may(account.roles, action))) {
+    forbidden();
+  }
   return account;
 }
 
@@ -51,4 +55,39 @@ export async function sendDamageReportAction(
   );
   if (sent.ok) revalidatePath(DAMAGE_ADDRESS);
   return sent;
+}
+
+/** "Kirim foto perbaikan": closes an open report of the sender's own dorm. */
+export async function sendDamageRepairAction(
+  form: FormData,
+): Promise<Parsed<string>> {
+  const account = await allowed("repair_dorm_damage");
+  const photo = await sentCameraPhoto(form, DAMAGE_PHOTO_FILE_NAMES.repair);
+  if (!photo.ok) return photo;
+  const sent = await sendDamageRepair(
+    database(),
+    fileStorage(),
+    account,
+    text(form, "reportId"),
+    text(form, "photoId"),
+    photo.value,
+    new Date(),
+  );
+  if (sent.ok) revalidatePath(DAMAGE_ADDRESS);
+  return sent;
+}
+
+/** "Ya, batalkan": takes an open report that was a mistake off the list. */
+export async function cancelDamageReportAction(
+  reportId: string,
+): Promise<Parsed<string>> {
+  const account = await allowed("report_dorm_damage", "cancel_any_dorm_damage");
+  const done = await cancelDamageReport(
+    database(),
+    account,
+    reportId,
+    new Date(),
+  );
+  if (done.ok) revalidatePath(DAMAGE_ADDRESS);
+  return done;
 }

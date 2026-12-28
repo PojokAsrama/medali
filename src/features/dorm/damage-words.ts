@@ -138,6 +138,13 @@ export const NO_DAMAGE_PHOTO_STORAGE = {
 } as const;
 export const DAMAGE_SENT = "Laporan kerusakan terkirim.";
 
+export const DAMAGE_REPAIRED = "Laporan ditutup sebagai Selesai.";
+export const DAMAGE_CANCELLED = "Laporan dibatalkan.";
+export const DAMAGE_CLOSED = {
+  ok: false,
+  error: "Laporan ini sudah selesai atau dibatalkan. Muat ulang halaman.",
+} as const;
+
 export function alreadyOpenWords(
   asset: string,
   place: Place,

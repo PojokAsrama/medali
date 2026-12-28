@@ -2224,6 +2224,9 @@ export const dormDamageReports = pgTable(
     receiverId: uuid().references(() => students.id),
     /** When the report arrived, by the server's clock. */
     reportedAt: timestamp({ withTimezone: true }).notNull(),
+    /** Who cancelled it as a mistake, and when; empty unless cancelled. */
+    cancelledBy: uuid().references(() => accounts.id),
+    cancelledAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     uniqueIndex("dorm_damage_reports_one_open")

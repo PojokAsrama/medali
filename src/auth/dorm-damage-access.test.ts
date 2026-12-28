@@ -30,6 +30,12 @@ describe("the tab Kerusakan aset", () => {
     expect(may([role], "repair_dorm_damage")).toBe(role === "bam_asset");
   });
 
+  it.each(ROLE_IDS)("lets %s cancel any report only as Kabid Sisfo", (role) => {
+    expect(may([role], "cancel_any_dorm_damage")).toBe(
+      role === "bam_kabid_sisfo",
+    );
+  });
+
   it.each(ROLE_IDS)("shows %s every dorm only by its right", (role) => {
     expect(may([role], "view_all_dorm_damage")).toBe(
       ALL_DORM_VIEWERS.includes(role),
