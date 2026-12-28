@@ -101,8 +101,9 @@ export function ClarificationFiltersView({
 
 /**
  * "Cari nama atau NIM" and the choices above the clarification cards.
- * All are kept in the address of the page: a choice at once, and a typed text after a pause in the typing, in place of the address
- * before it, so going back does not step through every letter.
+ * All are kept in the address of the page: a choice at once, and a typed
+ * text after a pause in the typing, in place of the address before it, so
+ * going back does not step through every letter.
  */
 export function ClarificationFilterRow({
   filters,
