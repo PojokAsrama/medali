@@ -21,6 +21,7 @@ import {
   nameKey,
   parseDamage,
 } from "./damage-input";
+import { readAssetStaff } from "./damage-staff";
 import {
   alreadyOpenWords,
   DAMAGE_NOT_A_RESIDENT,
@@ -57,6 +58,18 @@ async function hasRoom(
       ),
     );
   return room !== undefined;
+}
+
+/** Whether the picked receiver of an outside report is asset staff of the dorm. */
+async function hasReceiver(
+  db: Database,
+  dorm: DormId,
+  { receiverId }: NewDamage,
+  day: string,
+): Promise<boolean> {
+  if (receiverId === null) return true;
+  const staff = await readAssetStaff(db, dorm, day);
+  return staff.some((one) => one.studentId === receiverId);
 }
 
 /** What a second report of the same open damage answers, or null without one. */
@@ -162,6 +175,12 @@ export async function sendDamageReport(
   if (before !== null) return before;
   if (!(await hasRoom(db, dorm, damage))) {
     return { ok: false, error: "Kamar itu tidak ada di lantai tersebut." };
+  }
+  if (!(await hasReceiver(db, dorm, damage, campusDay(at)))) {
+    return {
+      ok: false,
+      error: "Penerima bukan BAM - Aset & Logistik asrama ini.",
+    };
   }
   const row: DamageRow = {
     ...damage,

@@ -27,10 +27,16 @@ const EMPTY: DamageFields = {
   otherAsset: "",
   level: "",
   note: "",
+  receiver: "",
 };
 
 const SEND_FAILED =
   "Laporan tidak terkirim. Periksa koneksi internet, lalu tekan Kirim laporan lagi.";
+
+export interface DamageReceiver {
+  studentId: string;
+  name: string;
+}
 
 export interface DamageRoom {
   floor: number;
@@ -68,6 +74,34 @@ function Choice({
 }
 
 const same = (name: string) => [name, name] as const;
+
+/** The asset staff an outside report is sent to. */
+function ReceiverField({
+  value,
+  staff,
+  onChange,
+}: {
+  value: string;
+  staff: readonly DamageReceiver[];
+  onChange: (value: string) => void;
+}) {
+  if (staff.length === 0) {
+    return (
+      <p className={shared.error}>
+        Belum ada BAM - Aset & Logistik di asrama ini, jadi laporan luar gedung
+        belum dapat dikirim. Hubungi Pengelola Asrama.
+      </p>
+    );
+  }
+  return (
+    <Choice
+      label="Penerima (BAM - Aset & Logistik)"
+      value={value}
+      options={staff.map((one) => [one.studentId, one.name] as const)}
+      onChange={onChange}
+    />
+  );
+}
 
 /** Where the damage is: a floor and a place on it, or an outside area. */
 function PlaceFields({
@@ -135,7 +169,13 @@ function PlaceFields({
 }
 
 /** "Lapor kerusakan": the fields, then the camera that sends them with its photo. */
-export function DamageForm({ rooms }: { rooms: readonly DamageRoom[] }) {
+export function DamageForm({
+  rooms,
+  staff,
+}: {
+  rooms: readonly DamageRoom[];
+  staff: readonly DamageReceiver[];
+}) {
   const [fields, setFields] = useState(EMPTY);
   // The key of the report: a report sent twice is kept once.
   const [reportId, setReportId] = useState<string | null>(null);
@@ -167,6 +207,13 @@ export function DamageForm({ rooms }: { rooms: readonly DamageRoom[] }) {
     <>
       <div className={shared.form}>
         <PlaceFields fields={fields} rooms={rooms} set={set} />
+        {fields.floor === OUTSIDE_FLOOR && (
+          <ReceiverField
+            value={fields.receiver}
+            staff={staff}
+            onChange={(receiver) => set({ receiver })}
+          />
+        )}
         <Choice
           label="Aset yang rusak"
           value={fields.asset}

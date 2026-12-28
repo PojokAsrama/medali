@@ -44,6 +44,7 @@ export async function sendDamageReportAction(
       otherAsset: text(form, "otherAsset"),
       level: text(form, "level"),
       note: text(form, "note"),
+      receiver: text(form, "receiver"),
     },
     photo.value,
     new Date(),

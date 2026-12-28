@@ -1,9 +1,11 @@
+import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
 import { currentDorm } from "@/features/dorm/current-dorm";
 import { DamageForm } from "@/features/dorm/damage-form";
 import { readDamageRooms } from "@/features/dorm/damage-rooms";
+import { readAssetStaff } from "@/features/dorm/damage-staff";
 import { residentHeader } from "@/features/dorm/resident-header";
 import shared from "@/ui/data-screen.module.css";
 import { TabbedHead } from "@/ui/tabbed-head";
@@ -23,7 +25,10 @@ export default async function DormDamagePage() {
       {reports && (
         <section className={shared.panel}>
           <h2 className={shared.heading}>Lapor kerusakan</h2>
-          <DamageForm rooms={await readDamageRooms(database(), dorm)} />
+          <DamageForm
+            rooms={await readDamageRooms(database(), dorm)}
+            staff={await readAssetStaff(database(), dorm, campusDay())}
+          />
         </section>
       )}
     </>

@@ -7,7 +7,7 @@ import { dormDamagePhotos, dormDamageReports } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { type MemoryStore, memoryStore } from "@/files/memory-store";
 import { DAMAGE_NOT_ALLOWED, DAMAGE_SENT } from "./damage-words";
-import { addDamageSetting } from "./test-damage";
+import { addDamageSetting, makeAssetStaff } from "./test-damage";
 
 const inTestDatabase = withTestDatabase();
 
@@ -99,6 +99,22 @@ describe("sendDamageReport", () => {
       });
 
       expect(sent.ok).toBe(false);
+    });
+  });
+
+  it("sends an outside report only to asset staff of the dorm", async () => {
+    await inTestDatabase(async (db) => {
+      const { first, second, report } = await setUp(db, memoryStore());
+      const outside = {
+        floor: "outside",
+        area: "Parkiran",
+        receiver: second.studentId,
+      };
+      expect((await report(first, outside)).ok).toBe(false);
+
+      await makeAssetStaff(db, second.studentId);
+
+      expect((await report(first, outside)).ok).toBe(true);
     });
   });
 

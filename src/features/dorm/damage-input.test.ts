@@ -10,7 +10,10 @@ const FIELDS: DamageFields = {
   otherAsset: "",
   level: "minor",
   note: "",
+  receiver: "",
 };
+
+const RECEIVER = "11111111-1111-4111-8111-111111111111";
 
 describe("nameKey", () => {
   it("takes names that differ only in case and spaces as one", () => {
@@ -29,6 +32,7 @@ describe("parseDamage", () => {
         asset: "AC",
         level: "minor",
         note: "",
+        receiverId: null,
       },
     });
   });
@@ -39,10 +43,11 @@ describe("parseDamage", () => {
       floor: "outside",
       placeKind: "",
       area: "Parkiran",
+      receiver: RECEIVER,
     });
     expect(parsed).toMatchObject({
       ok: true,
-      value: { floor: null, placeKind: "outside", placeName: "Parkiran" },
+      value: { floor: null, placeName: "Parkiran", receiverId: RECEIVER },
     });
   });
 
@@ -69,7 +74,8 @@ describe("parseDamage", () => {
     { asset: "Lainnya" },
     { level: "" },
     { note: "a".repeat(301) },
-    { floor: "outside", area: "Kantin" },
+    { floor: "outside", area: "Kantin", receiver: RECEIVER },
+    { floor: "outside", area: "Parkiran" },
     { placeKind: "shared", area: "a" },
   ])("refuses %o", (wrong) => {
     expect(parseDamage({ ...FIELDS, ...wrong }).ok).toBe(false);

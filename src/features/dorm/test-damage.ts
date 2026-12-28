@@ -1,4 +1,5 @@
 import type { Database } from "@/db/connect";
+import { accountRoles, accounts } from "@/db/schema";
 import { addTestRoom } from "@/dorms/test-records";
 import type { FileStore } from "@/files/file-store";
 import type { DamageFields } from "./damage-input";
@@ -28,8 +29,24 @@ export function damageFields(values: Partial<DamageFields> = {}): DamageFields {
     otherAsset: "",
     level: "minor",
     note: "",
+    receiver: "",
     ...values,
   };
+}
+
+/** Gives a resident an account with BAM - Aset & Logistik. */
+export async function makeAssetStaff(
+  db: Database,
+  studentId: string,
+): Promise<void> {
+  const [account] = await db
+    .insert(accounts)
+    .values({ name: "Aset Uji", studentId })
+    .returning({ id: accounts.id });
+  if (!account) throw new Error("The account was not added.");
+  await db
+    .insert(accountRoles)
+    .values({ accountId: account.id, role: "bam_asset" });
 }
 
 /** Two residents of one dorm, a room on floor 2 there, and their reporting. */

@@ -2220,6 +2220,8 @@ export const dormDamageReports = pgTable(
     reportedBy: uuid()
       .notNull()
       .references(() => students.id),
+    /** The asset staff the reporter picked for an outside place. */
+    receiverId: uuid().references(() => students.id),
     /** When the report arrived, by the server's clock. */
     reportedAt: timestamp({ withTimezone: true }).notNull(),
   },
@@ -2237,6 +2239,10 @@ export const dormDamageReports = pgTable(
     check(
       "dorm_damage_reports_floor_in_range",
       sql`${table.floor} between 1 and 8`,
+    ),
+    check(
+      "dorm_damage_reports_receiver_when_outside",
+      sql`(${table.placeKind} = 'outside') = (${table.receiverId} is not null)`,
     ),
     check(
       "dorm_damage_reports_outside_without_floor",

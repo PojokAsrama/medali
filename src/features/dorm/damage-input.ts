@@ -1,3 +1,4 @@
+import { isUuid } from "@/db/is-uuid";
 import type { Parsed } from "@/parsed";
 import {
   DAMAGE_ASSETS,
@@ -21,12 +22,14 @@ export interface DamageFields {
   otherAsset: string;
   level: string;
   note: string;
+  receiver: string;
 }
 
 export type NewDamage = Place & {
   asset: string;
   level: DamageLevel;
   note: string;
+  receiverId: string | null;
 };
 
 function refusal(error: string) {
@@ -94,8 +97,13 @@ export function parseDamage(fields: DamageFields): Parsed<NewDamage> {
   if (note.length > NOTE_MAX) {
     return refusal(`Catatan paling banyak ${NOTE_MAX} huruf.`);
   }
+  const isOutside = place.value.placeKind === "outside";
+  if (isOutside && !isUuid(fields.receiver)) {
+    return refusal("Pilih BAM - Aset & Logistik penerima laporan.");
+  }
+  const receiverId = isOutside ? fields.receiver : null;
   return {
     ok: true,
-    value: { ...place.value, asset: asset.value, level, note },
+    value: { ...place.value, asset: asset.value, level, note, receiverId },
   };
 }
