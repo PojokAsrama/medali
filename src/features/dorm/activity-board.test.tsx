@@ -417,10 +417,12 @@ describe("Komandan lantai", () => {
     day: NOW.day,
     floors,
     changeable: [],
+    switches: null,
   } satisfies ActivitiesView;
   const ALL_CHANGEABLE = {
     ...COMMANDERS,
     changeable: ["dana_rakca", "cipta_bakti"],
+    switches: null,
   } satisfies ActivitiesView;
 
   it("shows the day with its steps, and per dorm each floor's commander room, a dash for a floor with no residents", () => {

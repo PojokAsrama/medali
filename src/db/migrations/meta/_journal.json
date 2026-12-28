@@ -1013,8 +1013,15 @@
     {
       "idx": 144,
       "version": "7",
-      "when": 1798464971355,
-      "tag": "0144_regroup-mid-semester",
+      "when": 1798463735538,
+      "tag": "0144_floor-attendance-switches",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1798468012588,
+      "tag": "0145_regroup-mid-semester",
       "breakpoints": true
     }
   ]

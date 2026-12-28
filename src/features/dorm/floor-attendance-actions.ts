@@ -20,7 +20,8 @@ import { saveFloorAttendance } from "./save-floor-attendance";
  */
 async function commander(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "fill_floor_attendance")) forbidden();
+  if (!account || !may(account.roles, "fill_switched_floor_attendance"))
+    forbidden();
   return account;
 }
 

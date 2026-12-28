@@ -1569,6 +1569,41 @@ export const dormFloorCommanderChoices = pgTable(
 );
 
 /**
+ * Each change of the switch that opens the floor attendance of a floor in
+ * MEDALI, with who made it and when; the newest of a floor counts. None is
+ * changed or removed, and a floor never changed is off.
+ */
+export const dormFloorAttendanceSwitches = pgTable(
+  "dorm_floor_attendance_switches",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    dorm: dorm().notNull(),
+    floor: smallint().notNull(),
+    /** The first day the floor is open; null for a change that turns it off. */
+    opensOn: date(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("dorm_floor_attendance_switches_floor_changed").on(
+      table.dorm,
+      table.floor,
+      table.changedAt,
+    ),
+    check(
+      "dorm_floor_attendance_switches_dorm_has_commanders",
+      sql`${table.dorm} in ('dana_rakca', 'cipta_bakti')`,
+    ),
+    check(
+      "dorm_floor_attendance_switches_floor_in_range",
+      sql`${table.floor} between 2 and 8`,
+    ),
+  ],
+);
+
+/**
  * A resident's request for dorm leave, from its start up to its end. The
  * key is made by the form that sent it, so a form sent twice is kept once.
  * Tujuan and Kontak are empty for ITMK, and may be empty for the others.
