@@ -5,10 +5,11 @@ import { ROLE_IDS } from "@/auth/role-ids";
 import { DormHome } from "./dorm-home";
 
 describe("the first screen of Asrama", () => {
-  it("is for Mahasiswa only, and not beside another role", () => {
+  it("is for Mahasiswa, also beside BAM - Aset & Logistik, and no other role", () => {
     const shown = ROLE_IDS.filter((role) => opensOnOwnScreen([role], "dorm"));
 
-    expect(shown).toEqual(["student"]);
+    expect(shown.sort()).toEqual(["bam_asset", "student"]);
+    expect(opensOnOwnScreen(["student", "bam_asset"], "dorm")).toBe(true);
     expect(opensOnOwnScreen(["student", "bam_kordum"], "dorm")).toBe(false);
     expect(opensOnOwnScreen([], "dorm")).toBe(false);
   });
@@ -29,6 +30,7 @@ describe("the first screen of Asrama", () => {
       'href="/asrama/izin"',
       'href="/asrama/bersih"',
       'href="/asrama/pel"',
+      'href="/asrama/rusak"',
     ]);
     expect(html).not.toMatch(/note[^>]*><\/span>/);
   });
