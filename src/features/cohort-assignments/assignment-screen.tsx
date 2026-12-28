@@ -45,7 +45,13 @@ async function OpenStage({
   const round = roundToShow(rounds, askedRound, mayPrepare);
   if (round !== null) {
     const assignmentKey = { stage, periodId, round };
-    return <OpenRegroup assignmentKey={assignmentKey} {...rights} />;
+    return (
+      <OpenRegroup
+        assignmentKey={assignmentKey}
+        openGroupId={openGroupId}
+        {...rights}
+      />
+    );
   }
   const mayStart = mayPrepare && (await readHasGroupsInForce(db, stage));
   return (

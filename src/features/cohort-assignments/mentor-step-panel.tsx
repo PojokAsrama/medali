@@ -1,6 +1,7 @@
 import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
 import { AddGroupButton } from "./add-group-button";
+import type { OutsideStudent } from "./add-member";
 import styles from "./cohort-assignments.module.css";
 import { DeleteGroupButton } from "./delete-group-button";
 import type { ShownKey } from "./draft-change-input";
@@ -19,11 +20,7 @@ import {
 } from "./mentor-options";
 import { MentorSelect } from "./mentor-select";
 import { RenameGroupButton } from "./rename-group-button";
-import type {
-  DraftGroup,
-  DraftMember,
-  StoredAssignment,
-} from "./stored-assignment";
+import type { DraftGroup, StoredAssignment } from "./stored-assignment";
 
 const COLUMNS = 5;
 
@@ -31,8 +28,8 @@ interface StepProps {
   /** The draft the step is shown with. */
   shown: ShownKey;
   groups: DraftGroup[];
-  /** The new students of the Tahapan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim">[];
+  /** The students the draft may hold who are in none of its groups. */
+  outside: OutsideStudent[];
   /** The mentors that may be chosen for the angkatan. */
   pool: PoolMentor[];
   /** The group whose members are shown, if any. */
@@ -129,8 +126,8 @@ export function MentorStepPanel({
   pool: PoolMentor[];
   /** Where "Tambah kelompok" may add a group. */
   places: GroupPlace[];
-  /** The waiting students of the Tahapan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim">[];
+  /** The students the draft may hold who are in none of its groups. */
+  outside: OutsideStudent[];
   openGroupId: string | null;
 }) {
   const { stage, round, version, groups } = assignment;

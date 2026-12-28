@@ -5,6 +5,7 @@ import { students } from "@/db/schema";
 import { checkFileShape, readFileText } from "@/files/csv-file";
 import type { SentFile } from "@/files/file-check";
 import type { Parsed } from "@/parsed";
+import type { AssignmentKey } from "./assignment-key";
 import {
   checkGroupFile,
   type FileFacts,
@@ -12,9 +13,9 @@ import {
   type GroupFileRows,
   readGroupFile,
 } from "./group-file";
+import { readPlaceableStudents } from "./placeable-students";
 import { readTakenNames } from "./taken-names";
 import { EVERY_ROW } from "./visible-assignments";
-import { readWaitingStudents } from "./waiting-students";
 
 /**
  * Whether a student's NIM is one of these. They go as one list, since a
@@ -39,24 +40,25 @@ async function readKnownNims(
 
 async function readFileFacts(
   db: Database,
-  stage: number,
+  key: AssignmentKey,
   nims: string[],
 ): Promise<FileFacts> {
-  const waiting = await readWaitingStudents(db, EVERY_ROW, stage);
+  const { allowed, needed } = await readPlaceableStudents(db, EVERY_ROW, key);
   const knownNims = await readKnownNims(db, nims);
   // The draft is replaced whole, so only the groups in force keep a name.
-  const takenNames = await readTakenNames(db, stage, []);
-  return { stage, waiting, knownNims, takenNames };
+  const takenNames = await readTakenNames(db, key, []);
+  const facts = { stage: key.stage, allowed, knownNims, takenNames };
+  return key.round > 0 ? { ...facts, regrouped: needed } : facts;
 }
 
 /**
  * Reads a sent group file from the start and checks its rows against the
- * students of the Tahapan who wait for a group, read here and never taken
+ * students the draft may hold, read here and never taken
  * from the browser. Saves nothing, and keeps nothing of the file.
  */
 export async function checkSentGroupFile(
   db: Database,
-  stage: number,
+  key: AssignmentKey,
   file: SentFile,
 ): Promise<Parsed<GroupFileRows>> {
   const wrongShape = checkFileShape(file.name, file.bytes.length);
@@ -65,6 +67,6 @@ export async function checkSentGroupFile(
   if (!text.ok) return text;
   const lines = readGroupFile(text.value);
   if (!lines.ok) return lines;
-  const facts = await readFileFacts(db, stage, fileNims(lines.value));
+  const facts = await readFileFacts(db, key, fileNims(lines.value));
   return { ok: true, value: checkGroupFile(lines.value, facts) };
 }

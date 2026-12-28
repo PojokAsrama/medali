@@ -28,11 +28,9 @@ import {
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
-import { stageOf } from "./forming-input";
 import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
 import { checkSentGroupFile } from "./group-file-check";
 import { parseOldGroups } from "./old-groups-input";
-import { NOT_UNDERSTOOD } from "./refusals";
 import { renameDraftGroup } from "./rename-draft-group";
 import { readSentDraftKey } from "./running-key";
 import { markOf, readClassSplit, saveClassGroups } from "./save-class-groups";
@@ -55,11 +53,11 @@ export async function previewGroupFileAction(
   form: FormData,
 ): Promise<Parsed<GroupFilePreview>> {
   await preparer();
-  const stage = stageOf(text(form, "stage"));
-  if (stage === null) return NOT_UNDERSTOOD;
+  const key = parseDraftKey(await draftKey(form));
+  if (!key.ok) return key;
   const file = await sentCsvFile(form);
   if (!file.ok) return file;
-  const rows = await checkSentGroupFile(database(), stage, file.value);
+  const rows = await checkSentGroupFile(database(), key.value, file.value);
   if (!rows.ok) return rows;
   return { ok: true, value: groupFilePreviewOf(rows.value) };
 }
@@ -88,16 +86,16 @@ export async function saveGroupFileAction(
 }
 
 /**
- * "Lihat pembagian": the groups the classes of the waiting students would
+ * "Lihat pembagian": the groups the classes of the students to place would
  * make. Saves nothing, and names no student.
  */
 export async function previewClassGroupsAction(
   form: FormData,
 ): Promise<Parsed<MarkedPreview>> {
   const actor = await preparer();
-  const stage = stageOf(text(form, "stage"));
-  if (stage === null) return NOT_UNDERSTOOD;
-  const split = await readClassSplit(database(), actor, stage);
+  const key = parseDraftKey(await draftKey(form));
+  if (!key.ok) return key;
+  const split = await readClassSplit(database(), actor, key.value);
   if (!split.ok) return split;
   const preview = classPreviewOf(split.value);
   return { ok: true, value: { ...preview, mark: markOf(split.value) } };

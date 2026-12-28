@@ -7,9 +7,12 @@ import { stageAddress } from "./assignment-address";
 import type { AssignmentKey } from "./assignment-key";
 import { statusAfter } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
+import { DraftSteps } from "./draft-steps";
+import { FormingPanel } from "./forming-panel";
 import { readGroupsToRegroup } from "./old-groups";
 import { OldGroupsPanel } from "./old-groups-panel";
 import { OneSaveAtATime } from "./one-save";
+import { readPlaceableStudents } from "./placeable-students";
 import { roundTitle } from "./regroup-links";
 import { readAssignment } from "./stored-assignment";
 
@@ -37,10 +40,16 @@ export async function OpenRegroup({
   assignmentKey,
   limit,
   mayPrepare,
+  mayFix,
+  openGroupId,
 }: {
   assignmentKey: AssignmentKey;
   limit: RowLimit;
   mayPrepare: boolean;
+  /** Whether the account may fix the regrouping, or only submits it. */
+  mayFix: boolean;
+  /** The group whose members the address asks to show, if any. */
+  openGroupId: string | null;
 }) {
   const db = database();
   const { stage, round } = assignmentKey;
@@ -50,6 +59,10 @@ export async function OpenRegroup({
   const groups = showsSteps
     ? await readGroupsToRegroup(db, limit, assignmentKey)
     : [];
+  const placeable = showsSteps
+    ? await readPlaceableStudents(db, limit, assignmentKey)
+    : null;
+  const formed = assignment && assignment.groups.length > 0 ? assignment : null;
   return (
     <OneSaveAtATime key={`${stage} ${round}`}>
       <RegroupHead {...assignmentKey} />
@@ -58,6 +71,22 @@ export async function OpenRegroup({
           shown={{ stage, round, version: assignment?.version ?? 0 }}
           status={status}
           groups={groups}
+        />
+      )}
+      {assignment && placeable && (
+        <FormingPanel
+          stage={stage}
+          round={round}
+          version={assignment.version}
+          status={formed ? status : null}
+        />
+      )}
+      {formed && placeable && (
+        <DraftSteps
+          assignment={formed}
+          {...placeable}
+          mayFix={mayFix}
+          openGroupId={openGroupId}
         />
       )}
     </OneSaveAtATime>

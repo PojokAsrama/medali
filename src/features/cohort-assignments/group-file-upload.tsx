@@ -10,6 +10,7 @@ import styles from "@/ui/file-upload.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { previewGroupFileAction, saveGroupFileAction } from "./actions";
 import type { AssignmentStatus } from "./assignment-steps";
+import { changeForm } from "./change-form";
 import {
   askBeforeReplacing,
   GROUP_TEMPLATE_FILE_NAME,
@@ -51,12 +52,18 @@ function ColumnNotes() {
 function Preview({
   name,
   stage,
+  round,
   preview,
 }: {
   name: string;
   stage: number;
+  round: number;
   preview: GroupFilePreview;
 }) {
+  const left =
+    round > 0
+      ? "anggota kelompok yang dirombak"
+      : `mahasiswa tahap ${stageName(stage)} yang belum punya kelompok`;
   return (
     <>
       <FileSummary
@@ -66,8 +73,8 @@ function Preview({
       />
       <p className={shared.detail}>
         {shown(preview.groups)} kelompok dengan {shown(preview.members)}{" "}
-        anggota. {shown(preview.notInFile)} mahasiswa tahap {stageName(stage)}{" "}
-        yang belum punya kelompok tidak masuk kelompok mana pun dari berkas ini.
+        anggota. {shown(preview.notInFile)} {left} tidak masuk kelompok mana pun
+        dari berkas ini.
       </p>
       <SkippedRows skipped={preview.skipped} first={preview.firstSkipped} />
     </>
@@ -83,14 +90,17 @@ function Preview({
  */
 export function GroupFileUpload({
   stage,
+  round,
   version,
   status,
 }: {
   /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
   stage: number;
-  /** The version of the draft shown, or 0 for a Tahapan without one. */
+  /** 0 for the penetapan, and from 1 for a regrouping. */
+  round: number;
+  /** The version of the draft shown, or 0 without one. */
   version: number;
-  /** Null for a Tahapan without a penetapan. */
+  /** Null while there is no draft to replace. */
   status: AssignmentStatus | null;
 }) {
   const { isSaving, save } = useOneSave();
@@ -107,8 +117,7 @@ export function GroupFileUpload({
   function pick(file: File) {
     const wrongShape = checkFileShape(file.name, file.size);
     if (wrongShape) return refuse(wrongShape);
-    const form = new FormData();
-    form.set("stage", String(stage));
+    const form = changeForm({ stage, round, version });
     form.set("file", file);
     startReading(async () => {
       const preview = await previewGroupFileAction(form);
@@ -121,9 +130,7 @@ export function GroupFileUpload({
   function saveFile(file: File) {
     const question = askBeforeReplacing(status);
     if (question !== null && !window.confirm(question)) return;
-    const form = new FormData();
-    form.set("stage", String(stage));
-    form.set("version", String(version));
+    const form = changeForm({ stage, round, version });
     form.set("file", file);
     save(async () => {
       await sendChange(form);
@@ -159,6 +166,7 @@ export function GroupFileUpload({
           <Preview
             name={checked.file.name}
             stage={stage}
+            round={round}
             preview={checked.preview}
           />
           {checked.preview.groups === 0 && (

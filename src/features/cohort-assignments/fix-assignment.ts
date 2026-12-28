@@ -1,6 +1,7 @@
 import type { Database } from "@/db/connect";
 import { waitForOtherMentorChanges } from "@/mentoring/mentor-change-lock";
 import type { Parsed } from "@/parsed";
+import type { AssignmentKey } from "./assignment-key";
 import { readCompleteDraft } from "./complete-draft";
 import { type DecreeInput, wholeDecree } from "./decree-input";
 import { whatStopsFix } from "./fix-check";
@@ -11,11 +12,11 @@ import {
   startLiveGroups,
 } from "./live-groups";
 import { readMentorPool } from "./mentor-pool";
+import { readPlaceableStudents } from "./placeable-students";
 import { writeDecree } from "./save-decree";
 import type { DraftGroup } from "./stored-assignment";
 import { type StepActor, takeStep } from "./take-step";
 import { EVERY_ROW } from "./visible-assignments";
-import { readWaitingStudents } from "./waiting-students";
 
 function groupToStart(group: DraftGroup): GroupToStart {
   if (group.mentor === null) {
@@ -35,17 +36,17 @@ function groupToStart(group: DraftGroup): GroupToStart {
 /** What stops the penetapan of these groups today, read at the server. */
 async function readWhatStops(
   tx: Database,
-  stage: number,
+  key: AssignmentKey,
   groups: GroupToStart[],
 ): Promise<string | null> {
-  const [waiting, pool, liveNumbers] = await Promise.all([
-    readWaitingStudents(tx, EVERY_ROW, stage),
+  const [{ allowed }, pool, liveNumbers] = await Promise.all([
+    readPlaceableStudents(tx, EVERY_ROW, key),
     readMentorPool(tx),
-    readLiveNumbers(tx, stage),
+    readLiveNumbers(tx, key.stage),
   ]);
   return whatStopsFix({
     groups,
-    waitingIds: waiting.map((student) => student.id),
+    waitingIds: allowed.map((student) => student.id),
     offeredMentorIds: pool.map((mentor) => mentor.id),
     liveNumbers,
   });
@@ -84,7 +85,7 @@ export function fixAssignment(
     const draft = await readCompleteDraft(tx, input);
     if (!draft.ok) return draft;
     const groups = draft.value.groups.map(groupToStart);
-    const stopped = await readWhatStops(tx, input.stage, groups);
+    const stopped = await readWhatStops(tx, input, groups);
     if (stopped !== null) return { ok: false, error: stopped };
 
     await writeDecree(tx, stored.id, decree.value);

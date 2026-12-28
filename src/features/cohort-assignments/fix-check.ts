@@ -16,7 +16,7 @@ export type GroupNumber = Pick<
 /** What the penetapan of a draft is checked against, all read at the server. */
 export interface FixFacts {
   groups: GroupToFix[];
-  /** The students of the Tahapan who still wait for a group. */
+  /** The students the draft may hold today. */
   waitingIds: string[];
   /** The mentors that may be chosen for the Tahapan today. */
   offeredMentorIds: string[];
