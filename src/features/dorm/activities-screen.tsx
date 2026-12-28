@@ -19,6 +19,8 @@ import { ActivityBoard } from "./activity-board";
 import { readCountedDays } from "./erase-activity";
 import { ManagedNote } from "./managed-note";
 import { readOfferedTypes } from "./offered-types";
+import { ScheduleMessageBox } from "./schedule-message-box";
+import { readScheduleMessageContext } from "./schedule-message-store";
 
 /**
  * Kegiatan asrama for staff: Jadwal harian, Kegiatan rutin, Kegiatan non
@@ -70,7 +72,8 @@ export async function ActivitiesScreen({
     readActivitiesParams(searchParams, now.day),
     views,
   );
-  const [view, programs, types, countedDays] = await Promise.all([
+  const takesMessages = mayManage && params.view === "harian";
+  const [view, programs, types, countedDays, messages] = await Promise.all([
     loadActivitiesView(database(), params, {
       actor,
       visible,
@@ -82,6 +85,7 @@ export async function ActivitiesScreen({
     mayEdit ? listStudyPrograms(database()) : [],
     mayEdit ? readOfferedTypes(database()) : [],
     mayErase ? readCountedDays(database()) : null,
+    takesMessages ? readScheduleMessageContext(database(), now.day) : null,
   ]);
   return (
     <>
@@ -93,6 +97,7 @@ export async function ActivitiesScreen({
         {!mayEdit && <ManagedNote />}
       </TabbedHead>
       {ownPart}
+      {messages && <ScheduleMessageBox context={messages} today={now.day} />}
       <ActivityBoard
         params={params}
         views={views}

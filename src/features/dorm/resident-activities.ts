@@ -15,6 +15,7 @@ import {
 import { readVersions } from "./activity-reads";
 import type { ActivityRow } from "./activity-row";
 import { mondayOf, type WeekDay, weekOf } from "./activity-week";
+import { partsFor } from "./day-change";
 import { readResident, takenPartIn } from "./resident-reach";
 import { readStudentDorm } from "./student-dorm";
 
@@ -72,10 +73,19 @@ export async function readResidentActivities(
   if (dorm === null) return { kind: "refused" };
 
   const resident = await readResident(db, account.studentId, dorm);
-  const rows = await readVersions(
+  // Of a schedule message, a resident reads the lines of their own dorm.
+  const own = (row: ActivityRow): ActivityRow => ({
+    ...row,
+    dayChanges: (row.dayChanges ?? []).map((change) => ({
+      ...change,
+      parts: partsFor(change.parts, dorm),
+    })),
+  });
+  const read = await readVersions(
     db,
     and(takenPartIn(resident), stillFrom(mondayOf(now.day))),
   );
+  const rows = read.map(own);
   return {
     kind: "shown",
     activities: {

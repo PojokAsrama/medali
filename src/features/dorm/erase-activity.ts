@@ -13,6 +13,7 @@ import {
   dormAttendanceMarks,
   dormClarificationChanges,
   dormClarifications,
+  dormDayActivities,
   dormFloorAttendances,
 } from "@/db/schema";
 import type { FileStore } from "@/files/file-store";
@@ -116,6 +117,9 @@ async function deleteCounts(tx: Database, ids: string[]): Promise<void> {
 }
 
 async function deleteActivity(tx: Database, id: string): Promise<void> {
+  await tx
+    .delete(dormDayActivities)
+    .where(eq(dormDayActivities.activityId, id));
   await tx
     .delete(dormActivityDaysOff)
     .where(eq(dormActivityDaysOff.activityId, id));

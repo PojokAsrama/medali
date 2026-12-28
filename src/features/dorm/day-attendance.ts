@@ -21,7 +21,7 @@ import {
   dormClarifications,
   students,
 } from "@/db/schema";
-import { storedHoursOn } from "./activity-reads";
+import { dayChangesOf, storedHoursOn } from "./activity-reads";
 import {
   type CoveredParticipant,
   type DayAttendance,
@@ -52,6 +52,7 @@ async function readAnnounced(db: Database, day: string) {
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
       otherHours: dormActivityVersions.otherHours,
+      dayChanges: dayChangesOf(dormActivityVersions.activityId),
     })
     .from(dormAttendanceCounts)
     .innerJoin(accounts, eq(accounts.id, dormAttendanceCounts.announcedBy))
