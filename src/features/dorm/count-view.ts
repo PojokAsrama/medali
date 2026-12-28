@@ -55,6 +55,10 @@ export type CountPanelView =
       activity: ActivityRow;
       dorms: readonly CommanderDorm[];
       floor: FloorPanelView | null;
+      /** Whether the account may make the report of the floor picked. */
+      mayReport: boolean;
+      /** Whether "Laporan akumulasi" is offered for the activity. */
+      mayRecap: boolean;
     }
   | {
       kind: "open";

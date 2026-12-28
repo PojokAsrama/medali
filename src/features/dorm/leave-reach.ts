@@ -19,7 +19,7 @@ export function reachThrough(
 }
 
 /** Izin khusus for "Sakit atau berobat", the only leave BAM - Kesehatan reads. */
-const SICK_LEAVE = and(
+export const SICK_LEAVE = and(
   eq(dormLeaves.kind, "special"),
   eq(dormLeaves.specialReason, "sick"),
 );
