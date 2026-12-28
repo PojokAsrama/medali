@@ -3,6 +3,7 @@ import type { SQL } from "drizzle-orm";
 import type { ReactNode } from "react";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
+import { officerGroupsOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { database } from "@/db/database";
 import { listStudyPrograms } from "@/db/study-programs";
@@ -67,7 +68,10 @@ export async function ActivitiesScreen({
   // The server's clock in campus time, so every browser sees one state.
   const moment = new Date();
   const now = { day: campusDay(moment), time: campusTime(moment) };
-  const views = viewsFor(mayViewCommanders);
+  const views = viewsFor(
+    mayViewCommanders,
+    officerGroupsOf(actor.roles).length > 0,
+  );
   const params = openedParams(
     readActivitiesParams(searchParams, now.day),
     views,

@@ -5,8 +5,11 @@ import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
 import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
+import { floorParam } from "@/features/dorm/activities-address";
 import { ActivitiesScreen } from "@/features/dorm/activities-screen";
 import { activitiesScreensOf } from "@/features/dorm/activities-screens";
+import { DutyPanel } from "@/features/dorm/duty-panel";
+import { readDutyView } from "@/features/dorm/duty-view";
 import { FloorAttendancePanel } from "@/features/dorm/floor-attendance-form";
 import { readFloorPanels } from "@/features/dorm/floor-attendance-panel";
 import { mayOnOwnFloor } from "@/features/dorm/floor-switches";
@@ -18,6 +21,7 @@ import { ResidentActivitiesView } from "@/features/dorm/resident-activities-view
 import { readOwnAttendance } from "@/features/dorm/resident-attendance";
 import { residentHeader } from "@/features/dorm/resident-header";
 import { ResidentWeekView } from "@/features/dorm/resident-week-view";
+import { firstParam, type SearchParams } from "@/ui/search-params";
 import { TabbedHead } from "@/ui/tabbed-head";
 
 /**
@@ -30,7 +34,11 @@ import { TabbedHead } from "@/ui/tabbed-head";
  * an account whose roles give no resident part, or whose student lives in
  * no dorm today.
  */
-async function residentPartOf(account: Account, moment: Date) {
+async function residentPartOf(
+  account: Account,
+  moment: Date,
+  searchParams: SearchParams,
+) {
   if (!activitiesScreensOf(account.roles).own) return null;
   const answer = await readResidentActivities(database(), account, moment);
   if (answer.kind === "refused") return null;
@@ -42,9 +50,24 @@ async function residentPartOf(account: Account, moment: Date) {
     "view_own_dorm_attendance",
     today,
   );
+  const duty = await readDutyView(
+    database(),
+    account,
+    {
+      activityId: firstParam(searchParams.tugas) || null,
+      floor: floorParam(firstParam(searchParams.tugaslantai)),
+    },
+    moment,
+  );
+  const dutyPart = duty === null ? null : <DutyPanel view={duty} />;
   if (isPaused && !seesOwn) {
     const { week, now } = answer.activities;
-    return <ResidentWeekView week={week} now={now} />;
+    return (
+      <>
+        {dutyPart}
+        <ResidentWeekView week={week} now={now} />
+      </>
+    );
   }
   const [own, warning, floors] = await Promise.all([
     readOwnAttendance(database(), account, moment),
@@ -55,6 +78,7 @@ async function residentPartOf(account: Account, moment: Date) {
   return (
     <>
       {warning !== null && <ActivitiesWarning warning={warning} />}
+      {dutyPart}
       {floors.map((floor) => (
         <FloorAttendancePanel key={floor.activity.id} view={floor} />
       ))}
@@ -79,12 +103,13 @@ export default async function DormActivitiesPage(
   const opened = await openPage("asrama", "kegiatan");
   const { account } = opened;
   const tabs = { pagePath: "asrama", tabs: opened.tabs, open: "kegiatan" };
-  const residentPart = await residentPartOf(account, new Date());
+  const searchParams = await props.searchParams;
+  const residentPart = await residentPartOf(account, new Date(), searchParams);
   if (activitiesScreensOf(account.roles).staff) {
     return (
       <ActivitiesScreen
         tabs={tabs}
-        searchParams={await props.searchParams}
+        searchParams={searchParams}
         visible={visibleTo(rowLimitForAction(account, "view_dorm_activities"))}
         mayEdit={may(account.roles, "edit_dorm_activities")}
         mayManage={may(account.roles, "manage_dorm_activities")}
