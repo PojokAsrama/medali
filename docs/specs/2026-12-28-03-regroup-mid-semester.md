@@ -82,4 +82,4 @@ None.
 5. [x] Open the lists of an old group to its old mentor.
 6. [x] Go on with the meetings in the new group, "Rekap kehadiran" too.
 7. [x] Show "Kelompok lama" in the list, its page and the student detail.
-8. [ ] The refusals, the warning, the phone layout and sample data.
+8. [x] The refusals, the warning, the phone layout and sample data.

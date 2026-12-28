@@ -67,6 +67,7 @@ import { addSampleMentorReplacements } from "./seed-mentor-replacements";
 import { addSampleMentoringMeetings } from "./seed-mentoring-meetings";
 import { addSampleMentoringNotes } from "./seed-mentoring-notes";
 import { addSampleMentoringScores } from "./seed-mentoring-scores";
+import { addSampleRegrouping } from "./seed-regrouping";
 import { addSampleSikuAdjustments } from "./seed-siku-adjustments";
 import { addSampleSikuRequests } from "./seed-siku-requests";
 import { addSampleSkpm } from "./seed-skpm";
@@ -253,7 +254,8 @@ async function addSampleFirstYears(
  * of those residents, and violation notes and
  * discipline penalties of this semester and the one before, and the
  * coaching statuses of some students their assessment lists, and the
- * posters of Pengumuman: running, still to come and over.
+ * posters of Pengumuman: running, still to come and over, and one
+ * perombakan fixed today, whose old mentor still has a list to fill in.
  * Every role given is logged as the
  * work of the first sample account, the sample Kepala Unit, who is logged
  * as adding themselves.
@@ -363,5 +365,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
     await addSampleAnnouncements(tx, today, sampleActor);
+    // Last, so that the rest is filled in for the groups as they were.
+    await addSampleRegrouping(tx, groups, running, sampleActor);
   });
 }

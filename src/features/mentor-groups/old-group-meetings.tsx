@@ -24,7 +24,7 @@ function MeetingRow({ meeting }: { meeting: OldGroupMeeting }) {
   return (
     <tr>
       <td data-title="Pertemuan">{number}</td>
-      <td data-title="Tanggal dan topik">
+      <td data-title="Tanggal">
         {shownDay(saved.heldOn)}
         <small className={shared.detail}>{saved.topic}</small>
       </td>
@@ -48,7 +48,7 @@ export function OldGroupMeetings({
         <thead>
           <tr>
             <th>Pertemuan</th>
-            <th>Tanggal dan topik</th>
+            <th>Tanggal</th>
             <th>Hadir</th>
             <th>Izin</th>
             <th>Sakit</th>

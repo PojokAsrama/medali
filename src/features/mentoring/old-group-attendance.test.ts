@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
+import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
@@ -170,6 +171,21 @@ describe("the lists of a Kelompok lama", () => {
       expect((await save(db, records, oldMentor, lateDay)).ok).toBe(false);
       expect(await save(db, records, newMentor, first)).toEqual(GROUP_NOT_HELD);
       expect((await save(db, records, head, first)).ok).toBe(false);
+      expect(await testMeetingsOf(db, groupId)).toEqual([]);
+    });
+  });
+
+  it("are refused to an account of any role that is not its mentor", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { oldGroup: groupId, ani } = records;
+      const marks: MarksByStudent = { [ani]: "present" };
+
+      for (const role of ROLE_IDS) {
+        const other = await addTestAccount(db, `Uji Peran ${role}`, [role]);
+        const sent = { groupId, number: 1, marks };
+        expect((await save(db, records, other, sent)).ok).toBe(false);
+      }
       expect(await testMeetingsOf(db, groupId)).toEqual([]);
     });
   });

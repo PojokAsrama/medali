@@ -6,6 +6,7 @@ import {
   accounts,
   mentorGroupMembers,
   mentorGroupMentors,
+  mentorGroupPastMembers,
   mentoringNotes,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
@@ -21,18 +22,21 @@ describe("the sample mentoring notes", { timeout: 20_000 }, () => {
       await fillWithSampleData(db);
 
       const notes = await db.select().from(mentoringNotes);
-      const lines = await db
+      // The members a group has, and those it held until a perombakan.
+      const members = await db
         .select({
           studentId: mentorGroupMembers.studentId,
-          mentorId: mentorGroupMentors.mentorId,
-          startsOn: mentorGroupMentors.startsOn,
-          endsOn: mentorGroupMentors.endsOn,
+          groupId: mentorGroupMembers.groupId,
         })
-        .from(mentorGroupMembers)
-        .innerJoin(
-          mentorGroupMentors,
-          eq(mentorGroupMentors.groupId, mentorGroupMembers.groupId),
-        );
+        .from(mentorGroupMembers);
+      const pastMembers = await db.select().from(mentorGroupPastMembers);
+      const mentors = await db.select().from(mentorGroupMentors);
+      const lines = [...members, ...pastMembers].flatMap(
+        ({ studentId, groupId }) =>
+          mentors
+            .filter((mentor) => mentor.groupId === groupId)
+            .map((mentor) => ({ ...mentor, studentId })),
+      );
 
       expect(notes.length).toBeGreaterThanOrEqual(6);
       for (const note of notes) {

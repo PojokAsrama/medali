@@ -16,6 +16,8 @@ interface AccountTableProps {
   /** The account of the manager who looks at the list. */
   managerId: string;
   programs: StudyProgram[];
+  /** The accounts to warn of before "Hapus": see `readMentorsBehind`. */
+  mentorsBehind?: readonly string[];
 }
 
 function fullName(account: ManagedAccount): string {
@@ -31,12 +33,14 @@ function AccountRow({
   filter,
   isEditing,
   isOwn,
+  isBehind,
   programs,
 }: {
   account: ManagedAccount;
   filter: ListView;
   isEditing: boolean;
   isOwn: boolean;
+  isBehind: boolean;
   programs: StudyProgram[];
 }) {
   return (
@@ -81,6 +85,7 @@ function AccountRow({
                   accountId={account.id}
                   name={account.name}
                   roles={roleTitles(account)}
+                  isBehind={isBehind}
                 />
               )}
             </>
@@ -109,6 +114,7 @@ export function AccountTable({
   editing,
   managerId,
   programs,
+  mentorsBehind = [],
 }: AccountTableProps) {
   if (accounts.length === 0) {
     return <p className={styles.empty}>Tidak ada pengguna pada filter ini.</p>;
@@ -135,6 +141,7 @@ export function AccountTable({
               filter={filter}
               isEditing={account.id === editing}
               isOwn={account.id === managerId}
+              isBehind={mentorsBehind.includes(account.id)}
               programs={programs}
             />
           ))}
