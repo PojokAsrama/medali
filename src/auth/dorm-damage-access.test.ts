@@ -26,6 +26,10 @@ describe("the tab Kerusakan aset", () => {
     expect(may([role], "report_dorm_damage")).toBe(role === "student");
   });
 
+  it.each(ROLE_IDS)("lets %s close a report only as asset staff", (role) => {
+    expect(may([role], "repair_dorm_damage")).toBe(role === "bam_asset");
+  });
+
   it.each(ROLE_IDS)("shows %s every dorm only by its right", (role) => {
     expect(may([role], "view_all_dorm_damage")).toBe(
       ALL_DORM_VIEWERS.includes(role),
