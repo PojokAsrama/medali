@@ -24,7 +24,7 @@ export interface FixFacts {
   liveNumbers: GroupNumber[];
 }
 
-const FORM_AGAIN = "Unggah berkas kelompok lagi, lalu tetapkan lagi.";
+const FORM_AGAIN = "Bentuk kelompok lagi, lalu tetapkan lagi.";
 
 function membersNotWaiting(facts: FixFacts): number {
   const waiting = new Set(facts.waitingIds);

@@ -1,7 +1,7 @@
 import shared from "@/ui/data-screen.module.css";
 import type { AssignmentStatus } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
-import { GroupFileUpload } from "./group-file-upload";
+import { FormingChoice } from "./forming-choice";
 
 /** "2. Bentuk kelompok". */
 export function FormingPanel({
@@ -19,16 +19,16 @@ export function FormingPanel({
   return (
     <section className={shared.panel}>
       <h2 className={shared.heading}>2. Bentuk kelompok</h2>
-      {/* Made anew for each Tahapan, so no file of another shows here. */}
-      <GroupFileUpload
+      {/* Made anew for each Tahapan, so nothing of another shows here. */}
+      <FormingChoice
         key={stage}
         stage={stage}
         version={version}
         status={status}
       />
       <p className={styles.hint}>
-        Mahasiswa yang tidak masuk kelompok mana pun dari berkas tetap belum
-        punya kelompok dan bisa ditambahkan dengan "Tambah anggota".
+        Mahasiswa yang tidak masuk kelompok mana pun tetap belum punya kelompok
+        dan bisa ditambahkan dengan "Tambah anggota".
       </p>
     </section>
   );

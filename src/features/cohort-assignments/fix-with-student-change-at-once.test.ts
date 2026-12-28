@@ -134,7 +134,7 @@ describe("a penetapan fixed while one of its students is given a group", () => {
     expect(both.later).toEqual({
       ok: false,
       error:
-        "1 mahasiswa pada draf sudah punya kelompok pengasuhan atau sudah pindah tahapan. Unggah berkas kelompok lagi, lalu tetapkan lagi.",
+        "1 mahasiswa pada draf sudah punya kelompok pengasuhan atau sudah pindah tahapan. Bentuk kelompok lagi, lalu tetapkan lagi.",
     });
     expect(await groupsHolding(own.db, made.student.id)).toEqual([chosen]);
     const live = await testLiveGroupsOf(own.db, year);
