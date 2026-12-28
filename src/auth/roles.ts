@@ -5,6 +5,7 @@ import type { RoleId } from "./role-ids";
 /** Every action a role may be allowed. Anything not here is refused. */
 export const ACTIONS = [
   "manage_users",
+  "manage_bam_roles",
   "input_new_students",
   "change_curriculum",
   "manage_activities",
@@ -173,6 +174,7 @@ export type Action = (typeof ACTIONS)[number];
 
 export const ACTION_TITLES: Record<Action, string> = {
   manage_users: "Mengelola pengguna dan peran",
+  manage_bam_roles: "Mengelola peran BAM mahasiswa",
   input_new_students: "Menginput mahasiswa baru",
   change_curriculum: "Mengubah kurikulum",
   manage_activities: "Mengelola kegiatan",
@@ -590,6 +592,7 @@ export const ROLES: Record<RoleId, Role> = {
     },
     actions: [
       "manage_users",
+      "manage_bam_roles",
       "input_new_students",
       "change_curriculum",
       "manage_activities",
@@ -851,8 +854,9 @@ export const ROLES: Record<RoleId, Role> = {
     title: "Pengelola Asrama",
     initials: "PA",
     pages: ["tasks", "dorm", "settings"],
-    tabs: { dorm: ALL_DORM, settings: ["new_students"] },
+    tabs: { dorm: ALL_DORM, settings: ["new_students", "bam_roles"] },
     actions: [
+      "manage_bam_roles",
       "input_new_students",
       "view_dorm_rooms",
       "manage_dorm_rooms",

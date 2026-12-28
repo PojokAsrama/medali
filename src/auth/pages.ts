@@ -120,6 +120,7 @@ export const PAGES = [
         path: "mahasiswa",
         title: "Pengguna mahasiswa",
       },
+      { id: "bam_roles", path: "bam", title: "Peran BAM" },
       { id: "academic_periods", path: "periode", title: "Periode akademik" },
       { id: "proof_files", path: "berkas", title: "Berkas bukti" },
     ],
