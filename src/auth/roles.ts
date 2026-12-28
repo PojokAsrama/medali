@@ -41,6 +41,7 @@ export const ACTIONS = [
   "fill_floor_attendance",
   "fill_any_floor",
   "fill_worship_attendance",
+  "report_all_floors",
   "see_floor_reasons",
   "see_own_floor_reasons",
   "view_floor_commanders",
@@ -221,6 +222,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   fill_any_floor: "Mengisi presensi lantai mana pun, kecuali kegiatan ibadah",
   fill_worship_attendance:
     "Mengisi presensi lantai kegiatan ibadah; BAM - Kerohanian hanya untuk penghuni agamanya",
+  report_all_floors:
+    "Membuat Laporan akumulasi presensi lantai; BAM - Kordum hanya asramanya",
   see_floor_reasons:
     "Melihat dan memilih Haid dan Mandi wajib pada presensi lantai",
   see_own_floor_reasons:
@@ -900,6 +903,7 @@ export const ROLES: Record<RoleId, Role> = {
       "change_floor_commanders",
       "fill_any_floor",
       "fill_worship_attendance",
+      "report_all_floors",
       "see_floor_reasons",
       "view_dorm_leave",
       "decide_dorm_leave",
@@ -953,6 +957,7 @@ export const ROLES: Record<RoleId, Role> = {
       "upload_dorm_violation_files",
       "close_dorm_follow_ups",
       "fill_worship_attendance",
+      "report_all_floors",
       "see_floor_reasons",
     ],
     rows: "all",
@@ -966,11 +971,13 @@ export const ROLES: Record<RoleId, Role> = {
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "change_floor_commanders",
       "fill_any_floor",
+      "report_all_floors",
       "see_floor_reasons",
     ],
     ownDormActions: [
       "change_floor_commanders",
       "fill_any_floor",
+      "report_all_floors",
       "see_floor_reasons",
     ],
     rows: "all",
