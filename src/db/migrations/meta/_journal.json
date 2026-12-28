@@ -1016,6 +1016,13 @@
       "when": 1798463735538,
       "tag": "0144_floor-attendance-switches",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1798467749721,
+      "tag": "0145_daily-schedule-message",
+      "breakpoints": true
     }
   ]
 }
