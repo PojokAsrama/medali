@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { dormReachForAction, may } from "@/auth/access";
+import { dormReachForAction, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import {
@@ -40,10 +40,15 @@ export const NO_REPORT = "Anda tidak dapat membuat laporan lantai ini.";
 export const NO_ACTIVITY = "Kegiatan ini tidak dilaporkan hari ini.";
 export const FLOOR_NOT_FILLED = "Lantai ini belum diisi.";
 
+function fillsEveryReligion(reporter: Reporter): boolean {
+  return worshipReachOf(reporter.roles) === "every_religion";
+}
+
 /**
  * Whether the reporter may make the report of a floor: one it may fill,
  * as staff who may fill any floor or as its commander. A worship activity
- * is reported only by staff who may fill it too.
+ * is reported only by staff who may fill it for every religion, as the
+ * report names the whole floor.
  */
 async function mayReportFloor(
   db: Database,
@@ -60,7 +65,7 @@ async function mayReportFloor(
   );
   const fillsAny = dorms.includes(floor.dorm);
   if (isFilledByKerohanian(activity)) {
-    return fillsAny && may(reporter.roles, "fill_worship_attendance");
+    return fillsAny && fillsEveryReligion(reporter);
   }
   if (fillsAny) return true;
   const own = await readCommandedFloor(db, reporter, day);
@@ -203,8 +208,7 @@ export async function readRecapReport(
     day,
   );
   const isBarred =
-    isFilledByKerohanian(activity) &&
-    !may(reporter.roles, "fill_worship_attendance");
+    isFilledByKerohanian(activity) && !fillsEveryReligion(reporter);
   if (dorms.length === 0 || isBarred) return { ok: false, error: NO_REPORT };
   const stored = await readStoredCount(db, activityId, day);
   const participants = await readParticipants(db, activity, day);

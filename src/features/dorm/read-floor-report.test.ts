@@ -163,8 +163,17 @@ describe("readFloorReport", () => {
       const bphk = await reporterOf(db, "bam_bphk");
       const sisfo = await reporterOf(db, "bam_kabid_sisfo");
       const id = records.activityId;
+      // Fills any floor, but the worship of one religion only.
+      const partial: Reporter = {
+        ...bphk,
+        roles: ["bam_bphk", "bam_spiritual_protestant"],
+      };
 
       expect(await readFloorReport(db, bphk, id, FLOOR, MOMENT)).toEqual({
+        ok: false,
+        error: NO_REPORT,
+      });
+      expect(await readFloorReport(db, partial, id, FLOOR, MOMENT)).toEqual({
         ok: false,
         error: NO_REPORT,
       });

@@ -58,8 +58,11 @@ export async function loadCountPanel(
       ? (floors.worship ?? NO_WORSHIP)
       : { dorms: floors.dorms, religions: "every_religion" as const };
     if (dorms.length === 0) return { kind: "by_commanders", activity };
+    // A report names the whole floor, so it needs every religion.
+    const fillsAll = religions === "every_religion";
     // The same floors as for a report of one: those it fills, once started.
     const mayRecap =
+      fillsAll &&
       day === now.day &&
       hasStarted({ ...activity, day }, now) &&
       dorms.some((dorm) => floors.recap?.includes(dorm));
@@ -84,7 +87,7 @@ export async function loadCountPanel(
       religions,
     );
     // A report is for staff who may fill any floor, of a floor they fill.
-    const mayReport = floors.dorms.includes(floor.dorm);
+    const mayReport = fillsAll && floors.dorms.includes(floor.dorm);
     return {
       kind: "floors",
       activity,
