@@ -110,6 +110,7 @@ import {
   DAMAGE_STATUSES,
   PLACE_KINDS,
 } from "@/features/dorm/damage-words";
+import type { DayPart } from "@/features/dorm/day-change";
 import { DORM_HEALTH_STATUSES } from "@/features/dorm/dorm-health-status-ids";
 import {
   CONTACT_MAX_LENGTH,
@@ -1380,6 +1381,54 @@ export const dormActivityDaysOff = pgTable(
     day: date().notNull(),
   },
   (table) => [primaryKey({ columns: [table.activityId, table.day] })],
+);
+
+/**
+ * The schedule message sent for one date ("Tempel jarkom"): its text as
+ * last sent, and who sent it. Sending again replaces it.
+ */
+export const dormDaySchedules = pgTable("dorm_day_schedules", {
+  day: date().primaryKey(),
+  message: text().notNull(),
+  sentBy: uuid()
+    .notNull()
+    .references(() => accounts.id),
+  sentAt: timestamp({ withTimezone: true }).notNull(),
+});
+
+/**
+ * What the schedule message of a date changes about one activity on that
+ * date only: its hours, or that it does not take place ("Ditiadakan"),
+ * with what the message says about it. `isAdded` marks an activity the
+ * message made for the date.
+ */
+export const dormDayActivities = pgTable(
+  "dorm_day_activities",
+  {
+    day: date()
+      .notNull()
+      .references(() => dormDaySchedules.day, { onDelete: "cascade" }),
+    activityId: uuid()
+      .notNull()
+      .references(() => dormActivities.id),
+    startTime: time(),
+    endTime: time(),
+    isCancelled: boolean().notNull().default(false),
+    isAdded: boolean().notNull().default(false),
+    parts: jsonb().$type<DayPart[]>().notNull().default(sql`'[]'`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.activityId, table.day] }),
+    index("dorm_day_activities_day").on(table.day),
+    check(
+      "dorm_day_activities_hours_unless_cancelled",
+      sql`${table.isCancelled} = (${table.startTime} is null) and ${table.isCancelled} = (${table.endTime} is null)`,
+    ),
+    check(
+      "dorm_day_activities_end_time_after_start",
+      sql`${table.endTime} > ${table.startTime}`,
+    ),
+  ],
 );
 
 /**

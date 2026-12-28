@@ -9,6 +9,7 @@ import { momentOf } from "@/db/row-version";
 import {
   dormActivityVersions,
   dormAttendanceCounts,
+  dormDayActivities,
   dormFloorAttendances,
 } from "@/db/schema";
 import type { Parsed } from "@/parsed";
@@ -163,6 +164,22 @@ interface Change {
   today: string;
 }
 
+async function takeSavedHours(
+  tx: Database,
+  id: string,
+  { startTime, endTime }: ActivityInput,
+): Promise<void> {
+  await tx
+    .update(dormDayActivities)
+    .set({ startTime, endTime, parts: [] })
+    .where(
+      and(
+        eq(dormDayActivities.activityId, id),
+        eq(dormDayActivities.isCancelled, false),
+      ),
+    );
+}
+
 async function save(
   tx: Database,
   change: Change,
@@ -193,6 +210,8 @@ async function save(
   const daysOff = daysOffToKeep(stored, parsed.value.daysOff, change.today);
   if (!daysOff.ok) return daysOff;
   await writeVersion(tx, current, parsed.value, change.today);
+  // A one-off takes the hours just saved, not those of an earlier jarkom.
+  if (!isRoutine(current)) await takeSavedHours(tx, change.id, parsed.value);
   await putDaysOff(tx, change.id, daysOff.value);
   await markChanged(tx, change.id, change.actorId);
   return { ok: true, value: { ...parsed.value, daysOff: daysOff.value } };

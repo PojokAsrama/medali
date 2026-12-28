@@ -11,6 +11,8 @@ import { type ActivityState, activityState } from "./activity-state";
 import type { WeekDay, WeekLine } from "./activity-week";
 import { hoursWords } from "./activity-words";
 import { CategoryLabel } from "./category-label";
+import { timeWords } from "./day-change";
+import { DayParts } from "./day-parts";
 import { NowAndNext } from "./now-and-next";
 import { stateLook } from "./state-look";
 import { WeekGrid } from "./week-grid";
@@ -31,12 +33,13 @@ function ResidentLine({
   return (
     <li className={`${styles.weekLine} ${stateLook(state)}`}>
       <span className={styles.weekHours}>
-        {hoursWords(line.startTime, line.endTime)}
+        {timeWords(hoursWords(line.startTime, line.endTime), line.parts)}
       </span>
       <span>
         <b>{line.name}</b> <CategoryLabel category={line.category} />
         <StateBadge state={state} />
         <span className={shared.detail}>{line.note}</span>
+        <DayParts parts={line.parts} />
       </span>
     </li>
   );
