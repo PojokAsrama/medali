@@ -311,9 +311,13 @@ describe("readViolationProposals", () => {
     await inTestDatabase(async (db) => {
       const setting = await setUp(db);
       const { ani, fillerId, lateTypeId, absentTypeId } = setting;
-      await addTestViolation(db, ani, fillerId, DAY, { typeId: absentTypeId });
+      await addTestViolation(db, ani, fillerId, DAY, {
+        typeId: absentTypeId,
+        points: 5,
+      });
       await addTestViolation(db, ani, fillerId, daysAfter(DAY, -1), {
         typeId: lateTypeId,
+        points: 1,
       });
 
       expect(await proposed(db)).toHaveLength(2);
@@ -326,6 +330,7 @@ describe("readViolationProposals", () => {
       const { ani, bea, fillerId, lateTypeId } = setting;
       const id = await addTestViolation(db, ani, fillerId, DAY, {
         typeId: lateTypeId,
+        points: 1,
       });
 
       expect(await proposed(db)).toEqual([[bea, "absent"]]);
