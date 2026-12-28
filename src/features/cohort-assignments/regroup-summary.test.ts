@@ -1,23 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { meetingsNotFilled, regroupSummary } from "./regroup-summary";
+import { regroupSummary } from "./regroup-summary";
 
 const OLD = {
   id: "old",
   name: "Lama",
   mentor: "Pengasuh Lama",
-  lastMeeting: 2,
-  filled: [1],
+  notFilled: [2],
   studentIds: ["a", "b", "c", "d"],
 };
-const OTHER = { ...OLD, id: "other", name: "Lain", lastMeeting: 0, filled: [] };
-
-describe("meetingsNotFilled", () => {
-  it("is every meeting up to the last one without a saved list", () => {
-    expect(meetingsNotFilled(3, [2])).toEqual([1, 3]);
-    expect(meetingsNotFilled(0, [])).toEqual([]);
-    expect(meetingsNotFilled(2, [1, 2])).toEqual([]);
-  });
-});
+const OTHER = { ...OLD, id: "other", name: "Lain", notFilled: [] };
 
 describe("regroupSummary", () => {
   it("counts who goes from which group to which, and who is left out", () => {

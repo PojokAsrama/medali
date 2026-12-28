@@ -25,6 +25,8 @@ export function AttendanceView({
   members,
   kept,
   closeAddress,
+  filledBy = null,
+  isLinked = true,
 }: {
   number: number;
   /** The Aktif members of the group, by name. */
@@ -32,15 +34,20 @@ export function AttendanceView({
   kept: KeptList;
   /** The address of the tab without the list. */
   closeAddress: string;
+  /** The other mentor who filled it in, or null for the group's own list. */
+  filledBy?: string | null;
+  /** Whether a card's link leads here: the first list that is open. */
+  isLinked?: boolean;
 }) {
   const { meeting, marks } = kept;
   const memberIds = members.map((member) => member.id);
   const counts = countMarks(marksOf(marks, memberIds));
   return (
-    <section id={LIST_ANCHOR} className={shared.panel}>
+    <section id={isLinked ? LIST_ANCHOR : undefined} className={shared.panel}>
       <h2 className={shared.heading}>Daftar hadir pertemuan {number}</h2>
       <p className={styles.quiet}>
         {shownDay(meeting.heldOn)} · {meeting.topic}
+        {filledBy !== null && ` · diisi ${filledBy}`}
       </p>
       <ul className={styles.members}>
         {members.map((member) => {

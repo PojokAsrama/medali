@@ -29,11 +29,41 @@ export interface MeetingCard {
   stored: (StoredMeeting & { counts: MarkCounts }) | null;
   /** Whether a "Kelompok lama" leaves the meeting to the new mentor. */
   isPassedOn?: boolean;
-  /**
-   * Whether the account may fill in this meeting, when that is not the
-   * same for every card of the group.
-   */
-  mayFillIn?: boolean;
+  /** Whether every member has the meeting with an old mentor. */
+  isOthers?: boolean;
+  /** The lists of other mentors its members are marked on, if any. */
+  carried?: CarriedList[];
+  /** The old mentors whose list of the meeting is not filled in yet. */
+  waitingFor?: string[];
+}
+
+/** A mark of a member on the list of another mentor. */
+export interface CarriedMark {
+  studentId: string;
+  mark: AttendanceMark;
+  meeting: StoredMeeting;
+  /** The mentor who saved the list, with the gelar. */
+  mentor: string;
+}
+
+/** A list of another mentor, as far as it marks the members. */
+export interface CarriedList extends KeptList {
+  mentor: string;
+}
+
+/** The lists these marks are on, for the meeting of a number. */
+export function carriedListsOf(
+  number: number,
+  carried: readonly CarriedMark[],
+): CarriedList[] {
+  const lists = new Map<string, CarriedList>();
+  for (const { studentId, mark, meeting, mentor } of carried) {
+    if (meeting.number !== number) continue;
+    const list = lists.get(meeting.id) ?? { meeting, mentor, marks: {} };
+    list.marks[studentId] = mark;
+    lists.set(meeting.id, list);
+  }
+  return [...lists.values()];
 }
 
 export interface MeetingsOverview {
@@ -51,10 +81,10 @@ export const MEETING_NUMBERS = Array.from(
 );
 
 /** The marks gathered by the meeting or by the student they are of. */
-function marksBy(
-  marks: readonly StoredMark[],
-  key: "meetingId" | "studentId",
-): Map<string, AttendanceMark[]> {
+function marksBy<
+  Key extends "meetingId" | "studentId",
+  Mark extends Record<Key, string> & Pick<StoredMark, "mark">,
+>(marks: readonly Mark[], key: Key): Map<string, AttendanceMark[]> {
   const gathered = new Map<string, AttendanceMark[]>();
   for (const mark of marks) {
     const sofar = gathered.get(mark[key]) ?? [];
@@ -63,31 +93,41 @@ function marksBy(
   return gathered;
 }
 
+/** Whether a meeting is filled in, here or by another mentor of members. */
+export function isHeld(card: MeetingCard): boolean {
+  return card.stored !== null || card.carried !== undefined;
+}
+
 /**
  * What the tab shows of one group in a period: a card for each meeting,
  * how many are filled in, and the average. `marks` are those of the
  * meetings given. Only the marks of the members given count, the Aktif
  * members of today, so the cards, the form and the average agree. A mark
- * kept for a student who has left is not counted.
+ * kept for a student who has left is not counted. `carried` are the marks
+ * the members have on the lists of other mentors after a regrouping, for
+ * meetings they have no mark for on the lists of this group.
  */
 export function meetingsOverview(
   memberIds: readonly string[],
   meetings: readonly StoredMeeting[],
   marks: readonly StoredMark[],
+  carried: readonly CarriedMark[] = [],
 ): MeetingsOverview {
   const ofMembers = marks.filter((mark) => memberIds.includes(mark.studentId));
   const byMeeting = marksBy(ofMembers, "meetingId");
-  const byMember = marksBy(ofMembers, "studentId");
+  const byMember = marksBy([...ofMembers, ...carried], "studentId");
 
   const cards = MEETING_NUMBERS.map((number): MeetingCard => {
     const meeting = meetings.find((each) => each.number === number);
-    if (meeting === undefined) return { number, stored: null };
+    const lists = carriedListsOf(number, carried);
+    const others = lists.length > 0 ? { carried: lists } : {};
+    if (meeting === undefined) return { number, stored: null, ...others };
     const counts = countMarks(byMeeting.get(meeting.id) ?? []);
-    return { number, stored: { ...meeting, counts } };
+    return { number, stored: { ...meeting, counts }, ...others };
   });
   return {
     cards,
-    held: meetings.length,
+    held: cards.filter(isHeld).length,
     average: averageAttendance([...byMember.values()]),
   };
 }

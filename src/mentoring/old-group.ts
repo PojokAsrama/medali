@@ -25,3 +25,12 @@ export const IS_OLD_GROUP: SQL = sql`exists (
  * cancelled.
  */
 export const KEEPS_NUMBER: SQL = sql`(${NOT_ENDED} or ${IS_OLD_GROUP})`;
+
+/**
+ * A group a regrouping formed, or that one formed anew or was to form
+ * anew. Its students can have meetings on the lists of another group.
+ */
+export const IS_REGROUPED: SQL = sql`(${mentorGroups.formedIn} is not null or exists (
+  select 1 from ${cohortAssignmentOldGroups}
+  where ${cohortAssignmentOldGroups.groupId} = ${mentorGroups.id}
+))`;

@@ -35,6 +35,7 @@ import {
   meetingsAddress,
 } from "./meetings-address";
 import {
+  type CarriedList,
   type KeptList,
   keptListOf,
   meetingsOverview,
@@ -46,6 +47,7 @@ import {
   type OldAttendanceGroup,
   type OldGroupTerms,
 } from "./old-attendance-groups";
+import { mentorsWaitedFor, readOthersLists } from "./others-lists";
 
 /** The numbers and the cards of one group in the running period. */
 async function GroupMeetings({
@@ -79,14 +81,30 @@ async function GroupMeetings({
     ),
     readOldGroupLines(db, memberIds, period.id),
   ]);
-  const overview = meetingsOverview(memberIds, meetings, marks);
+  const others = await readOthersLists(
+    db,
+    group.id,
+    period.id,
+    lines,
+    memberIds,
+  );
+  // What came after the last meeting of a Kelompok lama is not its own.
+  const lastNumber = old?.lastMeeting ?? MEETINGS_PER_PERIOD;
+  const carried = others.carried.filter(
+    (mark) => mark.meeting.number <= lastNumber,
+  );
+  const overview = meetingsOverview(memberIds, meetings, marks, carried);
   const shown = { id: group.id, isOld: old !== null };
   const cards = overview.cards.map((card) => {
     const own = membersWithMeeting(members, lines, shown, card.number);
     const isPassedOn = old !== null && card.number > old.lastMeeting;
     // A group without members keeps its cards open, as before.
     const isOthers = members.length > 0 && own.length === 0;
-    return { ...card, own, isPassedOn, mayFillIn: mayFillIn && !isOthers };
+    const waitingFor = mentorsWaitedFor(
+      others.unfilled.filter((line) => line.groupId !== group.id),
+      card.number,
+    );
+    return { ...card, own, isPassedOn, isOthers, waitingFor };
   });
   const open = cards.find((card) => card.number === openNumber);
   return (
@@ -109,7 +127,9 @@ async function GroupMeetings({
           number={open.number}
           members={open.own}
           kept={keptListOf(open.number, meetings, marks)}
-          mayFillIn={open.mayFillIn}
+          carried={open.carried ?? []}
+          allMembers={members}
+          mayFillIn={mayFillIn && !open.isOthers}
         />
       )}
     </>
@@ -128,36 +148,57 @@ function OpenList({
   number,
   members,
   kept,
+  carried,
+  allMembers,
   mayFillIn,
 }: {
   groupId: string;
   period: AcademicPeriod;
   old: OldGroupTerms | null;
   number: number;
+  /** The members who have the meeting with this group. */
   members: GroupMember[];
   kept: KeptList | null;
+  /** The lists of other mentors for the meeting. */
+  carried: CarriedList[];
+  /** Every member, to name those on the lists of others. */
+  allMembers: GroupMember[];
   mayFillIn: boolean;
 }) {
-  if (mayFillIn) {
-    return (
-      <AttendancePanel
-        groupId={groupId}
-        period={period}
-        old={old}
-        number={number}
-        members={members}
-        kept={kept}
-      />
-    );
-  }
-  if (kept === null) return null;
+  const closeAddress = meetingsAddress(groupId);
+  const hasOwnList = mayFillIn || kept !== null;
   return (
-    <AttendanceView
-      number={number}
-      members={members}
-      kept={kept}
-      closeAddress={meetingsAddress(groupId)}
-    />
+    <>
+      {mayFillIn && (
+        <AttendancePanel
+          groupId={groupId}
+          period={period}
+          old={old}
+          number={number}
+          members={members}
+          kept={kept}
+        />
+      )}
+      {!mayFillIn && kept !== null && (
+        <AttendanceView
+          number={number}
+          members={members}
+          kept={kept}
+          closeAddress={closeAddress}
+        />
+      )}
+      {carried.map((list, place) => (
+        <AttendanceView
+          key={list.meeting.id}
+          number={number}
+          members={allMembers.filter((member) => member.id in list.marks)}
+          kept={list}
+          closeAddress={closeAddress}
+          filledBy={list.mentor}
+          isLinked={!hasOwnList && place === 0}
+        />
+      ))}
+    </>
   );
 }
 

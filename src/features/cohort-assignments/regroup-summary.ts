@@ -5,10 +5,8 @@ export interface SummaryOldGroup {
   name: string;
   /** The mentor of today as shown, or null for a group without one. */
   mentor: string | null;
-  /** "Pertemuan terakhir dengan pengasuh lama". */
-  lastMeeting: number;
-  /** The meetings of the period whose list is saved. */
-  filled: readonly number[];
+  /** The meetings that stay with its mentor and have no list yet. */
+  notFilled: readonly number[];
   /** Its Aktif members. */
   studentIds: readonly string[];
 }
@@ -46,18 +44,6 @@ export interface RegroupSummary {
   /** Students who had no group and get one. */
   added: number;
   missing: MissingLists[];
-}
-
-/** The meetings from 1 to the last one that have no saved list. */
-export function meetingsNotFilled(
-  lastMeeting: number,
-  filled: readonly number[],
-): number[] {
-  const missing: number[] = [];
-  for (let number = 1; number <= lastMeeting; number += 1) {
-    if (!filled.includes(number)) missing.push(number);
-  }
-  return missing;
 }
 
 function movesFrom(
@@ -109,10 +95,14 @@ export function regroupSummary(
   const moved = oldGroups.flatMap((group) => movesFrom(group, newGroups));
   const added = addedTo(newGroups, oldGroups);
   const missing: MissingLists[] = [];
-  for (const { id, name, mentor, lastMeeting, filled } of oldGroups) {
-    const meetings = meetingsNotFilled(lastMeeting, filled);
-    if (meetings.length === 0) continue;
-    missing.push({ groupId: id, group: name, mentor, meetings });
+  for (const { id, name, mentor, notFilled } of oldGroups) {
+    if (notFilled.length === 0) continue;
+    missing.push({
+      groupId: id,
+      group: name,
+      mentor,
+      meetings: [...notFilled],
+    });
   }
   return {
     moves: [...moved, ...added],

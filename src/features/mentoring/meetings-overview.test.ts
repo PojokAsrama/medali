@@ -122,3 +122,37 @@ describe("meetingsOverview", () => {
     expect(overview.average).toBeNull();
   });
 });
+
+describe("meetingsOverview of a regrouped group", () => {
+  const carried = [
+    {
+      studentId: "a",
+      mark: "absent" as const,
+      meeting: { ...meeting(1), id: "old-1" },
+      mentor: "Pengasuh Lama",
+    },
+  ];
+
+  it("counts a meeting on the list of an old mentor as held, and its marks in the average", () => {
+    const overview = meetingsOverview(
+      ["a"],
+      [meeting(2)],
+      [mark(2, "a", "present")],
+      carried,
+    );
+
+    expect(overview.held).toBe(2);
+    expect(overview.average).toBe(50);
+    expect(overview.cards[0]).toMatchObject({
+      stored: null,
+      carried: [{ mentor: "Pengasuh Lama", marks: { a: "absent" } }],
+    });
+    expect(overview.cards[1]?.carried).toBeUndefined();
+  });
+
+  it("counts a meeting on both lists once", () => {
+    const overview = meetingsOverview(["a", "b"], [meeting(1)], [], carried);
+
+    expect(overview.held).toBe(1);
+  });
+});

@@ -3,11 +3,15 @@ import type { Database } from "@/db/connect";
 import {
   accounts,
   mentorGroupMembers,
-  mentoringMeetings,
   mentorReplacements,
   students,
 } from "@/db/schema";
 import { ACTIVE_MEMBER } from "@/mentoring/active-member";
+import { readOldGroupLines } from "@/mentoring/meeting-owner";
+import {
+  readSavedMeetings,
+  unfilledMeetings,
+} from "@/mentoring/unfilled-meetings";
 import { IS_WAITING } from "@/mentoring/waiting-replacement";
 import { groupName } from "@/ui/group-code";
 import { mentorLabel } from "@/ui/mentor-label";
@@ -38,19 +42,35 @@ function readMembers(db: Database, groupIds: string[]) {
     .where(and(inArray(mentorGroupMembers.groupId, groupIds), ACTIVE_MEMBER));
 }
 
-function readFilled(db: Database, groupIds: string[], periodId: string) {
-  return db
-    .select({
-      groupId: mentoringMeetings.groupId,
-      number: mentoringMeetings.number,
-    })
-    .from(mentoringMeetings)
-    .where(
-      and(
-        inArray(mentoringMeetings.groupId, groupIds),
-        eq(mentoringMeetings.periodId, periodId),
-      ),
-    );
+/**
+ * The meetings the groups leave to their mentors without a list, as they
+ * will stand once the regrouping is fixed: a meeting their students had
+ * with a mentor of an earlier regrouping is not theirs.
+ */
+async function readNotFilled(
+  db: Database,
+  chosen: readonly ChosenGroup[],
+  members: Awaited<ReturnType<typeof readMembers>>,
+  periodId: string,
+) {
+  const groupIds = chosen.map((group) => group.id);
+  const studentIds = members.map((member) => member.studentId);
+  const [earlier, saved] = await Promise.all([
+    readOldGroupLines(db, studentIds, periodId),
+    readSavedMeetings(db, groupIds, periodId),
+  ]);
+  const next = members.flatMap((member) => {
+    const group = chosen.find((one) => one.id === member.groupId);
+    if (!group) return [];
+    const { lastMeeting, mentor } = group;
+    return {
+      ...member,
+      lastMeeting,
+      mentorName: mentor?.name ?? null,
+      mentorTitle: mentor?.title ?? null,
+    };
+  });
+  return unfilledMeetings([...earlier, ...next], saved);
 }
 
 function readReplacements(db: Database, groupIds: string[]) {
@@ -81,18 +101,17 @@ export async function readRegroupSummary(
   draft: readonly DraftGroup[],
 ): Promise<ShownSummary> {
   const ids = chosen.map((group) => group.id);
-  const [members, filled, waiting] = await Promise.all([
+  const [members, waiting] = await Promise.all([
     readMembers(db, ids),
-    readFilled(db, ids, periodId),
     readReplacements(db, ids),
   ]);
+  const notFilled = await readNotFilled(db, chosen, members, periodId);
   const summary = regroupSummary(
     chosen.map((group) => ({
       id: group.id,
       name: groupName(group),
       mentor: group.mentor && mentorLabel(group.mentor),
-      lastMeeting: group.lastMeeting,
-      filled: filled
+      notFilled: notFilled
         .filter((meeting) => meeting.groupId === group.id)
         .map((meeting) => meeting.number),
       studentIds: members

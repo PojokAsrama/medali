@@ -2,9 +2,9 @@ import Link from "next/link";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
 import { toneBadge } from "@/ui/tone-badge";
-import { countWords } from "./attendance-marks";
+import { countMarks, countWords } from "./attendance-marks";
 import { attendanceListAddress } from "./meetings-address";
-import type { MeetingCard } from "./meetings-overview";
+import { isHeld, type MeetingCard } from "./meetings-overview";
 import styles from "./mentoring.module.css";
 
 /** What a card lets the account do with the list of its meeting, if anything. */
@@ -19,8 +19,9 @@ function CardAction({
 }) {
   if (card.isPassedOn) return null;
   const isFilledIn = card.stored !== null;
+  const hasList = isHeld(card);
   // An account that only reads has nothing to open on an empty meeting.
-  if (!mayFillIn && !isFilledIn) return null;
+  if (!mayFillIn && !hasList) return null;
   const address = attendanceListAddress(groupId, card.number);
   if (!mayFillIn) {
     return (
@@ -43,20 +44,44 @@ function CardAction({
   );
 }
 
+/** What other mentors filled in for members, or still have to. */
+function OthersLines({ card }: { card: MeetingCard }) {
+  return (
+    <>
+      {card.carried?.map(({ meeting, mentor, marks }) => (
+        <p key={meeting.id} className={styles.cardLine}>
+          Diisi {mentor}, {shownDay(meeting.heldOn)}:{" "}
+          {countWords(countMarks(Object.values(marks)), " · ")}
+        </p>
+      ))}
+      {card.waitingFor?.map((mentor) => (
+        <p key={mentor} className={styles.cardLine}>
+          Menunggu daftar hadir dari {mentor}
+        </p>
+      ))}
+    </>
+  );
+}
+
 function CardLines({ card }: { card: MeetingCard }) {
   const { stored } = card;
   if (card.isPassedOn) {
     return <p className={styles.cardLine}>Dilanjutkan oleh pengasuh baru.</p>;
   }
-  if (stored === null) {
-    return <p className={styles.cardLine}>Daftar hadir belum diisi.</p>;
-  }
   return (
     <>
-      <p className={styles.cardLine}>
-        {shownDay(stored.heldOn)} · {stored.topic}
-      </p>
-      <p className={styles.cardLine}>{countWords(stored.counts, " · ")}</p>
+      {stored === null && !card.isOthers && (
+        <p className={styles.cardLine}>Daftar hadir belum diisi.</p>
+      )}
+      {stored !== null && (
+        <>
+          <p className={styles.cardLine}>
+            {shownDay(stored.heldOn)} · {stored.topic}
+          </p>
+          <p className={styles.cardLine}>{countWords(stored.counts, " · ")}</p>
+        </>
+      )}
+      <OthersLines card={card} />
     </>
   );
 }
@@ -85,13 +110,13 @@ export function MeetingCards({
         <article key={card.number} className={styles.card}>
           <div className={styles.cardHead}>
             <h2 className={styles.cardTitle}>Pertemuan {card.number}</h2>
-            {!card.isPassedOn && <StateBadge isHeld={card.stored !== null} />}
+            {!card.isPassedOn && <StateBadge isHeld={isHeld(card)} />}
           </div>
           <CardLines card={card} />
           <CardAction
             card={card}
             groupId={groupId}
-            mayFillIn={card.mayFillIn ?? mayFillIn}
+            mayFillIn={mayFillIn && !card.isOthers}
           />
         </article>
       ))}
