@@ -21,9 +21,8 @@ export function MentorsHead({
           Setiap pengasuh membina satu kelompok pengasuhan berisi{" "}
           {USUAL_SIZE_WORDS} mahasiswa. Kelompok dibentuk untuk setiap tahapan,
           berisi mahasiswa satu program studi dan satu jalur dari angkatan mana
-          pun, dan tidak mengikuti kelas akademik. Mahasiswa yang berpindah
-          tahapan keluar dari kelompoknya dan menunggu penetapan kelompok pada
-          tahapan barunya.
+          pun. Mahasiswa yang berpindah tahapan keluar dari kelompoknya dan
+          menunggu penetapan kelompok pada tahapan barunya.
         </>
       }
     >
