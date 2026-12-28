@@ -96,6 +96,8 @@ const NEW_ACTIVITY = {
   byFloorCommanders: false,
   allowsMenstruation: false,
   allowsGhusl: false,
+  lateTypeId: "",
+  absentTypeId: "",
   rundownTimes: [],
   rundownActivities: [],
 } satisfies Partial<SentActivity>;

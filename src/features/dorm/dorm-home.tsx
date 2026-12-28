@@ -10,6 +10,7 @@ const PART_NOTES: Partial<Record<string, string>> = {
   izin: "Ajukan izin, pantau statusnya",
   bersih: "Tugas dan skor kamar Anda",
   pel: "Catatan, poin, dan advokasi",
+  rusak: "Laporkan dan pantau perbaikan",
 };
 
 /** The first screen of Asrama for a student: the preview of the BAM profile web, then a card for each part. */

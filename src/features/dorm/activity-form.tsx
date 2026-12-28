@@ -31,6 +31,7 @@ import { changeStart, type FormStart, newStart } from "./form-start";
 import { OtherHoursField } from "./other-hours-field";
 import { PatternFields } from "./pattern-fields";
 import { RundownField } from "./rundown-field";
+import type { OfferedType } from "./violation-draft";
 
 const START: FormState = { error: null, done: null };
 
@@ -175,6 +176,7 @@ export function ActivityForm({
   onCancel,
   removal,
   programs,
+  types,
 }: {
   target: FormTarget;
   /** The key a new activity is added under. */
@@ -188,6 +190,8 @@ export function ActivityForm({
   removal: ReactNode;
   /** The study programs "Prodi peserta" offers. */
   programs: ProgramChoice[];
+  /** The types of "Jenis pelanggaran" that are on. */
+  types: OfferedType[];
 }) {
   const { activity, isRoutine } = target;
   const start = activity ? changeStart(activity) : newStart(day);
@@ -276,7 +280,7 @@ export function ActivityForm({
           />
           Wajib hadir
         </label>
-        <FloorCommanderFields start={start} />
+        <FloorCommanderFields start={start} types={types} />
         <RundownField start={start.rundown} />
         {state.error && <FormMessage state={state} />}
         <div className={shared.actions}>

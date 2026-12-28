@@ -9,6 +9,7 @@ import {
   type TitledFile,
 } from "@/files/titled-rows";
 import type { Parsed } from "@/parsed";
+import { absenceKey } from "./absence-key";
 import { momentOf } from "./leave-time";
 import {
   ID_BAM_MAX_LENGTH,
@@ -40,6 +41,8 @@ export const BAD_ANNOUNCEMENT =
 export const BAD_POINTS = `Poin tidak valid. Tulis bilangan bulat dari ${TYPE_POINTS_MIN} sampai ${TYPE_POINTS_MAX.toLocaleString("id-ID")}.`;
 export const UNKNOWN_FOLLOW_UP =
   "Tindak lanjut tidak dikenali. Tulis Binsik, TKS, atau UPK.";
+export const ALREADY_RECORDED =
+  "Sudah tercatat di Medali dengan jenis yang sama pada hari itu.";
 export const REPEATED_IN_FILE = "id_bam ini sudah ada di baris sebelumnya.";
 
 /** Why a row whose id_bam is saved already, and not removed, is skipped. */
@@ -104,6 +107,8 @@ export interface FileFacts {
   types: ReadonlyMap<string, FileType>;
   /** The id_bam of the file saved already on a violation not removed. */
   savedIdBams: ReadonlySet<string>;
+  /** The absences recorded by the form or "Usulan otomatis", by `absenceKey`. */
+  recordedAbsences: ReadonlySet<string>;
   /** The student of the uploading account, or null. */
   ownStudentId: string | null;
   /** The server's clock. */
@@ -271,6 +276,8 @@ function checkLine(
   const today = campusDay(facts.now);
   const day = dayOf(cells.day, today);
   if (day === null) return refused(BAD_DAY);
+  const absence = absenceKey(student.value.id, type.id, day);
+  if (facts.recordedAbsences.has(absence)) return refused(ALREADY_RECORDED);
   const announcedAt = announcementOf(cells.announced, day, today);
   if (announcedAt === null) return refused(BAD_ANNOUNCEMENT);
   const points = pointsOf(cells.points);

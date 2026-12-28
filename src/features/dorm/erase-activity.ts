@@ -95,7 +95,10 @@ async function deleteClarifications(
     .where(inArray(dormClarifications.id, ids));
 }
 
-/** Deletes the counts with their marks, floors and log. */
+/**
+ * Deletes the counts with their marks, floors and log. A violation
+ * scheduled from one stays, and no longer names it.
+ */
 async function deleteCounts(tx: Database, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   await tx

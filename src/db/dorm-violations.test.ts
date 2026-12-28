@@ -6,6 +6,8 @@ import type { Database } from "./connect";
 import {
   academicPeriods,
   accounts,
+  dormActivities,
+  dormAttendanceCounts,
   dormViolationAppeals,
   dormViolationChanges,
   dormViolations,
@@ -14,6 +16,7 @@ import {
   studyPrograms,
 } from "./schema";
 import { withTestDatabase } from "./test-database";
+import { brokeUniqueRule } from "./unique-violation";
 
 const inTestDatabase = withTestDatabase();
 
@@ -100,7 +103,52 @@ async function addLogLine(db: Database): Promise<{ id: string; of: string }> {
   return { id: line.id, of: violation.id };
 }
 
+/** A count of an activity on the day of the violations. */
+async function addCount(db: Database, by: string): Promise<string> {
+  const [activity] = await db
+    .insert(dormActivities)
+    .values({ changedAt: ENTERED, changedBy: by })
+    .returning();
+  if (!activity) throw new Error("The activity was not added.");
+  const [count] = await db
+    .insert(dormAttendanceCounts)
+    .values({
+      activityId: activity.id,
+      day: "3150-10-12",
+      savedBy: by,
+      savedAt: ENTERED,
+    })
+    .returning();
+  if (!count) throw new Error("The count was not added.");
+  return count.id;
+}
+
 describe("a dorm violation", () => {
+  it("is kept once for a resident and the count it was scheduled from, but for a cancelled one", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const attendanceCountId = await addCount(db, records.accountId);
+      const cancelled = {
+        cancelledBy: records.accountId,
+        cancelledAt: ENTERED,
+      };
+
+      await addViolation(db, records, { attendanceCountId, ...cancelled });
+      await addViolation(db, records, { attendanceCountId });
+      const again = inOwnStep(db, (tx) =>
+        addViolation(tx, records, { attendanceCountId }),
+      );
+
+      await expect(again).rejects.toSatisfy((error) =>
+        brokeUniqueRule(error, "dorm_violations_one_per_attendance"),
+      );
+      // One recorded by hand names no count, and is not held to it.
+      await addViolation(db, records);
+      await addViolation(db, records);
+      expect(await db.select().from(dormViolations)).toHaveLength(4);
+    });
+  });
+
   it("is refused a reason under 3 or over 200 letters", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);

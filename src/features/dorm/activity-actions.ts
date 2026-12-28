@@ -64,6 +64,8 @@ function sentActivity(form: FormData): SentActivity {
     byFloorCommanders: text(form, "byFloorCommanders") === "on",
     allowsMenstruation: text(form, "allowsMenstruation") === "on",
     allowsGhusl: text(form, "allowsGhusl") === "on",
+    lateTypeId: text(form, "lateTypeId"),
+    absentTypeId: text(form, "absentTypeId"),
     daysOff: texts(form, "daysOff"),
     rundownTimes: texts(form, "rundownTime"),
     rundownActivities: texts(form, "rundownActivity"),

@@ -101,6 +101,7 @@ describe("the lists of Pelanggaran on a phone", () => {
     for (const name of [
       "violation-lists.tsx",
       "violation-schedule-table.tsx",
+      "violation-proposals-table.tsx",
       "violation-rekap.tsx",
       "own-violation-table.tsx",
     ]) {
@@ -118,6 +119,7 @@ describe("the screen parts of Pelanggaran that run in the browser", () => {
   const PARTS = [
     `${FOLDER}/violation-form.tsx`,
     `${FOLDER}/violation-schedule-table.tsx`,
+    `${FOLDER}/violation-proposals-form.tsx`,
     `${FOLDER}/rekap-filters.tsx`,
     `${FOLDER}/appeal-form.tsx`,
     `${FOLDER}/own-violation-table.tsx`,

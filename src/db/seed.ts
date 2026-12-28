@@ -47,6 +47,7 @@ import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
 import { addSampleDormCounts, addSampleFloorCounts } from "./seed-dorm-counts";
+import { addSampleDormDamage } from "./seed-dorm-damage";
 import { addSampleDormFollowUps } from "./seed-dorm-follow-ups";
 import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
 import { addSampleDormLeaves } from "./seed-dorm-leaves";
@@ -319,6 +320,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleFirstYears(tx, running, today, programIds, sampleActor);
     await addSampleDorms(tx);
     await addSampleKordums(tx, sampleActor);
+    await addSampleDormDamage(tx, sampleActor);
     const dormActivities = await addSampleDormActivities(
       tx,
       today,

@@ -38,6 +38,8 @@ export const TEST_ROW: ActivityRow = {
   byFloorCommanders: false,
   allowsMenstruation: false,
   allowsGhusl: false,
+  lateTypeId: null,
+  absentTypeId: null,
   rundown: [{ time: "05:30", activity: "Apel uji" }],
   daysOff: [],
 };
@@ -82,6 +84,8 @@ export const SENT_ROUTINE: SentActivity = {
   byFloorCommanders: false,
   allowsMenstruation: false,
   allowsGhusl: false,
+  lateTypeId: "",
+  absentTypeId: "",
   daysOff: [],
   rundownTimes: ["05:30"],
   rundownActivities: ["Apel uji"],

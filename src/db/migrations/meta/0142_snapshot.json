@@ -1,5 +1,5 @@
 {
-  "id": "6da7c205-70ad-45d3-975b-fce75b43e0dd",
+  "id": "468cb58d-947d-42cf-9f70-8c729293e40c",
   "prevId": "b1cd11ad-a2b7-4617-8cd6-9301c6fb323a",
   "version": "7",
   "dialect": "postgresql",
@@ -2407,93 +2407,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.cohort_assignment_old_groups": {
-      "name": "cohort_assignment_old_groups",
-      "schema": "",
-      "columns": {
-        "assignment_id": {
-          "name": "assignment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "group_id": {
-          "name": "group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_meeting": {
-          "name": "last_meeting",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "cohort_assignment_old_groups_group": {
-          "name": "cohort_assignment_old_groups_group",
-          "columns": [
-            {
-              "expression": "group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cohort_assignment_old_groups_assignment_id_cohort_assignments_id_fk": {
-          "name": "cohort_assignment_old_groups_assignment_id_cohort_assignments_id_fk",
-          "tableFrom": "cohort_assignment_old_groups",
-          "tableTo": "cohort_assignments",
-          "columnsFrom": [
-            "assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "cohort_assignment_old_groups_group_id_mentor_groups_id_fk": {
-          "name": "cohort_assignment_old_groups_group_id_mentor_groups_id_fk",
-          "tableFrom": "cohort_assignment_old_groups",
-          "tableTo": "mentor_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "cohort_assignment_old_groups_assignment_id_group_id_pk": {
-          "name": "cohort_assignment_old_groups_assignment_id_group_id_pk",
-          "columns": [
-            "assignment_id",
-            "group_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "cohort_assignment_old_groups_last_meeting_in_range": {
-          "name": "cohort_assignment_old_groups_last_meeting_in_range",
-          "value": "\"cohort_assignment_old_groups\".\"last_meeting\" between 0 and 4"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.cohort_assignments": {
       "name": "cohort_assignments",
       "schema": "",
@@ -2520,19 +2433,6 @@
         "period_id": {
           "name": "period_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "round": {
-          "name": "round",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -2627,26 +2527,17 @@
             "cohort_year"
           ]
         },
-        "cohort_assignments_one_per_round": {
-          "name": "cohort_assignments_one_per_round",
+        "cohort_assignments_one_per_stage_and_period": {
+          "name": "cohort_assignments_one_per_stage_and_period",
           "nullsNotDistinct": false,
           "columns": [
             "stage",
-            "period_id",
-            "round"
+            "period_id"
           ]
         }
       },
       "policies": {},
       "checkConstraints": {
-        "cohort_assignments_round_from_0": {
-          "name": "cohort_assignments_round_from_0",
-          "value": "\"cohort_assignments\".\"round\" >= 0"
-        },
-        "cohort_assignments_regrouping_fixed_with_reason": {
-          "name": "cohort_assignments_regrouping_fixed_with_reason",
-          "value": "\"cohort_assignments\".\"status\" <> 'fixed' or \"cohort_assignments\".\"round\" = 0 or \"cohort_assignments\".\"reason\" is not null"
-        },
         "cohort_assignments_by_cohort_or_by_stage": {
           "name": "cohort_assignments_by_cohort_or_by_stage",
           "value": "(\"cohort_assignments\".\"cohort_year\" is null) = (\"cohort_assignments\".\"stage\" is not null) and (\"cohort_assignments\".\"stage\" is null) = (\"cohort_assignments\".\"period_id\" is null)"
@@ -5227,6 +5118,18 @@
           "notNull": true,
           "default": false
         },
+        "late_type_id": {
+          "name": "late_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "absent_type_id": {
+          "name": "absent_type_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "rundown": {
           "name": "rundown",
           "type": "jsonb",
@@ -5274,6 +5177,32 @@
           "tableTo": "dorm_activities",
           "columnsFrom": [
             "activity_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk": {
+          "name": "dorm_activity_versions_late_type_id_dorm_violation_types_id_fk",
+          "tableFrom": "dorm_activity_versions",
+          "tableTo": "dorm_violation_types",
+          "columnsFrom": [
+            "late_type_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk": {
+          "name": "dorm_activity_versions_absent_type_id_dorm_violation_types_id_fk",
+          "tableFrom": "dorm_activity_versions",
+          "tableTo": "dorm_violation_types",
+          "columnsFrom": [
+            "absent_type_id"
           ],
           "columnsTo": [
             "id"
@@ -9587,6 +9516,12 @@
           "notNull": true,
           "default": "''"
         },
+        "attendance_count_id": {
+          "name": "attendance_count_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "announced_at": {
           "name": "announced_at",
           "type": "timestamp with time zone",
@@ -9680,6 +9615,28 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dorm_violations_one_per_attendance": {
+          "name": "dorm_violations_one_per_attendance",
+          "columns": [
+            {
+              "expression": "attendance_count_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "student_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"dorm_violations\".\"cancelled_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -9809,6 +9766,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk": {
+          "name": "dorm_violations_attendance_count_id_dorm_attendance_counts_id_fk",
+          "tableFrom": "dorm_violations",
+          "tableTo": "dorm_attendance_counts",
+          "columnsFrom": [
+            "attendance_count_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "dorm_violations_entered_by_accounts_id_fk": {
@@ -12259,31 +12229,9 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "regrouped_in": {
-          "name": "regrouped_in",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
-      "indexes": {
-        "mentor_group_past_members_student": {
-          "name": "mentor_group_past_members_student",
-          "columns": [
-            {
-              "expression": "student_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "mentor_group_past_members_group_id_mentor_groups_id_fk": {
           "name": "mentor_group_past_members_group_id_mentor_groups_id_fk",
@@ -12304,19 +12252,6 @@
           "tableTo": "students",
           "columnsFrom": [
             "student_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "mentor_group_past_members_regrouped_in_cohort_assignments_id_fk": {
-          "name": "mentor_group_past_members_regrouped_in_cohort_assignments_id_fk",
-          "tableFrom": "mentor_group_past_members",
-          "tableTo": "cohort_assignments",
-          "columnsFrom": [
-            "regrouped_in"
           ],
           "columnsTo": [
             "id"
@@ -12404,12 +12339,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "formed_in": {
-          "name": "formed_in",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -12468,19 +12397,6 @@
           "tableTo": "accounts",
           "columnsFrom": [
             "ended_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "mentor_groups_formed_in_cohort_assignments_id_fk": {
-          "name": "mentor_groups_formed_in_cohort_assignments_id_fk",
-          "tableFrom": "mentor_groups",
-          "tableTo": "cohort_assignments",
-          "columnsFrom": [
-            "formed_in"
           ],
           "columnsTo": [
             "id"
@@ -16943,8 +16859,7 @@
         "members_dropped",
         "group_added",
         "group_renamed",
-        "group_deleted",
-        "old_groups_chosen"
+        "group_deleted"
       ]
     },
     "public.cohort_assignment_method": {

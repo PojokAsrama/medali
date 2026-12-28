@@ -55,6 +55,9 @@ export interface ActivityRow {
   /** "Boleh Haid" and "Boleh Mandi wajib". */
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
+  /** "Pelanggaran bila telat" and "... bila tidak hadir"; null for "Tidak ada". */
+  lateTypeId: string | null;
+  absentTypeId: string | null;
   rundown: RundownLine[];
   daysOff: string[];
 }

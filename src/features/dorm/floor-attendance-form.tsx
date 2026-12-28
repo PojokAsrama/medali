@@ -22,6 +22,7 @@ import {
 import {
   type FloorPanelView,
   type FloorRoom,
+  floorNumbers,
   floorRooms,
   floorStatusWords,
   floorTitle,
@@ -37,6 +38,11 @@ import {
   type FloorChoice,
   type FloorChoices,
 } from "./floor-choices";
+import {
+  anyFloorReportAction,
+  commanderReportAction,
+} from "./floor-report-actions";
+import { ReportButton } from "./floor-report-button";
 
 type Choose = (id: string, choice: FloorChoice) => void;
 type TickRoom = (residents: Participant[]) => void;
@@ -147,6 +153,52 @@ function RoomBox({
   );
 }
 
+/**
+ * Jumlah · Hadir · Kurang, on top of the floor for those who report it,
+ * and "Laporan", which reads what is saved.
+ */
+function FloorReport({
+  view,
+  choices,
+  byStaff,
+}: {
+  byStaff: boolean;
+  view: Extract<FloorPanelView, { kind: "open" }>;
+  choices: FloorChoices;
+}) {
+  const { activity, floor, residents, kept } = view;
+  const report = byStaff ? anyFloorReportAction : commanderReportAction;
+  const { total, present, missing } = floorNumbers(residents, choices);
+  const isFilled =
+    kept !== null &&
+    residents.length > 0 &&
+    isWholeFloorKept(residents, view.choices);
+  const isUnsaved = residents.some(
+    ({ id }) => (choices[id] ?? "absent") !== (view.choices[id] ?? "absent"),
+  );
+  return (
+    <>
+      <p className={styles.quietLine}>
+        <b>
+          Jumlah {total} · Hadir {present} · Kurang {missing}
+        </b>
+      </p>
+      <ReportButton
+        words={isFilled ? "Laporan" : "Belum diisi"}
+        heading={`Laporan Lantai ${floor.floor}`}
+        disabled={!isFilled}
+        make={() => report(activity.id, floor.dorm, floor.floor)}
+      />
+      {isFilled && isUnsaved && (
+        <p className={styles.quietLine}>
+          Laporan memakai presensi yang sudah disimpan. Simpan dulu perubahan
+          Anda.
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The floor's total and a box for each room. */
 function FloorRooms({
   residents,
@@ -201,9 +253,11 @@ function saveActionOf(activity: ActivityRow, byStaff: boolean) {
 function FloorForm({
   view,
   byStaff,
+  mayReport,
 }: {
   view: Extract<FloorPanelView, { kind: "open" }>;
   byStaff: boolean;
+  mayReport: boolean;
 }) {
   const { activity, floor, day, residents, kept } = view;
   const isFilled = kept !== null && isWholeFloorKept(residents, view.choices);
@@ -235,6 +289,9 @@ function FloorForm({
       <p className={isFilled ? styles.note : styles.warnNote}>
         {floorStatusWords(kept, residents, view.choices)}
       </p>
+      {mayReport && (
+        <FloorReport view={view} choices={choices} byStaff={byStaff} />
+      )}
       <FloorRooms
         residents={residents}
         choices={choices}
@@ -257,14 +314,17 @@ function FloorForm({
  * day, and before that, or on another day, the line that says when it
  * opens. A floor of a worship activity without anyone the account fills
  * has nothing to save. `byStaff` is for an account that fills it in
- * "Penghitungan kehadiran", not as the floor's commander.
+ * "Penghitungan kehadiran", not as the floor's commander. `mayReport`
+ * is for an account that may make the report of the floor.
  */
 export function FloorPart({
   view,
   byStaff,
+  mayReport,
 }: {
   view: FloorPanelView;
   byStaff: boolean;
+  mayReport: boolean;
 }) {
   if (view.kind === "not_started") {
     return <p className={styles.warnNote}>{FLOOR_NOT_STARTED_WORDS}</p>;
@@ -279,7 +339,7 @@ export function FloorPart({
       </p>
     );
   }
-  return <FloorForm view={view} byStaff={byStaff} />;
+  return <FloorForm view={view} byStaff={byStaff} mayReport={mayReport} />;
 }
 
 /**
@@ -296,7 +356,7 @@ export function FloorAttendancePanel({ view }: { view: FloorPanelView }) {
         <b>{activity.name}</b> ·{" "}
         {hoursWords(activity.startTime, activity.endTime)}
       </p>
-      <FloorPart view={view} byStaff={false} />
+      <FloorPart view={view} byStaff={false} mayReport />
     </section>
   );
 }

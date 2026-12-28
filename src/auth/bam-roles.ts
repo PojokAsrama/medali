@@ -14,6 +14,7 @@ export const BAM_ROLES = [
   "bam_catering",
   "bam_arts_sports",
   "bam_health",
+  "bam_asset",
 ] as const satisfies readonly RoleId[];
 
 export type BamRole = (typeof BAM_ROLES)[number];

@@ -17,8 +17,7 @@ import {
   searchViolationStudents,
   type ViolationPick,
 } from "./violation-residents";
-import { appealEndOf } from "./violation-status";
-import { shownHour } from "./violation-words";
+import { scheduledWords } from "./violation-words";
 
 /**
  * The signed-in account when it may record violations. Any other is
@@ -64,7 +63,7 @@ export async function saveViolationsAction(
   const { count, announcedAt } = saved.value;
   return {
     error: null,
-    done: `${count} pelanggaran disimpan dan dijadwalkan diumumkan ${shownHour(announcedAt)}. Advokasi dapat diajukan sampai ${shownHour(appealEndOf(announcedAt))}.`,
+    done: scheduledWords(count, announcedAt),
   };
 }
 

@@ -1,4 +1,5 @@
 import { isDay } from "@/db/is-day";
+import { isUuid } from "@/db/is-uuid";
 import type { Parsed } from "@/parsed";
 import { RELIGIONS, type Religion } from "@/religions";
 import {
@@ -62,6 +63,9 @@ export interface SentActivity extends SentOtherHours {
   /** "Boleh Haid" and "Boleh Mandi wajib". */
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
+  /** "Pelanggaran bila telat" and "... bila tidak hadir"; empty for "Tidak ada". */
+  lateTypeId: string;
+  absentTypeId: string;
   daysOff: string[];
   rundownTimes: string[];
   rundownActivities: string[];
@@ -98,6 +102,9 @@ export interface ActivityInput extends Days {
   /** Both are off on an activity without "Presensi oleh komandan lantai". */
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
+  /** Null for "Tidak ada", and without "Presensi oleh komandan lantai". */
+  lateTypeId: string | null;
+  absentTypeId: string | null;
   rundown: RundownLine[];
 }
 
@@ -385,6 +392,55 @@ function parsePeople(sent: SentActivity): Parsed<People> {
   };
 }
 
+/** One type of violation as sent, in small letters as the database writes it. */
+function parseTypeId(sent: string): Parsed<string | null> {
+  if (sent === "") return { ok: true, value: null };
+  if (!isUuid(sent)) {
+    return refused("Pilih jenis pelanggaran dari daftar, atau Tidak ada.");
+  }
+  return { ok: true, value: sent.toLowerCase() };
+}
+
+/** What only an activity with "Presensi oleh komandan lantai" keeps. */
+interface ByCommanders {
+  byFloorCommanders: boolean;
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
+  lateTypeId: string | null;
+  absentTypeId: string | null;
+}
+
+const NOT_BY_COMMANDERS: ByCommanders = {
+  byFloorCommanders: false,
+  allowsMenstruation: false,
+  allowsGhusl: false,
+  lateTypeId: null,
+  absentTypeId: null,
+};
+
+/**
+ * "Presensi oleh komandan lantai" with the boxes and types under it, none
+ * of them without it. Whether a type exists and is on is for the save to
+ * say: it reads the database.
+ */
+function parseByCommanders(sent: SentActivity): Parsed<ByCommanders> {
+  if (!sent.byFloorCommanders) return { ok: true, value: NOT_BY_COMMANDERS };
+  const lateTypeId = parseTypeId(sent.lateTypeId);
+  if (!lateTypeId.ok) return lateTypeId;
+  const absentTypeId = parseTypeId(sent.absentTypeId);
+  if (!absentTypeId.ok) return absentTypeId;
+  return {
+    ok: true,
+    value: {
+      byFloorCommanders: true,
+      allowsMenstruation: sent.allowsMenstruation,
+      allowsGhusl: sent.allowsGhusl,
+      lateTypeId: lateTypeId.value,
+      absentTypeId: absentTypeId.value,
+    },
+  };
+}
+
 /**
  * Checks an activity as sent: a name of 3 letters or more, a Kategori
  * and a pattern from the lists, real days in order (a weekly one on at
@@ -412,6 +468,8 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
   if (!otherHours.ok) return otherHours;
   const people = parsePeople(sent);
   if (!people.ok) return people;
+  const byCommanders = parseByCommanders(sent);
+  if (!byCommanders.ok) return byCommanders;
   const rundown = parseRundown(sent.rundownTimes, sent.rundownActivities);
   if (!rundown.ok) return rundown;
 
@@ -426,9 +484,7 @@ export function parseActivity(sent: SentActivity): Parsed<ActivityInput> {
       otherHours: otherHours.value,
       ...people.value,
       isRequired: sent.isRequired,
-      byFloorCommanders: sent.byFloorCommanders,
-      allowsMenstruation: sent.byFloorCommanders && sent.allowsMenstruation,
-      allowsGhusl: sent.byFloorCommanders && sent.allowsGhusl,
+      ...byCommanders.value,
       rundown: rundown.value,
     },
   };
