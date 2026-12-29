@@ -46,17 +46,19 @@ async function addRecords(db: Database) {
     number: "379",
     capacity: 12,
   });
-  const student = (nim: string) =>
+  const student = (nim: string, stage = 1) =>
     addTestStudent(db, program, {
       nim,
       name: `Penghuni Uji ${nim}`,
       cohortYear: 8818,
+      stage,
     });
   const resident = await student("9990096501");
   await db.insert(dormRoomPlaces).values({ studentId: resident, roomId });
   return {
     resident,
-    outsider: await student("9990096502"),
+    // In Penumbuhan: lives in no dorm.
+    outsider: await student("9990096502", 2),
     konsumsi: await addTestActor(db, "Konsumsi Uji", ["bam_catering"]),
     spiritual: await addTestActor(db, "Rohani Uji", ["bam_spiritual"]),
   };

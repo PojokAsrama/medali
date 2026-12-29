@@ -63,6 +63,7 @@ async function addRecords(db: Database) {
     const studentId = await addTestStudent(db, program, {
       nim,
       name: `Penghuni Uji ${nim}`,
+      sex: "male",
       cohortYear: 7524,
     });
     await db.insert(dormRoomPlaces).values({ studentId, roomId });
@@ -168,7 +169,10 @@ describe("a meal filled by floor", () => {
         versions: [{ ...BY_FLOOR, name: "Santap uji", category: "other" }],
       });
       const sent = floorOf(activityId, { presentIds: [eater] });
-      await saveFloorAttendance(db, commander, sent, MOMENT);
+      expect(await saveFloorAttendance(db, commander, sent, MOMENT)).toEqual({
+        ok: true,
+        value: 1,
+      });
       const before = await readStoredCount(db, activityId, DAY);
       await db.update(dormActivityVersions).set({ category: "meal" });
 
