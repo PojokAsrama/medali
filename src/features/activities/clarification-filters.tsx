@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { STAGES } from "@/academic-periods/stages";
 import shared from "@/ui/data-screen.module.css";
 import { SEARCH_TEXT_MAX, searchText } from "@/ui/search-text";
 import { SEARCH_DELAY_MS } from "@/ui/use-found";
@@ -9,23 +10,30 @@ import {
   CLARIFICATION_CHOICE_ORDER,
   CLARIFICATION_CHOICE_WORDS,
   CLARIFICATION_CHOICES,
-  type ClarificationChoice,
   type ClarificationFilters,
   choiceNamed,
   clarificationListAddress,
 } from "./clarification-list-address";
+import { readLevel } from "./schedule-list-address";
+import type { ScheduleChoice } from "./verification-choices";
 
-/** The search and the status choice as they are drawn for one state. */
+/** What is chosen in the lists beside the search. */
+type ChosenFilters = Omit<ClarificationFilters, "query">;
+
+/** The search and the choices as they are drawn for one state. */
 export function ClarificationFiltersView({
   typed,
-  status,
+  chosen,
+  choices,
   onTyped,
-  onStatus,
+  onChosen,
 }: {
   typed: string;
-  status: ClarificationChoice;
+  chosen: ChosenFilters;
+  /** The activities offered for the chosen tahap. */
+  choices: ScheduleChoice[];
   onTyped: (typed: string) => void;
-  onStatus: (status: ClarificationChoice) => void;
+  onChosen: (chosen: ChosenFilters) => void;
 }) {
   return (
     <div className={shared.filters}>
@@ -41,9 +49,45 @@ export function ClarificationFiltersView({
       />
       <select
         className={shared.input}
+        aria-label="Tahapan"
+        value={chosen.stage ?? ""}
+        onChange={(event) =>
+          onChosen({
+            ...chosen,
+            stage: readLevel(event.target.value),
+            scheduleId: null,
+          })
+        }
+      >
+        <option value="">Semua tahapan</option>
+        {STAGES.map((name, place) => (
+          <option key={name} value={place + 1}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <select
+        className={shared.input}
+        aria-label="Kegiatan"
+        value={chosen.scheduleId ?? ""}
+        onChange={(event) =>
+          onChosen({ ...chosen, scheduleId: event.target.value || null })
+        }
+      >
+        <option value="">Semua kegiatan</option>
+        {choices.map((choice) => (
+          <option key={choice.id} value={choice.id}>
+            {choice.words}
+          </option>
+        ))}
+      </select>
+      <select
+        className={shared.input}
         aria-label="Status"
-        value={CLARIFICATION_CHOICES[status]}
-        onChange={(event) => onStatus(choiceNamed(event.target.value))}
+        value={CLARIFICATION_CHOICES[chosen.status]}
+        onChange={(event) =>
+          onChosen({ ...chosen, status: choiceNamed(event.target.value) })
+        }
       >
         {CLARIFICATION_CHOICE_ORDER.map((choice) => (
           <option key={choice} value={CLARIFICATION_CHOICES[choice]}>
@@ -56,54 +100,66 @@ export function ClarificationFiltersView({
 }
 
 /**
- * "Cari nama atau NIM" and the status choice above the clarification
- * cards. Both are kept in the address of the page: a status at once, and
- * a typed text after a pause in the typing, in place of the address
- * before it, so going back does not step through every letter.
+ * "Cari nama atau NIM" and the choices above the clarification cards.
+ * All are kept in the address of the page: a choice at once, and a typed
+ * text after a pause in the typing, in place of the address before it, so
+ * going back does not step through every letter.
  */
 export function ClarificationFilterRow({
   filters,
+  page,
+  choices,
 }: {
   filters: ClarificationFilters;
+  /** The page of the cards the address asked for. */
+  page: number;
+  choices: ScheduleChoice[];
 }) {
   const router = useRouter();
   const [typed, setTyped] = useState(filters.query);
-  /** The text the address was last asked to hold by the typing here. */
-  const [asked, setAsked] = useState(filters.query);
-  const [held, setHeld] = useState(filters.query);
+  /**
+   * What the address was last asked to hold from here. The next choice
+   * adds to it, not to what the page shows, which may still be loading.
+   */
+  const [asked, setAsked] = useState(filters);
+  const heldAddress = clarificationListAddress(filters, page);
+  const [held, setHeld] = useState(heldAddress);
 
-  // The address changed. When that was not the typing here, as on going
-  // back, the field shows what the address holds; the answer to an
-  // earlier text must not replace a later one that is still being typed.
-  if (held !== filters.query) {
-    setHeld(filters.query);
-    if (filters.query !== asked) setTyped(filters.query);
+  // The address changed. When that was not asked here, as on going back,
+  // the fields show what the address holds; the answer to an earlier text
+  // must not replace a later one that is still being typed. The page counts
+  // too: stepping to one gives up a choice that was still loading.
+  if (held !== heldAddress) {
+    setHeld(heldAddress);
+    const heldFilters = clarificationListAddress(filters);
+    if (heldFilters !== clarificationListAddress(asked)) {
+      setAsked(filters);
+      setTyped(filters.query);
+    }
   }
 
-  const { query: heldQuery, status } = filters;
   useEffect(() => {
     const query = searchText(typed) ?? "";
-    if (query === heldQuery) return;
+    if (query === asked.query) return;
     const timer = setTimeout(() => {
-      setAsked(query);
-      router.replace(clarificationListAddress({ query, status }));
+      const next = { ...asked, query };
+      setAsked(next);
+      router.replace(clarificationListAddress(next));
     }, SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [typed, heldQuery, status, router]);
+  }, [typed, asked, router]);
 
   return (
     <ClarificationFiltersView
       typed={typed}
-      status={status}
+      chosen={asked}
+      choices={choices}
       onTyped={setTyped}
-      onStatus={(chosen) =>
-        router.push(
-          clarificationListAddress({
-            query: searchText(typed) ?? "",
-            status: chosen,
-          }),
-        )
-      }
+      onChosen={(chosen) => {
+        const next = { ...chosen, query: searchText(typed) ?? "" };
+        setAsked(next);
+        router.push(clarificationListAddress(next));
+      }}
     />
   );
 }

@@ -2,13 +2,14 @@ import { isUuid } from "@/db/is-uuid";
 import type { entryPath } from "@/db/schema";
 import type { Parsed } from "@/parsed";
 import type { AssignmentKey } from "./assignment-key";
-import { stageOf, versionOf } from "./forming-input";
+import { roundOf, stageOf, versionOf } from "./forming-input";
 import { NO_RUNNING_PERIOD, NOT_UNDERSTOOD } from "./refusals";
 
 /** Which draft a change is for, as the form sends it. */
 export interface SentDraftKey {
   stage: string;
   version: string;
+  round: string;
   /**
    * The running academic period, read by the server and never sent by
    * the form. Empty while no period runs.
@@ -28,10 +29,12 @@ export function parseDraftKey(sent: SentDraftKey): Parsed<DraftKey> {
   if (sent.periodId === "") return NO_RUNNING_PERIOD;
   const stage = stageOf(sent.stage);
   const version = versionOf(sent.version);
-  if (stage === null || version === null || !isUuid(sent.periodId)) {
+  const round = roundOf(sent.round);
+  if (stage === null || version === null || round === null)
     return NOT_UNDERSTOOD;
-  }
-  return { ok: true, value: { stage, periodId: sent.periodId, version } };
+  if (!isUuid(sent.periodId)) return NOT_UNDERSTOOD;
+  const { periodId } = sent;
+  return { ok: true, value: { stage, periodId, round, version } };
 }
 
 export interface SentMentorChoice extends SentDraftKey {

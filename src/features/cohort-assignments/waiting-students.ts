@@ -51,7 +51,7 @@ export interface WaitingStudent
   programCode: string;
 }
 
-const WAITING_STUDENT = {
+export const WAITING_STUDENT = {
   id: students.id,
   nim: students.nim,
   name: students.name,

@@ -14,6 +14,7 @@ import type { GroupMember } from "./group-meetings";
 import { lastMeetingDay } from "./meeting-day";
 import { LIST_ANCHOR, meetingsAddress } from "./meetings-address";
 import type { KeptList } from "./meetings-overview";
+import type { OldGroupTerms } from "./old-attendance-groups";
 
 /**
  * What the form opens with. A meeting without a list opens with the last
@@ -47,6 +48,7 @@ function startValues(
 export function AttendancePanel({
   groupId,
   period,
+  old = null,
   number,
   members,
   kept,
@@ -54,13 +56,15 @@ export function AttendancePanel({
   groupId: string;
   /** The running period. */
   period: AcademicPeriod;
+  /** What the group still takes as a "Kelompok lama", or null for none. */
+  old?: OldGroupTerms | null;
   number: number;
-  /** The Aktif members of the group, by name. */
+  /** The Aktif members who have the meeting with the group, by name. */
   members: GroupMember[];
   /** The list saved for the meeting, or null when it has none. */
   kept: KeptList | null;
 }) {
-  const lastDay = lastMeetingDay(period, campusDay());
+  const lastDay = lastMeetingDay(period, campusDay(), old);
   const memberIds = members.map((member) => member.id);
   return (
     <section id={LIST_ANCHOR} className={shared.panel}>

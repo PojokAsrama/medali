@@ -10,7 +10,7 @@ import {
 import { NO_RUNNING_PERIOD } from "./refusals";
 
 const PERIOD = "33333333-3333-4333-8333-333333333333";
-const KEY = { stage: "2", version: "3", periodId: PERIOD };
+const KEY = { stage: "2", version: "3", round: "1", periodId: PERIOD };
 const GROUP = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 
@@ -18,7 +18,7 @@ describe("parseDraftKey", () => {
   it("reads the Tahapan and the version the draft was shown with, in the running period", () => {
     expect(parseDraftKey(KEY)).toEqual({
       ok: true,
-      value: { stage: 2, periodId: PERIOD, version: 3 },
+      value: { stage: 2, periodId: PERIOD, version: 3, round: 1 },
     });
   });
 
@@ -50,6 +50,7 @@ describe("parseMentorChoice", () => {
         stage: 2,
         periodId: PERIOD,
         version: 3,
+        round: 1,
         groupId: GROUP,
         mentorId: OTHER,
       },
@@ -81,6 +82,7 @@ describe("parseMove", () => {
         stage: 2,
         periodId: PERIOD,
         version: 3,
+        round: 1,
         studentId: OTHER,
         toGroupId: GROUP,
       },
@@ -110,6 +112,7 @@ describe("parseNewGroup", () => {
         stage: 2,
         periodId: PERIOD,
         version: 3,
+        round: 1,
         studyProgramId: 12,
         entryPath: "transfer",
         name: " Kelompok Elang ",
@@ -134,6 +137,7 @@ describe("parseRename", () => {
         stage: 2,
         periodId: PERIOD,
         version: 3,
+        round: 1,
         groupId: GROUP,
         name: " Elang ",
       },
@@ -149,7 +153,13 @@ describe("parseGroupKey", () => {
   it("reads the group", () => {
     expect(parseGroupKey({ ...KEY, groupId: GROUP })).toEqual({
       ok: true,
-      value: { stage: 2, periodId: PERIOD, version: 3, groupId: GROUP },
+      value: {
+        stage: 2,
+        periodId: PERIOD,
+        version: 3,
+        round: 1,
+        groupId: GROUP,
+      },
     });
   });
 

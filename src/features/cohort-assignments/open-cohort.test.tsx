@@ -8,7 +8,9 @@ const GROUP = "11111111-1111-4111-8111-111111111111";
 const FIXED: StoredAssignment = {
   id: "44444444-4444-4444-8444-444444444444",
   stage: 1,
+  round: 0,
   status: "fixed",
+  reason: null,
   decreeNumber: "KEP-12/UJI/2026",
   effectiveOn: "2026-09-01",
   version: 3,

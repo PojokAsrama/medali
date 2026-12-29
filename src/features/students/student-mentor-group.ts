@@ -57,7 +57,9 @@ export function shownPartOf(group: StudentMentorGroup): ShownMentorGroup {
  * The address of the page of a student's group, or null for an account
  * that may not open it. The group is then named without a link.
  */
-export type GroupAddressOf = (group: StudentMentorGroup) => string | null;
+export type GroupAddressOf = (
+  group: Pick<StudentMentorGroup, "id" | "studyProgramId">,
+) => string | null;
 
 /**
  * The address of the page of the mentor of a student's group, or null for

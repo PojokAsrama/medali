@@ -10,6 +10,14 @@ export const NO_CLASS_TO_GROUP =
 export const NOBODY_WAITS =
   "Kelompok belum bisa dibentuk, karena semua mahasiswa aktif tahapan ini sudah punya kelompok atau tahapan ini belum punya mahasiswa.";
 
+/** What a regrouping is told when none of its students has a class. */
+export const NO_CLASS_TO_REGROUP =
+  "Kelompok belum bisa dibentuk, karena anggota kelompok yang dirombak tidak punya kelas akademik. Isi kelasnya di Pengaturan, atau unggah berkas kelompok.";
+
+/** What a regrouping is told when the groups it forms anew hold nobody. */
+export const NOBODY_TO_REGROUP =
+  "Kelompok belum bisa dibentuk, karena kelompok yang dirombak tidak punya anggota aktif. Periksa pilihan kelompok di langkah 1.";
+
 /** What "Simpan" is told when the classes are not those shown any more. */
 export const CLASSES_CHANGED =
   'Data kelas akademik berubah sejak pembagian ini ditampilkan, jadi belum disimpan. Tekan "Lihat pembagian" lagi, lalu periksa sebelum menyimpan.';

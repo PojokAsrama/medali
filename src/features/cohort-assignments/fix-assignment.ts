@@ -3,53 +3,12 @@ import { waitForOtherMentorChanges } from "@/mentoring/mentor-change-lock";
 import type { Parsed } from "@/parsed";
 import { readCompleteDraft } from "./complete-draft";
 import { type DecreeInput, wholeDecree } from "./decree-input";
-import { whatStopsFix } from "./fix-check";
+import { fixRegrouping } from "./fix-regrouping";
+import { groupToStart, readWhatStops } from "./groups-to-start";
 import { holdDraftStudents } from "./hold-draft-students";
-import {
-  type GroupToStart,
-  readLiveNumbers,
-  startLiveGroups,
-} from "./live-groups";
-import { readMentorPool } from "./mentor-pool";
+import { startLiveGroups } from "./live-groups";
 import { writeDecree } from "./save-decree";
-import type { DraftGroup } from "./stored-assignment";
 import { type StepActor, takeStep } from "./take-step";
-import { EVERY_ROW } from "./visible-assignments";
-import { readWaitingStudents } from "./waiting-students";
-
-function groupToStart(group: DraftGroup): GroupToStart {
-  if (group.mentor === null) {
-    throw new Error("A complete draft holds a group without a mentor.");
-  }
-  return {
-    id: group.id,
-    studyProgramId: group.studyProgramId,
-    entryPath: group.entryPath,
-    number: group.number,
-    name: group.name,
-    mentorId: group.mentor.id,
-    studentIds: group.members.map((member) => member.id),
-  };
-}
-
-/** What stops the penetapan of these groups today, read at the server. */
-async function readWhatStops(
-  tx: Database,
-  stage: number,
-  groups: GroupToStart[],
-): Promise<string | null> {
-  const [waiting, pool, liveNumbers] = await Promise.all([
-    readWaitingStudents(tx, EVERY_ROW, stage),
-    readMentorPool(tx),
-    readLiveNumbers(tx, stage),
-  ]);
-  return whatStopsFix({
-    groups,
-    waitingIds: waiting.map((student) => student.id),
-    offeredMentorIds: pool.map((mentor) => mentor.id),
-    liveNumbers,
-  });
-}
 
 /**
  * "Tetapkan": fixes the penetapan of a Tahapan. Its groups become the
@@ -64,13 +23,15 @@ async function readWhatStops(
  *
  * Refused without a decree number or a day, for a draft that is not
  * complete (see `readCompleteDraft`), and when a member or a mentor of
- * the draft cannot be placed any more: see `whatStopsFix`.
+ * the draft cannot be placed any more: see `whatStopsFix`. A regrouping is
+ * fixed as `fixRegrouping` says.
  */
 export function fixAssignment(
   db: Database,
   actor: StepActor,
   input: DecreeInput,
 ): Promise<Parsed<null>> {
+  if (input.round > 0) return fixRegrouping(db, actor, input);
   return takeStep(db, actor, input, "fix", async (tx, stored) => {
     const decree = wholeDecree(input);
     if (!decree.ok) return decree;
@@ -84,7 +45,7 @@ export function fixAssignment(
     const draft = await readCompleteDraft(tx, input);
     if (!draft.ok) return draft;
     const groups = draft.value.groups.map(groupToStart);
-    const stopped = await readWhatStops(tx, input.stage, groups);
+    const stopped = await readWhatStops(tx, input, groups);
     if (stopped !== null) return { ok: false, error: stopped };
 
     await writeDecree(tx, stored.id, decree.value);
@@ -92,6 +53,7 @@ export function fixAssignment(
     await startLiveGroups(tx, groups, {
       stage: input.stage,
       startsOn: effectiveOn,
+      formedIn: null,
     });
     return { ok: true, value: null };
   });

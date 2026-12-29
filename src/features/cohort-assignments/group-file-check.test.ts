@@ -16,6 +16,12 @@ const inTestDatabase = withTestDatabase();
 const YEAR = 2047;
 /** The Tahapan of the file's waiting students: Pengembangan. */
 const STAGE = 3;
+/** A penetapan of it. The check reads no period. */
+const KEY = {
+  stage: STAGE,
+  periodId: "33333333-3333-4333-8333-333333333333",
+  round: 0,
+};
 
 function csv(text: string): SentFile {
   return { name: "kelompok.csv", bytes: new TextEncoder().encode(text) };
@@ -41,7 +47,7 @@ describe("checkSentGroupFile", () => {
 
       const checked = await checkSentGroupFile(
         db,
-        STAGE,
+        KEY,
         csv(
           "NIM,Nama Kelompok\n9948000001,Kelompok A\n9948000101,Kelompok A\n9948000201,Kelompok A\n9948999999,Kelompok A\n",
         ),
@@ -85,7 +91,7 @@ describe("checkSentGroupFile", () => {
 
       const checked = await checkSentGroupFile(
         db,
-        STAGE,
+        KEY,
         csv("9948000301,Kelompok B\n9948000302,KP T3-UJIBERKAS-01\n"),
       );
 
@@ -105,7 +111,7 @@ describe("checkSentGroupFile", () => {
       const file = csv(["NIM,Nama Kelompok", ...rows].join("\n"));
       expect(file.bytes.length).toBeLessThan(1024 * 1024);
 
-      const checked = await checkSentGroupFile(db, STAGE, file);
+      const checked = await checkSentGroupFile(db, KEY, file);
 
       expect(checked.ok && checked.value.skipped).toHaveLength(75_000);
     });
@@ -113,7 +119,7 @@ describe("checkSentGroupFile", () => {
 
   it("refuses a file that is not CSV", async () => {
     await inTestDatabase(async (db) => {
-      const checked = await checkSentGroupFile(db, STAGE, {
+      const checked = await checkSentGroupFile(db, KEY, {
         name: "kelompok.xlsx",
         bytes: new TextEncoder().encode("x"),
       });

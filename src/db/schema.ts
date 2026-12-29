@@ -611,6 +611,7 @@ export const cohortAssignmentChangeAction = pgEnum(
     "group_added",
     "group_renamed",
     "group_deleted",
+    "old_groups_chosen",
   ],
 );
 
@@ -2959,8 +2960,10 @@ export const dormWarningLetterChanges = pgTable(
 /**
  * A kelompok pengasuhan: students of one Tahapan, program studi and
  * jalur, of any angkatan. A group is never erased: one whose penetapan
- * was cancelled is ended, with who and when. Its number is used once
- * among the groups of those three that are not ended.
+ * was cancelled is ended, with who and when, and so is one whose members
+ * a regrouping moved to new groups, a "Kelompok lama", whose mentor goes
+ * on with its attendance lists. Its number is used once among the groups
+ * of those three that are not ended.
  */
 export const mentorGroups = pgTable(
   "mentor_groups",
@@ -2990,6 +2993,11 @@ export const mentorGroups = pgTable(
      * member moved on to another Tahapan at the start of a period.
      */
     endedBy: uuid().references(() => accounts.id),
+    /**
+     * The regrouping that formed the group. It stays when that one is
+     * cancelled. Empty for a group of a penetapan.
+     */
+    formedIn: uuid().references(() => cohortAssignments.id),
   },
   (table) => [
     uniqueIndex("mentor_groups_number_in_stage")
@@ -3038,8 +3046,16 @@ export const mentorGroupPastMembers = pgTable(
     studentId: uuid()
       .notNull()
       .references(() => students.id),
+    /**
+     * The regrouping that moved the student out: who the group held then.
+     * Empty for a student who left in any other way.
+     */
+    regroupedIn: uuid().references(() => cohortAssignments.id),
   },
-  (table) => [primaryKey({ columns: [table.groupId, table.studentId] })],
+  (table) => [
+    primaryKey({ columns: [table.groupId, table.studentId] }),
+    index("mentor_group_past_members_student").on(table.studentId),
+  ],
 );
 
 /**
@@ -3111,7 +3127,9 @@ export const mentorGroupMentors = pgTable(
 /**
  * The penetapan of one Tahapan in one academic period: the groups being
  * prepared for its Aktif students who have no kelompok, until Kepala
- * Unit fixes them. A Tahapan has one at most in each period. A fixed one
+ * Unit fixes them. A Tahapan has one at most in each period, and after it
+ * any number of regroupings, which form some of the groups in force anew
+ * and are prepared, fixed and cancelled in the same way. A fixed one
  * carries its decree number and the day its groups start. One made
  * before penetapan went by Tahapan names an angkatan instead, and is
  * kept but no longer shown.
@@ -3125,6 +3143,10 @@ export const cohortAssignments = pgTable(
     /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
     stage: smallint(),
     periodId: uuid().references(() => academicPeriods.id),
+    /** 0 for the penetapan, and from 1 for each regrouping after it. */
+    round: smallint().notNull().default(0),
+    /** "Alasan perombakan". Only a regrouping has one. */
+    reason: text(),
     status: cohortAssignmentStatus().notNull().default("draft"),
     targetSize: smallint().notNull(),
     method: cohortAssignmentMethod().notNull(),
@@ -3140,9 +3162,15 @@ export const cohortAssignments = pgTable(
   },
   (table) => [
     unique("cohort_assignments_one_per_cohort").on(table.cohortYear),
-    unique("cohort_assignments_one_per_stage_and_period").on(
+    unique("cohort_assignments_one_per_round").on(
       table.stage,
       table.periodId,
+      table.round,
+    ),
+    check("cohort_assignments_round_from_0", sql`${table.round} >= 0`),
+    check(
+      "cohort_assignments_regrouping_fixed_with_reason",
+      sql`${table.status} <> 'fixed' or ${table.round} = 0 or ${table.reason} is not null`,
     ),
     check(
       "cohort_assignments_by_cohort_or_by_stage",
@@ -3159,6 +3187,33 @@ export const cohortAssignments = pgTable(
     check(
       "cohort_assignments_fixed_with_decree_and_day",
       sql`${table.status} <> 'fixed' or (${table.decreeNumber} is not null and ${table.effectiveOn} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * The groups in force that a regrouping forms anew, each with "Pertemuan
+ * terakhir dengan pengasuh lama": the meetings of the period up to that
+ * number stay with its mentor, 0 for none. Once the regrouping is fixed
+ * the group is a "Kelompok lama".
+ */
+export const cohortAssignmentOldGroups = pgTable(
+  "cohort_assignment_old_groups",
+  {
+    assignmentId: uuid()
+      .notNull()
+      .references(() => cohortAssignments.id),
+    groupId: uuid()
+      .notNull()
+      .references(() => mentorGroups.id),
+    lastMeeting: smallint().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.assignmentId, table.groupId] }),
+    index("cohort_assignment_old_groups_group").on(table.groupId),
+    check(
+      "cohort_assignment_old_groups_last_meeting_in_range",
+      sql`${table.lastMeeting} between 0 and ${sql.raw(String(MEETINGS_PER_PERIOD))}`,
     ),
   ],
 );

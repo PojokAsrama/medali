@@ -4,6 +4,7 @@ import { containsPattern } from "@/db/contains-pattern";
 import {
   activityClarifications,
   activitySchedules,
+  ppksActivities,
   students,
 } from "@/db/schema";
 import { pageWithin } from "@/ui/list-pages";
@@ -19,6 +20,7 @@ import {
   OF_KEPT_SCHEDULE,
   storedCards,
 } from "./clarification-rows";
+import { OF_SCHEDULE, ofLevel } from "./list-schedules";
 
 /** One page of the cards, and how many cards match the filters in all. */
 export interface ClarificationList {
@@ -35,11 +37,13 @@ function ofStudentFound(query: string): SQL | undefined {
 }
 
 function matching(filters: ClarificationFilters): SQL | undefined {
-  const { status, query } = filters;
+  const { status, query, stage, scheduleId } = filters;
   return and(
     OF_KEPT_SCHEDULE,
     status === "all" ? undefined : eq(activityClarifications.status, status),
     ofStudentFound(query),
+    ofLevel(stage),
+    scheduleId === null ? undefined : eq(activitySchedules.id, scheduleId),
   );
 }
 
@@ -51,6 +55,7 @@ async function countCards(
     .select({ matching: count() })
     .from(activityClarifications)
     .innerJoin(activitySchedules, OF_CLARIFICATION)
+    .innerJoin(ppksActivities, OF_SCHEDULE)
     .innerJoin(students, eq(students.id, activityClarifications.studentId))
     .where(condition);
   return counted?.matching ?? 0;

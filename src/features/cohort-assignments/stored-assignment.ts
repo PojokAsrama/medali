@@ -6,6 +6,7 @@ import {
   accounts,
   cohortAssignmentChanges,
   cohortAssignmentGroups,
+  cohortAssignmentOldGroups,
   cohortAssignments,
   mentorGroupMentors,
   students,
@@ -73,6 +74,11 @@ export interface DraftGroup extends ShownGroup {
    * group of a penetapan that is not fixed.
    */
   mentorSince: string | null;
+  /**
+   * The day the group became a "Kelompok lama". Its members are then
+   * those it held that day. Null or left out for any other group.
+   */
+  regroupedOn?: string | null;
   /** By name. */
   members: DraftMember[];
 }
@@ -91,7 +97,11 @@ export interface StoredAssignment {
   id: string;
   /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
   stage: number;
+  /** 0 for the penetapan, and from 1 for each regrouping after it. */
+  round: number;
   status: AssignmentStatus;
+  /** "Alasan perombakan", of a regrouping only. */
+  reason: string | null;
   decreeNumber: string | null;
   effectiveOn: string | null;
   version: number;
@@ -110,7 +120,9 @@ export interface StoredAssignment {
 
 const ASSIGNMENT = {
   id: cohortAssignments.id,
+  round: cohortAssignments.round,
   status: cohortAssignments.status,
+  reason: cohortAssignments.reason,
   decreeNumber: cohortAssignments.decreeNumber,
   effectiveOn: cohortAssignments.effectiveOn,
   version: cohortAssignments.version,
@@ -131,6 +143,15 @@ const MENTOR_ID_TODAY = sql<
   string | null
 >`coalesce(${lineToday.mentorId}, ${cohortAssignmentGroups.mentorId})`;
 
+/** The day a regrouping in force formed the kelompok anew, if any. */
+const REGROUPED_ON = sql<string | null>`(
+  select later.effective_on from ${cohortAssignmentOldGroups}
+  inner join ${cohortAssignments} later
+    on later.id = ${cohortAssignmentOldGroups.assignmentId}
+  where ${cohortAssignmentOldGroups.groupId} = ${cohortAssignmentGroups.mentorGroupId}
+    and later.status = 'fixed'
+)`;
+
 const GROUP = {
   id: cohortAssignmentGroups.id,
   studyProgramId: cohortAssignmentGroups.studyProgramId,
@@ -143,6 +164,7 @@ const GROUP = {
   mentorName: mentor.name,
   mentorTitle: mentor.title,
   mentorSince: lineToday.startsOn,
+  regroupedOn: REGROUPED_ON,
 };
 
 const MEMBER = {

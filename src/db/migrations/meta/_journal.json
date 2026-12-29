@@ -1027,8 +1027,15 @@
     {
       "idx": 146,
       "version": "7",
-      "when": 1798477961603,
-      "tag": "0146_worship-officers",
+      "when": 1798496493112,
+      "tag": "0146_regroup-mid-semester",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1798512038370,
+      "tag": "0147_worship-officers",
       "breakpoints": true
     }
   ]

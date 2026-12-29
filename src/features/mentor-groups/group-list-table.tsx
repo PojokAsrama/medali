@@ -45,6 +45,12 @@ function GroupRow({
           <b>{groupName(group)}</b>
         </Link>
         <small className={shared.detail}>{programAndStage(group)}</small>
+        {group.regroupedOn && (
+          <small className={shared.detail}>
+            <span className={shared.badge}>Kelompok lama</span> dirombak{" "}
+            {shownDay(group.regroupedOn)}
+          </small>
+        )}
       </td>
       <td data-title="Pengasuh">
         <b>{group.mentorName ?? NO_MENTOR}</b>

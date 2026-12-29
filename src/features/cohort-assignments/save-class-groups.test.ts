@@ -54,7 +54,7 @@ async function addClasses(db: Database) {
 
 /** Presses "Lihat pembagian" and then "Simpan". */
 async function saveShown(db: Database, actor: TestActor, key: DraftKey) {
-  const shown = await readClassSplit(db, actor, key.stage);
+  const shown = await readClassSplit(db, actor, key);
   const mark = shown.ok ? markOf(shown.value) : "";
   return saveClassGroups(db, actor, key, mark);
 }
@@ -143,7 +143,7 @@ describe("saveClassGroups", () => {
       const saved = await saveShown(db, actor, await first(db));
 
       expect(saved).toEqual({ ok: false, error: NO_CLASS_TO_GROUP });
-      expect(await readClassSplit(db, actor, 1)).toEqual(saved);
+      expect(await readClassSplit(db, actor, await keyOf(db))).toEqual(saved);
       expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
     });
   });
@@ -152,7 +152,7 @@ describe("saveClassGroups", () => {
     await inTestDatabase(async (db) => {
       await addClasses(db);
       const actor = await addTestActor(db, ["upk_staff"]);
-      const shown = await readClassSplit(db, actor, 1);
+      const shown = await readClassSplit(db, actor, await keyOf(db));
       if (!shown.ok) throw new Error(shown.error);
       await db
         .update(students)
@@ -175,7 +175,7 @@ describe("saveClassGroups", () => {
     await inTestDatabase(async (db) => {
       const actor = await addTestActor(db, ["upk_staff"]);
 
-      expect(await readClassSplit(db, actor, 1)).toEqual({
+      expect(await readClassSplit(db, actor, await keyOf(db))).toEqual({
         ok: false,
         error: NOBODY_WAITS,
       });
@@ -191,7 +191,9 @@ describe("saveClassGroups", () => {
 
         const saved = await saveShown(db, actor, await first(db));
 
-        expect(await readClassSplit(db, actor, 1)).toEqual(NOT_ALLOWED);
+        expect(await readClassSplit(db, actor, await keyOf(db))).toEqual(
+          NOT_ALLOWED,
+        );
         expect(saved).toEqual(NOT_ALLOWED);
         expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
       });

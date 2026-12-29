@@ -1,4 +1,5 @@
 import shared from "@/ui/data-screen.module.css";
+import { shownDay } from "@/ui/day";
 import { groupName } from "@/ui/group-code";
 import { groupProgramLabel } from "./group-program";
 import { sexCounts } from "./sex-counts";
@@ -27,6 +28,12 @@ export function GroupFactCells({ group }: { group: DraftGroup }) {
     <>
       <td data-title="Kelompok">
         <b>{groupName(group)}</b>
+        {group.regroupedOn && (
+          <small className={shared.detail}>
+            <span className={shared.badge}>Kelompok lama</span> dirombak{" "}
+            {shownDay(group.regroupedOn)}
+          </small>
+        )}
       </td>
       <td data-title="Program studi">{groupProgramLabel(group)}</td>
       <td data-title="Anggota">

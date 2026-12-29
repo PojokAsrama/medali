@@ -2,6 +2,7 @@ import { shownDay } from "@/ui/day";
 import { groupName } from "@/ui/group-code";
 import { mentorLabel } from "@/ui/mentor-label";
 import type { ShownMentorGroup } from "./student-mentor-group";
+import type { ShownOldGroup } from "./student-old-groups";
 
 /** Who looks after a student: the mentor of their group, when it has one. */
 export function mentorWords(group: ShownMentorGroup | null): string {
@@ -27,4 +28,11 @@ export function afterGroupCode(group: ShownMentorGroup): string {
 /** The line under the mentor, as plain words. */
 export function mentorGroupWords(group: ShownMentorGroup): string {
   return `${BEFORE_GROUP_CODE}${groupName(group)}${afterGroupCode(group)}`;
+}
+
+/** What comes after the code of a "Kelompok lama": its mentor, and until when. */
+export function afterOldGroupCode(group: ShownOldGroup): string {
+  const held =
+    group.mentor === null ? "tanpa pengasuh" : `diasuh ${group.mentor}`;
+  return `, ${held} sampai ${shownDay(group.regroupedOn)}.`;
 }

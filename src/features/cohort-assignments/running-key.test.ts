@@ -12,6 +12,7 @@ function formOf(stage: string): FormData {
   const form = new FormData();
   form.set("stage", stage);
   form.set("version", "2");
+  form.set("round", "1");
   return form;
 }
 
@@ -22,10 +23,10 @@ describe("readSentDraftKey", () => {
 
       const sent = await readSentDraftKey(db, formOf("3"), "6038-10-01");
 
-      expect(sent).toEqual({ stage: "3", version: "2", periodId });
+      expect(sent).toEqual({ stage: "3", version: "2", round: "1", periodId });
       expect(parseDraftKey(sent)).toEqual({
         ok: true,
-        value: { stage: 3, version: 2, periodId },
+        value: { stage: 3, version: 2, round: 1, periodId },
       });
     });
   });

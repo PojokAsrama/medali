@@ -8,6 +8,7 @@ import {
   type GroupLine,
   groupFilePreviewOf,
   MIXED_GROUP,
+  notPlaceableStudent,
   notWaitingStudent,
   numberFileGroups,
   REPEATED_NIM,
@@ -36,7 +37,7 @@ const WAITING = [
 
 const FACTS: FileFacts = {
   stage: 1,
-  waiting: WAITING,
+  allowed: WAITING,
   knownNims: new Set([...WAITING.map((one) => one.nim), "9001"]),
   takenNames: ["UJI-2046-01", "Kelompok Lama"],
 };
@@ -104,10 +105,10 @@ describe("checkGroupFile", () => {
     const nims = Array.from({ length: 75_000 }, (_, index) =>
       String(9_900_000_000 + index),
     );
-    const waiting = nims.map((nim) => student(nim));
+    const allowed = nims.map((nim) => student(nim));
     const facts: FileFacts = {
       ...FACTS,
-      waiting,
+      allowed,
       knownNims: new Set(nims),
     };
     const lines = nims.map((nim, index) => line(index + 2, nim, "K"));
@@ -157,6 +158,21 @@ describe("checkGroupFile", () => {
     const checked = checkGroupFile([line(2, "1001", "Kelompok A")], FACTS);
 
     expect(checked.notInFile).toBe(5);
+  });
+
+  it("counts for a regrouping only the members it forms anew, and says who may be placed", () => {
+    const regrouped = WAITING.slice(0, 2);
+    const facts = { ...FACTS, regrouped };
+
+    const checked = checkGroupFile(
+      [line(2, "1001", "Kelompok A"), line(3, "9001", "Kelompok A")],
+      facts,
+    );
+
+    expect(checked.notInFile).toBe(1);
+    expect(checked.skipped).toEqual([
+      { row: 3, nim: "9001", reason: notPlaceableStudent(1) },
+    ]);
   });
 
   it("skips a NIM that is not in the data, and keeps the other rows", () => {

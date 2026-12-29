@@ -8,6 +8,7 @@ import styles from "@/ui/file-upload.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { previewClassGroupsAction, saveClassGroupsAction } from "./actions";
 import type { AssignmentStatus } from "./assignment-steps";
+import { changeForm } from "./change-form";
 import {
   askBeforeClasses,
   type ClassGroupPreview,
@@ -36,18 +37,23 @@ function GroupRow({ group }: { group: ClassGroupPreview }) {
 /** The groups the classes would make, and how many students have no class. */
 export function ClassGroupsPreview({
   stage,
+  round,
   preview,
 }: {
   stage: number;
+  round: number;
   preview: ClassPreview;
 }) {
+  const placed =
+    round > 0
+      ? "anggota kelompok yang dirombak"
+      : `mahasiswa tahap ${stageName(stage)} yang belum punya kelompok`;
   return (
     <>
       <p className={shared.detail}>
         {shown(preview.groups.length)} kelompok dengan {shown(preview.members)}{" "}
-        anggota. {shown(preview.withoutClass)} mahasiswa tahap{" "}
-        {stageName(stage)} yang belum punya kelompok tidak punya kelas akademik,
-        jadi tidak masuk kelompok mana pun.
+        anggota. {shown(preview.withoutClass)} {placed} tidak punya kelas
+        akademik, jadi tidak masuk kelompok mana pun.
       </p>
       <div className={shared.tableWrap}>
         <table className={`${shared.table} ${shared.stacked}`}>
@@ -76,14 +82,17 @@ export function ClassGroupsPreview({
  */
 export function ClassGroupsForm({
   stage,
+  round,
   version,
   status,
 }: {
   /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
   stage: number;
-  /** The version of the draft shown, or 0 for a Tahapan without one. */
+  /** 0 for the penetapan, and from 1 for a regrouping. */
+  round: number;
+  /** The version of the draft shown, or 0 without one. */
   version: number;
-  /** Null for a Tahapan without a penetapan. */
+  /** Null while there is no draft to replace. */
   status: AssignmentStatus | null;
 }) {
   const { isSaving, save } = useOneSave();
@@ -92,8 +101,7 @@ export function ClassGroupsForm({
   const [reading, startReading] = useTransition();
 
   function look() {
-    const form = new FormData();
-    form.set("stage", String(stage));
+    const form = changeForm({ stage, round, version });
     startReading(async () => {
       setAnswer(await previewClassGroupsAction(form));
     });
@@ -102,10 +110,7 @@ export function ClassGroupsForm({
   function saveClasses(mark: string) {
     const question = askBeforeClasses(status);
     if (question !== null && !window.confirm(question)) return;
-    const form = new FormData();
-    form.set("stage", String(stage));
-    form.set("version", String(version));
-    form.set("mark", mark);
+    const form = changeForm({ stage, round, version }, { mark });
     save(async () => {
       await sendChange(form);
       setAnswer(null);
@@ -136,7 +141,11 @@ export function ClassGroupsForm({
       )}
       {answer?.ok && (
         <>
-          <ClassGroupsPreview stage={stage} preview={answer.value} />
+          <ClassGroupsPreview
+            stage={stage}
+            round={round}
+            preview={answer.value}
+          />
           <div className={shared.actions}>
             <button
               type="button"

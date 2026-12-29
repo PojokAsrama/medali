@@ -35,6 +35,14 @@ while building.
   new tahap; one who moves on a semester within the tahap stays. Their
   past scores and notes stay with the kelompok, and a kelompok left
   without members is ended.
+  Groups in force can be formed anew in the running period, once a
+  penetapan is fixed: each perombakan is a round of its own after the
+  penetapan of the tahap. It moves its students on the day it is fixed.
+  Its old groups are a "Kelompok lama": they keep who their members were
+  and their mentor line, and their number is not given to another group.
+  Cancelling it puts the students back in them, the last round first.
+  A tahap goes on with one unfinished perombakan at a time: one with no
+  group ticked is set aside, and is not listed until the others are fixed.
 - `src/dorms/`: the four dorms, how a choice of dorm groups them, the
   rule for who lives in which, and a resident's room, read by every
   area that needs them.
@@ -44,8 +52,10 @@ while building.
   the students whose detail may be opened, with the name that links to
   it, the kinds and follow-ups of a mentoring note with their names, how
   a note is read for a list and shown in it, how many meetings a period
-  has with their marks and suggested topics, how many of them each group
-  has filled in, the range a mentoring score lies in,
+  has with their marks and suggested topics, which group a student has
+  each of them with once a perombakan moved them, that one mark counts
+  for each meeting after it, which lists an old mentor still has to fill
+  in, how many meetings each group has filled in, the range a mentoring score lies in,
   the six indicators a mentoring score is given on with the indicators
   they start with, the score from 1 to 5 each takes with its meaning, and
   the rule for the final score of the six, the reasons for

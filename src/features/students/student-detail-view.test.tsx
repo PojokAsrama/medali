@@ -44,6 +44,7 @@ const STUDENT: StudentDetail = {
   sex: "female",
   semester: 3,
   stage: 2,
+  oldGroups: [],
   mentorGroup: GROUP,
   residence: null,
 };
