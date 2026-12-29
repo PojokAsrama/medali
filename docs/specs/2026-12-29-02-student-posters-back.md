@@ -36,4 +36,4 @@ None.
 
 ## Steps
 
-- [ ] 1. Take the posters out of what is paused for students.
+- [x] 1. Take the posters out of what is paused for students.
