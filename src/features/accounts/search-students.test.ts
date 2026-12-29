@@ -10,6 +10,7 @@ import { SEARCH_LIMIT, searchActiveStudents } from "./search-students";
 import {
   addTestProgram,
   addTestStudentAccount,
+  BAM_ROLE_MANAGERS,
   type TestStudent,
 } from "./test-records";
 
@@ -30,6 +31,21 @@ async function names(db: Database, query: string): Promise<string[]> {
 }
 
 describe("searchActiveStudents", () => {
+  it("finds an Aktif student for Pengelola Asrama too", async () => {
+    await inTestDatabase(async (db) => {
+      const program = await addTestProgram(db, PROGRAM);
+      await addTestStudentAccount(db, program, {
+        nim: nim(1),
+        name: "Laras Uji Cari",
+      });
+      const sender: Manager = { id: SENDER_ID, roles: ["dorm_manager"] };
+
+      const found = await searchActiveStudents(db, sender, "laras uji");
+
+      expect(found.map((student) => student.name)).toEqual(["Laras Uji Cari"]);
+    });
+  });
+
   it("finds an Aktif student by part of the name or of the NIM", async () => {
     await inTestDatabase(async (db) => {
       const program = await addTestProgram(db, PROGRAM);
@@ -53,7 +69,7 @@ describe("searchActiveStudents", () => {
     });
   });
 
-  it.each(ROLE_IDS.filter((role) => role !== "head_of_unit"))(
+  it.each(ROLE_IDS.filter((role) => !BAM_ROLE_MANAGERS.includes(role)))(
     "offers nobody to a hand-made search sent by %s",
     async (role) => {
       await inTestDatabase(async (db) => {

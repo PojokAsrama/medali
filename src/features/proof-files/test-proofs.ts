@@ -6,6 +6,8 @@ import {
   activitySchedules,
   dormCleaningDuties,
   dormCleaningPhotos,
+  dormDamagePhotos,
+  dormDamageReports,
 } from "@/db/schema";
 import { addTestRoom } from "@/dorms/test-records";
 import {
@@ -272,6 +274,42 @@ async function addCleaningPhoto(
   return id;
 }
 
+/** The photo of a damage in a place of its own, repaired when decided. */
+async function addDamagePhoto(
+  db: Database,
+  setting: ProofSetting,
+  sentAt: Date,
+  isDecided: boolean,
+  key: string,
+): Promise<string> {
+  const name = `area uji ${crypto.randomUUID()}`;
+  const reportId = crypto.randomUUID();
+  await db.insert(dormDamageReports).values({
+    id: reportId,
+    dorm: "cipta_bakti",
+    floor: 1,
+    placeKind: "shared",
+    placeName: name,
+    placeKey: name,
+    asset: "AC",
+    assetKey: "ac",
+    level: "minor",
+    status: isDecided ? "repaired" : "open",
+    reportedBy: setting.student.studentId,
+    reportedAt: sentAt,
+  });
+  const id = crypto.randomUUID();
+  await db.insert(dormDamagePhotos).values({
+    id,
+    reportId,
+    side: "damage",
+    sentBy: setting.student.studentId,
+    photoKey: key,
+    sentAt,
+  });
+  return id;
+}
+
 const ADDERS: Record<
   ProofKind,
   (
@@ -289,6 +327,7 @@ const ADDERS: Record<
   dorm_clarification: addDormClarification,
   appeal_proof: addAppeal,
   cleaning_photo: addCleaningPhoto,
+  damage_photo: addDamagePhoto,
 };
 
 /** The schedule a record of an activity kind belongs to. */
@@ -360,5 +399,6 @@ export async function addTestProofs(
     dorm_clarification: await addOne("dorm_clarification"),
     appeal_proof: await addOne("appeal_proof"),
     cleaning_photo: await addOne("cleaning_photo"),
+    damage_photo: await addOne("damage_photo"),
   };
 }

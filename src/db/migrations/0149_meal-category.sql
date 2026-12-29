@@ -1,0 +1,1 @@
+ALTER TYPE "public"."dorm_activity_category" ADD VALUE 'meal' BEFORE 'other';

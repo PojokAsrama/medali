@@ -40,6 +40,8 @@ export interface ReducedViolation {
   cancelledAt: Date | null;
   reducedAt: Date | null;
   appeal: AppealStatus | null;
+  /** Whether it came from a violation file, which has no Masa advokasi. */
+  fromFile: boolean;
 }
 
 /**
@@ -57,7 +59,12 @@ export function reductionStanding(
   if (violation.reducedAt !== null) return "reduced";
   if (violation.cancelledAt !== null) return "not_escalated";
   if (violation.punishment === BAM_CLARIFICATION) return "not_escalated";
-  const status = violationStatus(violation.announcedAt, violation.appeal, now);
+  const status = violationStatus(
+    violation.announcedAt,
+    violation.appeal,
+    now,
+    violation.fromFile,
+  );
   if (status === "escalated") return "reducible";
   return "not_escalated";
 }

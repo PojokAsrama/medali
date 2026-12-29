@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { PROPOSAL_LEVEL } from "@/features/dorm/warning-ids";
 import type { Database } from "./connect";
 import type { SamplePeriod } from "./sample-data";
 import type { SampleResident } from "./sample-dorm-counts";
@@ -160,6 +161,7 @@ async function addLetters(
         ? {}
         : {
             result: issue.result,
+            hasProposal: level === PROPOSAL_LEVEL,
             proposalNote: issue.proposalNote,
             issuedBy: by,
             issuedAt: issue.at,

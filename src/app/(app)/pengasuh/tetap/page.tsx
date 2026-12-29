@@ -3,6 +3,7 @@ import { may } from "@/auth/access";
 import { openPage } from "@/auth/open-page";
 import {
   readAskedGroup,
+  readAskedRound,
   readAskedStage,
 } from "@/features/cohort-assignments/assignment-address";
 import { AssignmentScreen } from "@/features/cohort-assignments/assignment-screen";
@@ -24,6 +25,7 @@ export default async function CohortAssignmentsPage(
       mayPrepare={may(account.roles, STEP_ACTIONS.form)}
       mayFix={may(account.roles, STEP_ACTIONS.fix)}
       askedStage={readAskedStage(params)}
+      askedRound={readAskedRound(params)}
       askedGroupId={readAskedGroup(params)}
     />
   );

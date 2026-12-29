@@ -8,6 +8,11 @@
  * account that is not a floor commander of that floor and may not fill
  * it as staff, BAM - Kerohanian among them.
  */
+export const FLOOR_CLOSED = {
+  ok: false,
+  error: "Presensi lantai ini belum dibuka di MEDALI. Isi di web BAM.",
+} as const;
+
 export const NOT_FLOOR_COMMANDER = {
   ok: false,
   error: "Presensi lantai ini hanya diisi oleh komandan lantainya.",
@@ -17,6 +22,12 @@ export const NOT_FLOOR_COMMANDER = {
  * What a save answers for an activity of Kategori Ibadah to an account
  * that may not fill those, the floor commander among them.
  */
+export const NOT_MEAL_FILLER = {
+  ok: false,
+  error:
+    "Presensi makan ini hanya diisi oleh BAM - Konsumsi dan petugasnya hari ini.",
+} as const;
+
 export const NOT_WORSHIP_FILLER = {
   ok: false,
   error: "Presensi kegiatan ibadah ini hanya diisi oleh BAM - Kerohanian.",

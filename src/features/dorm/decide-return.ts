@@ -228,7 +228,7 @@ function leaveOfReport(db: Database, reportId: string): SQL {
  * "Validasi kembali" and "Tolak" of Pengelola Asrama, on a report that
  * BAM - BPHK verified. A validation makes the leave Selesai, with the
  * time of the report as the actual return, so dorm activities up to
- * then count as Izin; Pengelola Asrama's note is needed and kept with
+ * then, but not past the return time, count as Izin; Pengelola Asrama's note is needed and kept with
  * the leave. A rejection needs a note, which the resident sees
  * before sending a new photo. A report that still waits for BAM says so.
  * Refused for a role that may not validate, BAM - BPHK among them. The

@@ -24,6 +24,7 @@ export const MANAGED_ROLES = [
   "bam_catering",
   "bam_arts_sports",
   "bam_health",
+  "bam_asset",
   "head_of_program",
   "director",
 ] as const satisfies readonly RoleId[];

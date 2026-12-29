@@ -43,6 +43,29 @@ export async function startingTypeId(
 }
 
 /**
+ * A type of the check's own, on, for a check that switches it off or
+ * changes it: no other check waits for it. Gives back its key.
+ */
+export async function addTestType(
+  db: Database,
+  name: string,
+  points: number,
+): Promise<string> {
+  const [added] = await db
+    .insert(dormViolationTypes)
+    .values({
+      code: `x${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+      name,
+      points,
+      level: "light",
+      followUp: "tks",
+    })
+    .returning({ id: dormViolationTypes.id });
+  if (!added) throw new Error("The type was not added.");
+  return added.id;
+}
+
+/**
  * The odd period of a year far from those of other files, and students
  * of a program of the file's own. `nims` are 5 NIMs of the file's block.
  */

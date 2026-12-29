@@ -291,7 +291,7 @@ describe("submitDraft", () => {
       expect(submitted).toEqual({
         ok: false,
         error:
-          'Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.',
+          'Draf belum bisa diajukan atau ditetapkan. 1 mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau bentuk kelompok lagi.',
       });
       expect(await testDraftOf(db, await keyOf(db))).toMatchObject({
         status: "draft",

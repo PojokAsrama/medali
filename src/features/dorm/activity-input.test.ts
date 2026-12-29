@@ -36,6 +36,8 @@ describe("parseActivity for a repeating activity", () => {
         byFloorCommanders: false,
         allowsMenstruation: false,
         allowsGhusl: false,
+        lateTypeId: null,
+        absentTypeId: null,
         rundown: [{ time: "05:30", activity: "Apel uji" }],
       },
     });
@@ -335,6 +337,56 @@ describe("parseActivity for Boleh Haid and Boleh Mandi wajib", () => {
     expect(parsed.ok && parsed.value.allowsMenstruation).toBe(false);
     expect(parsed.ok && parsed.value.allowsGhusl).toBe(false);
   });
+});
+
+describe("parseActivity for Pelanggaran bila telat and bila tidak hadir", () => {
+  const LATE = "00000000-0000-4000-8000-00000000c0de";
+  const ABSENT = "00000000-0000-4000-8000-00000000c0df";
+  const TYPES = { lateTypeId: LATE, absentTypeId: ABSENT };
+
+  it("keeps both types on an activity with Presensi oleh komandan lantai, in small letters", () => {
+    const parsed = parseActivity({
+      ...SENT_ONE_OFF,
+      byFloorCommanders: true,
+      lateTypeId: LATE.toUpperCase(),
+      absentTypeId: ABSENT,
+    });
+
+    expect(parsed.ok && parsed.value).toMatchObject(TYPES);
+  });
+
+  it("keeps Tidak ada as no type, each on its own", () => {
+    const parsed = parseActivity({
+      ...SENT_ONE_OFF,
+      ...TYPES,
+      byFloorCommanders: true,
+      lateTypeId: "",
+    });
+
+    expect(parsed.ok && parsed.value).toMatchObject({
+      lateTypeId: null,
+      absentTypeId: ABSENT,
+    });
+  });
+
+  it("drops both on an activity without Presensi oleh komandan lantai", () => {
+    const parsed = parseActivity({ ...SENT_ONE_OFF, ...TYPES });
+
+    expect(parsed.ok && parsed.value).toMatchObject({
+      lateTypeId: null,
+      absentTypeId: null,
+    });
+  });
+
+  it.each(["lateTypeId", "absentTypeId"])(
+    "refuses a hand-made %s that is no key of a type",
+    (field) => {
+      const sent = { byFloorCommanders: true, [field]: "Terlambat apel" };
+      expect(refusal(sent)).toBe(
+        "Pilih jenis pelanggaran dari daftar, atau Tidak ada.",
+      );
+    },
+  );
 });
 
 /** "Jam lain pada hari tertentu" as the form sends it: row and day ticks. */

@@ -34,7 +34,7 @@ describe("readStudentLetters", () => {
       await addTestLetter(db, {
         studentId: ani,
         periodId,
-        level: 2,
+        level: 3,
         ...issuedBy(manager.id, at),
         proposalNote: NOTE,
       });
@@ -47,7 +47,7 @@ describe("readStudentLetters", () => {
           proposalNote: "",
         },
         {
-          level: 2,
+          level: 3,
           issuedAt: at,
           result: "Mahasiswa hadir dan mengakui pelanggarannya.",
           proposalNote: NOTE,
@@ -55,7 +55,7 @@ describe("readStudentLetters", () => {
       ]);
       expect(await readStudentLetters(db, periodId, ani, false)).toEqual([
         { level: 1, issuedAt: at, result: null, proposalNote: null },
-        { level: 2, issuedAt: at, result: null, proposalNote: null },
+        { level: 3, issuedAt: at, result: null, proposalNote: null },
       ]);
     });
   });

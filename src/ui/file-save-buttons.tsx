@@ -25,12 +25,15 @@ export function isSaveOff(state: {
  */
 export function FileSaveButtons({
   ready,
+  noun = "baris",
   warning,
   saving,
   onSave,
   onCancel,
 }: {
   ready: number;
+  /** What one of them is, as the button says it. */
+  noun?: string;
   warning: string | null;
   saving: boolean;
   onSave: (confirmRepeat: boolean) => void;
@@ -63,7 +66,7 @@ export function FileSaveButtons({
       >
         {saving
           ? "Menyimpan…"
-          : `Simpan ${ready.toLocaleString("id-ID")} baris`}
+          : `Simpan ${ready.toLocaleString("id-ID")} ${noun}`}
       </button>
       <button
         type="button"

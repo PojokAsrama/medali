@@ -1,0 +1,14 @@
+/* The name and the server's time over the foot of the photo, like a stamp. */
+.stamp {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2xs) var(--space-xs);
+  background: var(--photo-stamp-back);
+  color: var(--photo-stamp-ink);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}

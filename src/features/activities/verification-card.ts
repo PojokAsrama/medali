@@ -22,6 +22,8 @@ export interface VerificationCard {
   activity: string;
   /** The time the photo was sent, as the card says it. */
   sent: string;
+  /** The time the server received the photo, as the stamp on it says it. */
+  stampTime: string;
   isOutsideDates: boolean;
   /**
    * Whether the schedule is still meant for the student. A photo of one

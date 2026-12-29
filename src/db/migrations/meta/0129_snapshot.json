@@ -1,6 +1,6 @@
 {
-  "id": "b006d5ab-7a52-40df-af04-bf51ed6b7226",
-  "prevId": "d2d736b4-ee34-4a8d-a5d4-eef804d66152",
+  "id": "3cc0ece7-9b8c-4be4-a5cd-caed45420634",
+  "prevId": "fdeb5842-fad6-43c8-8ef2-9b71db7d7815",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1280,6 +1280,149 @@
       },
       "isRLSEnabled": false
     },
+    "public.announcement_posters": {
+      "name": "announcement_posters",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "announcement_category",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "picture_key": {
+          "name": "picture_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "announcement_posters_days": {
+          "name": "announcement_posters_days",
+          "columns": [
+            {
+              "expression": "starts_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ends_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "announcement_posters_added_by_accounts_id_fk": {
+          "name": "announcement_posters_added_by_accounts_id_fk",
+          "tableFrom": "announcement_posters",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "added_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "announcement_posters_changed_by_accounts_id_fk": {
+          "name": "announcement_posters_changed_by_accounts_id_fk",
+          "tableFrom": "announcement_posters",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "announcement_posters_pictureKey_unique": {
+          "name": "announcement_posters_pictureKey_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "picture_key"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "announcement_posters_days_in_order": {
+          "name": "announcement_posters_days_in_order",
+          "value": "\"announcement_posters\".\"starts_on\" <= \"announcement_posters\".\"ends_on\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.character_assessment_uploads": {
       "name": "character_assessment_uploads",
       "schema": "",
@@ -2390,6 +2533,181 @@
           "value": "\"cohort_assignments\".\"status\" <> 'fixed' or (\"cohort_assignments\".\"decree_number\" is not null and \"cohort_assignments\".\"effective_on\" is not null)"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.counselling_case_changes": {
+      "name": "counselling_case_changes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status_before": {
+          "name": "status_before",
+          "type": "counselling_case_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status_after": {
+          "name": "status_after",
+          "type": "counselling_case_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "counselling_case_changes_case": {
+          "name": "counselling_case_changes_case",
+          "columns": [
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "counselling_case_changes_case_id_counselling_cases_id_fk": {
+          "name": "counselling_case_changes_case_id_counselling_cases_id_fk",
+          "tableFrom": "counselling_case_changes",
+          "tableTo": "counselling_cases",
+          "columnsFrom": [
+            "case_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "counselling_case_changes_changed_by_accounts_id_fk": {
+          "name": "counselling_case_changes_changed_by_accounts_id_fk",
+          "tableFrom": "counselling_case_changes",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.counselling_cases": {
+      "name": "counselling_cases",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "counselling_case_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "counselling_cases_student_id_students_id_fk": {
+          "name": "counselling_cases_student_id_students_id_fk",
+          "tableFrom": "counselling_cases",
+          "tableTo": "students",
+          "columnsFrom": [
+            "student_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "counselling_cases_changed_by_accounts_id_fk": {
+          "name": "counselling_cases_changed_by_accounts_id_fk",
+          "tableFrom": "counselling_cases",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "counselling_cases_one_per_student": {
+          "name": "counselling_cases_one_per_student",
+          "nullsNotDistinct": false,
+          "columns": [
+            "student_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.counselling_consent_changes": {
@@ -5576,47 +5894,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.dorm_cleaning_days": {
-      "name": "dorm_cleaning_days",
-      "schema": "",
-      "columns": {
-        "dorm": {
-          "name": "dorm",
-          "type": "dorm",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "made_at": {
-          "name": "made_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "dorm_cleaning_days_day_dorm_pk": {
-          "name": "dorm_cleaning_days_day_dorm_pk",
-          "columns": [
-            "day",
-            "dorm"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.dorm_cleaning_duties": {
       "name": "dorm_cleaning_duties",
       "schema": "",
@@ -5663,7 +5940,7 @@
           "name": "created_by",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -6185,24 +6462,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "floor": {
-          "name": "floor",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_room_id": {
-          "name": "first_room_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "removed_from": {
           "name": "removed_from",
           "type": "date",
@@ -6247,19 +6506,6 @@
         }
       },
       "foreignKeys": {
-        "dorm_cleaning_places_first_room_id_dorm_rooms_id_fk": {
-          "name": "dorm_cleaning_places_first_room_id_dorm_rooms_id_fk",
-          "tableFrom": "dorm_cleaning_places",
-          "tableTo": "dorm_rooms",
-          "columnsFrom": [
-            "first_room_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "dorm_cleaning_places_deleted_by_accounts_id_fk": {
           "name": "dorm_cleaning_places_deleted_by_accounts_id_fk",
           "tableFrom": "dorm_cleaning_places",
@@ -6280,19 +6526,7 @@
       "checkConstraints": {
         "dorm_cleaning_places_name_length": {
           "name": "dorm_cleaning_places_name_length",
-          "value": "char_length(\"dorm_cleaning_places\".\"name\") between 3 and 150"
-        },
-        "dorm_cleaning_places_floor_in_range": {
-          "name": "dorm_cleaning_places_floor_in_range",
-          "value": "\"dorm_cleaning_places\".\"floor\" between 1 and 8"
-        },
-        "dorm_cleaning_places_start_is_whole": {
-          "name": "dorm_cleaning_places_start_is_whole",
-          "value": "(\"dorm_cleaning_places\".\"floor\" is null) = (\"dorm_cleaning_places\".\"starts_on\" is null) and (\"dorm_cleaning_places\".\"first_room_id\" is null or \"dorm_cleaning_places\".\"floor\" is not null)"
-        },
-        "dorm_cleaning_places_starts_on_monday": {
-          "name": "dorm_cleaning_places_starts_on_monday",
-          "value": "extract(isodow from \"dorm_cleaning_places\".\"starts_on\") = 1"
+          "value": "char_length(\"dorm_cleaning_places\".\"name\") between 3 and 60"
         },
         "dorm_cleaning_places_removal_mark_is_whole": {
           "name": "dorm_cleaning_places_removal_mark_is_whole",
@@ -15634,6 +15868,14 @@
         "schedule_removed"
       ]
     },
+    "public.announcement_category": {
+      "name": "announcement_category",
+      "schema": "public",
+      "values": [
+        "character_campaign",
+        "general"
+      ]
+    },
     "public.attendance_mark": {
       "name": "attendance_mark",
       "schema": "public",
@@ -15718,6 +15960,14 @@
         "pending",
         "continue",
         "dismissed"
+      ]
+    },
+    "public.counselling_case_status": {
+      "name": "counselling_case_status",
+      "schema": "public",
+      "values": [
+        "open",
+        "closed"
       ]
     },
     "public.counselling_consent_status": {

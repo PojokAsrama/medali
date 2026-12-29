@@ -78,3 +78,11 @@ describe("choiceWords", () => {
     expect(choiceWords(WITHOUT_MENTOR)).toBe("KP T1-D4AKT-01 · -");
   });
 });
+
+describe("choiceWords of a Kelompok lama", () => {
+  it("says it is one", () => {
+    const group = { id: "1", code: "KP T1-A-01", mentor: "Uji", isOld: true };
+
+    expect(choiceWords(group)).toBe("KP T1-A-01 · Uji · Kelompok lama");
+  });
+});

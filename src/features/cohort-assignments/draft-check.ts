@@ -19,7 +19,7 @@ export interface DraftCheck {
   withoutMentor: number;
   /** How many groups hold no student. */
   withoutMembers: number;
-  /** How many waiting students of the Tahapan are in no group. */
+  /** How many students the draft needs are in no group. */
   studentsOutside: number;
   /** How many members changed program studi or jalur after they were placed. */
   membersInWrongGroup: number;
@@ -58,18 +58,19 @@ interface StoredGroup extends PlacedGroup {
 
 /**
  * The check of the groups of a draft as they are saved, against the
- * students of the Tahapan who wait for a group today.
+ * students it may hold and those it needs today.
  */
 export function checkOfGroups(
   groups: StoredGroup[],
-  waiting: PlacedStudent[],
+  allowed: PlacedStudent[],
+  needed: PlacedStudent[] = allowed,
 ): DraftCheck {
   return checkDraft(
     groups.map((group) => ({
       mentorId: group.mentor?.id ?? null,
       members: group.members.length,
     })),
-    countDraftStudents(groups, waiting),
+    countDraftStudents(groups, allowed, needed),
   );
 }
 
@@ -90,12 +91,12 @@ function heldBackWords(check: DraftCheck): string[] {
   }
   if (check.studentsOutside > 0) {
     words.push(
-      `${check.studentsOutside} mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.`,
+      `${check.studentsOutside} mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau bentuk kelompok lagi.`,
     );
   }
   if (check.membersInWrongGroup > 0) {
     words.push(
-      `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.`,
+      `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau bentuk kelompok lagi.`,
     );
   }
   return words;

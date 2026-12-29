@@ -6,7 +6,12 @@ import { readAcademicPeriods } from "@/academic-periods/stored-periods";
 import { type AccountForAccess, may } from "@/auth/access";
 import { NOT_REMOVED } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
-import { dormViolationAppeals, dormViolations, students } from "@/db/schema";
+import {
+  dormFollowUpMarks,
+  dormViolationAppeals,
+  dormViolations,
+  students,
+} from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import { pageWithin } from "@/ui/list-pages";
 import { removedFileWords } from "@/ui/removed-file";
@@ -20,6 +25,7 @@ import {
   type AnnouncedViolation,
   type Announcement,
   APPEAL_OF_VIOLATION,
+  FOLLOW_UP_OF_VIOLATION,
   readAnnouncement,
 } from "./violation-announcement";
 import {
@@ -149,6 +155,7 @@ async function readHistory(
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
     .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
+    .leftJoin(dormFollowUpMarks, FOLLOW_UP_OF_VIOLATION)
     .where(where)
     .orderBy(
       desc(dormViolations.day),

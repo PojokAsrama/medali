@@ -1,0 +1,49 @@
+/* "Tempel jarkom" and what a schedule message says about an activity. */
+.box {
+  composes: panel from "../../ui/data-screen.module.css";
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  width: 100%;
+  resize: vertical;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  padding-bottom: var(--space-sm);
+  border-bottom: var(--line-width) solid var(--line2);
+}
+
+.bubble {
+  padding: var(--space-md);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.message {
+  margin: var(--space-sm) 0;
+  white-space: pre-wrap;
+}
+
+.parts {
+  composes: list;
+  margin-top: var(--space-xs);
+}
+
+.parts li {
+  display: flex;
+  flex-direction: column;
+}

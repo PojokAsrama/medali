@@ -8,6 +8,8 @@ import { EVALUATIONS_SHOWN_FROM } from "./evaluation-statements";
 
 export const RECAP_TITLE = "Rekap Evaluasi Konseling";
 
+export const ALL_COUNSELLORS = "Semua konselor";
+
 export const RECAP_TOO_FEW = `Rekap tampil setelah ada ${EVALUATIONS_SHOWN_FROM} evaluasi.`;
 
 export function evaluationCountWords(count: number): string {

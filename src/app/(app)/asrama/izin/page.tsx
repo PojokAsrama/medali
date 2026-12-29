@@ -3,6 +3,7 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
 import { database } from "@/db/database";
+import { extensionReachOf } from "@/features/dorm/extend-leave";
 import {
   ownLeavePageOf,
   readLeaveListParams,
@@ -89,6 +90,7 @@ export default async function DormLeavePage(props: PageProps<"/asrama/izin">) {
           record: may(account.roles, "record_dorm_return"),
           photos: may(account.roles, "view_dorm_leave"),
           reviewers: reviewersOf(account.roles),
+          extend: extensionReachOf(account.roles),
         }}
         ownPart={part === null ? null : <ResidentLeavePart {...part} />}
         ownStudentId={account.studentId}

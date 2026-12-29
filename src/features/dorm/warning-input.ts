@@ -7,6 +7,7 @@ import {
   type CallSchedule,
   PLACE_MAX_LENGTH,
   PLACE_MIN_LENGTH,
+  PROPOSAL_LEVEL,
   PROPOSAL_NOTE_MAX_LENGTH,
   RESULT_MAX_LENGTH,
   RESULT_MIN_LENGTH,
@@ -90,14 +91,14 @@ export const PROPOSAL_NOTE_TOO_LONG = `Catatan pengajuan hukuman disiplin paling
 /** Hasil klarifikasi and the proposal note of an SP, as they are kept. */
 export interface IssueText {
   result: string;
-  /** Of SP 2 only; empty for SP 1, or when nothing was noted. */
+  /** Of SP 3 only; empty for any other, or when nothing was noted. */
   proposalNote: string;
 }
 
 /**
  * What "Terbitkan SP" sends for an SP of `level`. Nothing sent is
  * trusted: Hasil klarifikasi is needed, 10 to 1,000 letters; the note
- * of SP 2 may be empty, up to 1,000 letters, and SP 1 keeps none.
+ * of SP 3 may be empty, up to 1,000 letters, and no other SP keeps one.
  */
 export function parseIssue(
   sent: { result: unknown; proposalNote: unknown },
@@ -109,7 +110,8 @@ export function parseIssue(
   if (letters < RESULT_MIN_LENGTH || letters > RESULT_MAX_LENGTH) {
     return refused(RESULT_LENGTH);
   }
-  const proposalNote = level === 2 ? keptText(sent.proposalNote) : "";
+  const proposalNote =
+    level === PROPOSAL_LEVEL ? keptText(sent.proposalNote) : "";
   if (lettersIn(proposalNote) > PROPOSAL_NOTE_MAX_LENGTH) {
     return refused(PROPOSAL_NOTE_TOO_LONG);
   }

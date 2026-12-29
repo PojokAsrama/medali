@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { cohortAssignmentGroups } from "@/db/schema";
 import type { Parsed } from "@/parsed";
+import type { AssignmentKey } from "./assignment-key";
 import { changeDraft, type DraftActor } from "./change-draft";
 import type { MentorChoiceInput } from "./draft-change-input";
 import { readMentorPool } from "./mentor-pool";
@@ -13,8 +14,12 @@ const MENTOR_NOT_OFFERED = {
     "Pengasuh ini tidak bisa dipilih untuk tahapan ini. Pilih pengasuh lain dari daftar.",
 } as const;
 
-async function isOffered(tx: Database, mentorId: string): Promise<boolean> {
-  const pool = await readMentorPool(tx);
+async function isOffered(
+  tx: Database,
+  key: AssignmentKey,
+  mentorId: string,
+): Promise<boolean> {
+  const pool = await readMentorPool(tx, key);
   return pool.some((mentor) => mentor.id === mentorId);
 }
 
@@ -31,7 +36,8 @@ export function chooseMentor(
 ): Promise<Parsed<null>> {
   const { groupId, mentorId } = choice;
   return changeDraft(db, actor, choice, async (tx, draft) => {
-    const isRefused = mentorId !== null && !(await isOffered(tx, mentorId));
+    const isRefused =
+      mentorId !== null && !(await isOffered(tx, choice, mentorId));
     if (isRefused) return MENTOR_NOT_OFFERED;
     const changed = await tx
       .update(cohortAssignmentGroups)

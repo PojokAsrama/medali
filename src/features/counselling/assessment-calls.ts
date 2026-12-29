@@ -28,7 +28,8 @@ import {
   NO_RUNNING_PERIOD,
   NOT_LISTED,
 } from "./assessment-call-words";
-import { lockStudent } from "./register-counselling";
+import { reopenForSchedule } from "./change-case";
+import { lockStudent } from "./lock-student";
 
 const RIGHT = "call_counselling_from_assessment";
 
@@ -168,6 +169,7 @@ export async function callFromAssessment(
     }
     const reason = callReason(listed.scores, need);
     await addCall(tx, actor.id, studentId, reason, now);
+    await reopenForSchedule(tx, actor.id, studentId, now);
     return { kind: "kept", done: callSent(listed.name) };
   });
 }

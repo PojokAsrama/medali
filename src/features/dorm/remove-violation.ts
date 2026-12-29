@@ -31,6 +31,7 @@ import {
   removalStanding,
 } from "./removal-rules";
 import { APPEAL_OF_VIOLATION } from "./violation-announcement";
+import { FROM_FILE } from "./violation-conditions";
 
 /** A removal as the form sends it: nothing in it is trusted. */
 export interface SentRemoval {
@@ -84,9 +85,11 @@ const LATEST_LETTER_AT =
  * What a violation is to its removal, and its resident. Its read joins
  * the students, and the appeals by `APPEAL_OF_VIOLATION` with a left join.
  */
-const REMOVAL_FIELDS = {
+export const REMOVAL_FIELDS = {
   studentId: dormViolations.studentId,
   announcedAt: dormViolations.announcedAt,
+  enteredAt: dormViolations.enteredAt,
+  fromFile: FROM_FILE,
   enteredBy: dormViolations.enteredBy,
   cancelledAt: dormViolations.cancelledAt,
   reducedAt: dormViolations.reducedAt,

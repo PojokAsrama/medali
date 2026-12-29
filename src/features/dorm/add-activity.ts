@@ -15,9 +15,11 @@ import {
 import {
   ACTIVITIES_NOT_ALLOWED,
   ACTIVITY_ALREADY_SENT,
+  TYPE_NOT_ON_LIST,
   UNKNOWN_STUDY_PROGRAM,
 } from "./activity-messages";
 import {
+  activityTypesOffered,
   inputOf,
   putDaysOff,
   readCurrentVersion,
@@ -62,6 +64,7 @@ async function save(
   if (!(await studyProgramsExist(tx, input.studyProgramIds))) {
     return UNKNOWN_STUDY_PROGRAM;
   }
+  if (!(await activityTypesOffered(tx, input))) return TYPE_NOT_ON_LIST;
   const added = await tx
     .insert(dormActivities)
     .values({ id, changedAt: new Date(), changedBy: actorId })

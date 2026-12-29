@@ -80,6 +80,16 @@ export function floorRooms(residents: Participant[]): FloorRoom[] {
   );
 }
 
+/** The numbers of a floor: Jumlah, Hadir (Telat too) and Kurang. */
+export function floorNumbers(
+  residents: Participant[],
+  choices: FloorChoices,
+): { total: number; present: number; missing: number } {
+  const total = residents.length;
+  const present = residents.filter(({ id }) => countsAsPresent(choices[id]));
+  return { total, present: present.length, missing: total - present.length };
+}
+
 /** "(n) dari (m) hadir": how many of the residents count as Hadir. */
 export function presentWords(
   residents: Participant[],

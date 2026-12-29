@@ -12,15 +12,18 @@ export function ModeSwitch<Mode extends string>({
   modes,
   mode,
   onChoose,
+  disabled = false,
 }: {
   /** What the row chooses, heard by a screen reader: "Cara input". */
   legend: string;
   modes: readonly (readonly [Mode, string])[];
   mode: Mode;
   onChoose: (mode: Mode) => void;
+  /** Holds the choice, such as while a save of the one shown is on its way. */
+  disabled?: boolean;
 }) {
   return (
-    <fieldset className={styles.modes}>
+    <fieldset className={styles.modes} disabled={disabled}>
       <legend className={shared.hidden}>{legend}</legend>
       {modes.map(([value, label]) => (
         <button

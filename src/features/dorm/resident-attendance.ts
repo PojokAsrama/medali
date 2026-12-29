@@ -24,7 +24,7 @@ import {
   dormAttendanceMarks,
   students,
 } from "@/db/schema";
-import { readVersions, storedHoursOn } from "./activity-reads";
+import { dayChangesOf, readVersions, storedHoursOn } from "./activity-reads";
 import {
   historyWithClarifications,
   tallyWithClarifications,
@@ -36,6 +36,7 @@ import {
   waitingCount,
 } from "./clarification-time";
 import { NOT_EXCUSED } from "./excused-marks";
+import { mayOnOwnFloor } from "./floor-switches";
 import {
   type HeldActivity,
   type HistoryEntry,
@@ -85,6 +86,8 @@ export interface OwnAttendance {
   history: ClarifiedEntry[];
   /** "Klarifikasi aktif": the resident's clarifications that wait. */
   waitingClarifications: number;
+  /** Whether they may send a clarification; false while that is paused for them. */
+  mayClarify: boolean;
 }
 
 export type OwnAttendanceAnswer =
@@ -143,6 +146,7 @@ async function readOwnMarks(
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
       otherHours: dormActivityVersions.otherHours,
+      dayChanges: dayChangesOf(dormActivityVersions.activityId),
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
@@ -241,12 +245,16 @@ export async function readOwnAttendance(
   account: Pick<Account, "roles" | "studentId">,
   moment: Date,
 ): Promise<OwnAttendanceAnswer> {
-  if (!may(account.roles, "view_own_dorm_attendance")) {
-    return { kind: "refused" };
-  }
   const { studentId } = account;
   if (studentId === null) return { kind: "refused" };
   const now = { day: campusDay(moment), time: campusTime(moment) };
+  const maySee = await mayOnOwnFloor(
+    db,
+    account,
+    "view_own_dorm_attendance",
+    now.day,
+  );
+  if (!maySee) return { kind: "refused" };
   const dorm = await readStudentDorm(db, studentId, now.day);
   if (dorm === null) return { kind: "refused" };
 
@@ -301,6 +309,7 @@ export async function readOwnAttendance(
     attendance: {
       ...tally,
       history: clarified,
+      mayClarify: may(account.roles, "ask_dorm_clarification"),
       waitingClarifications: waitingCount(statuses),
     },
   };

@@ -8,6 +8,7 @@ import {
   type OtherHours,
   type RundownLine,
 } from "./activity-ids";
+import type { DayChange } from "./day-change";
 
 /*
  * Read by the screen parts in the browser, so nothing here may take from
@@ -55,8 +56,13 @@ export interface ActivityRow {
   /** "Boleh Haid" and "Boleh Mandi wajib". */
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
+  /** "Pelanggaran bila telat" and "... bila tidak hadir"; null for "Tidak ada". */
+  lateTypeId: string | null;
+  absentTypeId: string | null;
   rundown: RundownLine[];
   daysOff: string[];
+  /** What schedule messages change on single dates; none when left out. */
+  dayChanges?: DayChange[];
 }
 
 /**
@@ -68,6 +74,27 @@ export function isFilledByKerohanian(
   activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
 ): boolean {
   return activity.category === "worship" && activity.byFloorCommanders;
+}
+
+/**
+ * Whether Konsumsi fills the attendance of an activity by floor: one of
+ * Kategori Makan with "Presensi oleh komandan lantai".
+ */
+export function isFilledByKonsumsi(
+  activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
+): boolean {
+  return activity.category === "meal" && activity.byFloorCommanders;
+}
+
+/** Whether the floor commanders are the ones who fill it by floor. */
+export function isFilledByCommanders(
+  activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
+): boolean {
+  return (
+    activity.byFloorCommanders &&
+    !isFilledByKerohanian(activity) &&
+    !isFilledByKonsumsi(activity)
+  );
 }
 
 /** Whether an activity repeats (rutin), or takes place once (non rutin). */

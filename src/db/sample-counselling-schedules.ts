@@ -37,6 +37,11 @@ export interface SampleSchedule {
   steps: SampleScheduleStep[];
   /** The screening sent with it; none for one sent before it was asked. */
   srq?: SampleSrq;
+  /**
+   * The name of the Konselor the student picked, whose next day on duty
+   * the time then falls on; none for "Siapa saja yang tersedia".
+   */
+  chosen?: string;
 }
 
 /** A made-up "Skrining Kondisimu (SRQ-20)" as it is kept. */
@@ -73,6 +78,9 @@ const registered = (daysAgo: number): SampleScheduleStep => ({
  * after it. Of the latest screenings, Bayu's score is low, Citra's high,
  * and Dimas answered Ya about ending his life; Hadi and Fikri registered
  * before the screening was asked. Bayu's cancelled request had another.
+ * Bayu picked Yusuf Hidayat, so the sample Konselor Indah Permatasari
+ * may not answer his request, and Citra picked Indah; every other one
+ * is for "Siapa saja yang tersedia".
  */
 export const SAMPLE_SCHEDULES: SampleSchedule[] = [
   {
@@ -85,6 +93,7 @@ export const SAMPLE_SCHEDULES: SampleSchedule[] = [
     counsellorMessage: null,
     reason: null,
     steps: [registered(1)],
+    chosen: "Yusuf Hidayat",
     srq: {
       answers: yesTo(3, 5),
       note: "Saya ingin belajar cara tetap tenang menjelang ujian.",
@@ -103,6 +112,7 @@ export const SAMPLE_SCHEDULES: SampleSchedule[] = [
       registered(4),
       { step: "propose", statusAfter: "proposed", daysAgo: 2 },
     ],
+    chosen: "Indah Permatasari",
     srq: {
       answers: yesTo(1, 3, 5, 8, 9, 11, 12, 13, 15, 18, 20),
       note: "Tugas kuliah menumpuk dan saya sering merasa lelah.",

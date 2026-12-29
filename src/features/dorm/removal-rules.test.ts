@@ -16,6 +16,8 @@ const ANNOUNCED = new Date("2026-10-12T14:00:00Z");
 
 const VIOLATION: RemovedViolation = {
   announcedAt: ANNOUNCED,
+  enteredAt: ANNOUNCED,
+  fromFile: false,
   enteredBy: ENTERER,
   cancelledAt: null,
   reducedAt: null,
@@ -35,6 +37,29 @@ const DAY = 24 * HOUR;
 function at(ms: number): Date {
   return new Date(ANNOUNCED.getTime() + ms);
 }
+
+describe("removalStanding of a violation from a file", () => {
+  const FROM_FILE = { ...VIOLATION, fromFile: true };
+
+  it("is refused once an SP issued after its announcement counted it, with no Masa advokasi between", () => {
+    const row = { ...FROM_FILE, latestLetterAt: at(HOUR) };
+
+    expect(removalStanding(row, OTHER, KI, at(2 * HOUR))).toBe("in_letter");
+    expect(
+      removalStanding({ ...row, fromFile: false }, OTHER, KI, at(2 * HOUR)),
+    ).toBe("removable");
+  });
+
+  it("is allowed when the SP was issued before the file was saved", () => {
+    const row = {
+      ...FROM_FILE,
+      enteredAt: at(5 * HOUR),
+      latestLetterAt: at(4 * HOUR),
+    };
+
+    expect(removalStanding(row, OTHER, KI, at(6 * HOUR))).toBe("removable");
+  });
+});
 
 describe("removalStanding", () => {
   it("lets the one who entered it remove it on the campus day of its announcement, up to 23:59", () => {

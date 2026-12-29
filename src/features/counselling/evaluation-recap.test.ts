@@ -20,6 +20,9 @@ const inTestDatabase = withTestDatabase();
 const NOW = new Date("7821-08-10T03:00:00Z");
 const IN_ODD = "7820-10-01";
 
+/** The running semester, of all Konselor. */
+const ALL = { periodId: null, counsellorId: null };
+
 async function addPeriods(db: Database) {
   const [odd, even] = await db
     .insert(academicPeriods)
@@ -42,10 +45,21 @@ async function addPeriods(db: Database) {
   return { odd: odd.id, even: even.id };
 }
 
+interface Batch {
+  /** The program of the students, its own for each batch. */
+  program: string;
+  /** The first two digits after 99867500 of the batch's NIMs. */
+  from: number;
+  /** Who records the sessions; the batch's own Konselor when none. */
+  writer?: AccountForAccess;
+}
+
+const FIRST: Batch = { program: "Prodi Uji Rekap Evaluasi", from: 10 };
+
 /** Each student evaluates one session of theirs, held on its day. */
-async function evaluated(db: Database, days: string[]) {
-  const nims = days.map((_, place) => `99867500${10 + place}`);
-  const people = await addConsentedPeople(db, "Prodi Uji Rekap Evaluasi", nims);
+async function evaluated(db: Database, days: string[], batch = FIRST) {
+  const nims = days.map((_, place) => `99867500${batch.from + place}`);
+  const people = await addConsentedPeople(db, batch.program, nims);
   for (const [place, day] of days.entries()) {
     const student = people.students[place];
     const studentId = people.studentIds[place];
@@ -53,7 +67,7 @@ async function evaluated(db: Database, days: string[]) {
     const sessionId = randomUUID();
     await writeSession(
       db,
-      people.counsellor,
+      batch.writer ?? people.counsellor,
       { id: sessionId, studentId },
       { ...TEST_SESSION, day },
       NOW,
@@ -84,7 +98,7 @@ describe("Rekap Evaluasi Konseling", () => {
       await evaluated(db, [IN_ODD, "7820-11-02", "7821-01-31", "7821-02-01"]);
       const kepala = await reader(db, "head_of_unit");
 
-      const recap = await readEvaluationRecap(db, kepala, null, IN_ODD);
+      const recap = await readEvaluationRecap(db, kepala, ALL, IN_ODD);
 
       expect(recap?.semester).toEqual({
         id: periods.odd,
@@ -118,7 +132,7 @@ describe("Rekap Evaluasi Konseling", () => {
       const recap = await readEvaluationRecap(
         db,
         counsellor,
-        periods.even,
+        { periodId: periods.even, counsellorId: null },
         IN_ODD,
       );
 
@@ -141,13 +155,13 @@ describe("Rekap Evaluasi Konseling", () => {
       const odd = await readEvaluationRecap(
         db,
         counsellor,
-        periods.odd,
+        { periodId: periods.odd, counsellorId: null },
         IN_ODD,
       );
       const even = await readEvaluationRecap(
         db,
         counsellor,
-        periods.even,
+        { periodId: periods.even, counsellorId: null },
         IN_ODD,
       );
 
@@ -156,21 +170,20 @@ describe("Rekap Evaluasi Konseling", () => {
     });
   });
 
-  it("holds no name, NIM, session day or Konselor name", async () => {
+  it("holds no student name, NIM or session day", async () => {
     await inTestDatabase(async (db) => {
       await addPeriods(db);
       const days = [IN_ODD, "7820-11-02", "7821-01-31"];
       const people = await evaluated(db, days);
       const kepala = await reader(db, "head_of_unit");
 
-      const recap = await readEvaluationRecap(db, kepala, null, IN_ODD);
+      const recap = await readEvaluationRecap(db, kepala, ALL, IN_ODD);
       const shown = JSON.stringify(recap);
 
       expect(recap?.count).toBe(3);
       for (const day of days) expect(shown).not.toContain(day);
       expect(shown).not.toContain("Mahasiswa Uji Konseling");
       expect(shown).not.toContain("998675");
-      expect(shown).not.toContain("Konselor Uji");
       for (const id of people.studentIds) expect(shown).not.toContain(id);
     });
   });
@@ -190,8 +203,201 @@ describe("Rekap Evaluasi Konseling", () => {
           studyProgramId: null,
           studentId: null,
         };
-        expect(await readEvaluationRecap(db, account, null, IN_ODD)).toBeNull();
+        expect(await readEvaluationRecap(db, account, ALL, IN_ODD)).toBeNull();
       }
+    });
+  });
+});
+
+/** Konselor Ayu recorded 3 evaluated sessions of the odd semester, Budi 1. */
+async function twoCounsellors(db: Database) {
+  const ayu = await addTestActor(db, "Ayu Uji Rekap", ["counsellor"]);
+  const budi = await addTestActor(db, "Budi Uji Rekap", ["counsellor"]);
+  await evaluated(db, [IN_ODD, "7820-11-02", "7820-12-01"], {
+    program: "Prodi Uji Rekap Ayu",
+    from: 30,
+    writer: ayu,
+  });
+  await evaluated(db, ["7820-11-03"], {
+    program: "Prodi Uji Rekap Budi",
+    from: 40,
+    writer: budi,
+  });
+  return { ayu, budi };
+}
+
+describe("Rekap Evaluasi Konseling of one Konselor", () => {
+  it("lets Kepala Unit pick any Konselor who recorded an evaluated session in the semester, by name", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu, budi } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+
+      const all = await readEvaluationRecap(db, kepala, ALL, IN_ODD);
+      const ofAyu = await readEvaluationRecap(
+        db,
+        kepala,
+        { periodId: null, counsellorId: ayu.id },
+        IN_ODD,
+      );
+      const ofBudi = await readEvaluationRecap(
+        db,
+        kepala,
+        { periodId: null, counsellorId: budi.id },
+        IN_ODD,
+      );
+
+      expect(all?.counsellors).toEqual([
+        { id: ayu.id, name: "Ayu Uji Rekap" },
+        { id: budi.id, name: "Budi Uji Rekap" },
+      ]);
+      expect(all?.counsellor).toBeNull();
+      expect(all?.count).toBe(4);
+      expect(ofAyu?.counsellor).toEqual({ id: ayu.id, name: "Ayu Uji Rekap" });
+      expect(ofAyu?.count).toBe(3);
+      expect(ofBudi?.count).toBe(1);
+      expect(ofBudi?.shown).toBeNull();
+    });
+  });
+
+  it("holds back the recap of one Konselor while the others have 1 or 2, so all less one shows no fewer than 3", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+
+      for (const account of [kepala, ayu]) {
+        const ofAyu = await readEvaluationRecap(
+          db,
+          account,
+          { periodId: null, counsellorId: ayu.id },
+          IN_ODD,
+        );
+        expect(ofAyu?.count).toBe(3);
+        expect(ofAyu?.shown).toBeNull();
+      }
+    });
+  });
+
+  it("shows the recap of one Konselor from 3 when the others have none or 3 and more", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu, budi } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+      const one = { periodId: null, counsellorId: ayu.id };
+
+      await evaluated(db, ["7820-11-04", "7820-11-05"], {
+        program: "Prodi Uji Rekap Budi Lagi",
+        from: 50,
+        writer: budi,
+      });
+      const besideThree = await readEvaluationRecap(db, kepala, one, IN_ODD);
+      const own = await readEvaluationRecap(db, ayu, one, IN_ODD);
+
+      expect(besideThree?.shown?.suggestions).toHaveLength(3);
+      expect(own?.shown?.suggestions).toHaveLength(3);
+    });
+  });
+
+  it("lets Konselor pick only their own, as Saya sendiri, and only in a semester they have evaluations", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu, budi } = await twoCounsellors(db);
+      const fresh = await reader(db, "counsellor");
+
+      const own = await readEvaluationRecap(
+        db,
+        ayu,
+        { periodId: null, counsellorId: ayu.id },
+        IN_ODD,
+      );
+      const ofFresh = await readEvaluationRecap(db, fresh, ALL, IN_ODD);
+
+      expect(own?.counsellors).toEqual([{ id: ayu.id, name: "Saya sendiri" }]);
+      expect(own?.counsellor).toEqual({ id: ayu.id, name: "Saya sendiri" });
+      expect(own?.count).toBe(3);
+      expect(JSON.stringify(own)).not.toContain(budi.id);
+      expect(JSON.stringify(own)).not.toContain("Budi Uji Rekap");
+      expect(ofFresh?.counsellors).toEqual([]);
+    });
+  });
+
+  it("shows all Konselor when an address names another Konselor for a Konselor", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { ayu, budi } = await twoCounsellors(db);
+
+      const asked = await readEvaluationRecap(
+        db,
+        ayu,
+        { periodId: null, counsellorId: budi.id },
+        IN_ODD,
+      );
+
+      expect(asked?.counsellor).toBeNull();
+      expect(asked?.count).toBe(4);
+    });
+  });
+
+  it("shows all Konselor when the Konselor picked has no evaluation in the semester picked", async () => {
+    await inTestDatabase(async (db) => {
+      const periods = await addPeriods(db);
+      const { ayu } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+
+      const even = await readEvaluationRecap(
+        db,
+        kepala,
+        { periodId: periods.even, counsellorId: ayu.id },
+        IN_ODD,
+      );
+
+      expect(even?.counsellors).toEqual([]);
+      expect(even?.counsellor).toBeNull();
+    });
+  });
+
+  it("keeps the Konselor picked in another semester they have evaluations in", async () => {
+    await inTestDatabase(async (db) => {
+      const periods = await addPeriods(db);
+      const { ayu } = await twoCounsellors(db);
+      await evaluated(db, ["7821-03-01"], {
+        program: "Prodi Uji Rekap Ayu Genap",
+        from: 60,
+        writer: ayu,
+      });
+      const kepala = await reader(db, "head_of_unit");
+
+      const even = await readEvaluationRecap(
+        db,
+        kepala,
+        { periodId: periods.even, counsellorId: ayu.id },
+        IN_ODD,
+      );
+
+      expect(even?.counsellors).toEqual([
+        { id: ayu.id, name: "Ayu Uji Rekap" },
+      ]);
+      expect(even?.counsellor?.id).toBe(ayu.id);
+      expect(even?.count).toBe(1);
+    });
+  });
+
+  it("keeps the recap of a Konselor who no longer holds the role", async () => {
+    await inTestDatabase(async (db) => {
+      await addPeriods(db);
+      const { budi } = await twoCounsellors(db);
+      const kepala = await reader(db, "head_of_unit");
+
+      const recap = await readEvaluationRecap(
+        db,
+        kepala,
+        { periodId: null, counsellorId: budi.id },
+        IN_ODD,
+      );
+
+      // The test accounts hold no stored role: the list goes by sessions.
+      expect(recap?.counsellor?.id).toBe(budi.id);
     });
   });
 });

@@ -29,6 +29,8 @@ const NEEDS_NO_SIGN_IN: Record<string, string> = {
     "Where Google sends a person back to: the sign-in is not finished yet.",
   "src/app/keluar/route.ts":
     '"Keluar": it only ends a sign-in, and must also work once that has ended.',
+  "src/app/data/bam/route.ts":
+    "Where the BAM web reads: an app with a key of its own, which is checked before anything is read.",
   "src/app/not-found.tsx":
     '"Halaman tidak ditemukan" outside the menu: it shows no data.',
   "src/app/(app)/not-found.tsx":
@@ -47,6 +49,14 @@ const NEEDS_NO_SIGN_IN: Record<string, string> = {
     'The pick on "Ganti peran": refused where "Ganti peran" is off.',
   "src/app/(app)/page.tsx":
     "The first address: no page of the list, it only sends each account on to its first page, or to the sign-in page.",
+  "src/app/(app)/asrama/error.tsx":
+    "Shows the message of the screens' own error file and reads nothing.",
+  "src/app/(app)/asrama/forbidden.tsx":
+    "Shows the message of the screens' own refusal file and reads nothing.",
+  "src/app/(app)/asrama/layout.tsx":
+    "Sets the colours and the logos around each tab of Asrama and reads nothing; each tab asks.",
+  "src/app/manifest.ts":
+    "The data a phone reads for the home screen: a name and icons, asked for without a sign-in.",
   "src/app/layout.tsx":
     "The frame around the whole app, also around the sign-in page: it shows no data.",
   "src/app/(app)/layout.tsx":

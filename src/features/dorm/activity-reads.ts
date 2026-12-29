@@ -1,16 +1,18 @@
-import { asc, eq, type SQL, sql } from "drizzle-orm";
+import { type AnyColumn, asc, eq, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { versionOf } from "@/db/row-version";
 import {
   dormActivities,
   dormActivityDaysOff,
   dormActivityVersions,
+  dormDayActivities,
   studyPrograms,
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
 import { type Hours, hoursOn } from "./activity-days";
 import type { OtherHours } from "./activity-ids";
 import type { ActivityRow } from "./activity-row";
+import type { DayChange } from "./day-change";
 
 /** Every day off of the activity of a row, the earliest first. */
 const DAYS_OFF = sql<string[]>`array(
@@ -19,6 +21,24 @@ const DAYS_OFF = sql<string[]>`array(
   where ${dormActivityDaysOff.activityId} = ${dormActivities.id}
   order by ${dormActivityDaysOff.day}
 )`;
+
+/**
+ * What schedule messages change about an activity, by date, with the
+ * hours written as hour and minute.
+ */
+export function dayChangesOf(activityId: AnyColumn) {
+  return sql<DayChange[]>`coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'day', changed.day,
+      'startTime', to_char(changed.start_time, 'HH24:MI'),
+      'endTime', to_char(changed.end_time, 'HH24:MI'),
+      'isCancelled', changed.is_cancelled,
+      'parts', changed.parts
+    ) order by changed.day)
+    from ${dormDayActivities} as changed
+    where changed.activity_id = ${activityId}
+  ), '[]')`;
+}
 
 /** The names of the study programs of a version, by name. */
 const STUDY_PROGRAM_NAMES = sql<string[]>`array(
@@ -63,8 +83,11 @@ const ROW = {
   byFloorCommanders: dormActivityVersions.byFloorCommanders,
   allowsMenstruation: dormActivityVersions.allowsMenstruation,
   allowsGhusl: dormActivityVersions.allowsGhusl,
+  lateTypeId: dormActivityVersions.lateTypeId,
+  absentTypeId: dormActivityVersions.absentTypeId,
   rundown: dormActivityVersions.rundown,
   daysOff: DAYS_OFF,
+  dayChanges: dayChangesOf(dormActivities.id),
 };
 
 /** The versions that match, each with its activity, still in no order. */
@@ -109,6 +132,7 @@ interface StoredHours {
   startTime: string;
   endTime: string;
   otherHours: OtherHours[];
+  dayChanges: DayChange[];
 }
 
 /** The hours a stored version held its activity on a day. */
@@ -118,6 +142,7 @@ export function storedHoursOn(stored: StoredHours, day: string): Hours {
       startTime: hourAndMinute(stored.startTime),
       endTime: hourAndMinute(stored.endTime),
       otherHours: stored.otherHours,
+      dayChanges: stored.dayChanges,
     },
     day,
   );

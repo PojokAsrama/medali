@@ -3,6 +3,7 @@
 import { Fragment, useReducer } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
+import type { FollowUpCloser } from "./follow-up-note";
 import { historyAfter, NO_ROW_OPEN } from "./history-state";
 import { REMOVE_BUTTON } from "./removal-words";
 import { RemoveForm } from "./remove-form";
@@ -31,6 +32,7 @@ export function RemovableTable({
   removableIds,
   now,
   empty,
+  closer = null,
 }: {
   rows: AnnouncedViolation[];
   /** The rows the account may remove now, by the server's clock. */
@@ -38,6 +40,8 @@ export function RemovableTable({
   now: Date;
   /** Said in place of the list when it holds no rows. */
   empty: string;
+  /** The account as one that closes follow-ups, or null when it does not. */
+  closer?: FollowUpCloser | null;
 }) {
   const [state, tell] = useReducer(historyAfter, NO_ROW_OPEN);
   const { openKey, answer } = state;
@@ -72,6 +76,7 @@ export function RemovableTable({
                       now={now}
                       reader="staff"
                       withStudent
+                      closer={closer}
                     />
                     <td data-title="Penghapusan">
                       {removable ? (

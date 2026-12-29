@@ -33,17 +33,22 @@ import {
   addSampleActivitySchedules,
   addSampleExtraSchedules,
 } from "./seed-activity-schedules";
+import { addSampleAnnouncements } from "./seed-announcements";
 import { addSampleCharacterAssessments } from "./seed-character-assessments";
 import { addSampleCoachingStatuses } from "./seed-coaching-statuses";
+import { addSampleCounsellingCases } from "./seed-counselling-cases";
 import { addSampleCounsellingConsents } from "./seed-counselling-consents";
 import { addSampleCounsellingSchedules } from "./seed-counselling-schedules";
 import { addSampleCounsellingSessions } from "./seed-counselling-sessions";
 import { addSampleCounsellingSharings } from "./seed-counselling-sharings";
+import { addSampleCounsellorDuties } from "./seed-counsellor-duties";
 import { addSampleDisciplinePenalties } from "./seed-discipline-penalties";
 import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
 import { addSampleDormCounts, addSampleFloorCounts } from "./seed-dorm-counts";
+import { addSampleDormDamage } from "./seed-dorm-damage";
+import { addSampleDormFollowUps } from "./seed-dorm-follow-ups";
 import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
 import { addSampleDormLeaves } from "./seed-dorm-leaves";
 import { addSampleDormViolations } from "./seed-dorm-violations";
@@ -63,6 +68,7 @@ import { addSampleMentorReplacements } from "./seed-mentor-replacements";
 import { addSampleMentoringMeetings } from "./seed-mentoring-meetings";
 import { addSampleMentoringNotes } from "./seed-mentoring-notes";
 import { addSampleMentoringScores } from "./seed-mentoring-scores";
+import { addSampleRegrouping } from "./seed-regrouping";
 import { addSampleSikuAdjustments } from "./seed-siku-adjustments";
 import { addSampleSikuRequests } from "./seed-siku-requests";
 import { addSampleSkpm } from "./seed-skpm";
@@ -227,7 +233,7 @@ async function addSampleFirstYears(
  * duties around today, the residents' dorm violations around now,
  * waiting, in Masa advokasi and gone up to Pengelola Asrama, with their
  * appeals waiting, accepted and rejected, a resident called to explain
- * and residents given SP 1 and SP 2, and the
+ * and residents given SP 1, SP 2 and SP 3, and the
  * kelompok pengasuhan of
  * every sample student but those of the new angkatan and a few of each
  * older one, whose groups are still to be formed, with a few evaluations of their mentors, one
@@ -248,7 +254,9 @@ async function addSampleFirstYears(
  * marks of dorm residents of both kinds, and health statuses of some
  * of those residents, and violation notes and
  * discipline penalties of this semester and the one before, and the
- * coaching statuses of some students their assessment lists.
+ * coaching statuses of some students their assessment lists, and the
+ * posters of Pengumuman: running, still to come and over, and one
+ * perombakan fixed today, whose old mentor still has a list to fill in.
  * Every role given is logged as the
  * work of the first sample account, the sample Kepala Unit, who is logged
  * as adding themselves.
@@ -312,6 +320,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleFirstYears(tx, running, today, programIds, sampleActor);
     await addSampleDorms(tx);
     await addSampleKordums(tx, sampleActor);
+    await addSampleDormDamage(tx, sampleActor);
     const dormActivities = await addSampleDormActivities(
       tx,
       today,
@@ -323,6 +332,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDormCleaning(tx, today);
     await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
+    await addSampleDormFollowUps(tx);
     await addSampleDormClarifications(tx, dormCounts);
     const grouped = [
       ...SAMPLE_STUDENTS,
@@ -346,6 +356,8 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDisciplinePenalties(tx, periods, today);
     await addSampleCounsellingSchedules(tx, today);
     await addSampleCounsellingSessions(tx, today);
+    await addSampleCounsellingCases(tx, today);
+    await addSampleCounsellorDuties(tx, today);
     await addSampleCounsellingSharings(tx, today);
     await addSampleFitnessScores(tx, groups, today);
     await addSampleHealthNotes(tx, today);
@@ -354,5 +366,8 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDormHealthStatuses(tx, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
+    await addSampleAnnouncements(tx, today, sampleActor);
+    // Last, so that the rest is filled in for the groups as they were.
+    await addSampleRegrouping(tx, groups, running, sampleActor);
   });
 }

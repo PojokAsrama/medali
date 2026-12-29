@@ -52,3 +52,16 @@ export function recapOf(rows: readonly RecapRow[]): Recap {
     .sort((one, other) => one.localeCompare(other, "id"));
   return { count, shown: { statements, suggestions } };
 }
+
+/**
+ * The recap of one part of the semester's evaluations, such as those of
+ * one Konselor, held back also while the rest of the semester has 1 or 2:
+ * the recap of the whole less this part would show those few.
+ */
+export function recapOfPart(rows: readonly RecapRow[], rest: number): Recap {
+  const recap = recapOf(rows);
+  if (rest > 0 && rest < EVALUATIONS_SHOWN_FROM) {
+    return { count: recap.count, shown: null };
+  }
+  return recap;
+}

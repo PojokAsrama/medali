@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  bamReadKeyOf,
   campusCounsellingContactOf,
   campusEmailEndingOf,
   fileStorageSettingsOf,
@@ -35,13 +36,14 @@ describe("the example settings file", () => {
     }
   });
 
-  it("lists the two keys of the file storage by name, with no value", () => {
+  it("lists each key by name, with no value", () => {
     const keys = exampleSettings().filter((setting) =>
       setting.name.endsWith("_KEY"),
     );
     expect(keys).toEqual([
       { name: "FILE_STORAGE_ACCESS_KEY", value: "" },
       { name: "FILE_STORAGE_SECRET_KEY", value: "" },
+      { name: "BAM_READ_KEY", value: "" },
     ]);
   });
 
@@ -55,6 +57,20 @@ describe("the example settings file", () => {
     for (const key of localKeys) {
       expect(example).not.toContain(key);
     }
+  });
+});
+
+describe("the key of the BAM web", () => {
+  it("is what was filled in, without the spaces around it", () => {
+    const key = "k".repeat(32);
+
+    expect(bamReadKeyOf({ BAM_READ_KEY: ` ${key}\n` })).toBe(key);
+  });
+
+  it("is none while it is empty or shorter than 32 characters", () => {
+    expect(bamReadKeyOf({})).toBeNull();
+    expect(bamReadKeyOf({ BAM_READ_KEY: "" })).toBeNull();
+    expect(bamReadKeyOf({ BAM_READ_KEY: "k".repeat(31) })).toBeNull();
   });
 });
 

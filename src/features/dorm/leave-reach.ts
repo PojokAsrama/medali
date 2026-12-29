@@ -19,7 +19,7 @@ export function reachThrough(
 }
 
 /** Izin khusus for "Sakit atau berobat", the only leave BAM - Kesehatan reads. */
-const SICK_LEAVE = and(
+export const SICK_LEAVE = and(
   eq(dormLeaves.kind, "special"),
   eq(dormLeaves.specialReason, "sick"),
 );
@@ -37,6 +37,20 @@ export function leaveBoardReach(account: AccountForAccess): SQL | null {
       reachThrough(account, "view_dorm_leave"),
       reachThrough(account, "review_dorm_leave"),
       reachThrough(account, "review_sick_dorm_leave", SICK_LEAVE),
+    ) ?? null
+  );
+}
+
+/**
+ * The leave whose return time an account may make later: every one
+ * through the right of BAM - KI and BAM - Kabid Sisfo, and sick leave
+ * through that of BAM - Kesehatan. Null for an account with neither.
+ */
+export function leaveExtensionReach(account: AccountForAccess): SQL | null {
+  return (
+    or(
+      reachThrough(account, "extend_dorm_leave"),
+      reachThrough(account, "extend_sick_dorm_leave", SICK_LEAVE),
     ) ?? null
   );
 }

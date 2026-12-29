@@ -18,25 +18,31 @@ export const MIXED_GROUP = "Kelompok berisi prodi/jalur berbeda.";
 export const NO_GROUP_IN_FILE =
   "Tidak ada kelompok yang bisa disimpan dari berkas ini. Perbaiki baris yang dilewati, lalu unggah lagi.";
 
-const REPLACE_DRAFT =
-  "Ganti draf dengan isi berkas ini? Susunan dan pengasuh pada draf akan diganti.";
-const REPLACE_SUBMITTED =
-  "Ganti draf dengan isi berkas ini? Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf, dan susunan serta pengasuhnya diganti.";
+const REPLACES_DRAFT = "Susunan dan pengasuh pada draf akan diganti.";
+const REPLACES_SUBMITTED =
+  "Draf yang sudah diajukan ke Kepala UPK kembali menjadi draf, dan susunan serta pengasuhnya diganti.";
 
 /**
- * What "Simpan" asks before a file replaces what the Tahapan holds, or
- * null for a Tahapan without a penetapan, where nothing is replaced.
+ * What "Simpan" asks before new groups, those of a file when nothing else
+ * is named, replace what the Tahapan holds, or null for a Tahapan without a penetapan, where nothing is replaced.
  */
 export function askBeforeReplacing(
   status: AssignmentStatus | null,
+  by = "isi berkas ini",
 ): string | null {
   if (status === null) return null;
-  return status === "submitted" ? REPLACE_SUBMITTED : REPLACE_DRAFT;
+  const replaced = status === "submitted" ? REPLACES_SUBMITTED : REPLACES_DRAFT;
+  return `Ganti draf dengan ${by}? ${replaced}`;
 }
 
 /** Why a known student who does not wait for a group of the Tahapan is skipped. */
 export function notWaitingStudent(stage: number): string {
   return `Bukan mahasiswa aktif tahap ${stageName(stage)} yang belum punya kelompok.`;
+}
+
+/** The same for a regrouping, which takes the members it forms anew too. */
+export function notPlaceableStudent(stage: number): string {
+  return `Bukan anggota aktif kelompok yang dirombak, dan bukan mahasiswa aktif tahap ${stageName(stage)} yang belum punya kelompok.`;
 }
 
 /** The columns of a group file, in the order of the template. */
@@ -85,11 +91,16 @@ export type FileStudent = PlacedStudent & { nim: string };
 export interface FileFacts {
   /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
   stage: number;
-  /** The students of the Tahapan who wait for a group. */
-  waiting: FileStudent[];
+  /** The students the draft may hold. */
+  allowed: FileStudent[];
+  /**
+   * The members of the groups a regrouping forms anew, all of
+   * them in `allowed`: the ones it needs. Left out for a penetapan.
+   */
+  regrouped?: FileStudent[];
   /** Of the NIMs the file names, those that are in the data. */
   knownNims: ReadonlySet<string>;
-  /** The names the groups in force of the Tahapan are shown by. */
+  /** The names the groups in force that go on are shown by. */
   takenNames: string[];
 }
 
@@ -111,7 +122,7 @@ export interface GroupFileRows {
   groups: FileGroup[];
   /** By their place in the file. */
   skipped: SkippedGroupRow[];
-  /** Waiting students of the Tahapan that no kept row names. */
+  /** Students the draft needs that no kept row names. */
   notInFile: number;
 }
 
@@ -152,6 +163,10 @@ function repeatedNims(lines: readonly GroupLine[]): Set<string> {
   return repeated;
 }
 
+function notAllowedWords({ stage, regrouped }: FileFacts): string {
+  return regrouped ? notPlaceableStudent(stage) : notWaitingStudent(stage);
+}
+
 /** Why a row is skipped by itself, or the new student it names. */
 function checkLine(
   line: GroupLine,
@@ -163,8 +178,7 @@ function checkLine(
   const student = waitingByNim.get(line.nim);
   if (!student) {
     const known = facts.knownNims.has(line.nim);
-    const error = known ? notWaitingStudent(facts.stage) : UNKNOWN_NIM;
-    return { ok: false, error };
+    return { ok: false, error: known ? notAllowedWords(facts) : UNKNOWN_NIM };
   }
   const problem = nameProblem(line.name, []);
   if (problem !== null) return { ok: false, error: problem };
@@ -214,6 +228,12 @@ function membersIn(groups: FileGroup[]): number {
   return groups.reduce((sum, group) => sum + group.studentIds.length, 0);
 }
 
+function countNotInFile(groups: FileGroup[], facts: FileFacts): number {
+  const placed = new Set(groups.flatMap((group) => group.studentIds));
+  const needed = facts.regrouped ?? facts.allowed;
+  return needed.filter((student) => !placed.has(student.id)).length;
+}
+
 function skippedRow(line: GroupLine, reason: string): SkippedGroupRow {
   return { row: line.row, nim: shortLine(line.nim, SHOWN_NIM_LENGTH), reason };
 }
@@ -231,7 +251,7 @@ export function checkGroupFile(
   facts: FileFacts,
 ): GroupFileRows {
   const repeated = repeatedNims(lines);
-  const waitingByNim = new Map(facts.waiting.map((one) => [one.nim, one]));
+  const waitingByNim = new Map(facts.allowed.map((one) => [one.nim, one]));
   const kept: KeptLine[] = [];
   const skipped: SkippedGroupRow[] = [];
   for (const line of lines) {
@@ -254,7 +274,7 @@ export function checkGroupFile(
   return {
     groups,
     skipped: skipped.sort((a, b) => a.row - b.row),
-    notInFile: facts.waiting.length - membersIn(groups),
+    notInFile: countNotInFile(groups, facts),
   };
 }
 
@@ -262,7 +282,7 @@ export function checkGroupFile(
 export interface GroupFilePreview {
   groups: number;
   members: number;
-  /** Waiting students of the Tahapan that no group of the file holds. */
+  /** Students the draft needs that no group of the file holds. */
   notInFile: number;
   skipped: number;
   /** The first skipped rows, by their place in the file. */

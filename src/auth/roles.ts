@@ -5,6 +5,7 @@ import type { RoleId } from "./role-ids";
 /** Every action a role may be allowed. Anything not here is refused. */
 export const ACTIONS = [
   "manage_users",
+  "manage_bam_roles",
   "input_new_students",
   "change_curriculum",
   "manage_activities",
@@ -14,6 +15,11 @@ export const ACTIONS = [
   "view_dorm_rooms",
   "manage_dorm_rooms",
   "set_dorm_residents",
+  "view_dorm_damage",
+  "view_all_dorm_damage",
+  "report_dorm_damage",
+  "repair_dorm_damage",
+  "cancel_any_dorm_damage",
   "view_dorm_companions",
   "manage_dorm_companions",
   "view_dorm_cleaning",
@@ -33,16 +39,28 @@ export const ACTIONS = [
   "view_dorm_attendance",
   "view_own_dorm_attendance",
   "fill_floor_attendance",
+  "fill_switched_floor_attendance",
   "fill_any_floor",
   "fill_worship_attendance",
+  "manage_worship_officers",
+  "fill_worship_duty",
+  "fill_meal_attendance",
+  "manage_meal_officers",
+  "fill_meal_duty",
+  "appoint_dorm_guard",
+  "stand_dorm_guard",
+  "report_all_floors",
   "see_floor_reasons",
   "see_own_floor_reasons",
   "view_floor_commanders",
   "change_floor_commanders",
+  "open_floor_attendance",
   "view_dorm_leave",
   "decide_dorm_leave",
   "review_dorm_leave",
   "review_sick_dorm_leave",
+  "extend_dorm_leave",
+  "extend_sick_dorm_leave",
   "ask_dorm_leave",
   "report_dorm_return",
   "verify_dorm_return",
@@ -65,9 +83,12 @@ export const ACTIONS = [
   "reduce_dorm_violations",
   "view_dorm_violation_reductions",
   "manage_dorm_violation_types",
+  "schedule_dorm_violation_proposals",
   "view_dorm_violation_removals",
   "remove_dorm_violations",
   "remove_any_dorm_violations",
+  "upload_dorm_violation_files",
+  "close_dorm_follow_ups",
   "view_dorm_dashboard",
   "view_dorm_dashboard_names",
   "view_dorm_dashboard_physical",
@@ -128,6 +149,7 @@ export const ACTIONS = [
   "view_dorm_health_numbers",
   "change_dorm_health_status",
   "remove_dorm_health_notes",
+  "manage_dorm_care_rooms",
   "write_mental_health_marks",
   "view_mental_health_marks",
   "view_mental_health_mark_log",
@@ -151,16 +173,24 @@ export const ACTIONS = [
   "answer_own_counselling_sharing",
   "view_shared_counselling_data",
   "view_counselling_students",
+  "close_counselling",
   "view_counselling_evaluations",
+  "view_evaluations_of_each_counsellor",
+  "set_counsellor_duty",
+  "view_counsellor_duty",
+  "view_counselling_calendar",
   "view_character_dashboard",
   "view_mentee_dashboard",
   "change_coaching_status",
+  "manage_announcements",
+  "view_running_announcements",
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
 
 export const ACTION_TITLES: Record<Action, string> = {
   manage_users: "Mengelola pengguna dan peran",
+  manage_bam_roles: "Mengelola peran BAM mahasiswa",
   input_new_students: "Menginput mahasiswa baru",
   change_curriculum: "Mengubah kurikulum",
   manage_activities: "Mengelola kegiatan",
@@ -173,6 +203,11 @@ export const ACTION_TITLES: Record<Action, string> = {
   manage_dorm_rooms: "Mengelola ploting kamar",
   set_dorm_residents:
     "Menambah penghuni asrama dan menjadikan mahasiswa non asrama",
+  view_dorm_damage: "Melihat laporan kerusakan aset asrama",
+  view_all_dorm_damage: "Melihat laporan kerusakan aset semua asrama",
+  report_dorm_damage: "Melaporkan kerusakan aset asrama",
+  repair_dorm_damage: "Menutup laporan kerusakan aset dengan foto perbaikan",
+  cancel_any_dorm_damage: "Membatalkan laporan kerusakan aset siapa pun",
   view_dorm_companions: "Melihat kakak pendamping",
   manage_dorm_companions: "Mengelola kakak pendamping",
   view_dorm_cleaning: "Melihat pembersihan asrama",
@@ -195,21 +230,42 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_own_dorm_attendance: "Melihat kehadiran kegiatan asrama sendiri",
   fill_floor_attendance:
     "Mengisi presensi lantai sendiri sebagai komandan lantai, kecuali kegiatan ibadah",
+  fill_switched_floor_attendance:
+    "Mengisi presensi lantai sendiri sebagai komandan lantai, bila lantainya sudah dinyalakan di MEDALI",
   fill_any_floor: "Mengisi presensi lantai mana pun, kecuali kegiatan ibadah",
   fill_worship_attendance:
     "Mengisi presensi lantai kegiatan ibadah; BAM - Kerohanian hanya untuk penghuni agamanya",
+  manage_worship_officers:
+    "Mengatur petugas harian Kerohanian; BAM - Kerohanian hanya untuk agamanya",
+  fill_worship_duty:
+    "Mengisi presensi lantai kegiatan ibadah pada tanggal dijadwalkan sebagai petugas Kerohanian",
+  fill_meal_attendance: "Mengisi presensi lantai kegiatan makan",
+  manage_meal_officers: "Mengatur petugas harian Konsumsi",
+  fill_meal_duty:
+    "Mengisi presensi lantai kegiatan makan pada tanggal dijadwalkan sebagai petugas Konsumsi",
+  appoint_dorm_guard: "Menunjuk Jaga asrama per tanggal",
+  stand_dorm_guard:
+    "Pada tanggal menjadi Jaga asrama: melihat presensi semua lantai tanpa mengubah dan menunjuk jaga besok mulai 21.00; teman sekamarnya dapat menggantikan",
+  report_all_floors:
+    "Membuat Laporan akumulasi presensi lantai; BAM - Kordum hanya asramanya",
   see_floor_reasons:
     "Melihat dan memilih Haid dan Mandi wajib pada presensi lantai",
   see_own_floor_reasons:
     "Melihat dan memilih Haid dan Mandi wajib di lantai yang dikomandani",
   view_floor_commanders: "Melihat kamar komandan lantai",
   change_floor_commanders: "Mengganti kamar komandan lantai",
+  open_floor_attendance:
+    "Menyalakan dan mematikan presensi lantai di MEDALI, per lantai",
   view_dorm_leave: "Melihat perizinan asrama",
   decide_dorm_leave: "Menyetujui dan menolak izin asrama",
   review_sick_dorm_leave:
     "Melihat izin khusus sakit atau berobat, lalu menolak atau merekomendasikan yang menunggu",
   review_dorm_leave:
     "Memeriksa izin asrama yang menunggu, lalu menolak atau merekomendasikannya",
+  extend_dorm_leave:
+    "Memperpanjang jam kembali izin pesiar dan izin khusus yang disetujui",
+  extend_sick_dorm_leave:
+    "Memperpanjang jam kembali izin khusus sakit atau berobat yang disetujui",
   ask_dorm_leave: "Mengajukan dan membatalkan izin asrama sendiri",
   report_dorm_return: "Melapor keluar dan kembali ke asrama dari izin sendiri",
   verify_dorm_return: "Memverifikasi dan menolak laporan kembali ke asrama",
@@ -247,12 +303,18 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Melihat riwayat pengurangan pelanggaran asrama",
   manage_dorm_violation_types:
     "Mengelola jenis pelanggaran asrama beserta poinnya, dan memilih jenis pelanggaran yang belum berjenis",
+  schedule_dorm_violation_proposals:
+    "Menjadwalkan pengumuman usulan pelanggaran dari presensi lantai",
   view_dorm_violation_removals:
     "Melihat riwayat penghapusan pelanggaran asrama",
   remove_dorm_violations:
     "Menghapus pelanggaran asrama salah input yang dicatatnya sendiri, pada hari pengumumannya",
   remove_any_dorm_violations:
     "Menghapus pelanggaran asrama salah input dalam 7 hari sejak diumumkan",
+  upload_dorm_violation_files:
+    "Mengunggah berkas pelanggaran asrama dari BAM vercel dan membatalkan unggahan dalam 7 hari, dan mengunggah berkas tindak lanjut mingguannya",
+  close_dorm_follow_ups:
+    "Menandai tindak lanjut pelanggaran asrama yang belum dilaksanakan menjadi sudah dilaksanakan",
   view_dorm_dashboard: "Melihat dashboard asrama",
   view_dorm_dashboard_names:
     "Melihat nama, tujuan, dan kamar penghuni yang sedang di luar asrama di dashboard asrama",
@@ -334,6 +396,7 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengubah status perawatan penghuni asrama yang sakit",
   remove_dorm_health_notes:
     "Menghapus catatan kesehatan dan status penghuni asrama",
+  manage_dorm_care_rooms: "Mengatur daftar ruang perawatan asrama",
   write_mental_health_marks:
     "Mengisi penanda potensi kesehatan mental penghuni asrama",
   view_mental_health_marks:
@@ -378,13 +441,26 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Data yang dipublikasikan untuk Anda: membaca data konseling mahasiswa yang dipublikasikan konselor untuk peran ini dengan persetujuan mahasiswa, dan jumlah Sesi konseling 30 hari di seluruh kampus, tanpa nama",
   view_counselling_students:
     "Daftar mahasiswa konseling: melihat persetujuan, sesi, jadwal aktif, dan publikasi setiap mahasiswa yang ditangani konselor, dan membuka catatan sesinya yang rahasia",
+  close_counselling:
+    "Menutup sesi konseling mahasiswa dan membukanya kembali pada Daftar mahasiswa konseling",
   view_counselling_evaluations:
     "Rekap Evaluasi Konseling: melihat hasil evaluasi penyelenggaraan konseling per semester, tanpa nama",
+  view_evaluations_of_each_counsellor:
+    "Rekap Evaluasi Konseling: melihat rekap setiap konselor, bukan hanya rekap sendiri",
+  set_counsellor_duty:
+    "Konselor yang bertugas: mengatur hari bertugas setiap konselor",
+  view_counsellor_duty:
+    "Konselor yang bertugas: melihat hari bertugas setiap konselor",
+  view_counselling_calendar:
+    "Kalender konseling: melihat jadwal sebulan dalam bentuk kalender",
   view_character_dashboard:
     "Melihat dashboard pembangunan karakter: rekap capaian karakter mahasiswa aktif, tanpa nama",
   view_mentee_dashboard:
     "Melihat dashboard anak asuh: empat aspek penilaian, anak asuh yang perlu perhatian, dan catatan pengasuhan anak asuh sendiri",
   change_coaching_status: "Mengubah status pembinaan karakter dan catatannya",
+  manage_announcements: "Mengunggah, mengubah, dan menghapus poster pengumuman",
+  view_running_announcements:
+    "Melihat poster pengumuman yang sedang tayang di Profil saya",
 };
 
 /**
@@ -394,6 +470,13 @@ export const ACTION_TITLES: Record<Action, string> = {
 export type RowRule = "all" | "own_program" | "own_mentees" | "self";
 
 type RoleTabs = { [P in TabbedPageId]?: readonly TabId<P>[] };
+
+/**
+ * Whether what each role lists as `pausedActions` is refused for now, and
+ * its `pausedTabs` closed. Turned off, all of it is back, with nothing
+ * removed.
+ */
+export const ACTIONS_PAUSED = true;
 
 export interface Role {
   title: string;
@@ -415,6 +498,14 @@ export interface Role {
    * of, for a role that may; every resident when left out.
    */
   worshipReligions?: readonly Religion[];
+  /** Whether Asrama opens for the role on a first screen with a card for each part, not on its first tab. */
+  opensDormOnCards?: boolean;
+  /** Those of its actions refused while `ACTIONS_PAUSED` is on. */
+  pausedActions?: readonly Action[];
+  /** Those of its paused actions a floor switched on gives back to those who live on it. */
+  floorSwitchActions?: readonly Action[];
+  /** Those of its tabs closed while its actions are paused. */
+  pausedTabs?: RoleTabs;
   rows: RowRule;
 }
 
@@ -449,9 +540,15 @@ const ALL_DORM = [
   "cleaning",
   "violations",
   "health",
+  "damage",
 ] as const;
 
-const ALL_DORM_BUT_VIOLATIONS = ALL_DORM.filter((tab) => tab !== "violations");
+const ALL_DORM_BUT_DAMAGE = ALL_DORM.filter((tab) => tab !== "damage");
+
+/** The staff tabs of the roles that see neither of these two. */
+const ALL_DORM_BUT_VIOLATIONS = ALL_DORM_BUT_DAMAGE.filter(
+  (tab) => tab !== "violations",
+);
 
 const ALL_MENTORS = [
   "groups",
@@ -472,7 +569,10 @@ const VIEW_ALL_TABS: RoleTabs = {
   dorm: ALL_DORM_BUT_VIOLATIONS,
 };
 
-/** What every BAM role may do with the dorm activities, and Dashboard asrama. */
+/**
+ * What every BAM role but Aset & Logistik may do with the dorm activities,
+ * and Dashboard asrama.
+ */
 const BAM_DORM_ACTIVITY_ACTIONS = [
   "view_dorm_dashboard",
   "view_dorm_activities",
@@ -493,6 +593,7 @@ const KEROHANIAN_ACTIONS = [
   ...BAM_DORM_ACTIVITY_ACTIONS,
   ...BAM_VIOLATION_ACTIONS,
   "fill_worship_attendance",
+  "manage_worship_officers",
 ] as const satisfies readonly Action[];
 
 /** What BAM - BPHK and BAM - KI may do with the clarifications of dorm absences. */
@@ -535,14 +636,16 @@ export const ROLES: Record<RoleId, Role> = {
   head_of_unit: {
     title: "Kepala Unit Pembangunan Karakter",
     initials: "KU",
-    pages: [...STAFF_PAGES, "counselling", "settings"],
+    pages: [...STAFF_PAGES, "counselling", "announcements", "settings"],
     tabs: {
       ...VIEW_ALL_TABS,
+      counselling: ["evaluation", "settings"],
       dorm: ALL_DORM,
       settings: ["users", "new_students", "academic_periods", "proof_files"],
     },
     actions: [
       "manage_users",
+      "manage_bam_roles",
       "input_new_students",
       "change_curriculum",
       "manage_activities",
@@ -550,6 +653,8 @@ export const ROLES: Record<RoleId, Role> = {
       "close_semesters",
       "manage_proof_files",
       "view_dorm_rooms",
+      "view_dorm_damage",
+      "view_all_dorm_damage",
       "view_dorm_companions",
       "view_dorm_cleaning",
       "view_dorm_cleaning_photos",
@@ -601,6 +706,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_health_notes",
       "change_dorm_health_status",
       "remove_dorm_health_notes",
+      "manage_dorm_care_rooms",
       "write_mental_health_marks",
       "view_mental_health_marks",
       "view_mental_health_mark_log",
@@ -614,6 +720,10 @@ export const ROLES: Record<RoleId, Role> = {
       "view_character_dashboard",
       "change_coaching_status",
       "view_counselling_evaluations",
+      "view_evaluations_of_each_counsellor",
+      "set_counsellor_duty",
+      "view_counsellor_duty",
+      "manage_announcements",
     ],
     rows: "all",
   },
@@ -747,10 +857,12 @@ export const ROLES: Record<RoleId, Role> = {
     residentPages: ["dorm"],
     tabs: {
       assessment: ["siku"],
-      dorm: ["activities", "leave", "cleaning", "violations"],
+      dorm: ["activities", "leave", "cleaning", "violations", "damage"],
     },
     actions: [
       "view_own_profile",
+      "view_dorm_damage",
+      "report_dorm_damage",
       "view_own_character_achievement",
       "view_own_character_grade",
       "view_own_discipline_penalties",
@@ -762,7 +874,11 @@ export const ROLES: Record<RoleId, Role> = {
       "view_own_dorm_activities",
       "view_own_dorm_attendance",
       "fill_floor_attendance",
+      "fill_switched_floor_attendance",
       "see_own_floor_reasons",
+      "fill_worship_duty",
+      "fill_meal_duty",
+      "stand_dorm_guard",
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",
@@ -778,17 +894,34 @@ export const ROLES: Record<RoleId, Role> = {
       "evaluate_own_counselling",
       "answer_own_counselling_sharing",
       "answer_own_survey",
+      "view_running_announcements",
     ],
+    opensDormOnCards: true,
+    // Attendance is taken on the BAM web for now, so its parts here wait.
+    // Pembersihan asrama waits too, until the BAM starts it in MEDALI.
+    pausedActions: [
+      "view_own_dorm_attendance",
+      "ask_dorm_clarification",
+      "fill_floor_attendance",
+      "see_own_floor_reasons",
+      "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
+    ],
+    floorSwitchActions: ["view_own_dorm_attendance", "fill_floor_attendance"],
+    pausedTabs: { dorm: ["cleaning"] },
     rows: "self",
   },
   dorm_manager: {
     title: "Pengelola Asrama",
     initials: "PA",
     pages: ["tasks", "dorm", "settings"],
-    tabs: { dorm: ALL_DORM, settings: ["new_students"] },
+    tabs: { dorm: ALL_DORM, settings: ["new_students", "bam_roles"] },
     actions: [
+      "manage_bam_roles",
       "input_new_students",
       "view_dorm_rooms",
+      "view_dorm_damage",
+      "view_all_dorm_damage",
       "manage_dorm_rooms",
       "set_dorm_residents",
       "view_dorm_companions",
@@ -802,9 +935,15 @@ export const ROLES: Record<RoleId, Role> = {
       "edit_dorm_activities",
       "view_dorm_attendance",
       "view_floor_commanders",
+      "open_floor_attendance",
       "change_floor_commanders",
+      "appoint_dorm_guard",
       "fill_any_floor",
       "fill_worship_attendance",
+      "manage_worship_officers",
+      "fill_meal_attendance",
+      "manage_meal_officers",
+      "report_all_floors",
       "see_floor_reasons",
       "view_dorm_leave",
       "decide_dorm_leave",
@@ -817,6 +956,7 @@ export const ROLES: Record<RoleId, Role> = {
       "issue_dorm_warning_letters",
       "view_dorm_warning_results",
       "reduce_dorm_violations",
+      "close_dorm_follow_ups",
       "view_dorm_violation_reductions",
       "view_dorm_violation_removals",
       "view_dorm_dashboard",
@@ -826,6 +966,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_health_notes",
       "change_dorm_health_status",
       "remove_dorm_health_notes",
+      "manage_dorm_care_rooms",
       "view_mental_health_marks",
     ],
     rows: "all",
@@ -834,7 +975,7 @@ export const ROLES: Record<RoleId, Role> = {
     title: "BAM - BPHK",
     initials: "BA",
     pages: ["dorm"],
-    tabs: { dorm: ALL_DORM },
+    tabs: { dorm: ALL_DORM_BUT_DAMAGE },
     actions: BPHK_ACTIONS,
     rows: "all",
   },
@@ -845,11 +986,24 @@ export const ROLES: Record<RoleId, Role> = {
     tabs: { dorm: ALL_DORM },
     actions: [
       ...BPHK_ACTIONS,
+      "view_dorm_damage",
+      "view_all_dorm_damage",
+      "cancel_any_dorm_damage",
+      "extend_dorm_leave",
+      "open_floor_attendance",
       "change_floor_commanders",
+      "appoint_dorm_guard",
       "erase_dorm_activities",
       "manage_dorm_violation_types",
+      "schedule_dorm_violation_proposals",
       "remove_any_dorm_violations",
+      "upload_dorm_violation_files",
+      "close_dorm_follow_ups",
       "fill_worship_attendance",
+      "manage_worship_officers",
+      "fill_meal_attendance",
+      "manage_meal_officers",
+      "report_all_floors",
       "see_floor_reasons",
     ],
     rows: "all",
@@ -862,12 +1016,15 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "change_floor_commanders",
+      "appoint_dorm_guard",
       "fill_any_floor",
+      "report_all_floors",
       "see_floor_reasons",
     ],
     ownDormActions: [
       "change_floor_commanders",
       "fill_any_floor",
+      "report_all_floors",
       "see_floor_reasons",
     ],
     rows: "all",
@@ -882,12 +1039,16 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_dorm_leave",
+      "extend_dorm_leave",
       "check_dorm_return",
       ...BAM_CLARIFICATION_ACTIONS,
       ...BAM_VIOLATION_ACTIONS,
       "decide_dorm_violation_appeals",
       "manage_dorm_violation_types",
+      "schedule_dorm_violation_proposals",
       "remove_any_dorm_violations",
+      "upload_dorm_violation_files",
+      "close_dorm_follow_ups",
     ],
     rows: "all",
   },
@@ -948,7 +1109,12 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BS",
     pages: ["dorm"],
     tabs: { dorm: ["overview", "activities", "violations"] },
-    actions: [...BAM_DORM_ACTIVITY_ACTIONS, ...BAM_VIOLATION_ACTIONS],
+    actions: [
+      ...BAM_DORM_ACTIVITY_ACTIONS,
+      ...BAM_VIOLATION_ACTIONS,
+      "fill_meal_attendance",
+      "manage_meal_officers",
+    ],
     rows: "all",
   },
   bam_arts_sports: {
@@ -967,6 +1133,7 @@ export const ROLES: Record<RoleId, Role> = {
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
       "review_sick_dorm_leave",
+      "extend_sick_dorm_leave",
       ...BAM_VIOLATION_ACTIONS,
       "view_dorm_dashboard_physical",
       "view_dorm_dashboard_physical_names",
@@ -980,10 +1147,20 @@ export const ROLES: Record<RoleId, Role> = {
     ],
     rows: "all",
   },
+  bam_asset: {
+    title: "BAM - Aset & Logistik",
+    initials: "BG",
+    pages: ["dorm"],
+    tabs: { dorm: ["damage"] },
+    // So a student keeps their own Asrama screen of cards.
+    opensDormOnCards: true,
+    actions: ["view_dorm_damage", "repair_dorm_damage"],
+    rows: "all",
+  },
   upk_staff: {
     title: "Pegawai UPK",
     initials: "PU",
-    pages: ["curriculum", "activities", "mentors", "settings"],
+    pages: ["curriculum", "activities", "mentors", "announcements", "settings"],
     tabs: {
       activities: ["verification", "ppks", "extra"],
       mentors: ALL_MENTORS,
@@ -1001,6 +1178,7 @@ export const ROLES: Record<RoleId, Role> = {
       "view_survey_results",
       "view_cohort_assignments",
       "prepare_cohort_assignments",
+      "manage_announcements",
     ],
     rows: "all",
   },
@@ -1008,7 +1186,16 @@ export const ROLES: Record<RoleId, Role> = {
     title: "Konselor",
     initials: "KS",
     pages: ["assessment", "counselling"],
-    tabs: { assessment: ["mental_health"] },
+    tabs: {
+      assessment: ["mental_health"],
+      counselling: [
+        "calendar",
+        "students",
+        "published",
+        "evaluation",
+        "settings",
+      ],
+    },
     actions: [
       "manage_counselling_consent",
       "manage_counselling_schedules",
@@ -1017,7 +1204,10 @@ export const ROLES: Record<RoleId, Role> = {
       "view_dorm_referrals",
       "share_counselling_data",
       "view_counselling_students",
+      "close_counselling",
       "view_counselling_evaluations",
+      "view_counsellor_duty",
+      "view_counselling_calendar",
     ],
     rows: "all",
   },

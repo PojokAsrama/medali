@@ -79,6 +79,7 @@ const LISTED: CounsellingStudentRow = {
   name: "Citra Daftar",
   nim: "9988720202",
   program: "D3 Akuntansi",
+  status: "open",
   consent: "approved",
   sessions: 1,
   nextDay: null,

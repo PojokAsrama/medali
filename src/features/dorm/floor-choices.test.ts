@@ -4,6 +4,7 @@ import {
   choicesFor,
   countsAsPresent,
   FLOOR_CHOICE_WORDS,
+  fillsHaidOnly,
   isExcused,
   markOfChoice,
   NO_SIGHT,
@@ -111,5 +112,15 @@ describe("ReasonSight", () => {
     expect(shownChoice("ghusl", true)).toBe("ghusl");
     expect(shownChoice("late", false)).toBe("late");
     expect(FLOOR_CHOICE_WORDS.excused).toBe("Izin");
+  });
+});
+
+describe("fillsHaidOnly", () => {
+  it("is true of the groups without a Muslim only", () => {
+    expect(fillsHaidOnly(["catholic"])).toBe(true);
+    expect(fillsHaidOnly(["hindu", "buddhist"])).toBe(true);
+    expect(fillsHaidOnly(["islam"])).toBe(false);
+    expect(fillsHaidOnly("every_religion")).toBe(false);
+    expect(fillsHaidOnly([])).toBe(false);
   });
 });

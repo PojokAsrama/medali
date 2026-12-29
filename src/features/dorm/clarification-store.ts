@@ -18,7 +18,7 @@ import {
   dormClarifications,
 } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
-import { storedHoursOn } from "./activity-reads";
+import { dayChangesOf, storedHoursOn } from "./activity-reads";
 import {
   type DormClarificationStatus,
   WAITING_STATUSES,
@@ -68,6 +68,7 @@ export async function readOwnMark(
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
       otherHours: dormActivityVersions.otherHours,
+      dayChanges: dayChangesOf(dormActivityVersions.activityId),
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
     })
     .from(dormAttendanceCounts)

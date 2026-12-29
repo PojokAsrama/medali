@@ -1,7 +1,9 @@
 import Form from "next/form";
+import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import { ROLES } from "@/auth/roles";
 import { database } from "@/db/database";
 import { listStudyPrograms } from "@/db/study-programs";
+import { readMentorsBehind } from "@/mentoring/mentors-behind";
 import styles from "@/ui/data-screen.module.css";
 import type { TabLinksProps } from "@/ui/tab-links";
 import { TabbedHead } from "@/ui/tabbed-head";
@@ -19,6 +21,7 @@ import { listBamStudents } from "./list-bam-students";
 import { ListPager } from "./list-pager";
 import { listManagedAccounts, PAGE_SIZE } from "./manage-accounts";
 import { LISTED_ROLES } from "./managed-roles";
+import { OutsideReadersTable } from "./outside-readers-table";
 
 function Filters({ params }: { params: ListParams }) {
   return (
@@ -64,11 +67,19 @@ export async function UsersScreen({
   managerId: string;
 }) {
   const db = database();
-  const [list, programs, bamList] = await Promise.all([
+  const [list, programs, bamList, period] = await Promise.all([
     listManagedAccounts(db, params),
     listStudyPrograms(db),
     listBamStudents(db, params.bamPage),
+    readRunningPeriod(db),
   ]);
+  const behind = period
+    ? await readMentorsBehind(
+        db,
+        list.accounts.map((account) => account.id),
+        period.id,
+      )
+    : [];
   const shown = { ...params, page: list.page };
   return (
     <>
@@ -86,6 +97,7 @@ export async function UsersScreen({
           editing={params.editing}
           managerId={managerId}
           programs={programs}
+          mentorsBehind={behind}
         />
         {list.total > 0 && (
           <ListPager
@@ -103,13 +115,27 @@ export async function UsersScreen({
           Badan Asrama Mahasiswa di bawah.
         </p>
       </section>
-      <BamPanel list={bamList} params={shown} />
+      <BamPanel
+        list={bamList}
+        editing={params.bamEditing}
+        addressOf={(bamPage, bamEdit) =>
+          listAddress({ ...shown, bamPage }, bamEdit ? { bamEdit } : {})
+        }
+      />
       <section className={styles.panel}>
         <h2 className={styles.heading}>Hak akses tiap peran</h2>
         <p className={styles.detail}>
           Menu dan tindakan yang dapat dilakukan setiap peran.
         </p>
         <AccessMatrix />
+      </section>
+      <section className={styles.panel}>
+        <h2 className={styles.heading}>Hak akses aplikasi lain</h2>
+        <p className={styles.detail}>
+          Aplikasi di luar MEDALI yang boleh membaca data dengan kunci. Tidak
+          ada yang dapat mengubah data.
+        </p>
+        <OutsideReadersTable />
       </section>
     </>
   );

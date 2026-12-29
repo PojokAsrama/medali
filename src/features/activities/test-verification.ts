@@ -12,6 +12,7 @@ export const TEST_CARD: VerificationCard = {
   program: "Akuntansi uji",
   activity: "Latihan dasar kepemimpinan uji",
   sent: "Dikirim 13 Okt 2026, 12.00",
+  stampTime: "13 Okt 2026, 12.00",
   isOutsideDates: false,
   isMeant: true,
   hasPhoto: true,

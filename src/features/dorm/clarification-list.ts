@@ -19,7 +19,7 @@ import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
 import { shownDay, shownMoment } from "@/ui/day";
 import { pageWithin } from "@/ui/list-pages";
 import { removedFileWords } from "@/ui/removed-file";
-import { storedHoursOn } from "./activity-reads";
+import { dayChangesOf, storedHoursOn } from "./activity-reads";
 import { hoursWords } from "./activity-words";
 import {
   CLARIFICATIONS_PAGE_SIZE,
@@ -132,6 +132,7 @@ export function selectCardRows(db: Database, dorm: SQL<DormId | null>) {
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
       otherHours: dormActivityVersions.otherHours,
+      dayChanges: dayChangesOf(dormActivityVersions.activityId),
       verifiedBy: verifier.name,
       decidedBy: decider.name,
     })

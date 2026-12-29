@@ -10,7 +10,7 @@ import { OwnRoomLine } from "./own-room-line";
 import { OwnViolationTable } from "./own-violation-table";
 import type { OwnRecordData, OwnViolations } from "./own-violations";
 import { OwnWarningBoxes, WarningProgressCard } from "./own-warning-view";
-import { ZONE_WORDS, zoneOf } from "./point-zones";
+import { zoneOf, zoneWords } from "./point-zones";
 import {
   ALL_PERIODS,
   type OwnViolationParams,
@@ -65,7 +65,7 @@ function PeriodChoice({
 
 /**
  * The resident's own record: their call and SPs, "Pelanggaran
- * tercatat", "Menuju panggilan SP 1" or "Menuju SP 2", "Dalam masa
+ * tercatat", "Menuju panggilan SP 1" or "Menuju SP 2" or "Menuju SP 3", "Dalam masa
  * advokasi" and "Advokasi diterima", and "Rekam jejak pelanggaran saya"
  * with its period and "Ajukan advokasi". `keep` holds the other parts of
  * the address, which a new period keeps; `addressOfPage` gives the
@@ -105,7 +105,7 @@ export function OwnRecord({
         <NumberCard
           label="Poin pelanggaran"
           amount={own.points}
-          note={`zona ${ZONE_WORDS[zoneOf(own.points)]}`}
+          note={`zona ${zoneWords(zoneOf(own.points))}`}
         />
         {own.warning !== null && <WarningProgressCard warning={own.warning} />}
         <NumberCard

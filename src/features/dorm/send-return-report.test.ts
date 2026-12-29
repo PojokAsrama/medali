@@ -1,7 +1,9 @@
 // Sample Tahun akademik of this file: 2920 to 2920.
 // Sample NIMs of this file: 9937910000 to 9937910099.
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
+import { dormLeaves } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { memoryStore } from "@/files/memory-store";
 import { RETURN_NEEDS_DEPARTURE } from "./departure-messages";
@@ -121,6 +123,34 @@ describe("sendReturnReport", () => {
       expect(sent).toEqual(reportNotOpen("13 Okt 2920, 15.30"));
       expect(await reportsOf(db, leaveId)).toEqual([]);
       expect(store.files.size).toBe(0);
+    });
+  });
+
+  it("takes a new photo after a rejection, though the leave was extended meanwhile", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, manager, leaveId } = await addRecords(db);
+      await addTestReport(db, leaveId, "2920-10-13T16:25", {
+        status: "rejected",
+        verifiedBy: manager.id,
+        verifiedAt: campusAt("2920-10-13T16:40"),
+        verifyNote: "Foto buram.",
+      });
+      await db
+        .update(dormLeaves)
+        .set({ endsAt: campusAt("2920-10-13T21:00") })
+        .where(eq(dormLeaves.id, leaveId));
+
+      const sent = await sendReturnReport(
+        db,
+        memoryStore(),
+        ani,
+        leaveId,
+        crypto.randomUUID(),
+        photo(),
+        campusAt("2920-10-13T17:00"),
+      );
+
+      expect(sent.ok).toBe(true);
     });
   });
 

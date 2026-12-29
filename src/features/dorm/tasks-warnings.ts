@@ -5,7 +5,6 @@ import type { DormId } from "@/dorms/dorms";
 import { roomWords } from "./leave-list";
 import type { TaskSection, WarningTask } from "./tasks-card";
 import { readCallNumbers, readStandingPage } from "./warning-calls";
-import { letterMark } from "./warning-rule";
 import { readWarningSemester, standingsOf } from "./warning-standing";
 
 const EMPTY: TaskSection<WarningTask> = { items: [], total: 0 };
@@ -71,7 +70,7 @@ export async function readWarningSection(
       nim: row.nim,
       room: roomWords(row.dorm, row.room),
       level: row.level,
-      mark: letterMark(row),
+      mark: row.issued,
       counted: row.counted,
       rejected: row.rejected,
     });

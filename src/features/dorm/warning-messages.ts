@@ -1,3 +1,5 @@
+import { PROPOSAL_LEVEL, type WarningLevel } from "./warning-ids";
+
 /*
  * What scheduling a call and issuing a warning letter of the dorm answer.
  * Read by the screen parts in the browser, so nothing here may take from
@@ -34,7 +36,7 @@ export const PROPOSAL_NOT_ALLOWED = refusal(
   "Anda tidak berhak menindaklanjuti pengajuan hukuman disiplin. Pengajuan ditindaklanjuti oleh Kepala Unit.",
 );
 
-/** A proposal that is not there, not seen, or not of an issued SP 2. */
+/** A proposal that is not there, not seen, or not of an issued SP with one. */
 export const NO_PROPOSAL = refusal(
   "Pengajuan hukuman disiplin ini tidak ditemukan. Muat ulang halaman.",
 );
@@ -51,6 +53,8 @@ export const PROPOSAL_HANDLED = "Pengajuan ditandai diproses.";
 
 export const CALL_SENT = "Panggilan klarifikasi dikirim ke mahasiswa.";
 export const CALL_MOVED = "Jadwal klarifikasi diubah.";
-export const SP1_ISSUED = "SP 1 terbit.";
-export const SP2_ISSUED =
-  "SP 2 terbit dan hukuman disiplin diajukan ke Kepala UPK.";
+/** Said once an SP is issued, with its proposal when it comes with one. */
+export function spIssued(level: WarningLevel): string {
+  if (level !== PROPOSAL_LEVEL) return `SP ${level} terbit.`;
+  return `SP ${level} terbit dan hukuman disiplin diajukan ke Kepala UPK.`;
+}

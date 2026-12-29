@@ -30,9 +30,14 @@ import { CommanderPanel } from "./commander-panel";
 import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
+import { DormGuardCard } from "./dorm-guard-card";
+import { MealOfficerPanel } from "./meal-officer-panel";
 import { OneOffPanel } from "./one-off-panel";
-import { RoutinePanel } from "./routine-panel";
+import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
+import type { OfferedType } from "./violation-draft";
+import { WeeklyPanel } from "./weekly-panel";
+import { OfficerPanel } from "./worship-officer-panel";
 
 /** What the form needs, for an account that may change the activities. */
 export interface FormParts {
@@ -42,6 +47,8 @@ export interface FormParts {
   mayManage: boolean;
   /** The study programs "Prodi peserta" offers. */
   programs: ProgramChoice[];
+  /** The types "Pelanggaran bila telat" and "... bila tidak hadir" offer. */
+  types: OfferedType[];
   /**
    * How many dates each activity has a count of, for an account that may
    * remove an activity with its history; null for any other.
@@ -98,16 +105,41 @@ function OpenList({
   leaveQuestion: string | null;
 }) {
   if (view.view === "rutin") {
-    return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
+    return (
+      <RoutineView
+        routines={view.routines}
+        actionsOf={actionsOf}
+        uploads={view.uploads}
+        uploadsAddress={(page) =>
+          activitiesAddress({ ...params, page }, now.day)
+        }
+      />
+    );
+  }
+  if (view.view === "petugas") {
+    return <OfficerPanel view={view.officers} today={now.day} />;
+  }
+  if (view.view === "konsumsi") {
+    return <MealOfficerPanel view={view.officers} today={now.day} />;
   }
   if (view.view === "komandan") {
     return (
-      <CommanderPanel
-        day={view.day}
-        floors={view.floors}
-        now={now}
-        changeable={view.changeable}
-      />
+      <>
+        {view.guard && (
+          <DormGuardCard
+            day={view.day}
+            today={now.day}
+            guard={view.guard.person}
+          />
+        )}
+        <CommanderPanel
+          day={view.day}
+          floors={view.floors}
+          now={now}
+          changeable={view.changeable}
+          switches={view.switches}
+        />
+      </>
     );
   }
   if (view.view === "nonrutin") {
@@ -117,6 +149,16 @@ function OpenList({
         now={now}
         addressOf={(page) => activitiesAddress({ ...params, page }, now.day)}
         actionsOf={actionsOf}
+      />
+    );
+  }
+  if (view.view === "mingguan") {
+    return (
+      <WeeklyPanel
+        day={view.day}
+        from={params.from ?? null}
+        week={view.week}
+        today={now.day}
       />
     );
   }
@@ -261,6 +303,7 @@ export function ActivityBoard({
             day={params.day}
             today={now.day}
             programs={form.programs}
+            types={form.types}
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={

@@ -13,6 +13,16 @@ const PROGRAMS = [
   { id: 9, name: "D4 Akuntansi Sektor Publik" },
 ];
 
+const LATE_TYPE = "00000000-0000-4000-8000-00000000c0de";
+const ABSENT_TYPE = "00000000-0000-4000-8000-00000000c0df";
+const OFF_TYPE = "00000000-0000-4000-8000-00000000c0e0";
+
+/** The types that are on. */
+const TYPES = [
+  { id: LATE_TYPE, name: "Terlambat uji", points: 1 },
+  { id: ABSENT_TYPE, name: "Tidak mengikuti uji", points: 5 },
+];
+
 function form(target: FormTarget): string {
   return renderToStaticMarkup(
     <ActivityForm
@@ -24,6 +34,7 @@ function form(target: FormTarget): string {
       onCancel={vi.fn()}
       removal={null}
       programs={PROGRAMS}
+      types={TYPES}
     />,
   );
 }
@@ -147,6 +158,53 @@ describe("the boxes Boleh Haid and Boleh Mandi wajib", () => {
     expect(shown).toContain("Boleh Mandi wajib");
     expect(shown).toMatch(/name="allowsMenstruation" checked=""/);
     expect(shown).toContain('name="allowsGhusl"/>');
+  });
+});
+
+describe("Pelanggaran bila telat and Pelanggaran bila tidak hadir", () => {
+  const byFloor = { ...TEST_ONE_OFF, byFloorCommanders: true };
+
+  /** The select of that name, with its choices. */
+  function selectOf(shown: string, name: string): string {
+    const found = new RegExp(`<select name="${name}".*?</select>`).exec(shown);
+    return found?.[0] ?? "";
+  }
+
+  it("are not on the form while Presensi oleh komandan lantai is not ticked", () => {
+    const shown = form({ isRoutine: true, activity: null });
+    expect(shown).not.toContain("Pelanggaran bila telat");
+    expect(shown).not.toContain("Pelanggaran bila tidak hadir");
+  });
+
+  it("offer Tidak ada first, then the types that are on with their points", () => {
+    const shown = form({ isRoutine: false, activity: byFloor });
+
+    expect(shown).toContain("Pelanggaran bila telat");
+    expect(shown).toContain("Pelanggaran bila tidak hadir");
+    for (const name of ["lateTypeId", "absentTypeId"]) {
+      const choices = selectOf(shown, name).match(/<option.*?<\/option>/g);
+      expect(choices).toEqual([
+        '<option value="" selected="">Tidak ada</option>',
+        `<option value="${LATE_TYPE}">Terlambat uji · 1 poin</option>`,
+        `<option value="${ABSENT_TYPE}">Tidak mengikuti uji · 5 poin</option>`,
+      ]);
+    }
+  });
+
+  it("hold the types of the activity, and start at Tidak ada for one switched off since", () => {
+    const activity = {
+      ...byFloor,
+      lateTypeId: LATE_TYPE,
+      absentTypeId: OFF_TYPE,
+    };
+    const shown = form({ isRoutine: false, activity });
+
+    expect(selectOf(shown, "lateTypeId")).toContain(
+      `<option value="${LATE_TYPE}" selected="">`,
+    );
+    expect(selectOf(shown, "absentTypeId")).toContain(
+      '<option value="" selected="">Tidak ada',
+    );
   });
 });
 

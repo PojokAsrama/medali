@@ -1,17 +1,21 @@
 // Sample NIMs of this file: 9986205000 to 9986205099.
-import { asc } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
+  accountRoles,
+  accounts,
   counsellingConsentChanges,
   counsellingScheduleChanges,
   counsellingSchedules,
+  counsellorDuties,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { changeConsentAsCounsellor, changeOwnConsent } from "./change-consent";
 import { readConsentOf } from "./consent-reads";
 import { NO_CONSENT_VERSION } from "./consent-view";
+import { CHOSEN_NOT_ON_DUTY } from "./duty-words";
 import { readOwnSchedules } from "./own-schedules";
 import {
   REGISTER_NOT_ALLOWED,
@@ -20,6 +24,7 @@ import {
 import {
   FILL_SRQ_NOTE,
   FILL_WHATSAPP,
+  PICK_FROM_LIST,
   PICK_FROM_TOMORROW,
   REGISTERED,
   STILL_ACTIVE,
@@ -288,6 +293,7 @@ describe("Jadwal konseling saya", () => {
           way: "in_person",
           counsellorName: null,
           counsellorMessage: null,
+          chosenCounsellorName: null,
           version: NOW.toISOString(),
         },
       ]);
@@ -307,4 +313,135 @@ describe("Jadwal konseling saya", () => {
       });
     },
   );
+});
+
+/** Keeps the role Konselor of the test Konselor, which the test people lack. */
+async function keepRole(db: Database, people: TestPeople) {
+  await db
+    .insert(accountRoles)
+    .values({ accountId: people.counsellor.id, role: "counsellor" })
+    .onConflictDoNothing();
+}
+
+/** Sets the Konselor on duty on the days, as Kepala Unit would. */
+async function setDuty(db: Database, people: TestPeople, days: number[]) {
+  await keepRole(db, people);
+  await db.insert(counsellorDuties).values({
+    accountId: people.counsellor.id,
+    days,
+    changedBy: people.counsellor.id,
+    changedAt: EARLIER,
+  });
+}
+
+describe("Daftar konseling with a Konselor picked", () => {
+  // 21 October 2026 is a Rabu, 3.
+  it("keeps the Konselor picked who is on duty on that weekday", async () => {
+    await inTestDatabase(async (db) => {
+      const people = await addPeople(db);
+      await setDuty(db, people, [1, 3]);
+
+      const answer = await registerCounselling(
+        db,
+        studentOf(people),
+        { ...SENT, counsellor: people.counsellor.id },
+        NOW,
+      );
+
+      expect(answer).toEqual({ kind: "kept", done: REGISTERED });
+      const [kept] = await schedulesOf(db);
+      expect(kept?.chosenCounsellorId).toBe(people.counsellor.id);
+      expect(kept?.counsellorId).toBeNull();
+      const [own] = await readOwnSchedules(db, studentOf(people));
+      expect(own?.chosenCounsellorName).toBe("Konselor Uji");
+    });
+  });
+
+  it("keeps no Konselor for Siapa saja yang tersedia, sent empty or not at all", async () => {
+    for (const counsellor of ["", undefined]) {
+      await inTestDatabase(async (db) => {
+        const people = await addPeople(db);
+        await registerCounselling(
+          db,
+          studentOf(people),
+          { ...SENT, counsellor },
+          NOW,
+        );
+        const [kept] = await schedulesOf(db);
+        expect(kept?.chosenCounsellorId).toBeNull();
+      });
+    }
+  });
+
+  it("refuses a Konselor not on duty that weekday, never set, or without the role now, keeping nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const people = await addPeople(db);
+      const sent = { ...SENT, counsellor: people.counsellor.id };
+
+      await keepRole(db, people);
+      const neverSet = await registerCounselling(
+        db,
+        studentOf(people),
+        sent,
+        NOW,
+      );
+      await setDuty(db, people, [1, 2, 4, 5]);
+      const offDuty = await registerCounselling(
+        db,
+        studentOf(people),
+        sent,
+        NOW,
+      );
+      await db.update(counsellorDuties).set({ days: [3] });
+      await db
+        .delete(accountRoles)
+        .where(
+          and(
+            eq(accountRoles.accountId, people.counsellor.id),
+            eq(accountRoles.role, "counsellor"),
+          ),
+        );
+      await db
+        .update(accounts)
+        .set({ deletedAt: EARLIER })
+        .where(eq(accounts.id, people.counsellor.id));
+      const removed = await registerCounselling(
+        db,
+        studentOf(people),
+        sent,
+        NOW,
+      );
+      await db
+        .update(accounts)
+        .set({ deletedAt: null })
+        .where(eq(accounts.id, people.counsellor.id));
+      const noRole = await registerCounselling(
+        db,
+        studentOf(people),
+        sent,
+        NOW,
+      );
+
+      for (const answer of [neverSet, offDuty, removed, noRole]) {
+        expect(answer).toEqual({ kind: "refused", error: CHOSEN_NOT_ON_DUTY });
+      }
+      expect(await schedulesOf(db)).toEqual([]);
+    });
+  });
+
+  it("refuses a Konselor sent as anything but an id", async () => {
+    await inTestDatabase(async (db) => {
+      const people = await addPeople(db);
+      for (const counsellor of ["bukan-id", 7]) {
+        const answer = await registerCounselling(
+          db,
+          studentOf(people),
+          { ...SENT, counsellor },
+          NOW,
+        );
+        expect(answer).toEqual({ kind: "refused", error: PICK_FROM_LIST });
+      }
+      expect(await schedulesOf(db)).toEqual([]);
+    });
+  });
 });

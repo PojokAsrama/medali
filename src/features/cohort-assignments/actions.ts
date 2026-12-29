@@ -9,12 +9,14 @@ import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
 import { sentCsvFile } from "@/files/sent-csv-file";
 import type { Parsed } from "@/parsed";
-import { text } from "@/ui/form-data";
+import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { addDraftGroup } from "./add-draft-group";
 import { addDraftMember } from "./add-draft-member";
 import { ASSIGNMENT_ADDRESS } from "./assignment-address";
 import { chooseMentor } from "./choose-mentor";
+import { chooseOldGroups } from "./choose-old-groups";
+import { classPreviewOf, type MarkedPreview } from "./class-groups";
 import { deleteDraftGroup } from "./delete-draft-group";
 import {
   parseDraftKey,
@@ -26,12 +28,12 @@ import {
   type SentDraftKey,
 } from "./draft-change-input";
 import { fillDraftMentors } from "./fill-draft-mentors";
-import { stageOf } from "./forming-input";
 import { type GroupFilePreview, groupFilePreviewOf } from "./group-file";
 import { checkSentGroupFile } from "./group-file-check";
-import { NOT_UNDERSTOOD } from "./refusals";
+import { parseOldGroups } from "./old-groups-input";
 import { renameDraftGroup } from "./rename-draft-group";
 import { readSentDraftKey } from "./running-key";
+import { markOf, readClassSplit, saveClassGroups } from "./save-class-groups";
 import { saveGroupFile } from "./save-group-file";
 
 /**
@@ -51,11 +53,11 @@ export async function previewGroupFileAction(
   form: FormData,
 ): Promise<Parsed<GroupFilePreview>> {
   await preparer();
-  const stage = stageOf(text(form, "stage"));
-  if (stage === null) return NOT_UNDERSTOOD;
+  const key = parseDraftKey(await draftKey(form));
+  if (!key.ok) return key;
   const file = await sentCsvFile(form);
   if (!file.ok) return file;
-  const rows = await checkSentGroupFile(database(), stage, file.value);
+  const rows = await checkSentGroupFile(database(), key.value, file.value);
   if (!rows.ok) return rows;
   return { ok: true, value: groupFilePreviewOf(rows.value) };
 }
@@ -83,6 +85,45 @@ export async function saveGroupFileAction(
   );
 }
 
+/**
+ * "Lihat pembagian": the groups the classes of the students to place would
+ * make. Saves nothing, and names no student.
+ */
+export async function previewClassGroupsAction(
+  form: FormData,
+): Promise<Parsed<MarkedPreview>> {
+  const actor = await preparer();
+  const key = parseDraftKey(await draftKey(form));
+  if (!key.ok) return key;
+  const split = await readClassSplit(database(), actor, key.value);
+  if (!split.ok) return split;
+  const preview = classPreviewOf(split.value);
+  return { ok: true, value: { ...preview, mark: markOf(split.value) } };
+}
+
+/** "Simpan" of "Mengikuti kelas akademik": the classes replace the draft shown. */
+export async function saveClassGroupsAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const key = parseDraftKey(await draftKey(form));
+  if (!key.ok) return { error: key.error, done: null };
+  const saved = await saveClassGroups(
+    database(),
+    actor,
+    key.value,
+    text(form, "mark"),
+  );
+  const stage = stageName(key.value.stage);
+  return changeAnswer(
+    saved,
+    saved.ok
+      ? `${saved.value} kelompok menurut kelas akademik disimpan sebagai draf tahap ${stage}.`
+      : null,
+  );
+}
+
 function draftKey(form: FormData): Promise<SentDraftKey> {
   return readSentDraftKey(database(), form);
 }
@@ -98,6 +139,18 @@ function changeAnswer(
   revalidatePath(ASSIGNMENT_ADDRESS);
   if (!changed.ok) return { error: changed.error, done: null };
   return { error: null, done };
+}
+
+/** "Simpan pilihan" of "Rombak kelompok": the groups to form anew. */
+export async function chooseOldGroupsAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await preparer();
+  const parsed = parseOldGroups(await draftKey(form), texts(form, "choices"));
+  if (!parsed.ok) return { error: parsed.error, done: null };
+  const chosen = await chooseOldGroups(database(), actor, parsed.value);
+  return changeAnswer(chosen, "Pilihan kelompok disimpan.");
 }
 
 /** The choice of a mentor for one group, saved as soon as it is made. */

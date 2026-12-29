@@ -72,14 +72,15 @@ export async function addHealthScores(
   by: { id: string },
   groupId: string,
   scores: { studentId: string; score: number }[],
+  testedOn = "2026-10-01",
 ): Promise<void> {
   const id = crypto.randomUUID();
   await db.insert(fitnessTests).values({
     id,
     groupId,
-    testedOn: "2026-10-01",
+    testedOn,
     enteredBy: by.id,
-    enteredAt: new Date("2026-10-01T03:00:00Z"),
+    enteredAt: new Date(`${testedOn}T03:00:00Z`),
   });
   await db
     .insert(fitnessScores)

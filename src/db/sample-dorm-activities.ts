@@ -38,6 +38,12 @@ export interface SampleActivityVersion {
   studyPrograms: string[];
   isRequired: boolean;
   byFloorCommanders: boolean;
+  /**
+   * The names in "Jenis pelanggaran" of what Telat and Tidak hadir
+   * propose; null for "Tidak ada".
+   */
+  lateType: string | null;
+  absentType: string | null;
   allowsMenstruation: boolean;
   allowsGhusl: boolean;
   rundown: RundownLine[];
@@ -92,6 +98,8 @@ function routine(day: string, parts: Parts): SampleActivityVersion {
     studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
+    lateType: null,
+    absentType: null,
     allowsMenstruation: false,
     allowsGhusl: false,
     ...parts,
@@ -115,6 +123,8 @@ function oneOff(day: string, daysFrom: number, parts: Parts) {
     studyPrograms: [],
     isRequired: true,
     byFloorCommanders: false,
+    lateType: null,
+    absentType: null,
     allowsMenstruation: false,
     allowsGhusl: false,
     ...parts,
@@ -264,6 +274,8 @@ function routines(day: string): SampleDormActivity[] {
       ...BAM,
       religions: ["islam"],
       byFloorCommanders: true,
+      lateType: "Terlambat ibadah komando",
+      absentType: "Tidak mengikuti kegiatan ibadah komando",
       allowsMenstruation: true,
       allowsGhusl: true,
       rundown: [],
@@ -380,6 +392,8 @@ function oneOffs(day: string): SampleDormActivity[] {
       endTime: "07:00",
       ...BAM,
       byFloorCommanders: true,
+      lateType: "Terlambat apel dan/atau pengecekan",
+      absentType: "Tidak mengikuti apel dan/atau pengecekan",
       rundown: [],
     }),
     oneOff(day, -10, {

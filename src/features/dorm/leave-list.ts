@@ -31,12 +31,15 @@ import { shownMoment } from "@/ui/day";
 import { pageWithin } from "@/ui/list-pages";
 import type { ActivityRow } from "./activity-row";
 import { readDepartures, type StoredDeparture } from "./departure-store";
+import { latestExtension } from "./extension-rules";
+import { readExtensions } from "./extension-store";
 import {
   LEAVE_CARDS_PAGE_SIZE,
   type LeaveFilters,
   type StatusChoice,
 } from "./leave-address";
 import {
+  type ExtensionWords,
   type LeaveCard,
   type RecommendationWords,
   type ReturnWords,
@@ -87,6 +90,8 @@ export interface LeaveBoard {
   /** The moment it was read, as a time on campus such as 2026-10-14T16:20. */
   asOf: string;
 }
+
+const EVERY_LEAVE: LeaveFilters = { query: "", status: "all", kind: "all" };
 
 const DAYS_COUNTED = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -273,6 +278,7 @@ interface PageReports {
   returns: Map<string, LatestStoredReport>;
   departures: Map<string, StoredDeparture>;
   recommendations: Map<string, RecommendationWords[]>;
+  extensions: Map<string, ExtensionWords[]>;
 }
 
 function cardOf(
@@ -300,6 +306,8 @@ function cardOf(
     ...shown,
     attachment: row.attachmentOpen ? shown.attachment : null,
     endsAt: campusTimeOf(leave.endsAt),
+    extendsUntil: campusTimeOf(latestExtension(leave.startsAt, leave.endsAt)),
+    extensions: reports.extensions.get(leave.id) ?? [],
     attachmentRemoved: row.attachmentOpen ? shown.attachmentRemoved : null,
     studentId: leave.studentId,
     name: row.name,
@@ -317,6 +325,49 @@ function cardOf(
   };
 }
 
+/** The cards of these rows, with one read of each thing they show. */
+async function cardsOf(
+  db: Database,
+  rows: PageRow[],
+  now: Date,
+): Promise<LeaveCard[]> {
+  const ids = rows.map((row) => row.leave.id);
+  const [activities, returns, departures, recommendations, extensions] =
+    await Promise.all([
+      readRowsFor(db, rows),
+      readLatestReports(db, ids),
+      readDepartures(db, ids),
+      readRecommendations(db, ids),
+      readExtensions(db, ids),
+    ]);
+  const reports = { returns, departures, recommendations, extensions };
+  return rows.map((row) => cardOf(row, activities, reports, now));
+}
+
+/**
+ * The card of one leave as `readLeaveBoard` gives it, or null when it is
+ * not among those `visible` holds.
+ */
+export async function readLeaveCard(
+  db: Database,
+  visible: SQL,
+  leaveId: string,
+  now: Date,
+  attachments?: SQL | null,
+): Promise<LeaveCard | null> {
+  const dormDay = await readDormDay(db, campusDay(now));
+  const rows = await readPage(
+    db,
+    and(visible, eq(dormLeaves.id, leaveId)),
+    EVERY_LEAVE,
+    dormInSql(dormDay),
+    1,
+    attachments,
+  );
+  const [card] = await cardsOf(db, rows, now);
+  return card ?? null;
+}
+
 /**
  * Perizinan asrama as staff see it, among the students `visible` holds:
  * for Ketua Program Studi those of their own program only. The numbers
@@ -324,7 +375,7 @@ function cardOf(
  * cards that match the filters, each with where the student lives today,
  * for ITMK the activities of their dorm it covers, and for the other
  * kinds the report of leaving and the latest report of a return with
- * who checked it, and its recommendations. A fixed number
+ * who checked it, its recommendations and its extensions. A fixed number
  * of reads, however many requests there are. Whether the account may
  * read them is checked by the caller. A card shows Lampiran only for the
  * requests `attachments` holds, when it is given.
@@ -353,18 +404,10 @@ export async function readLeaveBoard(
     shownPage,
     attachments,
   );
-  const ids = rows.map((row) => row.leave.id);
-  const [activities, returns, departures, recommendations] = await Promise.all([
-    readRowsFor(db, rows),
-    readLatestReports(db, ids),
-    readDepartures(db, ids),
-    readRecommendations(db, ids),
-  ]);
-  const reports = { returns, departures, recommendations };
   return {
     counts,
     list: {
-      cards: rows.map((row) => cardOf(row, activities, reports, now)),
+      cards: await cardsOf(db, rows, now),
       matching: total,
       page: shownPage,
     },

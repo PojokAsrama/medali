@@ -10,6 +10,7 @@ export const ACTIVITY_CATEGORIES = [
   "character_building",
   "study_together",
   "arts_and_culture",
+  "meal",
   "other",
 ] as const;
 

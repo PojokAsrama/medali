@@ -5,7 +5,7 @@ import { shownDay } from "@/ui/day";
 import { mentorLabel } from "@/ui/mentor-label";
 import { STATUS_TITLES } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
-import { fixedWords } from "./fix-words";
+import { fixedWords, roundTitle } from "./fix-words";
 import { GroupFactCells, GroupFactTitles } from "./group-fact-cells";
 import { GroupMembers } from "./group-members";
 import { MembersLink } from "./members-link";
@@ -15,11 +15,11 @@ import type { DraftGroup, StoredAssignment } from "./stored-assignment";
 const COLUMNS = 4;
 
 function GroupRow({
-  stage,
+  shown,
   group,
   openGroupId,
 }: {
-  stage: number;
+  shown: Pick<StoredAssignment, "stage" | "round">;
   group: DraftGroup;
   openGroupId: string | null | undefined;
 }) {
@@ -39,7 +39,7 @@ function GroupRow({
         </td>
         {namesMembers && (
           <td>
-            <MembersLink stage={stage} groupId={group.id} isOpen={isOpen} />
+            <MembersLink shown={shown} groupId={group.id} isOpen={isOpen} />
           </td>
         )}
       </tr>
@@ -56,8 +56,25 @@ function GroupRow({
 
 type Shown = Pick<
   StoredAssignment,
-  "stage" | "status" | "groups" | "decreeNumber" | "effectiveOn" | "savedBy"
+  | "stage"
+  | "round"
+  | "status"
+  | "groups"
+  | "decreeNumber"
+  | "effectiveOn"
+  | "savedBy"
+  | "reason"
 >;
+
+function panelTitle(stage: number, round: number, isFixed: boolean): string {
+  if (round > 0) {
+    const title = `${roundTitle(round)} tahap ${stageName(stage)}`;
+    return isFixed ? `${title} sudah ditetapkan` : `Draf ${title}`;
+  }
+  return isFixed
+    ? `Tahap ${stageName(stage)} sudah ditetapkan`
+    : "Draf penetapan";
+}
 
 /**
  * The groups of a penetapan as they are saved, to read only: the code,
@@ -86,18 +103,19 @@ export function DraftGroupsPanel({
   /** What stands under the table, for an account that may see it. */
   children?: ReactNode;
 }) {
-  const { stage, status, groups } = assignment;
+  const { stage, round, status, groups, reason } = assignment;
   const isFixed = status === "fixed";
   return (
     <section className={shared.panel}>
       <div className={styles.panelHead}>
         <div>
           <h2 className={shared.heading}>
-            {isFixed
-              ? `Tahap ${stageName(stage)} sudah ditetapkan`
-              : "Draf penetapan"}
+            {panelTitle(stage, round, isFixed)}
           </h2>
           {isFixed && <p className={styles.sub}>{fixedWords(assignment)}</p>}
+          {isFixed && reason && (
+            <p className={styles.sub}>Alasan perombakan: {reason}</p>
+          )}
         </div>
         {action ?? (
           <span className={shared.badge}>{STATUS_TITLES[status]}</span>
@@ -120,7 +138,7 @@ export function DraftGroupsPanel({
             {groups.map((group) => (
               <GroupRow
                 key={group.id}
-                stage={stage}
+                shown={assignment}
                 group={group}
                 openGroupId={openGroupId}
               />

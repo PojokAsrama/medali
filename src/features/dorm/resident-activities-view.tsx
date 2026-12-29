@@ -7,14 +7,20 @@ import { Rundown } from "./activity-detail";
 import type { ActivityRow } from "./activity-row";
 import { type ActivityState, activityState } from "./activity-state";
 import { hoursWords, placeWords } from "./activity-words";
+import { saysPlace, timeWords } from "./day-change";
+import { DayParts } from "./day-parts";
 import { HistoryTable } from "./history-table";
 import type { ResidentActivities } from "./resident-activities";
 import type { OwnAttendance } from "./resident-attendance";
 import { AttendanceNumbers } from "./resident-attendance-view";
 
 function whenAndWhere(activity: ActivityRow): string {
+  const parts = activity.dayChanges?.[0]?.parts;
   const hours = hoursWords(activity.startTime, activity.endTime);
-  return `${hours} · ${placeWords(activity.location)}`;
+  // The lines of a schedule message give their own places below.
+  const when = timeWords(hours, parts);
+  if (saysPlace(parts)) return when;
+  return `${when} · ${placeWords(activity.location)}`;
 }
 
 /** One activity of today: when and where, its state, who leads it, and Rincian. */
@@ -34,6 +40,7 @@ function TodayCard({
         </div>
         <StateBadge state={state} />
       </div>
+      <DayParts parts={activity.dayChanges?.[0]?.parts} />
       <p className={styles.quietLine}>
         Penanggung jawab: <OrganiserBadge organiser={activity.organiser} />{" "}
         {activity.organiserName}
@@ -52,6 +59,7 @@ function ComingItem({ occurrence }: { occurrence: Occurrence<ActivityRow> }) {
         <b>{activity.name}</b> <OrganiserBadge organiser={activity.organiser} />
       </span>
       <span className={shared.detail}>{whenAndWhere(activity)}</span>
+      <DayParts parts={activity.dayChanges?.[0]?.parts} />
     </li>
   );
 }
@@ -126,7 +134,10 @@ export function ResidentActivitiesView({
         <section className={styles.part}>
           <h2 className={shared.heading}>Riwayat</h2>
           <div className={shared.panel}>
-            <HistoryTable history={attendance.history} />
+            <HistoryTable
+              history={attendance.history}
+              mayClarify={attendance.mayClarify}
+            />
           </div>
         </section>
       )}

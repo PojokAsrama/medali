@@ -1,17 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { sendForm } from "@/ui/send-form";
 import { useSaveState } from "@/ui/use-save-state";
 import styles from "./activities.module.css";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { hoursWords } from "./activity-words";
 import { NOT_COUNTED_YET, type Participant } from "./count-view";
 import {
   saveAnyFloorAttendanceAction,
+  saveDutyAttendanceAction,
   saveFloorAttendanceAction,
+  saveMealAttendanceAction,
+  saveMealDutyAttendanceAction,
   saveWorshipAttendanceAction,
 } from "./floor-attendance-actions";
 import type { FloorFormState } from "./floor-attendance-form-state";
@@ -22,6 +29,7 @@ import {
 import {
   type FloorPanelView,
   type FloorRoom,
+  floorNumbers,
   floorRooms,
   floorStatusWords,
   floorTitle,
@@ -37,6 +45,11 @@ import {
   type FloorChoice,
   type FloorChoices,
 } from "./floor-choices";
+import {
+  anyFloorReportAction,
+  commanderReportAction,
+} from "./floor-report-actions";
+import { ReportButton } from "./floor-report-button";
 
 type Choose = (id: string, choice: FloorChoice) => void;
 type TickRoom = (residents: Participant[]) => void;
@@ -147,6 +160,52 @@ function RoomBox({
   );
 }
 
+/**
+ * Jumlah · Hadir · Kurang, on top of the floor for those who report it,
+ * and "Laporan", which reads what is saved.
+ */
+function FloorReport({
+  view,
+  choices,
+  byStaff,
+}: {
+  byStaff: boolean;
+  view: Extract<FloorPanelView, { kind: "open" }>;
+  choices: FloorChoices;
+}) {
+  const { activity, floor, residents, kept } = view;
+  const report = byStaff ? anyFloorReportAction : commanderReportAction;
+  const { total, present, missing } = floorNumbers(residents, choices);
+  const isFilled =
+    kept !== null &&
+    residents.length > 0 &&
+    isWholeFloorKept(residents, view.choices);
+  const isUnsaved = residents.some(
+    ({ id }) => (choices[id] ?? "absent") !== (view.choices[id] ?? "absent"),
+  );
+  return (
+    <>
+      <p className={styles.quietLine}>
+        <b>
+          Jumlah {total} · Hadir {present} · Kurang {missing}
+        </b>
+      </p>
+      <ReportButton
+        words={isFilled ? "Laporan" : "Belum diisi"}
+        heading={`Laporan Lantai ${floor.floor}`}
+        disabled={!isFilled}
+        make={() => report(activity.id, floor.dorm, floor.floor)}
+      />
+      {isFilled && isUnsaved && (
+        <p className={styles.quietLine}>
+          Laporan memakai presensi yang sudah disimpan. Simpan dulu perubahan
+          Anda.
+        </p>
+      )}
+    </>
+  );
+}
+
 /** The floor's total and a box for each room. */
 function FloorRooms({
   residents,
@@ -187,27 +246,41 @@ function FloorRooms({
 
 /** The "Simpan" for the activity, by the right each asks for. */
 function saveActionOf(activity: ActivityRow, byStaff: boolean) {
-  if (!byStaff) return saveFloorAttendanceAction;
-  if (isFilledByKerohanian(activity)) return saveWorshipAttendanceAction;
-  return saveAnyFloorAttendanceAction;
+  // A commander never fills a worship activity: there it is the officer.
+  if (isFilledByKerohanian(activity)) {
+    return byStaff ? saveWorshipAttendanceAction : saveDutyAttendanceAction;
+  }
+  if (isFilledByKonsumsi(activity)) {
+    return byStaff ? saveMealAttendanceAction : saveMealDutyAttendanceAction;
+  }
+  return byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction;
 }
 
 /**
  * The form of a floor once the activity has started: a box for each
  * room, each resident with the choice kept, and "Simpan". The form sends which
  * save of the floor it was opened on, so a save made in between is not
- * written over.
+ * written over. A meal not saved yet starts with everybody Hadir, kept only
+ * by "Simpan". With `unsavedFloors` it also offers "Simpan semua lantai".
  */
 function FloorForm({
   view,
   byStaff,
+  mayReport,
+  unsavedFloors,
 }: {
   view: Extract<FloorPanelView, { kind: "open" }>;
   byStaff: boolean;
+  mayReport: boolean;
+  unsavedFloors?: number[] | undefined;
 }) {
   const { activity, floor, day, residents, kept } = view;
   const isFilled = kept !== null && isWholeFloorKept(residents, view.choices);
-  const [choices, setChoices] = useState(view.choices);
+  const [choices, setChoices] = useState<FloorChoices>(() =>
+    isFilledByKonsumsi(activity) && kept === null
+      ? Object.fromEntries(residents.map(({ id }) => [id, "present" as const]))
+      : view.choices,
+  );
   const limits = {
     activity: view.seesReasons ? activity : NO_REASONS,
     ghuslUsedUp: new Set(view.ghuslUsedUp),
@@ -235,6 +308,9 @@ function FloorForm({
       <p className={isFilled ? styles.note : styles.warnNote}>
         {floorStatusWords(kept, residents, view.choices)}
       </p>
+      {mayReport && (
+        <FloorReport view={view} choices={choices} byStaff={byStaff} />
+      )}
       <FloorRooms
         residents={residents}
         choices={choices}
@@ -246,7 +322,26 @@ function FloorForm({
         <button type="submit" className={shared.button} disabled={pending}>
           Simpan
         </button>
+        {unsavedFloors !== undefined && (
+          <button
+            type="button"
+            className={shared.quiet}
+            disabled={pending}
+            onClick={(event) => {
+              const { form } = event.currentTarget;
+              if (form === null) return;
+              const sent = new FormData(form);
+              sent.set("semua", "1");
+              startTransition(() => save(sent));
+            }}
+          >
+            Simpan semua lantai
+          </button>
+        )}
       </div>
+      {unsavedFloors?.map((number) => (
+        <input key={number} type="hidden" name="unsaved" value={number} />
+      ))}
       <FormMessage state={state} />
     </form>
   );
@@ -257,14 +352,19 @@ function FloorForm({
  * day, and before that, or on another day, the line that says when it
  * opens. A floor of a worship activity without anyone the account fills
  * has nothing to save. `byStaff` is for an account that fills it in
- * "Penghitungan kehadiran", not as the floor's commander.
+ * "Penghitungan kehadiran", not as the floor's commander. `mayReport`
+ * is for an account that may make the report of the floor.
  */
 export function FloorPart({
   view,
   byStaff,
+  mayReport,
+  unsavedFloors,
 }: {
   view: FloorPanelView;
   byStaff: boolean;
+  mayReport: boolean;
+  unsavedFloors?: number[];
 }) {
   if (view.kind === "not_started") {
     return <p className={styles.warnNote}>{FLOOR_NOT_STARTED_WORDS}</p>;
@@ -279,7 +379,14 @@ export function FloorPart({
       </p>
     );
   }
-  return <FloorForm view={view} byStaff={byStaff} />;
+  return (
+    <FloorForm
+      view={view}
+      byStaff={byStaff}
+      mayReport={mayReport}
+      unsavedFloors={unsavedFloors}
+    />
+  );
 }
 
 /**
@@ -296,7 +403,7 @@ export function FloorAttendancePanel({ view }: { view: FloorPanelView }) {
         <b>{activity.name}</b> ·{" "}
         {hoursWords(activity.startTime, activity.endTime)}
       </p>
-      <FloorPart view={view} byStaff={false} />
+      <FloorPart view={view} byStaff={false} mayReport />
     </section>
   );
 }

@@ -3,7 +3,11 @@ import type { ReligionReach } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor, CommanderDorm } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { type CountPanelView, chosenActivity, hasStarted } from "./count-view";
@@ -43,6 +47,10 @@ export async function loadCountPanel(
       dorms: readonly CommanderDorm[];
       religions: ReligionReach;
     };
+    /** The same for the activities Konsumsi fills; none when left out. */
+    meal?: readonly CommanderDorm[];
+    /** The dorms the account may make "Laporan akumulasi" of; none when left out. */
+    recap?: readonly CommanderDorm[];
     /** Where the account sees Haid and Mandi wajib; nowhere when left out. */
     sight?: ReasonSight;
   } | null = null,
@@ -52,12 +60,31 @@ export async function loadCountPanel(
   const activity = heldOn(chosen, day);
   if (activity.byFloorCommanders && floors !== null) {
     const { floor } = floors;
-    const { dorms, religions } = isFilledByKerohanian(activity)
-      ? (floors.worship ?? NO_WORSHIP)
-      : { dorms: floors.dorms, religions: "every_religion" as const };
+    let filled: { dorms: readonly CommanderDorm[]; religions: ReligionReach } =
+      { dorms: floors.dorms, religions: "every_religion" };
+    if (isFilledByKerohanian(activity)) filled = floors.worship ?? NO_WORSHIP;
+    if (isFilledByKonsumsi(activity)) {
+      filled = { dorms: floors.meal ?? [], religions: "every_religion" };
+    }
+    const { dorms, religions } = filled;
     if (dorms.length === 0) return { kind: "by_commanders", activity };
+    // A report names the whole floor, so it needs every religion.
+    const fillsAll = religions === "every_religion";
+    // The same floors as for a report of one: those it fills, once started.
+    const mayRecap =
+      fillsAll &&
+      day === now.day &&
+      hasStarted({ ...activity, day }, now) &&
+      dorms.some((dorm) => floors.recap?.includes(dorm));
     if (floor === null || !dorms.includes(floor.dorm)) {
-      return { kind: "floors", activity, dorms, floor: null };
+      return {
+        mayRecap,
+        kind: "floors",
+        activity,
+        dorms,
+        floor: null,
+        mayReport: false,
+      };
     }
     const sight = floors.sight ?? NO_SIGHT;
     const panel = await readFloorPanel(
@@ -69,7 +96,16 @@ export async function loadCountPanel(
       sight,
       religions,
     );
-    return { kind: "floors", activity, dorms, floor: panel };
+    // A report is for staff who may fill any floor, of a floor they fill.
+    const mayReport = fillsAll && floors.dorms.includes(floor.dorm);
+    return {
+      kind: "floors",
+      activity,
+      dorms,
+      floor: panel,
+      mayReport,
+      mayRecap,
+    };
   }
   if (activity.byFloorCommanders) return { kind: "by_commanders", activity };
   const held = { ...activity, day };

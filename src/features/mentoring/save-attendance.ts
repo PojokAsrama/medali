@@ -9,13 +9,18 @@ import {
   type MarksByStudent,
   MEETINGS_PER_PERIOD,
 } from "@/mentoring/meeting-ids";
+import {
+  membersWithMeeting,
+  readOldGroupLines,
+} from "@/mentoring/meeting-owner";
 import type { Parsed } from "@/parsed";
 import { mayFillInFor } from "./attendance-groups";
 import { type AttendanceInput, NOT_SAVED_YET } from "./attendance-input";
 import { withoutMark } from "./attendance-marks";
-import { listActiveMembers } from "./group-meetings";
-import { lockGroup, readMentorOfToday } from "./held-group";
-import { meetingDayFault } from "./meeting-day";
+import { listActiveMembers, listOldMembers } from "./group-meetings";
+import { lockAnyGroup, readMentorOfToday } from "./held-group";
+import { meetingDayFault, oldGroupFault } from "./meeting-day";
+import { type OldGroupTerms, readOldGroupTerms } from "./old-attendance-groups";
 import { filledRowsFor } from "./visible-attendance";
 import {
   addMeeting,
@@ -76,6 +81,13 @@ export const MEETING_CHANGED = {
     "Daftar hadir pertemuan ini sudah berubah sejak formulir dibuka, jadi isian Anda tidak disimpan. Muat ulang halaman untuk melihat isinya yang terbaru, lalu ubah lagi bila masih perlu.",
 } as const;
 
+/** What a save answers when every member had the meeting with an old mentor. */
+export const NOBODY_HAS_MEETING = {
+  ok: false,
+  error:
+    "Daftar hadir pertemuan ini diisi oleh pengasuh lama anak asuh Anda. Muat ulang halaman, lalu pilih pertemuan berikutnya.",
+} as const;
+
 /** What "Simpan daftar hadir" tells the one who saved. */
 export interface SavedAttendance {
   number: number;
@@ -99,6 +111,28 @@ export function isListOf(
   return memberIds.every(
     (id) => Object.hasOwn(marks, id) || mayBeLeftOut.includes(id),
   );
+}
+
+/**
+ * The Aktif members who have a meeting with the group, and how many it
+ * has in all. Those of a "Kelompok lama" are the ones it held when it was
+ * formed anew.
+ */
+async function readMembersAt(
+  tx: Database,
+  { groupId, number }: AttendanceInput,
+  periodId: string,
+  old: OldGroupTerms | null,
+) {
+  const members =
+    old === null
+      ? await listActiveMembers(tx, groupId)
+      : await listOldMembers(tx, groupId);
+  const ids = members.map((member) => member.id);
+  const lines = await readOldGroupLines(tx, ids, periodId);
+  const group = { id: groupId, isOld: old !== null };
+  const own = membersWithMeeting(members, lines, group, number);
+  return { all: members.length, own };
 }
 
 /** The meeting kept for a list, with every mark kept for it, or null for none. */
@@ -131,7 +165,10 @@ async function findKept(
  * or outside the period, for a form that was opened on another state of
  * the meeting than the one kept now, a second press or a second window,
  * and for a list that is not that of the Aktif members of the group
- * today.
+ * today who have that meeting with it: see `ownerOfMeeting`.
+ * The mentor of a "Kelompok lama" fills in its lists while the period
+ * runs, up to its last meeting and the day of the regrouping, for the
+ * members it held then.
  */
 export async function saveAttendance(
   db: Database,
@@ -144,15 +181,24 @@ export async function saveAttendance(
   if (!isMeetingNumber(input.number)) return NO_SUCH_MEETING;
 
   return db.transaction(async (tx) => {
-    if (!(await lockGroup(tx, input.groupId))) return GROUP_NOT_HELD;
+    const group = await lockAnyGroup(tx, input.groupId);
+    if (group === null) return GROUP_NOT_HELD;
     const mentorId = await readMentorOfToday(tx, input.groupId);
     if (!mayFillInFor(limit, mentorId)) return GROUP_NOT_HELD;
     const period = await readRunningPeriod(tx, day);
+    const old =
+      group.isEnded && period !== null
+        ? await readOldGroupTerms(tx, input.groupId, period.id)
+        : null;
+    if (group.isEnded && old === null) return GROUP_NOT_HELD;
     if (period === null) return NO_RUNNING_PERIOD;
+    const oldFault = old && oldGroupFault(input, old);
+    if (oldFault) return { ok: false, error: oldFault };
     const dayError = meetingDayFault(input.heldOn, period, day);
     if (dayError !== null) return { ok: false, error: dayError };
-    const members = await listActiveMembers(tx, input.groupId);
-    const memberIds = members.map((member) => member.id);
+    const { all, own } = await readMembersAt(tx, input, period.id, old);
+    if (all > 0 && own.length === 0) return NOBODY_HAS_MEETING;
+    const memberIds = own.map((member) => member.id);
     const kept = await findKept(tx, period.id, input);
     // Before the members: a save from another window can give a mark to a
     // member this form left without one, and the group has not changed.

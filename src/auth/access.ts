@@ -1,7 +1,12 @@
+import {
+  WORSHIP_GROUP_RELIGIONS,
+  WORSHIP_GROUPS,
+  type WorshipGroup,
+} from "@/dorms/worship-groups";
 import { RELIGIONS, type Religion } from "@/religions";
 import { PAGES, type Page, type PageId, type TabDefinition } from "./pages";
 import type { RoleId } from "./role-ids";
-import { type Action, ROLES } from "./roles";
+import { ACTIONS_PAUSED, type Action, ROLES, type Role } from "./roles";
 
 export interface AccountForAccess {
   id: string;
@@ -20,8 +25,62 @@ export type RowLimit =
       studentIds: string[];
     };
 
+/** The actions a role allows: all of them, less its paused ones while they are paused. */
+export function actionsOf(
+  role: Pick<Role, "actions" | "pausedActions">,
+  paused: boolean = ACTIONS_PAUSED,
+): readonly Action[] {
+  const { actions, pausedActions } = role;
+  if (!paused || pausedActions === undefined) return actions;
+  return actions.filter((action) => !pausedActions.includes(action));
+}
+
+/** Whether actions are paused for an account: the pause is on and every role of it has some. */
+export function hasPausedActions(
+  roles: readonly RoleId[],
+  paused: boolean = ACTIONS_PAUSED,
+): boolean {
+  if (!paused || roles.length === 0) return false;
+  return roles.every((role) => ROLES[role].pausedActions !== undefined);
+}
+
+/** Whether a page opens for an account on a first screen of its own, not on its first tab. */
+export function opensOnOwnScreen(
+  roles: readonly RoleId[],
+  page: PageId,
+): boolean {
+  if (page !== "dorm" || !mayOpenPage(roles, page)) return false;
+  return roles.every((role) => ROLES[role].opensDormOnCards === true);
+}
+
+/**
+ * Whether a role of an account allows an action. Its paused actions are
+ * refused only when every role of the account has some: an account that
+ * also holds another role keeps all its actions.
+ */
+function allows(
+  role: RoleId,
+  action: Action,
+  roles: readonly RoleId[],
+): boolean {
+  return actionsOf(ROLES[role], hasPausedActions(roles)).includes(action);
+}
+
 export function may(roles: readonly RoleId[], action: Action): boolean {
-  return roles.some((role) => ROLES[role].actions.includes(action));
+  return roles.some((role) => allows(role, action, roles));
+}
+
+/**
+ * Whether an account may do an action at least on a floor switched on:
+ * it may anyway, or the switch of a floor gives it back. Which floor is
+ * switched on is read where the floor is known.
+ */
+export function mayWhereFloorIsOpen(
+  roles: readonly RoleId[],
+  action: Action,
+): boolean {
+  if (may(roles, action)) return true;
+  return roles.some((role) => ROLES[role].floorSwitchActions?.includes(action));
 }
 
 /**
@@ -39,7 +98,7 @@ export function dormReachForAction(
   roles: readonly RoleId[],
   action: Action,
 ): DormReach {
-  const allowing = roles.filter((role) => ROLES[role].actions.includes(action));
+  const allowing = roles.filter((role) => allows(role, action, roles));
   if (allowing.length === 0) return "none";
   if (allowing.every((role) => limitsToOwnDorm(role, action))) {
     return "own_dorm";
@@ -109,8 +168,19 @@ export function pagesForAccount(
   return pagesFor(roles).filter((page) => !needsDormResident(roles, page.id));
 }
 
-function roleHasTab(role: RoleId, page: PageId, tab: string): boolean {
-  const tabs: Partial<Record<PageId, readonly string[]>> = ROLES[role].tabs;
+type TabsByPage = Partial<Record<PageId, readonly string[]>>;
+
+/** Whether a role of an account has a tab; its paused tabs are closed when its paused actions are. */
+function roleHasTab(
+  role: RoleId,
+  page: PageId,
+  tab: string,
+  roles: readonly RoleId[],
+): boolean {
+  const tabs: TabsByPage = ROLES[role].tabs;
+  const pausedTabs: TabsByPage = ROLES[role].pausedTabs ?? {};
+  const isPaused = pausedTabs[page]?.includes(tab) ?? false;
+  if (isPaused && hasPausedActions(roles)) return false;
   return tabs[page]?.includes(tab) ?? false;
 }
 
@@ -122,7 +192,7 @@ export function tabsFor(
   const page = PAGES.find((candidate) => candidate.id === pageId);
   if (!page || !("tabs" in page)) return [];
   return page.tabs.filter((tab) =>
-    roles.some((role) => roleHasTab(role, pageId, tab.id)),
+    roles.some((role) => roleHasTab(role, pageId, tab.id, roles)),
   );
 }
 
@@ -132,7 +202,7 @@ export function mayOpenTab(
   tab: string,
 ): boolean {
   if (!mayOpenPage(roles, page)) return false;
-  return roles.some((role) => roleHasTab(role, page, tab));
+  return roles.some((role) => roleHasTab(role, page, tab, roles));
 }
 
 /** The limits of these roles of an account together. */
@@ -168,7 +238,7 @@ export function rowLimitForAction(
   action: Action,
 ): RowLimit {
   const allowing = account.roles.filter((role) =>
-    ROLES[role].actions.includes(action),
+    allows(role, action, account.roles),
   );
   return rowLimitOf(account, allowing);
 }
@@ -199,4 +269,16 @@ export function rowLimitForTab(
 ): RowLimit {
   const opening = account.roles.filter((role) => mayOpenTab([role], page, tab));
   return rowLimitOf(account, opening);
+}
+
+/** The groups of Kerohanian whose daily officers an account manages. */
+export function officerGroupsOf(roles: readonly RoleId[]): WorshipGroup[] {
+  if (!may(roles, "manage_worship_officers")) return [];
+  const reach = worshipReachOf(roles);
+  if (reach === "every_religion") return [...WORSHIP_GROUPS];
+  return WORSHIP_GROUPS.filter((group) =>
+    WORSHIP_GROUP_RELIGIONS[group].every((religion) =>
+      reach.includes(religion),
+    ),
+  );
 }

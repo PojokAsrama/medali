@@ -1,3 +1,4 @@
+import { WEEKDAY_WORDS } from "@/academic-periods/weekday-words";
 import { DORM_IDS, DORM_NAMES } from "@/dorms/dorms";
 import type { Religion } from "@/religions";
 import { shownDay } from "@/ui/day";
@@ -24,6 +25,7 @@ export const CATEGORY_WORDS: Record<ActivityCategory, string> = {
   character_building: "Pembinaan karakter",
   study_together: "Belajar bersama",
   arts_and_culture: "Kesenian dan budaya",
+  meal: "Makan",
   other: "Lainnya",
 };
 
@@ -44,15 +46,7 @@ export const RELIGION_WORDS: Record<Religion, string> = {
 };
 
 /** The days of the week, by their number: 0 is Minggu. */
-export const WEEKDAY_WORDS = [
-  "Minggu",
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-];
+export { WEEKDAY_WORDS };
 
 /** The short name of a penanggung jawab, as a badge shows it. */
 export const ORGANISER_WORDS: Record<Organiser, string> = {

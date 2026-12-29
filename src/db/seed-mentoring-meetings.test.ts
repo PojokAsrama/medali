@@ -5,6 +5,7 @@ import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import {
   mentorGroupMembers,
   mentorGroupMentors,
+  mentorGroupPastMembers,
   mentorGroups,
   mentoringAttendance,
   mentoringMeetingChanges,
@@ -19,7 +20,7 @@ const inTestDatabase = withTestDatabase();
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("the sample mentoring meetings", { timeout: 20_000 }, () => {
-  it("are meetings 1 and 2 of the running period for every group that has a mentor", async () => {
+  it("are meetings 1 and 2 of the running period for every group that has a mentor, but the one a perombakan formed today", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -33,7 +34,8 @@ describe("the sample mentoring meetings", { timeout: 20_000 }, () => {
             eq(mentorGroupMentors.groupId, mentorGroups.id),
             isNull(mentorGroupMentors.endsOn),
           ),
-        );
+        )
+        .where(isNull(mentorGroups.formedIn));
       const meetings = await db.select().from(mentoringMeetings);
 
       expect(held.length).toBeGreaterThan(0);
@@ -52,7 +54,7 @@ describe("the sample mentoring meetings", { timeout: 20_000 }, () => {
     });
   });
 
-  it("mark only Aktif members of the meeting's group", async () => {
+  it("mark only Aktif members the meeting's group has or had when it was formed anew", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -60,6 +62,7 @@ describe("the sample mentoring meetings", { timeout: 20_000 }, () => {
         .select({
           meetingGroupId: mentoringMeetings.groupId,
           memberGroupId: mentorGroupMembers.groupId,
+          oldGroupId: mentorGroupPastMembers.groupId,
           status: students.status,
         })
         .from(mentoringAttendance)
@@ -71,11 +74,16 @@ describe("the sample mentoring meetings", { timeout: 20_000 }, () => {
         .leftJoin(
           mentorGroupMembers,
           eq(mentorGroupMembers.studentId, mentoringAttendance.studentId),
+        )
+        .leftJoin(
+          mentorGroupPastMembers,
+          eq(mentorGroupPastMembers.studentId, mentoringAttendance.studentId),
         );
 
       expect(marks.length).toBeGreaterThan(0);
       for (const mark of marks) {
-        expect(mark.memberGroupId).toBe(mark.meetingGroupId);
+        const groupId = mark.oldGroupId ?? mark.memberGroupId;
+        expect(groupId).toBe(mark.meetingGroupId);
         expect(mark.status).toBe("active");
       }
     });

@@ -3,8 +3,11 @@ import { daysAfter } from "./days-after";
 const SATURDAY = 6;
 const SUNDAY = 0;
 
-/** The day of the week of a day written as year-month-day: 0 for Minggu. */
-function weekdayOf(day: string): number {
+/**
+ * The day of the week of a day written as year-month-day: 0 for Minggu,
+ * 1 for Senin to 5 for Jumat, 6 for Sabtu.
+ */
+export function weekdayOf(day: string): number {
   return new Date(`${day}T00:00:00Z`).getUTCDay();
 }
 

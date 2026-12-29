@@ -20,6 +20,8 @@ const EVEN = {
 const SHOWN: EvaluationRecap = {
   semesters: [ODD, EVEN],
   semester: ODD,
+  counsellors: [],
+  counsellor: null,
   count: 3,
   shown: {
     statements: EVALUATION_STATEMENTS.map((_, index) => ({
@@ -67,5 +69,58 @@ describe("EvaluationRecapPanel while fewer than 3 evaluations are sent", () => {
     expect(panel).not.toContain("Jumlah evaluasi");
     expect(panel).not.toContain("Rata-rata");
     expect(panel).not.toContain(EVALUATION_STATEMENTS[0]);
+  });
+});
+
+describe("Konselor on Rekap Evaluasi Konseling", () => {
+  const AYU = {
+    id: "00000000-0000-4000-8000-000000000411",
+    name: "Ayu, M.Psi.",
+  };
+  const BUDI = {
+    id: "00000000-0000-4000-8000-000000000412",
+    name: "Budi, M.Psi.",
+  };
+
+  function panelOf(recap: EvaluationRecap): string {
+    return renderToStaticMarkup(<EvaluationRecapPanel recap={recap} />);
+  }
+
+  it("offers Semua konselor first, then each Konselor, beside Semester", () => {
+    const html = panelOf({ ...SHOWN, counsellors: [AYU, BUDI] });
+
+    expect(html).toContain('aria-label="Konselor"');
+    expect(html.indexOf('aria-label="Semester"')).toBeLessThan(
+      html.indexOf('aria-label="Konselor"'),
+    );
+    expect(html).toMatch(
+      /<option value=""( selected="")?>Semua konselor<\/option>/,
+    );
+    expect(html.indexOf("Semua konselor")).toBeLessThan(
+      html.indexOf("Ayu, M.Psi."),
+    );
+    expect(html).toContain(`value="${BUDI.id}"`);
+  });
+
+  it("marks the Konselor shown as chosen", () => {
+    const html = panelOf({
+      ...SHOWN,
+      counsellors: [AYU, BUDI],
+      counsellor: AYU,
+    });
+
+    expect(html).toContain(`<option value="${AYU.id}" selected="">`);
+  });
+
+  it("offers Saya sendiri to Konselor", () => {
+    const own = { id: AYU.id, name: "Saya sendiri" };
+    const html = panelOf({ ...SHOWN, counsellors: [own] });
+
+    expect(html).toContain(">Saya sendiri</option>");
+    expect(html).not.toContain("Budi");
+  });
+
+  it("has no Konselor to pick when there is none besides Semua konselor", () => {
+    expect(panelOf(SHOWN)).not.toContain('aria-label="Konselor"');
   });
 });

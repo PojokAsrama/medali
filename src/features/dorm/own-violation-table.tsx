@@ -10,12 +10,17 @@ import { AppealForm } from "./appeal-form";
 import type { AppealStatus } from "./appeal-ids";
 import { appealStanding } from "./appeal-rules";
 import { APPEAL_BADGE_WORDS, shortReason } from "./appeal-words";
+import { FollowUpNote } from "./follow-up-note";
 import { historyAfter, NO_ROW_OPEN } from "./history-state";
 import type { OwnAppeal, OwnViolation } from "./own-violations";
 import { appealProofAddress } from "./violation-address";
 import { PointsCell, StatusBadge } from "./violation-lists";
 import { appealEndOf } from "./violation-status";
-import { punishmentText, shownHour } from "./violation-words";
+import {
+  APPEAL_THROUGH_BAM,
+  punishmentText,
+  shownHour,
+} from "./violation-words";
 
 const TITLES = [
   "Tanggal",
@@ -77,6 +82,7 @@ function RowCells({
     row.ownAppeal !== null,
     now,
     row.punishment,
+    row.fromFile,
   );
   return (
     <>
@@ -89,6 +95,7 @@ function RowCells({
         <span className={shared.typed}>
           {punishmentText(row.punishment, row.otherPunishment)}
         </span>
+        <FollowUpNote row={row} closer={null} />
       </td>
       <td data-title="Diumumkan">{shownHour(row.announcedAt)}</td>
       <td data-title="Status">
@@ -101,7 +108,8 @@ function RowCells({
             Ajukan advokasi
           </button>
         )}
-        {row.ownAppeal === null && standing !== "open" && "-"}
+        {standing === "through_bam" && APPEAL_THROUGH_BAM}
+        {(standing === "over" || standing === "not_appealable") && "-"}
       </td>
     </>
   );
@@ -109,8 +117,8 @@ function RowCells({
 
 /**
  * "Rekam jejak pelanggaran saya": the resident's own announced
- * violations, each with its appeal, or "Ajukan advokasi" while its
- * appeal time lasts. Under a row its form, when open, and the last
+ * violations, each with its follow-up not carried out and its appeal, or "Ajukan advokasi" while its
+ * appeal time lasts, or that its appeals go through BAM. Under a row its form, when open, and the last
  * answer to it. One form is open at a time. A table, and cards on a
  * phone.
  */

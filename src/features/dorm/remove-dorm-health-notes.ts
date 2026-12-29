@@ -23,6 +23,22 @@ export interface DormNotesRemoved {
   name: string;
 }
 
+async function hasRemovedStatus(
+  tx: Database,
+  studentId: string,
+): Promise<boolean> {
+  const [found] = await tx
+    .select({ studentId: dormHealthStatuses.studentId })
+    .from(dormHealthStatuses)
+    .where(
+      and(
+        eq(dormHealthStatuses.studentId, studentId),
+        isNotNull(dormHealthStatuses.removedAt),
+      ),
+    );
+  return found !== undefined;
+}
+
 async function hasRemovedNotes(
   tx: Database,
   studentId: string,
@@ -66,12 +82,16 @@ async function markRemoved(
         isNull(dormHealthStatuses.removedAt),
       ),
     )
-    .returning({ status: dormHealthStatuses.status });
-  for (const { status } of statuses) {
+    .returning({
+      status: dormHealthStatuses.status,
+      roomId: dormHealthStatuses.roomId,
+    });
+  for (const { status, roomId } of statuses) {
     await tx.insert(dormHealthStatusChanges).values({
       studentId,
       statusBefore: status,
       statusAfter: null,
+      roomBefore: roomId,
       changedBy: actorId,
       changedAt: WRITTEN_NOW,
     });
@@ -97,7 +117,9 @@ async function remove(
     today,
   );
   if (name === null) {
-    const gone = await hasRemovedNotes(tx, studentId);
+    const gone =
+      (await hasRemovedNotes(tx, studentId)) ||
+      (await hasRemovedStatus(tx, studentId));
     return gone ? NOTES_ALREADY_REMOVED : NOT_IN_DORM_HEALTH_LIST;
   }
   if (!(await markRemoved(tx, actor.id, studentId))) {

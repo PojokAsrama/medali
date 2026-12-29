@@ -126,6 +126,8 @@ describe("Penghitungan kehadiran", () => {
     const closed = panel({ kind: "by_commanders", activity });
     const open = panel({
       kind: "floors",
+      mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: null,
@@ -146,6 +148,8 @@ describe("Penghitungan kehadiran", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const shown = panel({
       kind: "floors",
+      mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: null,
@@ -164,6 +168,8 @@ describe("Penghitungan kehadiran", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const shown = panel({
       kind: "floors",
+      mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca"],
       floor: null,
@@ -180,6 +186,8 @@ describe("Penghitungan kehadiran", () => {
     const floor = { dorm: "dana_rakca", floor: 1 } as const;
     const shown = panel({
       kind: "floors",
+      mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: {
@@ -213,6 +221,8 @@ describe("Penghitungan kehadiran", () => {
     } as const;
     const shown = panel({
       kind: "floors",
+      mayReport: false,
+      mayRecap: false,
       activity,
       dorms: ["dana_rakca", "cipta_bakti"],
       floor: {
@@ -241,6 +251,8 @@ describe("Penghitungan kehadiran", () => {
     expect(
       panel({
         kind: "floors",
+        mayReport: false,
+        mayRecap: false,
         activity,
         dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_started", activity, floor },
@@ -249,6 +261,8 @@ describe("Penghitungan kehadiran", () => {
     expect(
       panel({
         kind: "floors",
+        mayReport: false,
+        mayRecap: false,
         activity,
         dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_its_day", activity, floor },

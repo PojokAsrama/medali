@@ -5,6 +5,7 @@ import {
   type CommandedFloor,
   commanderDormOf,
 } from "@/dorms/floor-commanders";
+import { WORSHIP_GROUPS, type WorshipGroup } from "@/dorms/worship-groups";
 import { firstParam, type SearchParams } from "@/ui/search-params";
 
 export const ACTIVITIES_ADDRESS = "/asrama/kegiatan";
@@ -15,26 +16,37 @@ export const ACTIVITIES_ADDRESS = "/asrama/kegiatan";
  */
 export const ACTIVITY_VIEWS = [
   "harian",
+  "mingguan",
   "rutin",
   "nonrutin",
   "komandan",
+  "petugas",
+  "konsumsi",
 ] as const;
 
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];
 
 export const VIEW_WORDS: Record<ActivityView, string> = {
   harian: "Jadwal harian",
+  mingguan: "Mingguan",
   rutin: "Kegiatan rutin",
   nonrutin: "Kegiatan non rutin",
   komandan: "Komandan lantai",
+  petugas: "Petugas Kerohanian",
+  konsumsi: "Petugas Konsumsi",
 };
 
 /** What the Kegiatan asrama screen shows. */
 export interface ActivitiesParams {
   view: ActivityView;
-  /** The day of Jadwal harian and of Komandan lantai. */
+  /** The day of Jadwal harian and of Komandan lantai, or a day of the week of Mingguan. */
   day: string;
-  /** The page of Kegiatan non rutin, counted from 1. */
+  /**
+   * In Mingguan of another week, the day of Jadwal harian it was opened
+   * from, which "Harian" returns to; left out when that is `day`.
+   */
+  from?: string;
+  /** The page of Kegiatan non rutin, or of the files under Kegiatan rutin, from 1. */
   page: number;
   /**
    * The activity "Penghitungan kehadiran" is open on in Jadwal harian, or
@@ -46,6 +58,8 @@ export interface ActivitiesParams {
    * kehadiran", or null before one is picked.
    */
   floor: CommandedFloor | null;
+  /** The group of "Petugas Kerohanian"; left out for the first one managed. */
+  group?: WorshipGroup | undefined;
 }
 
 const PAGE = /^[1-9]\d{0,5}$/;
@@ -56,7 +70,7 @@ const LAST_DAY = "2199-12-31";
 const FLOOR_PARAM = /^([a-z_]+)-([0-9])$/;
 
 /** The floor an address names as "cipta_bakti-2", or null for none. */
-function floorParam(text: string): CommandedFloor | null {
+export function floorParam(text: string): CommandedFloor | null {
   const [, dormText = "", floorText = ""] = FLOOR_PARAM.exec(text) ?? [];
   const dorm = commanderDormOf(dormText);
   const floor = COMMANDER_FLOORS.find((each) => String(each) === floorText);
@@ -80,21 +94,35 @@ export function readActivitiesParams(
   const view = firstParam(params.lihat);
   const day = firstParam(params.tgl);
   const page = firstParam(params.hal);
+  const from = firstParam(params.dari);
   const counted = firstParam(params.hitung);
   const floor = floorParam(firstParam(params.lantai));
+  const group = WORSHIP_GROUPS.find(
+    (known) => known === firstParam(params.kelompok),
+  );
   return {
     view: ACTIVITY_VIEWS.find((known) => known === view) ?? "harian",
     day: isOpenable(day) ? day : today,
+    ...(view === "mingguan" && isOpenable(from) ? { from } : {}),
     page: PAGE.test(page) ? Number(page) : 1,
     counted: isUuid(counted) ? counted : null,
     floor,
+    ...(group === undefined ? {} : { group }),
   };
 }
 
 /** The lists an account opens: Komandan lantai only for those who may see it. */
-export function viewsFor(mayViewCommanders: boolean): ActivityView[] {
-  if (mayViewCommanders) return [...ACTIVITY_VIEWS];
-  return ACTIVITY_VIEWS.filter((view) => view !== "komandan");
+export function viewsFor(
+  mayViewCommanders: boolean,
+  mayManageOfficers = false,
+  mayManageMealOfficers = false,
+): ActivityView[] {
+  return ACTIVITY_VIEWS.filter((view) => {
+    if (view === "komandan") return mayViewCommanders;
+    if (view === "petugas") return mayManageOfficers;
+    if (view === "konsumsi") return mayManageMealOfficers;
+    return true;
+  });
 }
 
 /** What the screen opens: a list the account may not open is Jadwal harian. */
@@ -107,7 +135,8 @@ export function openedParams(
 }
 
 function hasDay(view: ActivityView): boolean {
-  return view === "harian" || view === "komandan";
+  if (view === "petugas" || view === "konsumsi") return true;
+  return view === "harian" || view === "mingguan" || view === "komandan";
 }
 
 /**
@@ -116,17 +145,22 @@ function hasDay(view: ActivityView): boolean {
  * list that has none.
  */
 export function activitiesAddress(
-  { view, day, page, counted, floor }: ActivitiesParams,
+  { view, day, from, page, counted, floor, group }: ActivitiesParams,
   today: string,
 ): string {
   const params = new URLSearchParams();
   if (view !== "harian") params.set("lihat", view);
   if (hasDay(view) && day !== today) params.set("tgl", day);
+  if (view === "mingguan" && from !== undefined && from !== day) {
+    params.set("dari", from);
+  }
   if (view === "harian" && counted !== null) params.set("hitung", counted);
   if (view === "harian" && floor !== null) {
     params.set("lantai", `${floor.dorm}-${floor.floor}`);
   }
-  if (view === "nonrutin" && page > 1) params.set("hal", String(page));
+  if (view === "petugas" && group !== undefined) params.set("kelompok", group);
+  const hasPages = view === "nonrutin" || view === "rutin";
+  if (hasPages && page > 1) params.set("hal", String(page));
   const text = params.toString();
   return text === "" ? ACTIVITIES_ADDRESS : `${ACTIVITIES_ADDRESS}?${text}`;
 }

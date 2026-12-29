@@ -51,13 +51,17 @@ export interface GroupMember {
   opensDetail: boolean;
 }
 
-/** What the page of one group shows. */
-export interface GroupDetail extends ShownGroup {
+/** What a group is, on its page. */
+export interface GroupFacts extends ShownGroup {
   id: string;
   /** Decides which accounts may open the page of its mentor. */
   studyProgramId: number;
   studyProgram: string;
   startsOn: string;
+}
+
+/** What the page of one group shows. */
+export interface GroupDetail extends GroupFacts {
   /** The newest first. */
   mentors: GroupMentorLine[];
   /**
@@ -112,7 +116,20 @@ export const MEMBER = {
   status: students.status,
 };
 
-function readMentorLines(
+/** The group a condition names, or null when there is none. */
+export async function readGroupFacts(
+  db: Database,
+  condition: SQL | undefined,
+): Promise<GroupFacts | null> {
+  const [found] = await db
+    .select(GROUP)
+    .from(mentorGroups)
+    .innerJoin(studyPrograms, eq(studyPrograms.id, mentorGroups.studyProgramId))
+    .where(condition);
+  return found ?? null;
+}
+
+export function readMentorLines(
   db: Database,
   groupId: string,
 ): Promise<GroupMentorLine[]> {
@@ -133,7 +150,8 @@ function listedIn(db: Database, groupId: string): SQL {
   return and(inArray(students.id, members), LISTED_MEMBER) ?? sql`false`;
 }
 
-function readMembers(
+/** One page of the students `listed` names, as the members table has them. */
+export function readMembers(
   db: Database,
   listed: SQL,
   detailVisible: SQL | null,
@@ -167,12 +185,11 @@ export async function readGroup(
 ): Promise<GroupAnswer> {
   // The database refuses to compare its ids with a text of another shape.
   if (!isUuid(id)) return NOT_FOUND;
-  const [found] = await db
-    .select(GROUP)
-    .from(mentorGroups)
-    .innerJoin(studyPrograms, eq(studyPrograms.id, mentorGroups.studyProgramId))
-    .where(and(eq(mentorGroups.id, id), NOT_ENDED));
-  if (!found) return NOT_FOUND;
+  const found = await readGroupFacts(
+    db,
+    and(eq(mentorGroups.id, id), NOT_ENDED),
+  );
+  if (found === null) return NOT_FOUND;
   if (!maySeeGroup(limit, found.studyProgramId)) return { kind: "refused" };
   const listed = listedIn(db, id);
   const [mentors, memberCounts, sums] = await Promise.all([

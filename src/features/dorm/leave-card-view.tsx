@@ -8,7 +8,11 @@ import {
   StatusBadge,
   TimelinessBadge,
 } from "./leave-badges";
-import type { LeaveCard, RecommendationWords } from "./leave-card";
+import type {
+  ExtensionWords,
+  LeaveCard,
+  RecommendationWords,
+} from "./leave-card";
 import { coveredWords } from "./leave-cover";
 import type { LeaveReviewer } from "./leave-ids";
 import { REVIEWER_WORDS, timeLabels } from "./leave-words";
@@ -54,6 +58,12 @@ function recommendationWords(recommendation: RecommendationWords): string {
   return note === "" ? who : `${who} · ${note}`;
 }
 
+/** The time before and the new one, who, when and why. */
+function extensionWords(extension: ExtensionWords): string {
+  const { from, to, by, at, reason } = extension;
+  return `${from} menjadi ${to} · ${by} · ${at} · ${reason}`;
+}
+
 function orDash(words: string): string {
   return words === "" ? "-" : words;
 }
@@ -65,7 +75,7 @@ function orDash(words: string): string {
  * Kontak or, for ITMK, the dorm activities it covers, and Lampiran, the
  * picture pressed to open it, when one was sent. Who decided it and
  * their note, who recommended it, in a frame coloured by the first of
- * them, the actual return with who recorded it, and any warning,
+ * them, each extension of the return time, the actual return with who recorded it, and any warning,
  * follow. `children` holds what the card offers below that.
  */
 export function LeaveCardView({
@@ -130,6 +140,11 @@ export function LeaveCardView({
             {card.decision.note !== "" && ` · ${card.decision.note}`}
           </Fact>
         )}
+        {card.extensions.map((extension) => (
+          <Fact key={extension.id} title="Jam kembali diperpanjang">
+            {extensionWords(extension)}
+          </Fact>
+        ))}
         {card.returned && (
           <Fact title="Kembali aktual">
             {card.returned.at}{" "}

@@ -34,6 +34,13 @@ export const UNKNOWN_STUDY_PROGRAM = {
   error: "Prodi peserta tidak ditemukan. Muat ulang halaman, lalu pilih lagi.",
 } as const;
 
+/** A type of violation switched off since the form opened, or not in the list. */
+export const TYPE_NOT_ON_LIST = {
+  ok: false,
+  error:
+    "Jenis pelanggaran yang dipilih sudah dinonaktifkan atau tidak ada di daftar. Muat ulang halaman, lalu pilih lagi.",
+} as const;
+
 /** A one-off activity of a day gone by is kept as it was held. */
 export const ONE_OFF_IS_PAST = {
   ok: false,

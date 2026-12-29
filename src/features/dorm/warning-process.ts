@@ -4,6 +4,7 @@ import {
   dormActivityVersions,
   dormAttendanceCounts,
   dormClarifications,
+  dormFollowUpMarks,
   dormViolationAppeals,
   dormViolations,
   students,
@@ -15,6 +16,7 @@ import {
   ANNOUNCED_FIELDS,
   type AnnouncedViolation,
   APPEAL_OF_VIOLATION,
+  FOLLOW_UP_OF_VIOLATION,
 } from "./violation-announcement";
 import { escalatedBy, inPeriodDays } from "./violation-conditions";
 import {
@@ -117,6 +119,7 @@ function readCounted(
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
     .leftJoin(dormViolationAppeals, APPEAL_OF_VIOLATION)
+    .leftJoin(dormFollowUpMarks, FOLLOW_UP_OF_VIOLATION)
     .where(and(student, escalatedBy(now), inPeriodDays(semester.days)))
     .orderBy(desc(dormViolations.day), asc(dormViolations.id));
 }

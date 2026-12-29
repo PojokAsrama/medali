@@ -8,8 +8,7 @@ import {
 import {
   DEFAULT_CALL_PLACE,
   DEFAULT_CALL_TIME,
-  SP1_POINTS,
-  SP2_POINTS,
+  SP_POINTS,
   type WarningLevel,
 } from "@/features/dorm/warning-ids";
 import { SAMPLE_VIOLATION_RESIDENTS } from "./sample-dorm-violations";
@@ -25,10 +24,12 @@ export const SAMPLE_WARNING_RESIDENTS = {
   called: SAMPLE_VIOLATION_RESIDENTS,
   /** Given SP 1, with one violation more since. */
   firstLetter: SAMPLE_VIOLATION_RESIDENTS + 1,
-  /** Given SP 1 and SP 2, with the proposal to Kepala Unit, Diajukan. */
-  secondLetter: SAMPLE_VIOLATION_RESIDENTS + 2,
-  /** Given SP 1 and SP 2, with the proposal Diproses by Kepala Unit. */
+  /** Given all three SPs, with the proposal to Kepala Unit, Diajukan. */
+  thirdLetter: SAMPLE_VIOLATION_RESIDENTS + 2,
+  /** Given all three SPs, with the proposal Diproses by Kepala Unit. */
   handledLetter: SAMPLE_VIOLATION_RESIDENTS + 3,
+  /** Given SP 1 and SP 2, and called for SP 3, not scheduled yet. */
+  secondLetter: SAMPLE_VIOLATION_RESIDENTS + 4,
 } as const;
 
 /**
@@ -43,9 +44,10 @@ export const SAMPLE_WARNING_TYPE_NAMES = [
 /** The points each of those types has in the starting list. */
 export const SAMPLE_WARNING_POINTS = 10;
 
-/** How many of them reach SP 1, and SP 2 in all: 5 and 10. */
-const TO_FIRST = SP1_POINTS / SAMPLE_WARNING_POINTS;
-const TO_SECOND = SP2_POINTS / SAMPLE_WARNING_POINTS;
+/** How many of them reach SP 1, SP 2 and SP 3 in all: 4, 5 and 7. */
+const TO_FIRST = Math.ceil(SP_POINTS[1] / SAMPLE_WARNING_POINTS);
+const TO_SECOND = Math.ceil(SP_POINTS[2] / SAMPLE_WARNING_POINTS);
+const TO_THIRD = Math.ceil(SP_POINTS[3] / SAMPLE_WARNING_POINTS);
 
 /** A reduction by Pengelola Asrama of a sample violation. */
 export interface SampleReduction {
@@ -79,7 +81,7 @@ export interface SampleIssue {
   proposalNote: string;
 }
 
-/** Kepala Unit marking the proposal of a sample SP 2 Diproses. */
+/** Kepala Unit marking the proposal of a sample SP 3 Diproses. */
 export interface SampleHandling {
   at: Date;
   note: string;
@@ -91,7 +93,7 @@ export interface SampleLetter {
   level: WarningLevel;
   call: SampleCall;
   issue: SampleIssue | null;
-  /** The handling of the proposal of an SP 2, or null while it is Diajukan. */
+  /** The handling of the proposal of an SP 3, or null while it is Diajukan. */
   handling: SampleHandling | null;
 }
 
@@ -144,6 +146,23 @@ function violationsOf(
   return made;
 }
 
+/**
+ * The violations of a resident that reach all three SPs, those of each
+ * SP from their own number of days before today onwards.
+ */
+function violationsToThird(
+  resident: number,
+  [first, second, third]: [number, number, number],
+  today: string,
+  periodStart: string,
+): SampleCountedViolation[] {
+  return [
+    ...violationsOf(resident, TO_FIRST, first, today, periodStart),
+    ...violationsOf(resident, TO_SECOND - TO_FIRST, second, today, periodStart),
+    ...violationsOf(resident, TO_THIRD - TO_SECOND, third, today, periodStart),
+  ];
+}
+
 /** A call held so many days before today, and the SP issued after it. */
 function heldCall(
   resident: number,
@@ -167,7 +186,7 @@ function heldCall(
   };
 }
 
-/** A held call whose SP 2 proposal Kepala Unit handled at 10:00 so many days before today. */
+/** A held call whose SP 3 proposal Kepala Unit handled at 10:00 so many days before today. */
 function handledCall(
   letter: SampleLetter,
   back: number,
@@ -201,38 +220,30 @@ function reduceLatest(
 }
 
 /**
- * Four residents past the ones the other sample violations are spread
- * over, each violation of 10 points: one with 5 counted violations, 50
- * points, called for tomorrow at 16:00; one with 6, given SP 1 ten days
- * ago; one with 10, 100 points, given SP 1 fourteen days ago and SP 2
- * three days ago, with its proposal to Kepala Unit still Diajukan; and
- * one with 10, given SP 1 eighteen days ago and SP 2 seven
- * days ago, its proposal Diproses five days ago. Their violations fall
- * on the days of the running period before that. The latest violation
- * of the second was reduced five days ago, and the latest of the third
- * yesterday, each after an accepted clarification: their SPs stay, and
- * the first is still called.
+ * Five residents past the ones the other sample violations are spread
+ * over, each violation of 10 points: one with 4 counted violations, 40
+ * points, called for SP 1 tomorrow at 16:00; one with 5, given SP 1 ten
+ * days ago; two with 7, 70 points, given all three SPs, one with its
+ * proposal to Kepala Unit still Diajukan and one with it Diproses five
+ * days ago; and one with 7, given SP 1 and SP 2 and called for SP 3, its
+ * call not scheduled yet. Their violations fall on the days of the
+ * running period before that. The latest violation of the second was
+ * reduced five days ago, and the latest of the third yesterday, each
+ * after an accepted clarification: their SPs stay.
  */
 export function sampleDormWarnings(
   now: Date,
   periodStart: string,
 ): SampleWarnings {
   const today = campusDay(now);
-  const { called, firstLetter, secondLetter, handledLetter } =
+  const { called, firstLetter, secondLetter, thirdLetter, handledLetter } =
     SAMPLE_WARNING_RESIDENTS;
   const counted = [
-    ...violationsOf(handledLetter, TO_FIRST, 26, today, periodStart),
-    ...violationsOf(
-      handledLetter,
-      TO_SECOND - TO_FIRST,
-      15,
-      today,
-      periodStart,
-    ),
+    ...violationsToThird(handledLetter, [26, 16, 11], today, periodStart),
     ...violationsOf(called, TO_FIRST, 18, today, periodStart),
     ...violationsOf(firstLetter, TO_FIRST + 1, 20, today, periodStart),
-    ...violationsOf(secondLetter, TO_FIRST, 22, today, periodStart),
-    ...violationsOf(secondLetter, TO_SECOND - TO_FIRST, 12, today, periodStart),
+    ...violationsToThird(thirdLetter, [22, 12, 7], today, periodStart),
+    ...violationsToThird(secondLetter, [21, 11, 4], today, periodStart),
   ];
   const firstReduced = reduceLatest(
     counted,
@@ -243,7 +254,7 @@ export function sampleDormWarnings(
   );
   const violations = reduceLatest(
     firstReduced,
-    secondLetter,
+    thirdLetter,
     1,
     today,
     "Klarifikasi diterima: mahasiswa sedang bertugas di kegiatan kampus.",
@@ -267,33 +278,51 @@ export function sampleDormWarnings(
         "Mahasiswa mengakui pelanggaran dan berkomitmen memperbaiki kedisiplinan.",
       proposalNote: "",
     }),
-    heldCall(secondLetter, 1, 14, today, {
+    heldCall(thirdLetter, 1, 14, today, {
       result:
         "Mahasiswa hadir, mengakui keterlambatan berulang, dan berjanji tepat waktu.",
       proposalNote: "",
     }),
-    heldCall(secondLetter, 2, 3, today, {
+    heldCall(thirdLetter, 2, 8, today, {
       result:
         "Mahasiswa hadir dan mengakui pelanggaran berulang setelah menerima SP 1.",
+      proposalNote: "",
+    }),
+    heldCall(thirdLetter, 3, 3, today, {
+      result:
+        "Mahasiswa hadir dan mengakui pelanggaran berulang setelah menerima SP 2.",
       proposalNote:
-        "Pelanggaran tetap berulang setelah SP 1; diusulkan hukuman disiplin ringan.",
+        "Pelanggaran tetap berulang setelah SP 2; diusulkan hukuman disiplin ringan.",
     }),
     heldCall(handledLetter, 1, 18, today, {
       result:
         "Mahasiswa hadir, mengakui sering tidak mengikuti apel malam, dan berjanji memperbaiki.",
       proposalNote: "",
     }),
+    heldCall(handledLetter, 2, 13, today, {
+      result:
+        "Mahasiswa hadir dan mengakui masih tidak mengikuti apel malam setelah SP 1.",
+      proposalNote: "",
+    }),
     handledCall(
-      heldCall(handledLetter, 2, 7, today, {
+      heldCall(handledLetter, 3, 7, today, {
         result:
-          "Mahasiswa hadir dan mengakui masih tidak mengikuti apel malam setelah SP 1.",
+          "Mahasiswa hadir dan mengakui masih tidak mengikuti apel malam setelah SP 2.",
         proposalNote:
-          "Pelanggaran apel malam berulang setelah SP 1; mohon diproses hukuman disiplin.",
+          "Pelanggaran apel malam berulang setelah SP 2; mohon diproses hukuman disiplin.",
       }),
       5,
       today,
       "Diteruskan ke Pembina Disiplin Mahasiswa untuk pemeriksaan dan penetapan hukuman ringan.",
     ),
+    heldCall(secondLetter, 1, 13, today, {
+      result: "Mahasiswa hadir dan berjanji mematuhi tata tertib asrama.",
+      proposalNote: "",
+    }),
+    heldCall(secondLetter, 2, 7, today, {
+      result: "Mahasiswa hadir dan mengakui pelanggarannya setelah SP 1.",
+      proposalNote: "",
+    }),
   ];
   return { violations, letters };
 }

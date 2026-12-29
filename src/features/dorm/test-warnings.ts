@@ -24,15 +24,15 @@ export async function periodIdOf(db: Database, year: number): Promise<string> {
 
 /**
  * Points each violation of `addTestViolations` keeps unless told
- * otherwise: 7 of them reach SP 1 (56 points) and 6 do not (48).
+ * otherwise: 7 of them reach SP 1 (35 points) and 6 do not (30).
  */
-export const EACH_POINTS = 8;
+export const EACH_POINTS = 5;
 
 /**
  * Points each violation keeps for a check of SP 2: 12 of them reach SP 2
- * (108 points) and 11 do not (99).
+ * (48 points) and 11 do not (44).
  */
-export const EACH_POINTS_SP2 = 9;
+export const EACH_POINTS_SP2 = 4;
 
 /**
  * Violations of a resident, one a day from `firstDay` on, each announced
@@ -89,7 +89,10 @@ export async function addTestRejection(
   return { countId, clarificationId };
 }
 
-/** A call, issued as SP when `more` says so. Gives back its key. */
+/**
+ * A call, issued as SP when `letter` says so, with a proposal at SP 3
+ * unless told otherwise. Gives back its key.
+ */
 export async function addTestLetter(
   db: Database,
   letter: Pick<
@@ -100,7 +103,10 @@ export async function addTestLetter(
 ): Promise<string> {
   const [added] = await db
     .insert(dormWarningLetters)
-    .values(letter)
+    .values({
+      hasProposal: letter.level === 3 && letter.issuedAt !== undefined,
+      ...letter,
+    })
     .returning({ id: dormWarningLetters.id });
   if (!added) throw new Error("The letter was not added.");
   return added.id;

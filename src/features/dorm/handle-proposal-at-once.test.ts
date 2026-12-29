@@ -41,7 +41,7 @@ describe("Proses of a discipline proposal pressed twice at the same moment", () 
     const letterId = await addTestLetter(own.db, {
       studentId: ani,
       periodId: await periodIdOf(own.db, 2026),
-      level: 2,
+      level: 3,
       ...issuedBy(manager.id),
     });
 

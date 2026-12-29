@@ -15,15 +15,20 @@ import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
 import {
   accounts,
+  cohortAssignmentOldGroups,
+  cohortAssignments,
   mentorGroupMentors,
+  mentorGroupPastMembers,
   mentorGroups,
+  students,
   studyPrograms,
 } from "@/db/schema";
+import { ACTIVE_MEMBER } from "@/mentoring/active-member";
 import { MEMBERS } from "@/mentoring/member-count";
 import type { ShownGroup } from "@/ui/group-code";
 import { PAGE_SIZE, pageWithin } from "@/ui/list-pages";
 import type { GroupListFilters } from "./group-list-address";
-import { groupsVisibleTo } from "./visible-groups";
+import { groupsVisibleTo, oldGroupsVisibleTo } from "./visible-groups";
 
 /** One row of the Kelompok pengasuhan list. */
 export interface ListedGroup extends ShownGroup {
@@ -37,6 +42,8 @@ export interface ListedGroup extends ShownGroup {
   members: number;
   /** How many mentor lines the group has had, the one of today included. */
   mentorLines: number;
+  /** The day a "Kelompok lama" was formed anew. Left out for any other. */
+  regroupedOn?: string | null;
 }
 
 /** The mentor line of today, named apart from the lines that are counted. */
@@ -60,6 +67,25 @@ const ROW = {
   members: MEMBERS,
   mentorLines: MENTOR_LINES,
 };
+
+/** How many Aktif students a "Kelompok lama" held when it was formed anew. */
+const MEMBERS_THEN = sql`(
+  select count(*) from ${mentorGroupPastMembers}
+  inner join ${students} on ${students.id} = ${mentorGroupPastMembers.studentId}
+  where ${mentorGroupPastMembers.groupId} = ${mentorGroups.id}
+    and ${mentorGroupPastMembers.regroupedIn} is not null
+    and ${ACTIVE_MEMBER}
+)`.mapWith(Number);
+
+const REGROUPED_ON = sql<string | null>`(
+  select ${cohortAssignments.effectiveOn} from ${cohortAssignments}
+  inner join ${cohortAssignmentOldGroups}
+    on ${cohortAssignmentOldGroups.assignmentId} = ${cohortAssignments.id}
+  where ${cohortAssignmentOldGroups.groupId} = ${mentorGroups.id}
+    and ${cohortAssignments.status} = 'fixed'
+)`;
+
+const OLD_ROW = { ...ROW, members: MEMBERS_THEN, regroupedOn: REGROUPED_ON };
 
 /**
  * The name of a group as `groupName` shows it, for the database to search
@@ -92,7 +118,7 @@ function inStage(stage: number | null): SQL | undefined {
 /** The groups an account may see that match every filter. */
 function found(limit: RowLimit, filters: GroupListFilters): SQL | undefined {
   return and(
-    groupsVisibleTo(limit),
+    filters.isOld ? oldGroupsVisibleTo(limit) : groupsVisibleTo(limit),
     matchesSearch(filters.query),
     inProgram(filters.studyProgramId),
     inStage(filters.stage),
@@ -119,9 +145,14 @@ async function countGroups(
   return counted?.matching ?? 0;
 }
 
-function readRows(db: Database, condition: SQL | undefined, page: number) {
+function readRows(
+  db: Database,
+  condition: SQL | undefined,
+  page: number,
+  isOld: boolean,
+): Promise<ListedGroup[]> {
   return db
-    .select(ROW)
+    .select(isOld ? OLD_ROW : ROW)
     .from(mentorGroups)
     .innerJoin(studyPrograms, eq(studyPrograms.id, mentorGroups.studyProgramId))
     .leftJoin(mentorToday, HELD_TODAY)
@@ -159,6 +190,6 @@ export async function listGroups(
   const matching = await countGroups(db, condition);
   const given = pageWithin(page, matching);
   if (matching === 0) return { groups: [], matching, page: given };
-  const groups = await readRows(db, condition, given);
+  const groups = await readRows(db, condition, given, filters.isOld ?? false);
   return { groups, matching, page: given };
 }

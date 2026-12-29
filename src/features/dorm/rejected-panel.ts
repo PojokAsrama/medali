@@ -12,7 +12,7 @@ import { roomWords } from "./leave-list";
 import { readStandingPage } from "./warning-calls";
 import { WARNINGS_PAGE_SIZE, type WarningLevel } from "./warning-ids";
 import { readRejected } from "./warning-process";
-import { causesOf, letterMark } from "./warning-rule";
+import { causesOf } from "./warning-rule";
 import {
   readWarningSemester,
   standingOf,
@@ -113,7 +113,7 @@ export async function readRejectedPanel(
         lastActivity: latest?.activity ?? "-",
         level: row.level,
         causes: row.level === null ? [] : causesOf(kept, row.level),
-        mark: letterMark(kept),
+        mark: row.issued,
       };
     }),
     matching,

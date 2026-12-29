@@ -158,6 +158,18 @@ describe("the shared set of UI values", () => {
     },
   );
 
+  it.each(["waiting", "agreed"])(
+    "gives the %s marks of Kalender konseling text at a contrast of 4.5 or more, in light and dark mode",
+    (kind) => {
+      for (const mode of [TOKENS.light, DARK]) {
+        const ink = resolvedValue(`--mark-${kind}-ink`, mode);
+        const fill = resolvedValue(`--mark-${kind}-fill`, mode);
+
+        expect(contrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
   it("gives gold text a contrast of 4.5 or more on the surface, in light and dark mode", () => {
     for (const mode of [TOKENS.light, DARK]) {
       const ink = resolvedValue("--gold-ink", mode);

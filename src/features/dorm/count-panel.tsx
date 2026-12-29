@@ -9,17 +9,25 @@ import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import { type ActivitiesParams, activitiesAddress } from "./activities-address";
 import { hoursOn } from "./activity-days";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByCommanders,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { SHOWN_DORMS } from "./commander-words";
 import { CountForm } from "./count-form";
 import {
   BY_FLOOR_COMMANDERS_WORDS,
   BY_KEROHANIAN_WORDS,
+  BY_KONSUMSI_WORDS,
   NOT_STARTED_WORDS,
 } from "./count-messages";
 import type { CountPanelView } from "./count-view";
 import { FloorPart } from "./floor-attendance-form";
 import { floorPlaceWords } from "./floor-attendance-view";
+import { floorRecapAction } from "./floor-report-actions";
+import { ReportButton } from "./floor-report-button";
 
 /** One chip for each activity of the day, the one counted marked. */
 function ActivityChips({
@@ -113,13 +121,14 @@ function FloorChips({
 /** Who fills the attendance of an activity filled by floor. */
 function fillerWords(activity: ActivityRow): string {
   if (isFilledByKerohanian(activity)) return BY_KEROHANIAN_WORDS;
+  if (isFilledByKonsumsi(activity)) return BY_KONSUMSI_WORDS;
   return BY_FLOOR_COMMANDERS_WORDS;
 }
 
 /** What one who may fill floors is told above them. */
 function floorsNote(activity: ActivityRow): string {
   const filler = fillerWords(activity);
-  if (isFilledByKerohanian(activity)) {
+  if (!isFilledByCommanders(activity)) {
     return `${filler}. Pilih asrama dan lantai.`;
   }
   return `${filler}. Anda juga dapat mengisinya: pilih asrama dan lantai.`;
@@ -135,10 +144,19 @@ function FloorsPart({
   params: ActivitiesParams;
   today: string;
 }) {
-  const { activity, dorms, floor } = view;
+  const { activity, dorms, floor, mayReport, mayRecap } = view;
   return (
     <>
       <p className={styles.note}>{floorsNote(activity)}</p>
+      {mayRecap && (
+        <ReportButton
+          // Made anew for each activity, so no text of another stays.
+          key={activity.id}
+          words="Laporan akumulasi"
+          heading="Laporan akumulasi"
+          make={() => floorRecapAction(activity.id)}
+        />
+      )}
       <FloorChips
         activityId={activity.id}
         dorms={dorms}
@@ -156,6 +174,7 @@ function FloorsPart({
             key={`${activity.id} ${floor.floor.dorm} ${floor.floor.floor}`}
             view={floor}
             byStaff
+            mayReport={mayReport}
           />
         </>
       )}

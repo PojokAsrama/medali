@@ -1,7 +1,9 @@
+import { isUuid } from "@/db/is-uuid";
 import { firstParam, type SearchParams } from "@/ui/search-params";
 import { searchText } from "@/ui/search-text";
 import { CLARIFICATION_STATUS_WORDS } from "./clarification-card";
 import type { ClarificationStatus } from "./clarification-reasons";
+import { readLevel } from "./schedule-list-address";
 
 /*
  * Read by the filters in the browser, so nothing here may take from the
@@ -41,6 +43,10 @@ export interface ClarificationFilters {
   /** The text to find in a name or a NIM. Empty when nothing is searched. */
   query: string;
   status: ClarificationChoice;
+  /** The number of the tahap of the activity, or null for every tahap. */
+  stage: number | null;
+  /** The schedule chosen, or null for every activity. */
+  scheduleId: string | null;
 }
 
 export interface ClarificationListParams {
@@ -68,10 +74,13 @@ export function readClarificationListParams(
   params: SearchParams,
 ): ClarificationListParams {
   const page = firstParam(params.hal);
+  const scheduleId = firstParam(params.kegiatan);
   return {
     filters: {
       query: searchText(firstParam(params.cari)) ?? "",
       status: choiceNamed(firstParam(params.status)),
+      stage: readLevel(firstParam(params.tahap)),
+      scheduleId: isUuid(scheduleId) ? scheduleId : null,
     },
     page: PAGE.test(page) ? Number(page) : 1,
   };
@@ -90,6 +99,8 @@ export function clarificationListAddress(
   if (filters.status !== "submitted") {
     params.set("status", CLARIFICATION_CHOICES[filters.status]);
   }
+  if (filters.stage !== null) params.set("tahap", String(filters.stage));
+  if (filters.scheduleId !== null) params.set("kegiatan", filters.scheduleId);
   if (page > 1) params.set("hal", String(page));
   const search = params.toString();
   if (search === "") return CLARIFICATIONS_ADDRESS;

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { OwnRecordData } from "./own-violations";
@@ -24,6 +25,7 @@ vi.mock("./reduction-actions", () => ({
 vi.mock("./removal-actions", () => ({
   removeViolationAction: vi.fn(),
 }));
+vi.mock("./follow-up-actions", () => ({ closeFollowUpAction: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   unstable_rethrow: vi.fn(),
@@ -34,7 +36,15 @@ const NOW = new Date("2026-10-12T15:00:00Z");
 
 const BOARD: StaffViolations = {
   numbers: { announcedToday: 1, inAppeal: 1, escalated: 0 },
-  announcement: { days: [], day: null, rows: [], matching: 0, page: 1 },
+  announcement: {
+    days: [],
+    day: null,
+    rows: [],
+    matching: 0,
+    page: 1,
+    openFollowUps: 0,
+    showsOpen: false,
+  },
   rekap: { rows: [], matching: 0, page: 1 },
   semesters: [],
   semester: null,
@@ -70,9 +80,11 @@ const OWN: OwnRecordData = {
         punishment: "warning",
         otherPunishment: "",
         announcedAt: new Date("2026-10-12T14:00:00Z"),
+        fromFile: false,
         appeal: null,
         reduced: false,
         reductionReason: "",
+        followUp: null,
         ownAppeal: null,
       },
     ],
@@ -97,6 +109,8 @@ function screen(
   reduces = false,
   search = "",
   removableIds: string[] | null = null,
+  closes = false,
+  suggestions: ReactNode = null,
 ): string {
   const params = { ...readStaffViolationParams({}), query: search };
   return renderToStaticMarkup(
@@ -106,7 +120,9 @@ function screen(
       board={board}
       now={NOW}
       form={null}
+      suggestions={suggestions}
       schedule={null}
+      uploads={null}
       appeals={null}
       waitingAppeals={null}
       proposals={null}
@@ -117,6 +133,7 @@ function screen(
       callProcess={null}
       types={null}
       removableIds={removableIds}
+      closes={closes}
       ownRecord={
         <OwnRecord
           own={OWN}
@@ -163,7 +180,7 @@ describe("the resident's own screen", () => {
 
     expect(shown).toContain("Poin pelanggaran");
     expect(shown).toContain(">52<");
-    expect(shown).toContain("zona Oranye");
+    expect(shown).toContain("zona Oranye (SP 2)");
   });
 
   it("shows the room status in the tab's content, under the tab bar", () => {
@@ -242,7 +259,7 @@ describe("the staff screen", () => {
     });
 
     expect(shown).toContain(">Status</th>");
-    expect(shown).toContain("45 poin · Kuning");
+    expect(shown).toContain("45 poin · Kuning (SP 1)");
     expect(shown).toContain(">SP 2</span>");
     expect(shown).not.toContain(">SP 1</span>");
   });
@@ -276,9 +293,11 @@ function boxRow(day: string, more: Partial<AnnouncedViolation> = {}) {
     punishment: "warning",
     otherPunishment: "",
     announcedAt: new Date(`${day}T21:00:00+07:00`),
+    fromFile: false,
     appeal: null,
     reduced: false,
     reductionReason: "",
+    followUp: null,
     ...more,
   } satisfies AnnouncedViolation;
 }
@@ -309,6 +328,25 @@ function withBox(studentId = BOX_STUDENT): StaffViolations {
     },
   };
 }
+
+describe("Usulan otomatis on the staff screen", () => {
+  it("stands above the lists of the semester, and is left out for an account that does not schedule it", () => {
+    const shown = screen(
+      BOARD,
+      false,
+      "",
+      null,
+      false,
+      <h2>Usulan otomatis</h2>,
+    );
+
+    expect(shown.indexOf("Usulan otomatis")).toBeGreaterThan(-1);
+    expect(shown.indexOf("Usulan otomatis")).toBeLessThan(
+      shown.indexOf("Rekap pelanggaran per mahasiswa"),
+    );
+    expect(screen()).not.toContain("Usulan otomatis");
+  });
+});
 
 describe("the box of one student", () => {
   it("gives Pengelola Asrama Kurangi on the violation at Naik ke Pengelola only", () => {
@@ -416,6 +454,7 @@ function withAnnouncement(): StaffViolations {
   return {
     ...BOARD,
     announcement: {
+      ...BOARD.announcement,
       days: [{ day: "2026-10-11", count: 2 }],
       day: "2026-10-11",
       rows,
@@ -440,6 +479,67 @@ describe("Hapus (salah input) on Pengumuman pelanggaran", () => {
     expect(shown).toContain("Penghuni Uji Kurangi");
     expect(shown).not.toContain("Hapus (salah input)");
     expect(shown).not.toContain(">Penghapusan</th>");
+  });
+});
+
+describe("follow-ups not carried out on Pengumuman pelanggaran", () => {
+  const open = { heldDay: "2026-10-11", closedAt: null };
+
+  function withOpen(showsOpen: boolean): StaffViolations {
+    const board = withAnnouncement();
+    return {
+      ...board,
+      announcement: {
+        ...board.announcement,
+        rows: [boxRow("2026-10-09", { punishment: "tks", followUp: open })],
+        matching: 1,
+        day: showsOpen ? null : "2026-10-11",
+        openFollowUps: 1,
+        showsOpen,
+      },
+    };
+  }
+
+  it("says on the violation which follow-up is open and the day it was held", () => {
+    expect(screen(withOpen(false))).toContain(
+      "TKS belum dilaksanakan · Minggu, 11 Okt 2026",
+    );
+  });
+
+  it("offers them in place of a day, and shows them chosen", () => {
+    expect(screen(withOpen(false))).toContain(
+      '<option value="belum">Belum dilaksanakan · 1 pelanggaran</option>',
+    );
+    expect(screen(withOpen(true))).toContain(
+      '<option value="belum" selected="">Belum dilaksanakan · 1 pelanggaran</option>',
+    );
+  });
+
+  it("has Sudah dilaksanakan only for an account that closes them, on rows of others and while open", () => {
+    const button = ">Sudah dilaksanakan</button>";
+    const board = withOpen(true);
+    const rowsWith = (more: Partial<AnnouncedViolation>) => ({
+      ...board,
+      announcement: {
+        ...board.announcement,
+        rows: board.announcement.rows.map((row) => ({ ...row, ...more })),
+      },
+    });
+    const closedAt = new Date("2026-10-12T03:00:00Z");
+
+    expect(screen(board, false, "", null, true)).toContain(button);
+    expect(screen(board, false, "", [], true)).toContain(button);
+    expect(screen(board)).not.toContain(button);
+    const own = rowsWith({ studentId: OWN_STUDENT });
+    expect(screen(own, false, "", null, true)).not.toContain(button);
+    const closed = rowsWith({ followUp: { ...open, closedAt } });
+    const shown = screen(closed, false, "", null, true);
+    expect(shown).not.toContain(button);
+    expect(shown).toContain("TKS sudah dilaksanakan · Senin, 12 Okt 2026");
+  });
+
+  it("does not offer them when there is none", () => {
+    expect(screen(withAnnouncement())).not.toContain("Belum dilaksanakan");
   });
 });
 

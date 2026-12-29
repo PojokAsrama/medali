@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
+import { forbidden } from "next/navigation";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
-import { worshipReachOf } from "@/auth/access";
+import { may, officerGroupsOf, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
@@ -8,15 +9,29 @@ import type { ActivitiesParams } from "./activities-address";
 import type { ResidentGroup } from "./activity-audience";
 import { listOneOffs, listRoutines, type OneOffPage } from "./activity-lists";
 import type { ActivityRow } from "./activity-row";
+import { type WeekDay, weekOf } from "./activity-week";
 import type { DayAttendance } from "./announced-attendance";
 import { readCommanderDormsReached } from "./commander-dorms";
 import { readFloorCommanders } from "./commander-rooms";
 import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
-import { readDailyActivities } from "./daily-activities";
+import { readDailyActivities, readWeekActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
+import { type GuardPerson, readGuard } from "./dorm-guards";
+import type { FloorSwitch } from "./floor-switch-words";
+import { readFloorSwitches } from "./floor-switches";
+import {
+  type MealOfficerPanelView,
+  readMealOfficerPanel,
+} from "./meal-officer-view";
 import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
+import { mayUploadSchedule } from "./schedule-file-check";
+import { readScheduleUploads, type ScheduleUploads } from "./schedule-uploads";
+import {
+  type OfficerPanelView,
+  readOfficerPanel,
+} from "./worship-officer-view";
 
 /** What the list that is open shows. Only that list is read. */
 export type ActivitiesView =
@@ -42,7 +57,21 @@ export type ActivitiesView =
        */
       attendance: DayAttendance | null;
     }
-  | { view: "rutin"; routines: ActivityRow[] }
+  | {
+      view: "mingguan";
+      /** A day of the week shown. */
+      day: string;
+      week: WeekDay[];
+    }
+  | {
+      view: "rutin";
+      routines: ActivityRow[];
+      /**
+       * "Riwayat unggahan jadwal", for an account that may upload a
+       * schedule file; null otherwise.
+       */
+      uploads: ScheduleUploads | null;
+    }
   | { view: "nonrutin"; list: OneOffPage }
   | {
       view: "komandan";
@@ -51,7 +80,13 @@ export type ActivitiesView =
       floors: FloorCommander[];
       /** The dorms whose commander rooms the account may change that day. */
       changeable: readonly CommanderDorm[];
-    };
+      /** The switch of each floor ever changed; null for an account that may not turn floors on. */
+      switches: FloorSwitch[] | null;
+      /** The Jaga asrama of the day; null for an account that may not appoint. */
+      guard: { person: GuardPerson | null } | null;
+    }
+  | { view: "petugas"; officers: OfficerPanelView }
+  | { view: "konsumsi"; officers: MealOfficerPanelView };
 
 /** Who reads the screen, and when. */
 export interface Reader {
@@ -92,20 +127,22 @@ async function fillableFloors(
 ) {
   const { actor } = reader;
   const { day } = params;
-  const [dorms, worshipDorms, sight] = await Promise.all([
+  const [dorms, worshipDorms, meal, sight, recap] = await Promise.all([
     readCommanderDormsReached(db, actor, "fill_any_floor", day),
     readCommanderDormsReached(db, actor, "fill_worship_attendance", day),
+    readCommanderDormsReached(db, actor, "fill_meal_attendance", day),
     readReasonSight(db, actor, day),
+    readCommanderDormsReached(db, actor, "report_all_floors", day),
   ]);
   const worship = {
     dorms: worshipDorms,
     religions: worshipReachOf(actor.roles),
   };
-  return { floor: params.floor, dorms, worship, sight };
+  return { floor: params.floor, dorms, worship, meal, sight, recap };
 }
 
 /**
- * Reads the list the address asks for: one day of Jadwal harian, every
+ * Reads the list the address asks for: one day of Jadwal harian, its week, every
  * repeating activity, one page of the one-off ones, or the commander
  * rooms of one day. Whether the account may open the list is decided
  * before. Jadwal harian of
@@ -116,14 +153,41 @@ export async function loadActivitiesView(
   params: ActivitiesParams,
   reader: Reader,
 ): Promise<ActivitiesView> {
+  if (params.view === "mingguan") {
+    const rows = await readWeekActivities(db, params.day);
+    return {
+      view: "mingguan",
+      day: params.day,
+      week: weekOf(rows, params.day),
+    };
+  }
   if (params.view === "rutin") {
-    return { view: "rutin", routines: await listRoutines(db) };
+    const [routines, uploads] = await Promise.all([
+      listRoutines(db),
+      mayUploadSchedule(reader.actor)
+        ? readScheduleUploads(db, params.page)
+        : null,
+    ]);
+    return { view: "rutin", routines, uploads };
   }
   if (params.view === "nonrutin") {
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
   }
+  if (params.view === "petugas") {
+    // Opened only for an account that manages a group.
+    const groups = officerGroupsOf(reader.actor.roles);
+    const group = groups.find((each) => each === params.group) ?? groups[0];
+    if (group === undefined) forbidden();
+    const officers = await readOfficerPanel(db, group, groups, params.day);
+    return { view: "petugas", officers };
+  }
+  if (params.view === "konsumsi") {
+    if (!may(reader.actor.roles, "manage_meal_officers")) forbidden();
+    const officers = await readMealOfficerPanel(db, params.day);
+    return { view: "konsumsi", officers };
+  }
   if (params.view === "komandan") {
-    const [floors, changeable] = await Promise.all([
+    const [floors, changeable, switches, guard] = await Promise.all([
       readFloorCommanders(db, params.day),
       readCommanderDormsReached(
         db,
@@ -131,8 +195,15 @@ export async function loadActivitiesView(
         "change_floor_commanders",
         params.day,
       ),
+      may(reader.actor.roles, "open_floor_attendance")
+        ? readFloorSwitches(db)
+        : null,
+      may(reader.actor.roles, "appoint_dorm_guard")
+        ? readGuard(db, params.day).then((person) => ({ person }))
+        : null,
     ]);
-    return { view: "komandan", day: params.day, floors, changeable };
+    const day = params.day;
+    return { view: "komandan", day, floors, changeable, switches, guard };
   }
   const { attendanceVisible } = reader;
   const [activities, groups, attendance] = await Promise.all([

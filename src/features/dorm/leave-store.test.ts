@@ -39,21 +39,26 @@ function spanOf(start: string, end: string) {
 }
 
 describe("readApprovedLeaves", () => {
-  it("covers a late resident up to their return, past the end of their leave", async () => {
+  it("covers a late resident up to the end of their leave, not up to their return", async () => {
     await inTestDatabase(async (db) => {
       const studentId = await addReturned(db, "2908-10-13T18:20");
 
-      const leaves = await readApprovedLeaves(
+      const late = await readApprovedLeaves(
         db,
         spanOf("2908-10-13T17:00", "2908-10-13T18:00"),
       );
+      const during = await readApprovedLeaves(
+        db,
+        spanOf("2908-10-13T15:00", "2908-10-13T17:00"),
+      );
 
-      expect(leaves).toEqual([
+      expect(late).toEqual([]);
+      expect(during).toEqual([
         {
           studentId,
           kind: "special",
           start: campusAt("2908-10-13T09:00"),
-          end: campusAt("2908-10-13T18:20"),
+          end: campusAt("2908-10-13T16:00"),
         },
       ]);
     });

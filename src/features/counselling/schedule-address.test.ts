@@ -53,7 +53,7 @@ describe("readScheduleListParams", () => {
 
 describe("scheduleListAddress", () => {
   it("leaves out Perlu ditindaklanjuti and the first page", () => {
-    expect(scheduleListAddress("needs_action")).toBe("/konseling");
+    expect(scheduleListAddress("needs_action")).toBe("/konseling/kalender");
   });
 
   it("names every choice in a way the address reads back", () => {
@@ -83,7 +83,7 @@ describe("scheduleListAddress", () => {
       });
     }
     expect(scheduleListAddress("needs_action", 1, "called")).toBe(
-      "/konseling?jenis=pemanggilan",
+      "/konseling/kalender?jenis=pemanggilan",
     );
   });
 });
