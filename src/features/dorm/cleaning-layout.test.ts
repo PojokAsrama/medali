@@ -88,12 +88,19 @@ describe("Tempat pembersihan on a phone", () => {
     expect(ruleOf(".boxes")).toContain("composes: cards");
     expect(ruleOf(".place")).toContain("composes: resident");
   });
+
+  it("keeps the pasted list and what is read of it inside the card", () => {
+    expect(ruleOf(".pasteList")).toContain("min-width: 0;");
+    expect(ruleOf(".pasteList")).toContain("overflow-wrap: anywhere;");
+    expect(ruleOf(".pasteList textarea")).toContain("width: 100%;");
+  });
 });
 
 describe("the screen parts of Pembersihan asrama that run in the browser", () => {
   const PARTS = [
     `${FOLDER}/cleaning-places-board.tsx`,
     `${FOLDER}/cleaning-breaks-panel.tsx`,
+    `${FOLDER}/cleaning-paste-box.tsx`,
     `${FOLDER}/cleaning-place-form.tsx`,
     `${FOLDER}/cleaning-place-edit-forms.tsx`,
     `${FOLDER}/cleaning-schedule-board.tsx`,

@@ -156,11 +156,11 @@ export async function CleaningScreen({
         <h2 className={shared.heading}>Tempat pembersihan</h2>
         <p className={styles.sub}>
           Tempat yang dibersihkan bergiliran, per lantai. Tiap tempat mulai dari
-          kamar minggu ke-1, lalu setiap Senin pindah ke kamar berikutnya yang
-          berisi mahasiswa di lantai yang sama. Kamar kosong dan kamar yang
-          hanya berisi kakak pendamping tidak ikut. Perubahan tempat berlaku
-          untuk tugas mulai besok; tempat yang sudah berjalan minggu ini tetap
-          di kamarnya sampai hari Minggu.
+          kamar minggu ke-1, lalu setiap Senin pindah 7 kamar di lantai yang
+          sama, atau 5 kamar kalau jumlah kamarnya kelipatan 7. Kamar kosong dan
+          kamar yang hanya berisi kakak pendamping tidak ikut dihitung.
+          Perubahan tempat berlaku untuk tugas mulai besok; tempat yang sudah
+          berjalan minggu ini tetap di kamarnya sampai hari Minggu.
         </p>
         <CleaningPlacesBoard
           groups={groups}

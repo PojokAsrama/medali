@@ -19,7 +19,9 @@ import {
   placeRemoved,
   placeRestored,
   placesJoined,
+  placesPasted,
 } from "./cleaning-messages";
+import { type SentPaste, savePastedPlaces } from "./cleaning-paste-store";
 import { joinCleaningPlaces } from "./cleaning-place-join";
 import {
   addCleaningPlace,
@@ -40,9 +42,9 @@ async function cleaningManager(): Promise<Account> {
 }
 
 /** What a form or a button is told after a change: the refusal, or what was done. */
-function answer(
-  changed: Parsed<string>,
-  done: (value: string) => string,
+function answer<Value>(
+  changed: Parsed<Value>,
+  done: (value: Value) => string,
 ): FormState {
   if (!changed.ok) return { error: changed.error, done: null };
   revalidatePath(CLEANING_ADDRESS);
@@ -61,6 +63,19 @@ export async function addCleaningPlaceAction(
     startsOn: text(form, "startsOn"),
   });
   return answer(added, placeAdded);
+}
+
+export async function savePastedPlacesAction(
+  sent: SentPaste,
+): Promise<FormState> {
+  const manager = await cleaningManager();
+  const saved = await savePastedPlaces(database(), manager, {
+    dorm: asText(sent?.dorm),
+    floor: asText(sent?.floor),
+    startsOn: asText(sent?.startsOn),
+    list: asText(sent?.list),
+  });
+  return answer(saved, placesPasted);
 }
 
 export async function changeCleaningPlaceAction(

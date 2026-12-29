@@ -10,6 +10,7 @@ import {
   removeCleaningPlaceAction,
   restoreCleaningPlaceAction,
 } from "./cleaning-actions";
+import { CleaningPasteBox } from "./cleaning-paste-box";
 import { ChangePlaceForm, JoinPlacesForm } from "./cleaning-place-edit-forms";
 import {
   mismatchHelp,
@@ -295,13 +296,16 @@ export function CleaningPlacesBoard({
         </div>
       )}
       {mayManage && (
-        <AddPlaceForm
-          // Made anew for each dorm picked above, so it starts on that one.
-          key={formDorm}
-          dorms={groups}
-          formDorm={formDorm}
-          monday={monday}
-        />
+        <>
+          <CleaningPasteBox groups={groups} monday={monday} />
+          <AddPlaceForm
+            // Made anew for each dorm picked above, so it starts on that one.
+            key={formDorm}
+            dorms={groups}
+            formDorm={formDorm}
+            monday={monday}
+          />
+        </>
       )}
     </>
   );

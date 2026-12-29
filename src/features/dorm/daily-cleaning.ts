@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { mondayOf } from "@/academic-periods/weekdays";
 import type { Database } from "@/db/connect";
@@ -6,17 +6,15 @@ import {
   dormCleaningDays,
   dormCleaningDuties,
   dormCleaningPlaces,
-  dormRooms,
 } from "@/db/schema";
-import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { readDaysOff } from "./cleaning-breaks";
 import { DUTY_SHOWN, PLACE_OF_DUTY } from "./cleaning-schedule";
 import { type TurnPlace, turnsOfWeek } from "./cleaning-turns";
 import { readWeekRooms } from "./cleaning-week-rooms";
 import {
+  holdRoomsWithStudents,
   type RoomWithStudents,
-  readRoomsWithStudents,
 } from "./rooms-with-students";
 
 /** A duty to make: a room with its place, or null for its own room. */
@@ -91,32 +89,6 @@ async function holdPlaces(tx: Database, dorm: DormId): Promise<TurnPlace[]> {
   }));
 }
 
-/**
- * The rooms with students of a dorm, held after the places, in the order
- * every change holds them, so none is removed while it gets a duty.
- */
-async function holdRooms(
-  tx: Database,
-  dorm: DormId,
-  day: string,
-): Promise<RoomWithStudents[]> {
-  const rooms = await readRoomsWithStudents(
-    tx,
-    dorm,
-    await readDormDay(tx, day),
-  );
-  if (rooms.length === 0) return [];
-  const ids = rooms.map((room) => room.id);
-  const held = await tx
-    .select({ id: dormRooms.id })
-    .from(dormRooms)
-    .where(inArray(dormRooms.id, ids))
-    .orderBy(asc(dormRooms.id))
-    .for("key share");
-  const kept = new Set(held.map((room) => room.id));
-  return rooms.filter((room) => kept.has(room.id));
-}
-
 /** The duties of a dorm on a day that staff or a repeat gave already. */
 async function readGiven(tx: Database, dorm: DormId, day: string) {
   return tx
@@ -146,7 +118,7 @@ async function dutiesToMake(
   day: string,
 ): Promise<DutyToMake[]> {
   const places = await holdPlaces(tx, dorm);
-  const rooms = await holdRooms(tx, dorm, day);
+  const rooms = await holdRoomsWithStudents(tx, dorm, day);
   const given = await readGiven(tx, dorm, day);
   const weekRooms = await readWeekRooms(tx, [dorm], day);
   const turns = turnsOfWeek(places, rooms, mondayOf(day), weekRooms);

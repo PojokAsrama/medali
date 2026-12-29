@@ -1,6 +1,7 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, dormRooms, students } from "@/db/schema";
+import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import { type DormDay, takesRoomIn } from "@/dorms/resident-condition";
 
@@ -32,6 +33,33 @@ export async function readRoomsWithStudents(
     .innerJoin(students, eq(students.id, dormRoomPlaces.studentId))
     .where(and(eq(dormRooms.dorm, dorm), takesRoomIn(dorm, dormDay)))
     .orderBy(asc(dormRooms.floor), asc(dormRooms.number));
+}
+
+/**
+ * The rooms with students of a dorm on a day, held until the change ends.
+ * Taken after the places, in the order every change holds them, so none
+ * is removed meanwhile.
+ */
+export async function holdRoomsWithStudents(
+  tx: Database,
+  dorm: DormId,
+  day: string,
+): Promise<RoomWithStudents[]> {
+  const rooms = await readRoomsWithStudents(
+    tx,
+    dorm,
+    await readDormDay(tx, day),
+  );
+  if (rooms.length === 0) return [];
+  const ids = rooms.map((room) => room.id);
+  const held = await tx
+    .select({ id: dormRooms.id })
+    .from(dormRooms)
+    .where(inArray(dormRooms.id, ids))
+    .orderBy(asc(dormRooms.id))
+    .for("key share");
+  const kept = new Set(held.map((room) => room.id));
+  return rooms.filter((room) => kept.has(room.id));
 }
 
 /** The rooms with students of each of these dorms, by dorm. */

@@ -7,10 +7,10 @@ Group: Asrama
 
 Cleaning duties are made by the app every day, with no click, as BAM
 does now. Each place (sector) belongs to one floor of one dorm. In the
-first week staff give each place its starting room, and every Monday
-each place moves on to the next room with students on the same floor.
-Staff only set the hours and turn cleaning off for holidays or urgent
-days.
+first week staff give each place its starting room, by pasting the list
+of a floor, and every Monday each place moves on along the rooms with
+students of the same floor. Staff only set the hours and turn cleaning
+off for holidays or urgent days.
 
 ## Who it is for
 
@@ -28,9 +28,18 @@ days.
   place for the week.
 - The sample data holds the sector names of the current BAM list (the owner allowed them to be public) for both
   dorms, floor by floor, one per room.
-- When a Monday comes, then every place moves to the next room with
-  students on its floor, by room number, going round to the first room
-  after the last. Monday to Sunday the place stays the same.
+- When one of the four pastes the list of a floor, one line per place
+  with its name and week-1 room, such as "Musala - 201", then what is
+  read shows under the box at once, with the lines that are wrong, and it
+  can be corrected before it is saved. A place already there gets its new
+  start, the others are added, and nothing is removed. With one wrong
+  line nothing is saved.
+- When a Monday comes, then every place moves 7 rooms on among the rooms
+  with students of its floor, by room number, going round to the first
+  room after the last. On a floor whose rooms are a multiple of 7 it
+  moves 5, so every room still gets every place (3 on a floor whose rooms
+  are a multiple of both, which BAM does not have). Monday to Sunday the
+  place stays the same.
 - Each floor has as many places as rooms with students, so every room
   holds exactly one place, as in BAM. Kaping, Pelatih, Kowad and kakak
   pendamping rooms and empty rooms are not counted and take no place.
@@ -54,18 +63,24 @@ days.
 
 ## Not included
 
+- Opening the cleaning tab to residents, and violations for cleaning late
+  or not at all: the next piece of work.
 - A random draw (replaced by the rolling order BAM uses).
 - Shuffling again in the middle of a week.
 
 ## Decided
 
-1. Places roll weekly to the next room with students on the same floor,
-   by room number, starting from the week-1 room set on screen.
+1. Places roll weekly along the rooms with students of the same floor, by
+   room number, 7 rooms at a time or 5 when the rooms are a multiple of 7,
+   starting from the week-1 room set on screen. This is the order BAM uses
+   since 16 December 2026, so a room does not clean bathrooms for weeks
+   in a row.
 2. Duties are made every day by the app; nobody presses a button.
 3. Cleaning can be turned off per dorm for a date range with a reason.
 4. Places per floor equal rooms with students; Kaping, Pelatih, Kowad,
    kakak pendamping and empty rooms take no place. A mismatch is shown
    and fixed by joining or adding places.
+5. The list of a floor is pasted as text. No Excel or CSV is uploaded.
 
 ## Steps
 
@@ -79,3 +94,5 @@ days.
   checks.
 - [x] 5. "Sektor minggu ini" and next week for residents, and "Pembersihan
   libur".
+- [x] 6. Moving 7 rooms, or 5, every Monday, with its checks.
+- [x] 7. Pasting the places of a floor, with its checks.

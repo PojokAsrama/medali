@@ -68,6 +68,23 @@
   max-width: 100%;
 }
 
+/* "Tempel daftar tempat": the list and what is read of it, as wide as the form. */
+.pasteList {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pasteList textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.pasted {
+  composes: list from "./schedule-message.module.css";
+  margin-bottom: var(--space-sm);
+}
+
 /* What staff still have to set right about the places of a dorm. */
 .warning {
   composes: warningNote from "../../ui/data-screen.module.css";

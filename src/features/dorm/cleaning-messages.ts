@@ -56,6 +56,36 @@ export const START_NOT_MONDAY = {
   error: "Minggu ke-1 harus mulai hari Senin.",
 } as const;
 
+export const PASTE_FLOOR_REFUSED = {
+  ok: false,
+  error: "Pilih asrama dan lantai yang berisi mahasiswa.",
+} as const;
+
+export const PASTE_EMPTY = "Tempel daftar tempat lebih dulu.";
+
+export const PASTE_LINE_UNREAD =
+  "Tulis nama tempat, tanda hubung, lalu nomor kamar, misalnya Musala - 201.";
+
+export const PASTE_ROOM_TWICE =
+  "Kamar ini sudah dipakai di baris lain. Satu kamar satu tempat.";
+
+export const PASTE_NAME_TWICE = "Nama tempat ini sudah dipakai di baris lain.";
+
+export function pastedRoomUnknown(number: string, floor: number): string {
+  return `Kamar ${number} tidak ada di lantai ${floor} atau tidak berisi mahasiswa.`;
+}
+
+export function pastedNameElsewhere(floor: number): string {
+  return `Nama ini sudah dipakai tempat di lantai ${floor}.`;
+}
+
+/** What a pasted list answers for its first line that cannot be saved. */
+export function pasteRefused(fault: { line: number; reason: string }) {
+  const { line, reason } = fault;
+  const error = line === 0 ? reason : `Baris ${line}: ${reason}`;
+  return { ok: false, error } as const;
+}
+
 export const JOIN_MISSING = {
   ok: false,
   error: "Pilih tempat lain yang digabungkan.",
@@ -113,6 +143,11 @@ export const DUTY_CANCELLED = "Tugas dibatalkan.";
 
 export function placeAdded(name: string): string {
   return `Tempat ${name} ditambahkan.`;
+}
+
+/** What "Simpan daftar" answers: the duties of today stay as they were. */
+export function placesPasted(saved: { floor: number; places: number }): string {
+  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan, berlaku mulai besok.`;
 }
 
 export const PLACE_CHANGED = "Tempat diperbarui.";
