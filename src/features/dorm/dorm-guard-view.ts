@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may } from "@/auth/access";
+import { daysAfter } from "@/academic-periods/days-after";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import {
@@ -14,7 +14,12 @@ import type { ActivityRow } from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { chosenActivity } from "./count-view";
 import { readDailyActivities } from "./daily-activities";
-import { isGuardResident, readGuard } from "./dorm-guards";
+import {
+  type GuardPerson,
+  isGuardOf,
+  PICK_FROM,
+  readGuard,
+} from "./dorm-guards";
 import { readFloorPanel } from "./floor-attendance-panel";
 import {
   type FloorPanelView,
@@ -57,23 +62,13 @@ export interface GuardView {
   /** The floors of both dorms with participants at that activity. */
   floors: CommandedFloor[];
   floor: GuardFloor | null;
+  /** Jaga besok: who is appointed, and whether this Jaga may pick now. */
+  tomorrow: { day: string; guard: GuardPerson | null; mayPick: boolean };
 }
 
 const EVERY_FLOOR: CommandedFloor[] = COMMANDER_DORMS.flatMap((dorm) =>
   COMMANDER_FLOORS.map((floor) => ({ dorm, floor })),
 );
-
-/** Whether the account's student is the Jaga of the date. */
-export async function isGuardOf(
-  db: Database,
-  account: Pick<Account, "roles" | "studentId">,
-  day: string,
-): Promise<boolean> {
-  const { studentId, roles } = account;
-  if (studentId === null || !may(roles, "stand_dorm_guard")) return false;
-  if ((await readGuard(db, day))?.id !== studentId) return false;
-  return isGuardResident(db, studentId, day);
-}
 
 function shownFloor(panel: FloorPanelView): GuardFloor {
   if (panel.kind !== "open") return { kind: "not_started" };
@@ -121,7 +116,20 @@ export async function readGuardView(
     .filter((activity) => activity.byFloorCommanders)
     .map((activity) => heldOn(activity, now.day));
   const chosen = chosenActivity(activities, pick.activityId, now.day, now);
-  const nothing = { day: now.day, activities, floors: [], floor: null };
+  const next = daysAfter(now.day, 1);
+  const appointed = await readGuard(db, next);
+  const tomorrow = {
+    day: next,
+    guard: appointed,
+    mayPick: appointed === null && now.time >= PICK_FROM,
+  };
+  const nothing = {
+    day: now.day,
+    activities,
+    floors: [],
+    floor: null,
+    tomorrow,
+  };
   if (chosen === null) return { ...nothing, activity: null };
   const activity = heldOn(chosen, now.day);
   const participants = await readParticipants(db, activity, now.day);

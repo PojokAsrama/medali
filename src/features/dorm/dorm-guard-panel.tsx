@@ -3,6 +3,12 @@ import shared from "@/ui/data-screen.module.css";
 import { shownMoment } from "@/ui/day";
 import styles from "./activities.module.css";
 import { ACTIVITIES_ADDRESS } from "./activities-address";
+import { dayWords } from "./activity-words";
+import {
+  pickTomorrowGuardAction,
+  searchTomorrowGuardAction,
+} from "./dorm-guard-actions";
+import { GuardPicker } from "./dorm-guard-picker";
 import type { GuardFloor, GuardView } from "./dorm-guard-view";
 import { floorPlaceWords } from "./floor-attendance-view";
 
@@ -40,9 +46,31 @@ function Floor({ floor }: { floor: GuardFloor }) {
   );
 }
 
+function Tomorrow({ tomorrow }: { tomorrow: GuardView["tomorrow"] }) {
+  const { day, guard, mayPick } = tomorrow;
+  return (
+    <section className={styles.part}>
+      <h3 className={shared.sectionHeading}>Jaga besok · {dayWords(day)}</h3>
+      {guard !== null && <p className={styles.countWho}>{guard.name}</p>}
+      {guard === null && !mayPick && (
+        <p className={shared.empty}>
+          Belum ditunjuk. Anda dapat menunjuk mulai pukul 21.00 WIB.
+        </p>
+      )}
+      {mayPick && (
+        <GuardPicker
+          day={day}
+          search={searchTomorrowGuardAction}
+          save={pickTomorrowGuardAction}
+        />
+      )}
+    </section>
+  );
+}
+
 /** For the Jaga of today: every floor of both dorms, with nothing to save. */
 export function DormGuardPanel({ view }: { view: GuardView }) {
-  const { activities, activity, floors, floor } = view;
+  const { activities, activity, floors, floor, tomorrow } = view;
   const picked =
     floor?.kind === "open" ? `${floor.floor.dorm}-${floor.floor.floor}` : "";
   return (
@@ -89,6 +117,7 @@ export function DormGuardPanel({ view }: { view: GuardView }) {
           })}
       </ul>
       {floor !== null && <Floor floor={floor} />}
+      <Tomorrow tomorrow={tomorrow} />
     </section>
   );
 }

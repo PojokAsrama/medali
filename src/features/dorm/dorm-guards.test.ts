@@ -17,14 +17,18 @@ import {
   addTestStudent,
 } from "@/dorms/test-records";
 import {
+  ALREADY_APPOINTED,
   appointGuard,
   NOT_APPOINTER,
   NOT_GUARD_RESIDENT,
+  NOT_GUARD_TODAY,
   NOT_ROOMMATE,
   PAST_GUARD,
+  pickTomorrowGuard,
   readGuard,
   readStandIns,
   standInGuard,
+  TOO_EARLY,
 } from "./dorm-guards";
 import { addTestActor } from "./test-records";
 
@@ -145,6 +149,31 @@ describe("standing in for the Jaga", () => {
         .from(dormGuards)
         .where(eq(dormGuards.studentId, ani));
       expect(replaced?.removedBy).toBe(roommate.id);
+    });
+  });
+});
+
+describe("picking tomorrow's Jaga", () => {
+  it("is for the Jaga of today from 21.00, while none is appointed", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, budi, manager } = await addRecords(db);
+      await appointGuard(db, manager, { day: TODAY, studentId: ani }, MOMENT);
+      const guard = await addTestActor(db, "Jaga Uji", ["student"], ani);
+      const other = await addTestActor(db, "Lain Uji", ["student"], budi);
+      // 20:59 and 21:00 on campus.
+      const early = new Date("8814-10-12T13:59:00Z");
+      const nine = new Date("8814-10-12T14:00:00Z");
+      expect(await pickTomorrowGuard(db, guard, budi, early)).toEqual(
+        TOO_EARLY,
+      );
+      expect(await pickTomorrowGuard(db, other, budi, nine)).toEqual(
+        NOT_GUARD_TODAY,
+      );
+      expect(await pickTomorrowGuard(db, guard, budi, nine)).toEqual(DONE);
+      expect(await pickTomorrowGuard(db, guard, ani, nine)).toEqual(
+        ALREADY_APPOINTED,
+      );
+      expect((await readGuard(db, "8814-10-13"))?.id).toBe(budi);
     });
   });
 });

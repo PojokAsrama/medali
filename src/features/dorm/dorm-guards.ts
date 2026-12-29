@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import { daysAfter } from "@/academic-periods/days-after";
 import { may } from "@/auth/access";
@@ -37,6 +38,22 @@ export const NOT_ROOMMATE = {
   ok: false,
   error: "Hanya teman sekamar Jaga yang dapat menggantikan.",
 } as const;
+
+export const NOT_GUARD_TODAY = {
+  ok: false,
+  error: "Hanya Jaga asrama hari ini yang dapat menunjuk jaga besok.",
+} as const;
+export const TOO_EARLY = {
+  ok: false,
+  error: "Jaga besok baru dapat ditunjuk mulai pukul 21.00 WIB.",
+} as const;
+export const ALREADY_APPOINTED = {
+  ok: false,
+  error: "Jaga besok sudah ditunjuk. Muat ulang.",
+} as const;
+
+/** From when the Jaga of today picks tomorrow's, in campus time. */
+export const PICK_FROM = "21:00";
 
 /** How many residents one search offers. */
 const PICKS_SHOWN = 10;
@@ -211,4 +228,38 @@ export async function standInGuard(
     const isAdded = await addGuard(tx, actor.id, day, studentId);
     return isAdded ? ({ ok: true, value: null } as const) : GUARD_CHANGED;
   });
+}
+
+/** Whether the account's student is the Jaga of the date. */
+export async function isGuardOf(
+  db: Database,
+  account: Pick<Account, "roles" | "studentId">,
+  day: string,
+): Promise<boolean> {
+  const { studentId, roles } = account;
+  if (studentId === null || !may(roles, "stand_dorm_guard")) return false;
+  if ((await readGuard(db, day))?.id !== studentId) return false;
+  return isGuardResident(db, studentId, day);
+}
+
+/**
+ * The Jaga of today picks tomorrow's, from 21.00 and only while none is
+ * appointed.
+ */
+export async function pickTomorrowGuard(
+  db: Database,
+  actor: Resident,
+  studentId: string,
+  moment: Date = new Date(),
+): Promise<Parsed<null>> {
+  const today = campusDay(moment);
+  if (!(await isGuardOf(db, actor, today))) return NOT_GUARD_TODAY;
+  if (campusTime(moment) < PICK_FROM) return TOO_EARLY;
+  const tomorrow = daysAfter(today, 1);
+  if (!(await isGuardResident(db, studentId, tomorrow))) {
+    return NOT_GUARD_RESIDENT;
+  }
+  // One already appointed stays: the insert then adds nothing.
+  const isAdded = await addGuard(db, actor.id, tomorrow, studentId);
+  return isAdded ? { ok: true, value: null } : ALREADY_APPOINTED;
 }

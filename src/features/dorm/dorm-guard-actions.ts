@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
 import { campusDay } from "@/academic-periods/campus-day";
+import { daysAfter } from "@/academic-periods/days-after";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
@@ -16,6 +17,8 @@ import { ACTIVITIES_ADDRESS } from "./activities-address";
 import {
   appointGuard,
   type GuardPerson,
+  isGuardOf,
+  pickTomorrowGuard,
   searchGuardCandidates,
   standInGuard,
 } from "./dorm-guards";
@@ -71,4 +74,32 @@ export async function standInGuardAction(
   if (!saved.ok) return { error: saved.error, done: null };
   revalidatePath(ACTIVITIES_ADDRESS);
   return { error: null, done: "Anda sekarang Jaga asrama." };
+}
+
+/** "Tunjuk" of the Jaga of today, always for tomorrow. */
+export async function pickTomorrowGuardAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await allowed("stand_dorm_guard");
+  const studentId = text(form, "studentId");
+  if (!isUuid(studentId)) return { error: NOT_UNDERSTOOD, done: null };
+  const saved = await pickTomorrowGuard(database(), actor, studentId);
+  if (!saved.ok) return { error: saved.error, done: null };
+  revalidatePath(ACTIVITIES_ADDRESS);
+  return { error: null, done: "Jaga besok ditunjuk." };
+}
+
+/**
+ * The residents offered to the Jaga of today for tomorrow. Refused for
+ * anyone else; the date sent is not used.
+ */
+export async function searchTomorrowGuardAction(
+  _day: unknown,
+  query: unknown,
+): Promise<GuardPerson[]> {
+  const actor = await allowed("stand_dorm_guard");
+  const today = campusDay();
+  if (!(await isGuardOf(database(), actor, today))) forbidden();
+  return searchGuardCandidates(database(), query, daysAfter(today, 1));
 }
