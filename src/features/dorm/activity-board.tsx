@@ -35,6 +35,7 @@ import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
 import type { OfferedType } from "./violation-draft";
 import { WeeklyPanel } from "./weekly-panel";
+import { OfficerPanel } from "./worship-officer-panel";
 
 /** What the form needs, for an account that may change the activities. */
 export interface FormParts {
@@ -112,6 +113,9 @@ function OpenList({
         }
       />
     );
+  }
+  if (view.view === "petugas") {
+    return <OfficerPanel view={view.officers} today={now.day} />;
   }
   if (view.view === "komandan") {
     return (

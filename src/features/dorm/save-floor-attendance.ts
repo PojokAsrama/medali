@@ -1,6 +1,6 @@
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may, mayWhereFloorIsOpen, worshipReachOf } from "@/auth/access";
+import { may, mayWhereFloorIsOpen } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
@@ -44,6 +44,7 @@ import {
   choicesFor,
   type FloorChoice,
   type FloorChoices,
+  fillsHaidOnly,
   GHUSL_MONTHLY_LIMIT,
   isExcused,
   type KeptChoice,
@@ -52,6 +53,7 @@ import {
 } from "./floor-choices";
 import { isFloorOpen } from "./floor-switches";
 import { readReasonSight } from "./reason-sight";
+import { readWorshipFill } from "./worship-reach";
 
 type Commander = Pick<Account, "id" | "roles" | "studentId">;
 
@@ -66,7 +68,8 @@ function sameFloor(a: CommandedFloor | null, b: CommandedFloor): boolean {
 /**
  * Why the actor may not fill this floor of the activity on the day, or
  * null when it may: a floor with floor commanders only. One that BAM -
- * Kerohanian fills is for those who may fill the worship attendance.
+ * Kerohanian fills is for those who may fill the worship attendance, and
+ * for the officer on duty.
  * Any other is for those who may fill every floor of the dorm, and for
  * the commander of the floor.
  */
@@ -79,8 +82,9 @@ async function wrongFiller(
 ): Promise<Parsed<never> | null> {
   if (commanderFloorOf(floor) === null) return NOT_FLOOR_COMMANDER;
   if (isFilledByKerohanian(activity)) {
-    const mayFillWorship = may(actor.roles, "fill_worship_attendance");
-    return mayFillWorship ? null : NOT_WORSHIP_FILLER;
+    const { religions } = await readWorshipFill(tx, actor, floor, day);
+    const fillsNobody = religions !== "every_religion" && !religions.length;
+    return fillsNobody ? NOT_WORSHIP_FILLER : null;
   }
   const dorms = await readCommanderDormsReached(
     tx,
@@ -182,11 +186,14 @@ async function saveIn(
     return FLOOR_CHANGED;
   }
   const isWorship = isFilledByKerohanian(held);
+  const fill = isWorship
+    ? await readWorshipFill(tx, actor, sent.floor, sent.day)
+    : null;
   const participants = await readParticipants(
     tx,
     held,
     sent.day,
-    isWorship ? worshipReachOf(actor.roles) : "every_religion",
+    fill?.religions ?? "every_religion",
   );
   const residents = floorResidents(participants, sent.floor);
   // A group without residents there announces nothing for the others.
@@ -198,11 +205,15 @@ async function saveIn(
   }
 
   const sight = await readReasonSight(tx, actor, sent.day);
+  const haidOnly = fill !== null && fillsHaidOnly(fill.religions);
   const kept = await keptChoicesOf(tx, residents, choices, {
-    activity: held,
+    activity: haidOnly ? { ...held, allowsGhusl: false } : held,
     day: sent.day,
     kept: keptCount,
-    seesReasons: seesFloor(sight, sent.floor),
+    seesReasons:
+      haidOnly ||
+      seesFloor(sight, sent.floor) ||
+      (fill?.dutySeesReasons ?? false),
   });
   if (!kept.ok) return kept;
 
@@ -217,7 +228,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
   return (
     mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") ||
     may(actor.roles, "fill_any_floor") ||
-    may(actor.roles, "fill_worship_attendance")
+    may(actor.roles, "fill_worship_attendance") ||
+    may(actor.roles, "fill_worship_duty")
   );
 }
 
@@ -228,7 +240,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * Hadir with the reason Telat, those chosen Haid or Mandi wajib Izin with
  * that reason, those chosen Izin as they were kept, and every other
  * participant who lives on the floor Tidak hadir. An activity of Kategori
- * Ibadah is filled only by those who may fill the worship attendance, on
+ * Ibadah is filled by the officer on duty, on the floors of the duty, and
+ * by those who may fill the worship attendance, on
  * any floor with floor commanders, and each for the residents of its own
  * religions: the marks of the others stay as they are. Any other one is
  * filled by staff who may fill any floor, by the same rules; BAM - Kordum

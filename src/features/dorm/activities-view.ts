@@ -1,6 +1,7 @@
 import type { SQL } from "drizzle-orm";
+import { forbidden } from "next/navigation";
 import type { CampusMoment } from "@/academic-periods/campus-clock";
-import { may, worshipReachOf } from "@/auth/access";
+import { may, officerGroupsOf, worshipReachOf } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommanderDorm, FloorCommander } from "@/dorms/floor-commanders";
@@ -22,6 +23,10 @@ import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
 import { mayUploadSchedule } from "./schedule-file-check";
 import { readScheduleUploads, type ScheduleUploads } from "./schedule-uploads";
+import {
+  type OfficerPanelView,
+  readOfficerPanel,
+} from "./worship-officer-view";
 
 /** What the list that is open shows. Only that list is read. */
 export type ActivitiesView =
@@ -72,7 +77,8 @@ export type ActivitiesView =
       changeable: readonly CommanderDorm[];
       /** The switch of each floor ever changed; null for an account that may not turn floors on. */
       switches: FloorSwitch[] | null;
-    };
+    }
+  | { view: "petugas"; officers: OfficerPanelView };
 
 /** Who reads the screen, and when. */
 export interface Reader {
@@ -157,6 +163,14 @@ export async function loadActivitiesView(
   }
   if (params.view === "nonrutin") {
     return { view: "nonrutin", list: await listOneOffs(db, params.page) };
+  }
+  if (params.view === "petugas") {
+    // Opened only for an account that manages a group.
+    const groups = officerGroupsOf(reader.actor.roles);
+    const group = groups.find((each) => each === params.group) ?? groups[0];
+    if (group === undefined) forbidden();
+    const officers = await readOfficerPanel(db, group, groups, params.day);
+    return { view: "petugas", officers };
   }
   if (params.view === "komandan") {
     const [floors, changeable, switches] = await Promise.all([

@@ -8,6 +8,7 @@ import {
   mayOpenPage,
   mayOpenTab,
   needsDormResident,
+  officerGroupsOf,
   pagesFor,
   pagesForAccount,
   rowLimitForAction,
@@ -4464,6 +4465,7 @@ describe("may", () => {
       "fill_floor_attendance",
       "fill_switched_floor_attendance",
       "see_own_floor_reasons",
+      "fill_worship_duty",
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",
@@ -5867,5 +5869,17 @@ describe("turning floor attendance on in MEDALI", () => {
         switchers.includes(role),
       );
     }
+  });
+});
+
+describe("who manages the daily officers of Kerohanian", () => {
+  it("is each Kerohanian for its own group, and Kabid Sisfo and Pengelola Asrama for all", () => {
+    expect(officerGroupsOf(["bam_spiritual"])).toEqual(["islam"]);
+    expect(officerGroupsOf(["bam_kabid_sisfo"])).toHaveLength(4);
+    expect(officerGroupsOf(["dorm_manager"])).toHaveLength(4);
+  });
+
+  it("is no other role", () => {
+    expect(officerGroupsOf(["student", "bam_kordum", "bam_bphk"])).toEqual([]);
   });
 });

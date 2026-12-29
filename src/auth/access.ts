@@ -1,3 +1,8 @@
+import {
+  WORSHIP_GROUP_RELIGIONS,
+  WORSHIP_GROUPS,
+  type WorshipGroup,
+} from "@/dorms/worship-groups";
 import { RELIGIONS, type Religion } from "@/religions";
 import { PAGES, type Page, type PageId, type TabDefinition } from "./pages";
 import type { RoleId } from "./role-ids";
@@ -264,4 +269,16 @@ export function rowLimitForTab(
 ): RowLimit {
   const opening = account.roles.filter((role) => mayOpenTab([role], page, tab));
   return rowLimitOf(account, opening);
+}
+
+/** The groups of Kerohanian whose daily officers an account manages. */
+export function officerGroupsOf(roles: readonly RoleId[]): WorshipGroup[] {
+  if (!may(roles, "manage_worship_officers")) return [];
+  const reach = worshipReachOf(roles);
+  if (reach === "every_religion") return [...WORSHIP_GROUPS];
+  return WORSHIP_GROUPS.filter((group) =>
+    WORSHIP_GROUP_RELIGIONS[group].every((religion) =>
+      reach.includes(religion),
+    ),
+  );
 }

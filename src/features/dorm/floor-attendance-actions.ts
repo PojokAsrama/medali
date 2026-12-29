@@ -43,6 +43,16 @@ async function worshipFiller(): Promise<Account> {
 }
 
 /**
+ * The signed-in account when it may be a Kerohanian officer; whether it
+ * is on duty is decided by the save.
+ */
+async function officer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_worship_duty")) forbidden();
+  return account;
+}
+
+/**
  * "Simpan" of "Presensi lantai". Who saved is the signed-in account,
  * never a field. A save refused because someone else saved first reads
  * the tab anew, so a reload shows their save.
@@ -70,6 +80,15 @@ export async function saveWorshipAttendanceAction(
   form: FormData,
 ): Promise<FloorFormState> {
   const actor = await worshipFiller();
+  return saveAs(actor, before, form);
+}
+
+/** "Simpan" of a floor at a worship activity, by the officer on duty. */
+export async function saveDutyAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await officer();
   return saveAs(actor, before, form);
 }
 
