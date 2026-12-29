@@ -8,6 +8,8 @@ import { database } from "@/db/database";
 import { floorParam } from "@/features/dorm/activities-address";
 import { ActivitiesScreen } from "@/features/dorm/activities-screen";
 import { activitiesScreensOf } from "@/features/dorm/activities-screens";
+import { DormGuardPanel } from "@/features/dorm/dorm-guard-panel";
+import { readGuardView } from "@/features/dorm/dorm-guard-view";
 import { DutyPanel } from "@/features/dorm/duty-panel";
 import { readDutyView } from "@/features/dorm/duty-view";
 import { FloorAttendancePanel } from "@/features/dorm/floor-attendance-form";
@@ -59,7 +61,21 @@ async function residentPartOf(
     },
     moment,
   );
-  const dutyPart = duty === null ? null : <DutyPanel view={duty} />;
+  const guard = await readGuardView(
+    database(),
+    account,
+    {
+      activityId: firstParam(searchParams.jaga) || null,
+      floor: floorParam(firstParam(searchParams.jagalantai)),
+    },
+    moment,
+  );
+  const dutyPart = (
+    <>
+      {guard !== null && <DormGuardPanel view={guard} />}
+      {duty !== null && <DutyPanel view={duty} />}
+    </>
+  );
   if (isPaused && !seesOwn) {
     const { week, now } = answer.activities;
     return (
