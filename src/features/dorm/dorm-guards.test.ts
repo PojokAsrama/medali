@@ -149,6 +149,12 @@ describe("standing in for the Jaga", () => {
         .from(dormGuards)
         .where(eq(dormGuards.studentId, ani));
       expect(replaced?.removedBy).toBe(roommate.id);
+      // Not for a date after tomorrow.
+      const later = { day: "8814-10-14", studentId: ani };
+      await appointGuard(db, manager, later, MOMENT);
+      expect(await standInGuard(db, roommate, later.day, MOMENT)).toEqual(
+        NOT_ROOMMATE,
+      );
     });
   });
 });

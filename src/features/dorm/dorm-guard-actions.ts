@@ -3,11 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
 import { campusDay } from "@/academic-periods/campus-day";
-import { daysAfter } from "@/academic-periods/days-after";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
-import type { Action } from "@/auth/roles";
 import { database } from "@/db/database";
 import { isDay } from "@/db/is-day";
 import { isUuid } from "@/db/is-uuid";
@@ -17,7 +15,7 @@ import { ACTIVITIES_ADDRESS } from "./activities-address";
 import {
   appointGuard,
   type GuardPerson,
-  isGuardOf,
+  mayPickTomorrow,
   pickTomorrowGuard,
   searchGuardCandidates,
   standInGuard,
@@ -26,12 +24,19 @@ import {
 const NOT_UNDERSTOOD = "Permintaan tidak dikenali. Muat ulang.";
 
 /**
- * The signed-in account when its role allows the action. Any other is
+ * The signed-in account when its role may appoint the Jaga. Any other is
  * refused before anything of what it sent is read.
  */
-async function allowed(action: Action): Promise<Account> {
+async function appointer(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, action)) forbidden();
+  if (!account || !may(account.roles, "appoint_dorm_guard")) forbidden();
+  return account;
+}
+
+/** The same for what a resident does about the Jaga. */
+async function stander(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "stand_dorm_guard")) forbidden();
   return account;
 }
 
@@ -40,7 +45,7 @@ export async function appointGuardAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const actor = await allowed("appoint_dorm_guard");
+  const actor = await appointer();
   const day = text(form, "day");
   const studentId = text(form, "studentId");
   if (!isDay(day) || !isUuid(studentId)) {
@@ -57,7 +62,7 @@ export async function searchGuardCandidatesAction(
   day: unknown,
   query: unknown,
 ): Promise<GuardPerson[]> {
-  await allowed("appoint_dorm_guard");
+  await appointer();
   const asked = typeof day === "string" && isDay(day) ? day : campusDay();
   return searchGuardCandidates(database(), query, asked);
 }
@@ -67,7 +72,7 @@ export async function standInGuardAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const actor = await allowed("stand_dorm_guard");
+  const actor = await stander();
   const day = text(form, "day");
   if (!isDay(day)) return { error: NOT_UNDERSTOOD, done: null };
   const saved = await standInGuard(database(), actor, day);
@@ -81,7 +86,7 @@ export async function pickTomorrowGuardAction(
   _before: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const actor = await allowed("stand_dorm_guard");
+  const actor = await stander();
   const studentId = text(form, "studentId");
   if (!isUuid(studentId)) return { error: NOT_UNDERSTOOD, done: null };
   const saved = await pickTomorrowGuard(database(), actor, studentId);
@@ -98,8 +103,8 @@ export async function searchTomorrowGuardAction(
   _day: unknown,
   query: unknown,
 ): Promise<GuardPerson[]> {
-  const actor = await allowed("stand_dorm_guard");
-  const today = campusDay();
-  if (!(await isGuardOf(database(), actor, today))) forbidden();
-  return searchGuardCandidates(database(), query, daysAfter(today, 1));
+  const actor = await stander();
+  const allowed = await mayPickTomorrow(database(), actor);
+  if (!allowed.ok) forbidden();
+  return searchGuardCandidates(database(), query, allowed.value);
 }

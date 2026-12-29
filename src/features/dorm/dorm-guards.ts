@@ -206,6 +206,8 @@ export async function standInGuard(
   }
   const today = campusDay(moment);
   if (day < today) return PAST_GUARD;
+  // Only today and tomorrow, as the screen offers: rooms may change later.
+  if (day > daysAfter(today, 1)) return NOT_ROOMMATE;
   const guard = await readGuard(db, day);
   if (guard === null || guard.id === studentId) return NOT_ROOMMATE;
   if (!(await areRoommates(db, studentId, guard.id, today))) {
@@ -243,23 +245,36 @@ export async function isGuardOf(
 }
 
 /**
- * The Jaga of today picks tomorrow's, from 21.00 and only while none is
- * appointed.
+ * Whether the account may pick tomorrow's Jaga now: the Jaga of today,
+ * from 21.00 and only while none is appointed.
  */
+export async function mayPickTomorrow(
+  db: Database,
+  actor: Pick<Account, "roles" | "studentId">,
+  moment: Date = new Date(),
+): Promise<Parsed<string>> {
+  const today = campusDay(moment);
+  if (!(await isGuardOf(db, actor, today))) return NOT_GUARD_TODAY;
+  if (campusTime(moment) < PICK_FROM) return TOO_EARLY;
+  const tomorrow = daysAfter(today, 1);
+  if ((await readGuard(db, tomorrow)) !== null) return ALREADY_APPOINTED;
+  return { ok: true, value: tomorrow };
+}
+
+/** The Jaga of today picks tomorrow's. */
 export async function pickTomorrowGuard(
   db: Database,
   actor: Resident,
   studentId: string,
   moment: Date = new Date(),
 ): Promise<Parsed<null>> {
-  const today = campusDay(moment);
-  if (!(await isGuardOf(db, actor, today))) return NOT_GUARD_TODAY;
-  if (campusTime(moment) < PICK_FROM) return TOO_EARLY;
-  const tomorrow = daysAfter(today, 1);
+  const allowed = await mayPickTomorrow(db, actor, moment);
+  if (!allowed.ok) return allowed;
+  const tomorrow = allowed.value;
   if (!(await isGuardResident(db, studentId, tomorrow))) {
     return NOT_GUARD_RESIDENT;
   }
-  // One already appointed stays: the insert then adds nothing.
+  // One appointed in the meantime stays: the insert then adds nothing.
   const isAdded = await addGuard(db, actor.id, tomorrow, studentId);
   return isAdded ? { ok: true, value: null } : ALREADY_APPOINTED;
 }
