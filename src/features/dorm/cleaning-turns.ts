@@ -16,12 +16,24 @@ export type Turns = Map<string, RoomWithStudents>;
 export type KeptRooms = ReadonlyMap<string, string>;
 
 const DAYS_IN_WEEK = 7;
+/** How many rooms a place moves on every Senin: the first that fits. */
+const ROOMS_A_WEEK = [7, 5, 3];
 /** Any Senin: the weeks of every floor are counted from it. */
 const FIRST_MONDAY = "2000-01-03";
 const NONE_KEPT: KeptRooms = new Map();
 
 function weeksBetween(from: string, to: string): number {
   return Math.floor(daysBetween(from, to) / DAYS_IN_WEEK);
+}
+
+/**
+ * How many rooms on a place moves every Senin on a floor with this many
+ * rooms: 7, so a room does not get the bathrooms next to each other week
+ * after week, as BAM does. A step that divides the number of rooms would
+ * leave some rooms out for good, so then it is 5, and 3 when both do.
+ */
+export function roomsAWeek(rooms: number): number {
+  return ROOMS_A_WEEK.find((step) => rooms % step !== 0) ?? 1;
 }
 
 /** The oldest start first, so a place added later gives way. */
@@ -44,7 +56,7 @@ function startedPlaces(
     .sort(byStart);
 }
 
-/** The room as many rooms after the week-1 room as weeks have passed. */
+/** The room of the week, counted from the week-1 room. */
 function roomInTurn(
   { start }: StartedPlace,
   rooms: RoomWithStudents[],
@@ -53,7 +65,8 @@ function roomInTurn(
   const first = rooms.findIndex((room) => room.id === start.firstRoomId);
   if (first === -1) return undefined;
   const weeks = weeksBetween(start.startsOn, monday);
-  return rooms[(first + weeks) % rooms.length]?.id;
+  const moved = weeks * roomsAWeek(rooms.length);
+  return rooms[(first + moved) % rooms.length]?.id;
 }
 
 function turnsOfFloor(
@@ -78,7 +91,8 @@ function turnsOfFloor(
   // The rooms from the one whose week it is on, so also the places left
   // go to another room each week: first to the free rooms, then as a
   // second place of a room.
-  const turned = weeksBetween(FIRST_MONDAY, monday) % rooms.length;
+  const moved = weeksBetween(FIRST_MONDAY, monday) * roomsAWeek(rooms.length);
+  const turned = moved % rooms.length;
   const inOrder = [...rooms.slice(turned), ...rooms.slice(0, turned)];
   const unused = inOrder.filter((room) => free.has(room.id));
   const left = places.filter((place) => !turns.has(place.id));
@@ -91,7 +105,7 @@ function turnsOfFloor(
 
 /**
  * The room each place of a dorm is in for the week from `monday`: in week
- * 1 its first room, and every Senin after it the next room with students
+ * 1 its first room, and every Senin after it the room `roomsAWeek` further
  * on its floor, by number, going round after the last. `rooms` are the
  * rooms with students of the dorm, by floor and number.
  *

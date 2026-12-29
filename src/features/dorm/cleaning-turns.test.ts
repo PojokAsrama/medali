@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
-import { type TurnPlace, turnsOfWeek } from "./cleaning-turns";
+import { roomsAWeek, type TurnPlace, turnsOfWeek } from "./cleaning-turns";
 
 /** A Senin. */
 const MONDAY = "2026-11-30";
@@ -41,12 +41,58 @@ const FULL = [
   place("d", "805"),
 ];
 
+/** The rooms 801, 802 and on of a floor with this many. */
+function roomsOf(count: number) {
+  return Array.from({ length: count }, (_, at) => room(String(801 + at)));
+}
+
+/** One place for each of those rooms, starting there. */
+function floorOf(count: number): [TurnPlace, ...TurnPlace[]] {
+  const [first, ...others] = roomsOf(count).map(({ number }) =>
+    place(`p${number}`, number),
+  );
+  if (!first) throw new Error("A floor has at least one room.");
+  return [first, ...others];
+}
+
+describe("roomsAWeek", () => {
+  it("is 7, 5 for a multiple of 7, and never a step that leaves rooms out", () => {
+    expect([16, 17, 20].map(roomsAWeek)).toEqual([7, 7, 7]);
+    expect([7, 14, 21].map(roomsAWeek)).toEqual([5, 5, 5]);
+    expect(roomsAWeek(35)).toBe(3);
+  });
+});
+
 describe("turnsOfWeek", () => {
-  it("starts each place at its first room, and moves it one room on every Senin, going round", () => {
+  it("starts each place at its first room, and moves it on every Senin, going round", () => {
     expect(roomsIn(FULL, 0)).toEqual(["801", "803", "804", "805"]);
-    expect(roomsIn(FULL, 1)).toEqual(["803", "804", "805", "801"]);
-    expect(roomsIn(FULL, 3)).toEqual(["805", "801", "803", "804"]);
+    expect(roomsIn(FULL, 1)).toEqual(["805", "801", "803", "804"]);
+    expect(roomsIn(FULL, 3)).toEqual(["803", "804", "805", "801"]);
     expect(roomsIn(FULL, 4)).toEqual(roomsIn(FULL, 0));
+  });
+
+  it("moves a place 7 rooms on, or 5 on a floor whose rooms are a multiple of 7", () => {
+    const [first] = floorOf(16);
+
+    expect(roomsIn([first], 1, roomsOf(16))).toEqual(["808"]);
+    expect(roomsIn([first], 2, roomsOf(16))).toEqual(["815"]);
+    expect(roomsIn([first], 3, roomsOf(16))).toEqual(["806"]);
+    expect(roomsIn([first], 1, roomsOf(14))).toEqual(["806"]);
+  });
+
+  it("gives every room every place of its floor once in as many weeks as it has rooms", () => {
+    for (let count = 1; count <= 45; count++) {
+      const places = floorOf(count);
+      const held = new Map<string, Set<number>>();
+      for (let week = 0; week < count; week++) {
+        roomsIn(places, week, roomsOf(count)).forEach((number, at) => {
+          const had = held.get(number ?? "") ?? new Set<number>();
+          held.set(number ?? "", had.add(at));
+        });
+      }
+      expect(held.size).toBe(count);
+      for (const had of held.values()) expect(had.size).toBe(count);
+    }
   });
 
   it("gives every room one place each week while the two are as many, also with starts in other weeks", () => {
@@ -106,7 +152,7 @@ describe("turnsOfWeek", () => {
 
     expect(roomsIn([below, place("a", "801")], 1, rooms)).toEqual([
       "201",
-      "803",
+      "805",
     ]);
     expect(roomsIn([below], 1)).toEqual([undefined]);
   });

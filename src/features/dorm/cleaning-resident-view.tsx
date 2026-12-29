@@ -67,7 +67,7 @@ function SectorPanel({ own }: { own: ShownCleaning }) {
         Minggu depan: <b>{sectorWords(sectors.nextWeek)}</b>
       </p>
       <p className={styles.sub}>
-        Sektor berlaku Senin sampai Minggu, lalu pindah ke kamar berikutnya.
+        Sektor berlaku Senin sampai Minggu, lalu pindah ke kamar lain.
       </p>
     </section>
   );
