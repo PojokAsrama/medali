@@ -53,4 +53,4 @@ None.
 2. [x] Keep the staff and the duties with their history, and "Petugas
    Konsumsi" for the managers.
 3. [x] Let the officer on duty fill, and refuse everyone else.
-4. [ ] What the officer fills: Hadir at the start and "Simpan semua lantai".
+4. [x] What the officer fills: Hadir at the start and "Simpan semua lantai".
