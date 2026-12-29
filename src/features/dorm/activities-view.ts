@@ -17,6 +17,7 @@ import { loadCountPanel } from "./count-panel-view";
 import type { CountPanelView } from "./count-view";
 import { readDailyActivities, readWeekActivities } from "./daily-activities";
 import { readDayAttendance } from "./day-attendance";
+import { type GuardPerson, readGuard } from "./dorm-guards";
 import type { FloorSwitch } from "./floor-switch-words";
 import { readFloorSwitches } from "./floor-switches";
 import { readReasonSight } from "./reason-sight";
@@ -77,6 +78,8 @@ export type ActivitiesView =
       changeable: readonly CommanderDorm[];
       /** The switch of each floor ever changed; null for an account that may not turn floors on. */
       switches: FloorSwitch[] | null;
+      /** The Jaga asrama of the day; null for an account that may not appoint. */
+      guard: { person: GuardPerson | null } | null;
     }
   | { view: "petugas"; officers: OfficerPanelView };
 
@@ -173,7 +176,7 @@ export async function loadActivitiesView(
     return { view: "petugas", officers };
   }
   if (params.view === "komandan") {
-    const [floors, changeable, switches] = await Promise.all([
+    const [floors, changeable, switches, guard] = await Promise.all([
       readFloorCommanders(db, params.day),
       readCommanderDormsReached(
         db,
@@ -184,9 +187,12 @@ export async function loadActivitiesView(
       may(reader.actor.roles, "open_floor_attendance")
         ? readFloorSwitches(db)
         : null,
+      may(reader.actor.roles, "appoint_dorm_guard")
+        ? readGuard(db, params.day).then((person) => ({ person }))
+        : null,
     ]);
     const day = params.day;
-    return { view: "komandan", day, floors, changeable, switches };
+    return { view: "komandan", day, floors, changeable, switches, guard };
   }
   const { attendanceVisible } = reader;
   const [activities, groups, attendance] = await Promise.all([
