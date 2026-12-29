@@ -154,6 +154,8 @@
   --kind-study-ink: #6b5207;
   --kind-arts-fill: #fbe3ee;
   --kind-arts-ink: #96265d;
+  --kind-meal-fill: #e4f0d0;
+  --kind-meal-ink: #3f5c0e;
   --kind-other-fill: #e8ebf0;
   --kind-other-ink: #47505f;
   /*
@@ -479,6 +481,8 @@
     --kind-study-ink: #e3cb74;
     --kind-arts-fill: #421f31;
     --kind-arts-ink: #f0a9cb;
+    --kind-meal-fill: #27331a;
+    --kind-meal-ink: #c4dc97;
     --kind-other-fill: #2b3547;
     --kind-other-ink: #c3ccda;
     --gold-ink: #d4ac52;

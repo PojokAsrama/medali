@@ -28,7 +28,7 @@ const ALL = {
 } as const;
 
 describe("the words of a dorm activity", () => {
-  it("name the eight Kategori in the order the form offers them", () => {
+  it("name the nine Kategori in the order the form offers them", () => {
     const words = ACTIVITY_CATEGORIES.map(
       (category) => CATEGORY_WORDS[category],
     );
@@ -41,6 +41,7 @@ describe("the words of a dorm activity", () => {
       "Pembinaan karakter",
       "Belajar bersama",
       "Kesenian dan budaya",
+      "Makan",
       "Lainnya",
     ]);
   });

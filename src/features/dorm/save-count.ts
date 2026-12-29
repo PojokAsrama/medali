@@ -5,7 +5,7 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
 import type { Parsed } from "@/parsed";
-import { isFilledByKerohanian } from "./activity-row";
+import { isFilledByKerohanian, isFilledByKonsumsi } from "./activity-row";
 import { closeWithdrawn } from "./clarification-store";
 import type { CountMarks } from "./count-ids";
 import type { CountInput } from "./count-input";
@@ -13,6 +13,7 @@ import {
   ANNOUNCED_ALREADY,
   BY_FLOOR_COMMANDERS,
   BY_KEROHANIAN,
+  BY_KONSUMSI,
   COUNT_CHANGED,
   COUNT_NOT_ALLOWED,
   NOT_A_PARTICIPANT,
@@ -114,6 +115,7 @@ async function saveIn(
   const held = await readActivityOn(tx, sent.activityId, sent.day);
   if (held === null) return NOT_HELD_THAT_DAY;
   if (isFilledByKerohanian(held)) return BY_KEROHANIAN;
+  if (isFilledByKonsumsi(held)) return BY_KONSUMSI;
   if (held.byFloorCommanders) return BY_FLOOR_COMMANDERS;
   const now = { day: campusDay(moment), time: campusTime(moment) };
   if (!hasStarted({ ...held, day: sent.day }, now)) return NOT_STARTED;

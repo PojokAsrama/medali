@@ -9,7 +9,11 @@ import {
   commanderFloorOf,
 } from "@/dorms/floor-commanders";
 import type { Parsed } from "@/parsed";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readCommanderDormsReached } from "./commander-dorms";
 import { NOT_A_PARTICIPANT, NOT_HELD_THAT_DAY } from "./count-messages";
@@ -29,6 +33,7 @@ import {
   NOT_BY_COMMANDERS,
   NOT_FLOOR_COMMANDER,
   NOT_ITS_DAY,
+  NOT_MEAL_FILLER,
   NOT_WORSHIP_FILLER,
   REASON_NOT_ALLOWED,
 } from "./floor-attendance-messages";
@@ -52,6 +57,7 @@ import {
   seesFloor,
 } from "./floor-choices";
 import { isFloorOpen } from "./floor-switches";
+import { isMealDutyFloor } from "./meal-reach";
 import { readReasonSight } from "./reason-sight";
 import { readWorshipFill } from "./worship-reach";
 
@@ -85,6 +91,17 @@ async function wrongFiller(
     const { religions } = await readWorshipFill(tx, actor, floor, day);
     const fillsNobody = religions !== "every_religion" && !religions.length;
     return fillsNobody ? NOT_WORSHIP_FILLER : null;
+  }
+  if (isFilledByKonsumsi(activity)) {
+    const meal = await readCommanderDormsReached(
+      tx,
+      actor,
+      "fill_meal_attendance",
+      day,
+    );
+    if (meal.includes(floor.dorm)) return null;
+    const isOnDuty = await isMealDutyFloor(tx, actor, floor, day);
+    return isOnDuty ? null : NOT_MEAL_FILLER;
   }
   const dorms = await readCommanderDormsReached(
     tx,
@@ -205,15 +222,20 @@ async function saveIn(
   }
 
   const sight = await readReasonSight(tx, actor, sent.day);
+  const isMeal = isFilledByKonsumsi(held);
   const haidOnly = fill !== null && fillsHaidOnly(fill.religions);
   const kept = await keptChoicesOf(tx, residents, choices, {
-    activity: haidOnly ? { ...held, allowsGhusl: false } : held,
+    activity: {
+      allowsMenstruation: !isMeal && held.allowsMenstruation,
+      allowsGhusl: !isMeal && !haidOnly && held.allowsGhusl,
+    },
     day: sent.day,
     kept: keptCount,
     seesReasons:
-      haidOnly ||
-      seesFloor(sight, sent.floor) ||
-      (fill?.dutySeesReasons ?? false),
+      !isMeal &&
+      (haidOnly ||
+        seesFloor(sight, sent.floor) ||
+        (fill?.dutySeesReasons ?? false)),
   });
   if (!kept.ok) return kept;
 
@@ -229,6 +251,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
     mayWhereFloorIsOpen(actor.roles, "fill_floor_attendance") ||
     may(actor.roles, "fill_any_floor") ||
     may(actor.roles, "fill_worship_attendance") ||
+    may(actor.roles, "fill_meal_attendance") ||
+    may(actor.roles, "fill_meal_duty") ||
     may(actor.roles, "fill_worship_duty")
   );
 }

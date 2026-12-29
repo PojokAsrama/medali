@@ -76,6 +76,27 @@ export function isFilledByKerohanian(
   return activity.category === "worship" && activity.byFloorCommanders;
 }
 
+/**
+ * Whether Konsumsi fills the attendance of an activity by floor: one of
+ * Kategori Makan with "Presensi oleh komandan lantai".
+ */
+export function isFilledByKonsumsi(
+  activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
+): boolean {
+  return activity.category === "meal" && activity.byFloorCommanders;
+}
+
+/** Whether the floor commanders are the ones who fill it by floor. */
+export function isFilledByCommanders(
+  activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
+): boolean {
+  return (
+    activity.byFloorCommanders &&
+    !isFilledByKerohanian(activity) &&
+    !isFilledByKonsumsi(activity)
+  );
+}
+
 /** Whether an activity repeats (rutin), or takes place once (non rutin). */
 export function isRoutine(activity: Pick<ActivityRow, "pattern">): boolean {
   return activity.pattern !== ONE_OFF;

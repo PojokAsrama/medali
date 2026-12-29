@@ -3,7 +3,11 @@ import type { ReligionReach } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor, CommanderDorm } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
 import { type CountPanelView, chosenActivity, hasStarted } from "./count-view";
@@ -43,6 +47,8 @@ export async function loadCountPanel(
       dorms: readonly CommanderDorm[];
       religions: ReligionReach;
     };
+    /** The same for the activities Konsumsi fills; none when left out. */
+    meal?: readonly CommanderDorm[];
     /** The dorms the account may make "Laporan akumulasi" of; none when left out. */
     recap?: readonly CommanderDorm[];
     /** Where the account sees Haid and Mandi wajib; nowhere when left out. */
@@ -54,9 +60,13 @@ export async function loadCountPanel(
   const activity = heldOn(chosen, day);
   if (activity.byFloorCommanders && floors !== null) {
     const { floor } = floors;
-    const { dorms, religions } = isFilledByKerohanian(activity)
-      ? (floors.worship ?? NO_WORSHIP)
-      : { dorms: floors.dorms, religions: "every_religion" as const };
+    let filled: { dorms: readonly CommanderDorm[]; religions: ReligionReach } =
+      { dorms: floors.dorms, religions: "every_religion" };
+    if (isFilledByKerohanian(activity)) filled = floors.worship ?? NO_WORSHIP;
+    if (isFilledByKonsumsi(activity)) {
+      filled = { dorms: floors.meal ?? [], religions: "every_religion" };
+    }
+    const { dorms, religions } = filled;
     if (dorms.length === 0) return { kind: "by_commanders", activity };
     // A report names the whole floor, so it needs every religion.
     const fillsAll = religions === "every_religion";

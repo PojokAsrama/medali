@@ -4466,6 +4466,7 @@ describe("may", () => {
       "fill_switched_floor_attendance",
       "see_own_floor_reasons",
       "fill_worship_duty",
+      "fill_meal_duty",
       "stand_dorm_guard",
       "ask_dorm_leave",
       "report_dorm_return",

@@ -17,6 +17,8 @@ import { readDutyView } from "@/features/dorm/duty-view";
 import { FloorAttendancePanel } from "@/features/dorm/floor-attendance-form";
 import { readFloorPanels } from "@/features/dorm/floor-attendance-panel";
 import { mayOnOwnFloor } from "@/features/dorm/floor-switches";
+import { MealDutyPanel } from "@/features/dorm/meal-duty-panel";
+import { readMealDutyView } from "@/features/dorm/meal-duty-view";
 import { OwnRoomLine } from "@/features/dorm/own-room-line";
 import { readOwnWarning } from "@/features/dorm/own-warning";
 import { ActivitiesWarning } from "@/features/dorm/own-warning-view";
@@ -72,12 +74,22 @@ async function residentPartOf(
     },
     moment,
   );
+  const mealDuty = await readMealDutyView(
+    database(),
+    account,
+    {
+      activityId: firstParam(searchParams.makan) || null,
+      floor: floorParam(firstParam(searchParams.makanlantai)),
+    },
+    moment,
+  );
   const standIns = await readStandIns(database(), account, moment);
   const dutyPart = (
     <>
       <GuardStandIns standIns={standIns} />
       {guard !== null && <DormGuardPanel view={guard} />}
       {duty !== null && <DutyPanel view={duty} />}
+      {mealDuty !== null && <MealDutyPanel view={mealDuty} />}
     </>
   );
   if (isPaused && !seesOwn) {
@@ -138,7 +150,8 @@ export default async function DormActivitiesPage(
         mayViewCommanders={may(account.roles, "view_floor_commanders")}
         mayFillFloors={
           may(account.roles, "fill_any_floor") ||
-          may(account.roles, "fill_worship_attendance")
+          may(account.roles, "fill_worship_attendance") ||
+          may(account.roles, "fill_meal_attendance")
         }
         attendanceVisible={
           may(account.roles, "view_dorm_attendance")

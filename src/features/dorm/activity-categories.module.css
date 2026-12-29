@@ -1,5 +1,5 @@
 /*
- * The colours of the eight Kategori of dorm activities: each class sets
+ * The colours of the nine Kategori of dorm activities: each class sets
  * them for the label or the entry it stands on. The words are always
  * beside the colour, so nobody has to know it.
  */
@@ -36,6 +36,11 @@
 .arts_and_culture {
   --kind-fill: var(--kind-arts-fill);
   --kind-ink: var(--kind-arts-ink);
+}
+
+.meal {
+  --kind-fill: var(--kind-meal-fill);
+  --kind-ink: var(--kind-meal-ink);
 }
 
 .other {

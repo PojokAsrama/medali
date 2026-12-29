@@ -22,6 +22,12 @@ export const NOT_FLOOR_COMMANDER = {
  * What a save answers for an activity of Kategori Ibadah to an account
  * that may not fill those, the floor commander among them.
  */
+export const NOT_MEAL_FILLER = {
+  ok: false,
+  error:
+    "Presensi makan ini hanya diisi oleh BAM - Konsumsi dan petugasnya hari ini.",
+} as const;
+
 export const NOT_WORSHIP_FILLER = {
   ok: false,
   error: "Presensi kegiatan ibadah ini hanya diisi oleh BAM - Kerohanian.",

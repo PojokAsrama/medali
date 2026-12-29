@@ -21,6 +21,7 @@ export const ACTIVITY_VIEWS = [
   "nonrutin",
   "komandan",
   "petugas",
+  "konsumsi",
 ] as const;
 
 export type ActivityView = (typeof ACTIVITY_VIEWS)[number];
@@ -32,6 +33,7 @@ export const VIEW_WORDS: Record<ActivityView, string> = {
   nonrutin: "Kegiatan non rutin",
   komandan: "Komandan lantai",
   petugas: "Petugas Kerohanian",
+  konsumsi: "Petugas Konsumsi",
 };
 
 /** What the Kegiatan asrama screen shows. */
@@ -113,10 +115,12 @@ export function readActivitiesParams(
 export function viewsFor(
   mayViewCommanders: boolean,
   mayManageOfficers = false,
+  mayManageMealOfficers = false,
 ): ActivityView[] {
   return ACTIVITY_VIEWS.filter((view) => {
     if (view === "komandan") return mayViewCommanders;
     if (view === "petugas") return mayManageOfficers;
+    if (view === "konsumsi") return mayManageMealOfficers;
     return true;
   });
 }
@@ -131,7 +135,7 @@ export function openedParams(
 }
 
 function hasDay(view: ActivityView): boolean {
-  if (view === "petugas") return true;
+  if (view === "petugas" || view === "konsumsi") return true;
   return view === "harian" || view === "mingguan" || view === "komandan";
 }
 
