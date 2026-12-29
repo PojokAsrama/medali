@@ -9,6 +9,7 @@ import {
 } from "@/dorms/worship-groups";
 import { searchText } from "@/ui/search-text";
 import { matchesSearch } from "./room-list";
+import { isResidentOfGroup } from "./worship-officers";
 
 /** How many residents one search for "Tambah staf" offers. */
 const PICKS_SHOWN = 10;
@@ -17,6 +18,8 @@ export interface Officer {
   id: string;
   name: string;
   nim: string;
+  /** No longer a resident of the group, so a duty of theirs counts for nothing. */
+  isIneligible?: boolean;
 }
 
 /** "Petugas Kerohanian" of one group on one date. */
@@ -60,7 +63,22 @@ export async function readOfficerPanel(
       .where(and(eq(staff.group, group), isNull(staff.removedAt)))
       .orderBy(...byName),
   ]);
-  return { group, groups, day, duty: onDuty, staff: onStaff };
+  const ineligible = new Set<string>();
+  for (const { id } of onStaff) {
+    const choice = { group, studentId: id };
+    if (!(await isResidentOfGroup(db, choice, day))) ineligible.add(id);
+  }
+  const marked = (officer: Officer) => ({
+    ...officer,
+    isIneligible: ineligible.has(officer.id),
+  });
+  return {
+    group,
+    groups,
+    day,
+    duty: onDuty.map(marked),
+    staff: onStaff.map(marked),
+  };
 }
 
 /**

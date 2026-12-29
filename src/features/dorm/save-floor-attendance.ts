@@ -68,7 +68,8 @@ function sameFloor(a: CommandedFloor | null, b: CommandedFloor): boolean {
 /**
  * Why the actor may not fill this floor of the activity on the day, or
  * null when it may: a floor with floor commanders only. One that BAM -
- * Kerohanian fills is for those who may fill the worship attendance.
+ * Kerohanian fills is for those who may fill the worship attendance, and
+ * for the officer on duty.
  * Any other is for those who may fill every floor of the dorm, and for
  * the commander of the floor.
  */
@@ -239,7 +240,8 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
  * Hadir with the reason Telat, those chosen Haid or Mandi wajib Izin with
  * that reason, those chosen Izin as they were kept, and every other
  * participant who lives on the floor Tidak hadir. An activity of Kategori
- * Ibadah is filled only by those who may fill the worship attendance, on
+ * Ibadah is filled by the officer on duty, on the floors of the duty, and
+ * by those who may fill the worship attendance, on
  * any floor with floor commanders, and each for the residents of its own
  * religions: the marks of the others stay as they are. Any other one is
  * filled by staff who may fill any floor, by the same rules; BAM - Kordum

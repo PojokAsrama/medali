@@ -61,6 +61,11 @@ function Who({ officer }: { officer: Officer }) {
     <span className={styles.countWho}>
       <b>{officer.name}</b>
       <span className={shared.detail}>{officer.nim}</span>
+      {officer.isIneligible && (
+        <span className={shared.detail}>
+          Tidak lagi penghuni kelompok ini; tidak dapat mengisi.
+        </span>
+      )}
     </span>
   );
 }

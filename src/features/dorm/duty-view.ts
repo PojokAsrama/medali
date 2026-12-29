@@ -71,20 +71,21 @@ export async function readDutyView(
   const group = await readDutyGroup(db, account, now.day);
   if (group === null) return null;
   const today = await readDailyActivities(db, now.day);
+  const religions = WORSHIP_GROUP_RELIGIONS[group];
   const activities = today
     .filter(isFilledByKerohanian)
+    .filter(
+      (activity) =>
+        activity.religions.length === 0 ||
+        activity.religions.some((religion) => religions.includes(religion)),
+    )
     .map((activity) => heldOn(activity, now.day));
   const chosen = chosenActivity(activities, pick.activityId, now.day, now);
   const nothing = { group, day: now.day, activities, floors: [], panel: null };
   if (chosen === null) return { ...nothing, activity: null };
   const activity = heldOn(chosen, now.day);
   const open = await dutyFloors(db, account, group, now.day);
-  const participants = await readParticipants(
-    db,
-    activity,
-    now.day,
-    WORSHIP_GROUP_RELIGIONS[group],
-  );
+  const participants = await readParticipants(db, activity, now.day, religions);
   const floors = open.filter((floor) =>
     participants.some((participant) => isOnFloor(participant, floor)),
   );

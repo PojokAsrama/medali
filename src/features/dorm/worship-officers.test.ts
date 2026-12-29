@@ -13,7 +13,10 @@ import {
   addTestStudent,
 } from "@/dorms/test-records";
 import { NOT_A_PARTICIPANT } from "./count-messages";
-import { NOT_WORSHIP_FILLER } from "./floor-attendance-messages";
+import {
+  NOT_WORSHIP_FILLER,
+  REASON_NOT_ALLOWED,
+} from "./floor-attendance-messages";
 import { saveFloorAttendance } from "./save-floor-attendance";
 import { addTestActivity } from "./test-activities";
 import { addTestActor } from "./test-records";
@@ -165,9 +168,94 @@ describe("an officer on duty", () => {
         changedAt: MOMENT,
       });
       expect(await save({ presentIds: [maria] })).toEqual(NOT_A_PARTICIPANT);
+      // Another floor that is on is not the officer's.
+      await db.insert(dormFloorAttendanceSwitches).values({
+        dorm: "cipta_bakti",
+        floor: 3,
+        opensOn: TODAY,
+        changedBy: manager.id,
+        changedAt: MOMENT,
+      });
+      const upstairs = { floor: { dorm: "cipta_bakti", floor: 3 } };
+      expect(await save(upstairs)).toEqual(NOT_WORSHIP_FILLER);
+      // No duty on the next day.
+      const nextDay = new Date("8812-10-13T05:00:00Z");
+      expect(
+        await saveFloorAttendance(
+          db,
+          officer,
+          { ...sent, day: TOMORROW } as never,
+          nextDay,
+        ),
+      ).toEqual(NOT_WORSHIP_FILLER);
       expect(await save()).toEqual({ ok: true, value: 1 });
       await removeWorshipStaff(db, manager, duty, MOMENT);
       expect(await save({ version: 1 })).toEqual(NOT_WORSHIP_FILLER);
+    });
+  });
+});
+
+describe("an officer of another group", () => {
+  it("chooses Haid for their own residents, and never Mandi wajib", async () => {
+    await inTestDatabase(async (db) => {
+      const { maria, manager } = await addRecords(db);
+      const roomId = await addTestRoom(db, {
+        dorm: "cipta_bakti",
+        floor: 4,
+        number: "461",
+      });
+      await db.insert(dormRoomPlaces).values({ studentId: maria, roomId });
+      await db.insert(dormFloorAttendanceSwitches).values({
+        dorm: "cipta_bakti",
+        floor: 4,
+        opensOn: TODAY,
+        changedBy: manager.id,
+        changedAt: MOMENT,
+      });
+      const officer = await addTestActor(db, "Petugas Uji", ["student"], maria);
+      const admin = await addTestActor(db, "Pengelola Uji", ["dorm_manager"]);
+      const duty = { group: "catholic", studentId: maria } as const;
+      await addWorshipStaff(db, admin, duty, MOMENT);
+      await addWorshipDuty(db, admin, { ...duty, day: TODAY }, MOMENT);
+      const activityId = await addTestActivity(db, manager.id, {
+        versions: [
+          {
+            name: "Doa uji",
+            category: "worship",
+            pattern: "daily",
+            startsOn: TODAY,
+            endsOn: null,
+            startTime: "04:30",
+            endTime: "05:00",
+            byFloorCommanders: true,
+            allowsMenstruation: true,
+            allowsGhusl: true,
+          },
+        ],
+      });
+      const save = (more: object) =>
+        saveFloorAttendance(
+          db,
+          officer,
+          {
+            activityId,
+            day: TODAY,
+            floor: { dorm: "cipta_bakti", floor: 4 },
+            version: 0,
+            presentIds: [],
+            lateIds: [],
+            menstruationIds: [],
+            ghuslIds: [],
+            excusedIds: [],
+            ...more,
+          },
+          MOMENT,
+        );
+      expect(await save({ ghuslIds: [maria] })).toEqual(REASON_NOT_ALLOWED);
+      expect(await save({ menstruationIds: [maria] })).toEqual({
+        ok: true,
+        value: 1,
+      });
     });
   });
 });

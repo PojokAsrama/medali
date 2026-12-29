@@ -24,6 +24,10 @@ export const NOT_STAFF = {
   ok: false,
   error: "Orang ini tidak ada di daftar staf.",
 } as const;
+export const NOTHING_TO_COPY = {
+  ok: false,
+  error: "Tidak ada petugas hari sebelumnya yang dapat disalin.",
+} as const;
 export const PAST_DUTY = {
   ok: false,
   error: "Jadwal tanggal yang sudah lewat tidak dapat diubah.",
@@ -118,7 +122,10 @@ export async function removeWorshipStaff(
   return { ok: true, value: null };
 }
 
-/** Puts one of the staff on duty, inside a transaction. False for no staff. */
+/**
+ * Puts one of the staff on duty, inside a transaction. False for one not on
+ * the staff list, or no longer a resident of the group.
+ */
 async function putOnDuty(
   tx: Database,
   actor: Manager,
@@ -130,6 +137,7 @@ async function putOnDuty(
     .where(activeStaff(duty))
     .for("update");
   if (!onList) return false;
+  if (!(await isResidentOfGroup(tx, duty, duty.day))) return false;
   await tx
     .insert(duties)
     .values({ ...duty, addedBy: actor.id, addedAt: WRITTEN_NOW })
@@ -200,7 +208,8 @@ function dayBefore(day: string): string {
 
 /**
  * "Salin hari sebelumnya": adds to the date those on duty the day before who
- * are still on the staff list. Those already on the date stay.
+ * may still be put on duty. Those already on the date stay. Refused when
+ * there is none to copy.
  */
 export async function copyWorshipDuties(
   db: Database,
@@ -210,11 +219,13 @@ export async function copyWorshipDuties(
 ): Promise<Parsed<null>> {
   if (!manages(actor, group)) return NOT_OFFICER_MANAGER;
   if (day < campusDay(moment)) return PAST_DUTY;
-  await db.transaction(async (tx) => {
+  const copied = await db.transaction(async (tx) => {
+    let count = 0;
     const before = await readDutyStudents(tx, group, dayBefore(day));
     for (const studentId of before) {
-      await putOnDuty(tx, actor, { group, day, studentId });
+      if (await putOnDuty(tx, actor, { group, day, studentId })) count += 1;
     }
+    return count;
   });
-  return { ok: true, value: null };
+  return copied > 0 ? { ok: true, value: null } : NOTHING_TO_COPY;
 }
