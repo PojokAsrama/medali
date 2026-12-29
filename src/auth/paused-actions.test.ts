@@ -21,7 +21,6 @@ describe("the actions paused for students", () => {
     "ask_dorm_clarification",
     "fill_floor_attendance",
     "see_own_floor_reasons",
-    "view_running_announcements",
     "view_own_dorm_cleaning",
     "send_dorm_cleaning_proof",
   ] as const;
@@ -63,6 +62,7 @@ describe("the server with the pause as it is set", () => {
     expect(may(["student"], "view_own_dorm_attendance")).toBe(!ACTIONS_PAUSED);
     expect(may(["student"], "fill_floor_attendance")).toBe(!ACTIONS_PAUSED);
     expect(may(["student"], "ask_dorm_leave")).toBe(true);
+    expect(may(["student"], "view_running_announcements")).toBe(true);
     expect(may(["student", "bam_kordum"], "view_own_dorm_attendance")).toBe(
       true,
     );
