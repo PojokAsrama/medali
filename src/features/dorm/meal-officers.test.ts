@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 8816 to 8816.
+// Sample Tahun akademik of this file: 8818 to 8818.
 // Sample NIMs of this file: 9990096500 to 9990096599.
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
@@ -25,16 +25,16 @@ import { NOT_STAFF, PAST_DUTY } from "./worship-officers";
 const inTestDatabase = withTestDatabase();
 
 const PERIOD = {
-  startYear: 8816,
+  startYear: 8818,
   term: "odd",
-  startsOn: "8816-08-01",
-  endsOn: "8817-01-31",
+  startsOn: "8818-08-01",
+  endsOn: "8819-01-31",
 } as const;
-const YESTERDAY = "8816-10-11";
-const TODAY = "8816-10-12";
-const TOMORROW = "8816-10-13";
+const YESTERDAY = "8818-10-11";
+const TODAY = "8818-10-12";
+const TOMORROW = "8818-10-13";
 // 12:00 on campus.
-const MOMENT = new Date("8816-10-12T05:00:00Z");
+const MOMENT = new Date("8818-10-12T05:00:00Z");
 const DONE = { ok: true, value: null };
 
 async function addRecords(db: Database) {
@@ -50,7 +50,7 @@ async function addRecords(db: Database) {
     addTestStudent(db, program, {
       nim,
       name: `Penghuni Uji ${nim}`,
-      cohortYear: 8816,
+      cohortYear: 8818,
     });
   const resident = await student("9990096501");
   await db.insert(dormRoomPlaces).values({ studentId: resident, roomId });
