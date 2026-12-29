@@ -59,6 +59,7 @@ const CATEGORY_WORDS: [ActivityCategory, RegExp][] = [
   ["character_building", /pembinaan|karakter|mentoring/],
   ["study_together", /belajar|literasi/],
   ["arts_and_culture", /seni|budaya/],
+  ["meal", /makan|sarapan/],
 ];
 
 export function categoryOf(name: string): ActivityCategory {

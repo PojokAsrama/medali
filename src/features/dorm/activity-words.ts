@@ -25,6 +25,7 @@ export const CATEGORY_WORDS: Record<ActivityCategory, string> = {
   character_building: "Pembinaan karakter",
   study_together: "Belajar bersama",
   arts_and_culture: "Kesenian dan budaya",
+  meal: "Makan",
   other: "Lainnya",
 };
 

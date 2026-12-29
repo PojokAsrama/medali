@@ -6,13 +6,18 @@ import { FormMessage } from "@/ui/form-message";
 import { sendForm } from "@/ui/send-form";
 import { useSaveState } from "@/ui/use-save-state";
 import styles from "./activities.module.css";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { hoursWords } from "./activity-words";
 import { NOT_COUNTED_YET, type Participant } from "./count-view";
 import {
   saveAnyFloorAttendanceAction,
   saveDutyAttendanceAction,
   saveFloorAttendanceAction,
+  saveMealAttendanceAction,
   saveWorshipAttendanceAction,
 } from "./floor-attendance-actions";
 import type { FloorFormState } from "./floor-attendance-form-state";
@@ -244,6 +249,7 @@ function saveActionOf(activity: ActivityRow, byStaff: boolean) {
   if (isFilledByKerohanian(activity)) {
     return byStaff ? saveWorshipAttendanceAction : saveDutyAttendanceAction;
   }
+  if (isFilledByKonsumsi(activity) && byStaff) return saveMealAttendanceAction;
   return byStaff ? saveAnyFloorAttendanceAction : saveFloorAttendanceAction;
 }
 

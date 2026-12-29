@@ -97,7 +97,8 @@ describe("planSchedule", () => {
   it("tells a Kategori from the name", () => {
     expect(categoryOf("Ibadah Pagi")).toBe("worship");
     expect(categoryOf("Pembersihan Umum")).toBe("cleaning");
-    expect(categoryOf("Makan Malam")).toBe("other");
+    expect(categoryOf("Makan Malam")).toBe("meal");
+    expect(categoryOf("Kerja bakti")).toBe("other");
     expect(nameKey("Sholat Maghrib")).toBe(nameKey("Salat Magrib"));
   });
 });

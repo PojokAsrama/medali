@@ -10,7 +10,11 @@ import {
   commanderFloorOf,
 } from "@/dorms/floor-commanders";
 import type { Parsed } from "@/parsed";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readCommanderDormsReached } from "./commander-dorms";
 import { readParticipants } from "./count-participants";
@@ -68,6 +72,8 @@ async function mayReportFloor(
     return fillsAny && fillsEveryReligion(reporter);
   }
   if (fillsAny) return true;
+  // A commander no longer fills a meal, so does not report it either.
+  if (isFilledByKonsumsi(activity)) return false;
   const own = await readCommandedFloor(db, reporter, day);
   return own !== null && own.dorm === floor.dorm && own.floor === floor.floor;
 }

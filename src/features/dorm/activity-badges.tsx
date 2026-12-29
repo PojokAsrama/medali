@@ -2,7 +2,11 @@ import type { BadgeTone } from "@/ui/badge-tone";
 import shared from "@/ui/data-screen.module.css";
 import { toneBadge } from "@/ui/tone-badge";
 import type { Organiser } from "./activity-ids";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { type ActivityState, STATE_WORDS } from "./activity-state";
 import { ORGANISER_WORDS } from "./activity-words";
 
@@ -38,9 +42,9 @@ export function OrganiserBadge({ organiser }: { organiser: Organiser }) {
 
 /** Who fills the attendance of an activity counted by floor. */
 export function FloorAttendanceBadge({ activity }: { activity: ActivityRow }) {
-  const words = isFilledByKerohanian(activity)
-    ? "Presensi Kerohanian"
-    : "Presensi komandan lantai";
+  let words = "Presensi komandan lantai";
+  if (isFilledByKerohanian(activity)) words = "Presensi Kerohanian";
+  if (isFilledByKonsumsi(activity)) words = "Presensi Konsumsi";
   return <span className={toneBadge("plain")}>{words}</span>;
 }
 

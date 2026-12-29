@@ -138,7 +138,8 @@ export default async function DormActivitiesPage(
         mayViewCommanders={may(account.roles, "view_floor_commanders")}
         mayFillFloors={
           may(account.roles, "fill_any_floor") ||
-          may(account.roles, "fill_worship_attendance")
+          may(account.roles, "fill_worship_attendance") ||
+          may(account.roles, "fill_meal_attendance")
         }
         attendanceVisible={
           may(account.roles, "view_dorm_attendance")

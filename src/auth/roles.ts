@@ -44,6 +44,7 @@ export const ACTIONS = [
   "fill_worship_attendance",
   "manage_worship_officers",
   "fill_worship_duty",
+  "fill_meal_attendance",
   "appoint_dorm_guard",
   "stand_dorm_guard",
   "report_all_floors",
@@ -235,6 +236,7 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengatur petugas harian Kerohanian; BAM - Kerohanian hanya untuk agamanya",
   fill_worship_duty:
     "Mengisi presensi lantai kegiatan ibadah pada tanggal dijadwalkan sebagai petugas Kerohanian",
+  fill_meal_attendance: "Mengisi presensi lantai kegiatan makan",
   appoint_dorm_guard: "Menunjuk Jaga asrama per tanggal",
   stand_dorm_guard:
     "Pada tanggal menjadi Jaga asrama: melihat presensi semua lantai tanpa mengubah dan menunjuk jaga besok mulai 21.00; teman sekamarnya dapat menggantikan",
@@ -932,6 +934,7 @@ export const ROLES: Record<RoleId, Role> = {
       "fill_any_floor",
       "fill_worship_attendance",
       "manage_worship_officers",
+      "fill_meal_attendance",
       "report_all_floors",
       "see_floor_reasons",
       "view_dorm_leave",
@@ -990,6 +993,7 @@ export const ROLES: Record<RoleId, Role> = {
       "close_dorm_follow_ups",
       "fill_worship_attendance",
       "manage_worship_officers",
+      "fill_meal_attendance",
       "report_all_floors",
       "see_floor_reasons",
     ],
@@ -1096,7 +1100,11 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BS",
     pages: ["dorm"],
     tabs: { dorm: ["overview", "activities", "violations"] },
-    actions: [...BAM_DORM_ACTIVITY_ACTIONS, ...BAM_VIOLATION_ACTIONS],
+    actions: [
+      ...BAM_DORM_ACTIVITY_ACTIONS,
+      ...BAM_VIOLATION_ACTIONS,
+      "fill_meal_attendance",
+    ],
     rows: "all",
   },
   bam_arts_sports: {

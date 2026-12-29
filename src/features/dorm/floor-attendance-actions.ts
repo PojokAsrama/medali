@@ -42,6 +42,13 @@ async function worshipFiller(): Promise<Account> {
   return account;
 }
 
+/** The signed-in account when its role may fill the meals; any other is refused. */
+async function mealFiller(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_meal_attendance")) forbidden();
+  return account;
+}
+
 /**
  * The signed-in account when it may be a Kerohanian officer; whether it
  * is on duty is decided by the save.
@@ -89,6 +96,15 @@ export async function saveDutyAttendanceAction(
   form: FormData,
 ): Promise<FloorFormState> {
   const actor = await officer();
+  return saveAs(actor, before, form);
+}
+
+/** "Simpan" of a floor at a meal in "Penghitungan kehadiran". */
+export async function saveMealAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await mealFiller();
   return saveAs(actor, before, form);
 }
 

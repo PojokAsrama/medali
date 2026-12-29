@@ -122,9 +122,10 @@ async function fillableFloors(
 ) {
   const { actor } = reader;
   const { day } = params;
-  const [dorms, worshipDorms, sight, recap] = await Promise.all([
+  const [dorms, worshipDorms, meal, sight, recap] = await Promise.all([
     readCommanderDormsReached(db, actor, "fill_any_floor", day),
     readCommanderDormsReached(db, actor, "fill_worship_attendance", day),
+    readCommanderDormsReached(db, actor, "fill_meal_attendance", day),
     readReasonSight(db, actor, day),
     readCommanderDormsReached(db, actor, "report_all_floors", day),
   ]);
@@ -132,7 +133,7 @@ async function fillableFloors(
     dorms: worshipDorms,
     religions: worshipReachOf(actor.roles),
   };
-  return { floor: params.floor, dorms, worship, sight, recap };
+  return { floor: params.floor, dorms, worship, meal, sight, recap };
 }
 
 /**

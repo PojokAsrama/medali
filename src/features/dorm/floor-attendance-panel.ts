@@ -5,7 +5,12 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import type { CommandedFloor } from "@/dorms/floor-commanders";
 import { heldOn } from "./activity-days";
-import { type ActivityRow, isFilledByKerohanian } from "./activity-row";
+import {
+  type ActivityRow,
+  isFilledByCommanders,
+  isFilledByKerohanian,
+  isFilledByKonsumsi,
+} from "./activity-row";
 import { readCommandedFloor } from "./commanded-floor";
 import { readParticipants } from "./count-participants";
 import { readStoredCount } from "./count-store";
@@ -22,6 +27,7 @@ import {
   fillsHaidOnly,
   GHUSL_MONTHLY_LIMIT,
   type KeptChoices,
+  NO_SIGHT,
   type ReasonSight,
   seesFloor,
   shownChoice,
@@ -63,6 +69,8 @@ async function readGhuslUsedUp(
   const used = await readGhuslUsed(db, ids, day, countId);
   return ids.filter((id) => (used.get(id) ?? 0) >= GHUSL_MONTHLY_LIMIT);
 }
+
+const NO_REASON_BOXES = { allowsMenstruation: false, allowsGhusl: false };
 
 async function panelOf(
   db: Database,
@@ -129,6 +137,11 @@ export async function readFloorPanel(
   const participants = await readParticipants(db, activity, day, religions);
   const residents = floorResidents(participants, floor);
   const haidOnly = isFilledByKerohanian(activity) && fillsHaidOnly(religions);
+  // A meal has no Haid or Mandi wajib, and tells nobody of a kept one.
+  if (isFilledByKonsumsi(activity)) {
+    const meal = { ...activity, ...NO_REASON_BOXES };
+    return panelOf(db, meal, floor, residents, day, NO_SIGHT);
+  }
   const offered = haidOnly ? { ...activity, allowsGhusl: false } : activity;
   return panelOf(db, offered, floor, residents, day, sight, haidOnly);
 }
@@ -136,7 +149,7 @@ export async function readFloorPanel(
 /**
  * "Presensi lantai" for a floor commander: one for each of today's
  * activities whose attendance the floor commanders count, those BAM -
- * Kerohanian fills left out, with its participants who live on their own
+ * Kerohanian and BAM - Konsumsi fill left out, with its participants who live on their own
  * floor once it has started. None for an account that commands no floor
  * today.
  */
@@ -149,9 +162,7 @@ export async function readFloorPanels(
   const floor = await readCommandedFloor(db, account, now.day);
   if (floor === null) return [];
   const today = await readDailyActivities(db, now.day);
-  const activities = today.filter(
-    (activity) => activity.byFloorCommanders && !isFilledByKerohanian(activity),
-  );
+  const activities = today.filter(isFilledByCommanders);
   if (activities.length === 0) return [];
   const sight = await readReasonSight(db, account, now.day);
 

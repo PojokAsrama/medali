@@ -49,7 +49,7 @@ None.
 
 ## Steps
 
-1. [ ] Add Kategori "Makan" and who fills it.
+1. [x] Add Kategori "Makan" and who fills it.
 2. [ ] Keep the staff and the duties with their history, and "Petugas
    Konsumsi" for the managers.
 3. [ ] Let the officer on duty fill, and refuse everyone else.

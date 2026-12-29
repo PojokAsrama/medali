@@ -43,6 +43,13 @@ export const BY_FLOOR_COMMANDERS_WORDS = "Presensi diisi oleh komandan lantai";
 /** The same of one of Kategori Ibadah. */
 export const BY_KEROHANIAN_WORDS = "Presensi diisi oleh BAM - Kerohanian";
 
+export const BY_KONSUMSI_WORDS = "Presensi diisi oleh BAM - Konsumsi";
+
+export const BY_KONSUMSI = {
+  ok: false,
+  error: `${BY_KONSUMSI_WORDS} per lantai.`,
+} as const;
+
 /** What a count answers for an activity the floor commanders fill. */
 export const BY_FLOOR_COMMANDERS = {
   ok: false,
