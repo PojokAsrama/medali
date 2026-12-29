@@ -20,8 +20,11 @@ import {
   appointGuard,
   NOT_APPOINTER,
   NOT_GUARD_RESIDENT,
+  NOT_ROOMMATE,
   PAST_GUARD,
   readGuard,
+  readStandIns,
+  standInGuard,
 } from "./dorm-guards";
 import { addTestActor } from "./test-records";
 
@@ -122,6 +125,26 @@ describe("appointing the Jaga asrama", () => {
         ),
       ).toEqual(NOT_GUARD_RESIDENT);
       expect(await readGuard(db, TODAY)).toBeNull();
+    });
+  });
+});
+
+describe("standing in for the Jaga", () => {
+  it("is for a roommate only, and keeps who was replaced", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, budi, outsider, manager } = await addRecords(db);
+      await appointGuard(db, manager, { day: TODAY, studentId: ani }, MOMENT);
+      const far = await addTestActor(db, "Jauh Uji", ["student"], outsider);
+      expect(await standInGuard(db, far, TODAY, MOMENT)).toEqual(NOT_ROOMMATE);
+      const roommate = await addTestActor(db, "Teman Uji", ["student"], budi);
+      expect(await readStandIns(db, roommate, MOMENT)).toHaveLength(1);
+      expect(await standInGuard(db, roommate, TODAY, MOMENT)).toEqual(DONE);
+      expect((await readGuard(db, TODAY))?.id).toBe(budi);
+      const [replaced] = await db
+        .select()
+        .from(dormGuards)
+        .where(eq(dormGuards.studentId, ani));
+      expect(replaced?.removedBy).toBe(roommate.id);
     });
   });
 });

@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
+import { daysAfter } from "@/academic-periods/days-after";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
@@ -10,6 +11,8 @@ import { COMMANDER_DORMS, commanderDormOf } from "@/dorms/floor-commanders";
 import { dormInSql } from "@/dorms/resident-condition";
 import type { Parsed } from "@/parsed";
 import { searchText } from "@/ui/search-text";
+import { isOwnRoom } from "./own-record";
+import { readLivedInRoom } from "./own-room";
 import { matchesSearch } from "./room-list";
 import { readStudentDorm } from "./student-dorm";
 
@@ -28,6 +31,11 @@ export const PAST_GUARD = {
 export const GUARD_CHANGED = {
   ok: false,
   error: "Jaga tanggal ini baru saja berubah. Muat ulang.",
+} as const;
+
+export const NOT_ROOMMATE = {
+  ok: false,
+  error: "Hanya teman sekamar Jaga yang dapat menggantikan.",
 } as const;
 
 /** How many residents one search offers. */
@@ -125,4 +133,82 @@ export async function searchGuardCandidates(
     .where(and(inArray(dorm, [...COMMANDER_DORMS]), matchesSearch(text)))
     .orderBy(asc(students.name), asc(students.nim))
     .limit(PICKS_SHOWN);
+}
+
+type Resident = Pick<Account, "id" | "roles" | "studentId">;
+
+/** Whether the two students live in one room on the date. */
+async function areRoommates(
+  db: Database,
+  studentId: string,
+  otherId: string,
+  day: string,
+): Promise<boolean> {
+  const own = await readLivedInRoom(db, studentId, day);
+  const other = await readLivedInRoom(db, otherId, day);
+  return other !== null && isOwnRoom(own, other);
+}
+
+/** A Jaga of today or tomorrow the account's student may stand in for. */
+export interface StandIn {
+  day: string;
+  name: string;
+}
+
+export async function readStandIns(
+  db: Database,
+  actor: Pick<Account, "roles" | "studentId">,
+  moment: Date = new Date(),
+): Promise<StandIn[]> {
+  const { studentId, roles } = actor;
+  if (studentId === null || !may(roles, "stand_dorm_guard")) return [];
+  const today = campusDay(moment);
+  const standIns: StandIn[] = [];
+  for (const day of [today, daysAfter(today, 1)]) {
+    const guard = await readGuard(db, day);
+    if (guard === null || guard.id === studentId) continue;
+    if (!(await areRoommates(db, studentId, guard.id, today))) continue;
+    standIns.push({ day, name: guard.name });
+  }
+  return standIns;
+}
+
+/**
+ * "Gantikan jaga": a roommate of the Jaga becomes the Jaga of that date.
+ * The earlier one is kept as replaced, with who and when.
+ */
+export async function standInGuard(
+  db: Database,
+  actor: Resident,
+  day: string,
+  moment: Date = new Date(),
+): Promise<Parsed<null>> {
+  const { studentId, roles } = actor;
+  if (studentId === null || !may(roles, "stand_dorm_guard")) {
+    return NOT_ROOMMATE;
+  }
+  const today = campusDay(moment);
+  if (day < today) return PAST_GUARD;
+  const guard = await readGuard(db, day);
+  if (guard === null || guard.id === studentId) return NOT_ROOMMATE;
+  if (!(await areRoommates(db, studentId, guard.id, today))) {
+    return NOT_ROOMMATE;
+  }
+  if (!(await isGuardResident(db, studentId, day))) return NOT_GUARD_RESIDENT;
+  return db.transaction(async (tx) => {
+    const replaced = await tx
+      .update(guards)
+      .set({ removedBy: actor.id, removedAt: WRITTEN_NOW })
+      .where(
+        and(
+          eq(guards.day, day),
+          eq(guards.studentId, guard.id),
+          isNull(guards.removedAt),
+        ),
+      )
+      .returning({ id: guards.id });
+    if (replaced.length === 0) return GUARD_CHANGED;
+    const isAdded = await addGuard(tx, actor.id, day, studentId);
+    return isAdded ? ({ ok: true, value: null } as const) : GUARD_CHANGED;
+  });
 }

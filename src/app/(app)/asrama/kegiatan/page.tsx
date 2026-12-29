@@ -9,7 +9,9 @@ import { floorParam } from "@/features/dorm/activities-address";
 import { ActivitiesScreen } from "@/features/dorm/activities-screen";
 import { activitiesScreensOf } from "@/features/dorm/activities-screens";
 import { DormGuardPanel } from "@/features/dorm/dorm-guard-panel";
+import { GuardStandIns } from "@/features/dorm/dorm-guard-stand-in";
 import { readGuardView } from "@/features/dorm/dorm-guard-view";
+import { readStandIns } from "@/features/dorm/dorm-guards";
 import { DutyPanel } from "@/features/dorm/duty-panel";
 import { readDutyView } from "@/features/dorm/duty-view";
 import { FloorAttendancePanel } from "@/features/dorm/floor-attendance-form";
@@ -70,8 +72,10 @@ async function residentPartOf(
     },
     moment,
   );
+  const standIns = await readStandIns(database(), account, moment);
   const dutyPart = (
     <>
+      <GuardStandIns standIns={standIns} />
       {guard !== null && <DormGuardPanel view={guard} />}
       {duty !== null && <DutyPanel view={duty} />}
     </>

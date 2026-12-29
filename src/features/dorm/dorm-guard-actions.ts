@@ -17,6 +17,7 @@ import {
   appointGuard,
   type GuardPerson,
   searchGuardCandidates,
+  standInGuard,
 } from "./dorm-guards";
 
 const NOT_UNDERSTOOD = "Permintaan tidak dikenali. Muat ulang.";
@@ -56,4 +57,18 @@ export async function searchGuardCandidatesAction(
   await allowed("appoint_dorm_guard");
   const asked = typeof day === "string" && isDay(day) ? day : campusDay();
   return searchGuardCandidates(database(), query, asked);
+}
+
+/** "Gantikan jaga". Who stands in is the signed-in account. */
+export async function standInGuardAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await allowed("stand_dorm_guard");
+  const day = text(form, "day");
+  if (!isDay(day)) return { error: NOT_UNDERSTOOD, done: null };
+  const saved = await standInGuard(database(), actor, day);
+  if (!saved.ok) return { error: saved.error, done: null };
+  revalidatePath(ACTIVITIES_ADDRESS);
+  return { error: null, done: "Anda sekarang Jaga asrama." };
 }
