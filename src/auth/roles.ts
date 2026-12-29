@@ -46,6 +46,7 @@ export const ACTIONS = [
   "fill_worship_duty",
   "fill_meal_attendance",
   "manage_meal_officers",
+  "fill_meal_duty",
   "appoint_dorm_guard",
   "stand_dorm_guard",
   "report_all_floors",
@@ -239,6 +240,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Mengisi presensi lantai kegiatan ibadah pada tanggal dijadwalkan sebagai petugas Kerohanian",
   fill_meal_attendance: "Mengisi presensi lantai kegiatan makan",
   manage_meal_officers: "Mengatur petugas harian Konsumsi",
+  fill_meal_duty:
+    "Mengisi presensi lantai kegiatan makan pada tanggal dijadwalkan sebagai petugas Konsumsi",
   appoint_dorm_guard: "Menunjuk Jaga asrama per tanggal",
   stand_dorm_guard:
     "Pada tanggal menjadi Jaga asrama: melihat presensi semua lantai tanpa mengubah dan menunjuk jaga besok mulai 21.00; teman sekamarnya dapat menggantikan",
@@ -873,6 +876,7 @@ export const ROLES: Record<RoleId, Role> = {
       "fill_switched_floor_attendance",
       "see_own_floor_reasons",
       "fill_worship_duty",
+      "fill_meal_duty",
       "stand_dorm_guard",
       "ask_dorm_leave",
       "report_dorm_return",

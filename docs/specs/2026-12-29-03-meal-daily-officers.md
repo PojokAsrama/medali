@@ -52,5 +52,5 @@ None.
 1. [x] Add Kategori "Makan" and who fills it.
 2. [x] Keep the staff and the duties with their history, and "Petugas
    Konsumsi" for the managers.
-3. [ ] Let the officer on duty fill, and refuse everyone else.
+3. [x] Let the officer on duty fill, and refuse everyone else.
 4. [ ] What the officer fills: Hadir at the start and "Simpan semua lantai".

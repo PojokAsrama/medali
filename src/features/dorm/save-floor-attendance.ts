@@ -57,6 +57,7 @@ import {
   seesFloor,
 } from "./floor-choices";
 import { isFloorOpen } from "./floor-switches";
+import { isMealDutyFloor } from "./meal-reach";
 import { readReasonSight } from "./reason-sight";
 import { readWorshipFill } from "./worship-reach";
 
@@ -98,7 +99,9 @@ async function wrongFiller(
       "fill_meal_attendance",
       day,
     );
-    return meal.includes(floor.dorm) ? null : NOT_MEAL_FILLER;
+    if (meal.includes(floor.dorm)) return null;
+    const isOnDuty = await isMealDutyFloor(tx, actor, floor, day);
+    return isOnDuty ? null : NOT_MEAL_FILLER;
   }
   const dorms = await readCommanderDormsReached(
     tx,
@@ -249,6 +252,7 @@ function mayFillAnyWay(actor: Pick<Account, "roles">): boolean {
     may(actor.roles, "fill_any_floor") ||
     may(actor.roles, "fill_worship_attendance") ||
     may(actor.roles, "fill_meal_attendance") ||
+    may(actor.roles, "fill_meal_duty") ||
     may(actor.roles, "fill_worship_duty")
   );
 }
