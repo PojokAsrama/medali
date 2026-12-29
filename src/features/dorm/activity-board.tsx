@@ -30,6 +30,7 @@ import { CommanderPanel } from "./commander-panel";
 import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
+import { DormGuardCard } from "./dorm-guard-card";
 import { OneOffPanel } from "./one-off-panel";
 import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
@@ -119,13 +120,22 @@ function OpenList({
   }
   if (view.view === "komandan") {
     return (
-      <CommanderPanel
-        day={view.day}
-        floors={view.floors}
-        now={now}
-        changeable={view.changeable}
-        switches={view.switches}
-      />
+      <>
+        {view.guard && (
+          <DormGuardCard
+            day={view.day}
+            today={now.day}
+            guard={view.guard.person}
+          />
+        )}
+        <CommanderPanel
+          day={view.day}
+          floors={view.floors}
+          now={now}
+          changeable={view.changeable}
+          switches={view.switches}
+        />
+      </>
     );
   }
   if (view.view === "nonrutin") {

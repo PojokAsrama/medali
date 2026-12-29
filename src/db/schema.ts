@@ -1708,6 +1708,32 @@ export const dormWorshipDuties = pgTable(
 );
 
 /**
+ * The Jaga asrama of each date. One replaced keeps the row, with who and
+ * when; only one of a date is in force.
+ */
+export const dormGuards = pgTable(
+  "dorm_guards",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    day: date().notNull(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_guards_one_active")
+      .on(table.day)
+      .where(sql`${table.removedAt} is null`),
+  ],
+);
+
+/**
  * A resident's request for dorm leave, from its start up to its end. The
  * key is made by the form that sent it, so a form sent twice is kept once.
  * Tujuan and Kontak are empty for ITMK, and may be empty for the others.
