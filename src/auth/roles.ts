@@ -881,7 +881,6 @@ export const ROLES: Record<RoleId, Role> = {
       "ask_dorm_clarification",
       "fill_floor_attendance",
       "see_own_floor_reasons",
-      "view_running_announcements",
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
     ],
