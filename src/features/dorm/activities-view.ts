@@ -20,6 +20,10 @@ import { readDayAttendance } from "./day-attendance";
 import { type GuardPerson, readGuard } from "./dorm-guards";
 import type { FloorSwitch } from "./floor-switch-words";
 import { readFloorSwitches } from "./floor-switches";
+import {
+  type MealOfficerPanelView,
+  readMealOfficerPanel,
+} from "./meal-officer-view";
 import { readReasonSight } from "./reason-sight";
 import { countResidentGroups } from "./resident-counts";
 import { mayUploadSchedule } from "./schedule-file-check";
@@ -81,7 +85,8 @@ export type ActivitiesView =
       /** The Jaga asrama of the day; null for an account that may not appoint. */
       guard: { person: GuardPerson | null } | null;
     }
-  | { view: "petugas"; officers: OfficerPanelView };
+  | { view: "petugas"; officers: OfficerPanelView }
+  | { view: "konsumsi"; officers: MealOfficerPanelView };
 
 /** Who reads the screen, and when. */
 export interface Reader {
@@ -175,6 +180,11 @@ export async function loadActivitiesView(
     if (group === undefined) forbidden();
     const officers = await readOfficerPanel(db, group, groups, params.day);
     return { view: "petugas", officers };
+  }
+  if (params.view === "konsumsi") {
+    if (!may(reader.actor.roles, "manage_meal_officers")) forbidden();
+    const officers = await readMealOfficerPanel(db, params.day);
+    return { view: "konsumsi", officers };
   }
   if (params.view === "komandan") {
     const [floors, changeable, switches, guard] = await Promise.all([

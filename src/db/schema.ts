@@ -1708,6 +1708,53 @@ export const dormWorshipDuties = pgTable(
 );
 
 /**
+ * The daily officers of Konsumsi, kept as those of Kerohanian are.
+ */
+export const dormMealStaff = pgTable(
+  "dorm_meal_staff",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_meal_staff_one_active")
+      .on(table.studentId)
+      .where(sql`${table.removedAt} is null`),
+  ],
+);
+
+/** The dates each officer of Konsumsi is on duty. */
+export const dormMealDuties = pgTable(
+  "dorm_meal_duties",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    day: date().notNull(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_meal_duties_one_active")
+      .on(table.day, table.studentId)
+      .where(sql`${table.removedAt} is null`),
+  ],
+);
+
+/**
  * The Jaga asrama of each date. One replaced keeps the row, with who and
  * when; only one of a date is in force.
  */

@@ -31,6 +31,7 @@ import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
 import { DormGuardCard } from "./dorm-guard-card";
+import { MealOfficerPanel } from "./meal-officer-panel";
 import { OneOffPanel } from "./one-off-panel";
 import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
@@ -117,6 +118,9 @@ function OpenList({
   }
   if (view.view === "petugas") {
     return <OfficerPanel view={view.officers} today={now.day} />;
+  }
+  if (view.view === "konsumsi") {
+    return <MealOfficerPanel view={view.officers} today={now.day} />;
   }
   if (view.view === "komandan") {
     return (
