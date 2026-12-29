@@ -1,9 +1,10 @@
+import { daysAfter } from "@/academic-periods/days-after";
 import type { AttendanceStatus } from "@/features/activities/attendance-status";
 import { clarificationTimeOpen } from "@/features/activities/clarification-time";
 import { isInSemester } from "@/features/activities/participants";
 import { uploadDeadline } from "@/features/activities/upload-range";
 import type { SampleActivitySchedule } from "./sample-activity-schedules";
-import { SAMPLE_PPKS_ACTIVITIES } from "./sample-data";
+import { SAMPLE_PPKS_ACTIVITIES, samplePeriods } from "./sample-data";
 import type { SampleStudent } from "./sample-students";
 
 /*
@@ -44,7 +45,7 @@ const WHILE_OPEN: Turn[] = [null, "waiting"];
  * or rejected, so the sample data has attendance to ask a clarification
  * for.
  */
-const WHILE_CLARIFYING: Turn[] = [
+const CLOSED_LATELY: Turn[] = [
   null,
   "rejected",
   null,
@@ -55,13 +56,27 @@ const WHILE_CLARIFYING: Turn[] = [
 
 /**
  * Whether a clarification can be sent for a schedule on a day: its upload
- * time has closed, and its clarification time is still open.
+ * time has closed, and its clarification time is still open by the sample
+ * periods of that day, none of which is closed.
  */
 export function takesClarifications(
   schedule: SampleActivitySchedule,
   day: string,
 ): boolean {
-  return uploadDeadline(schedule) < day && clarificationTimeOpen(schedule, day);
+  const semesters = samplePeriods(day).map((period) => ({
+    ...period,
+    closedOn: null,
+  }));
+  if (uploadDeadline(schedule) >= day) return false;
+  return clarificationTimeOpen(schedule, day, semesters);
+}
+
+/** How many days after its upload time a schedule counts as closed a few days ago. */
+const LATELY_DAYS = 7;
+
+function closedLately(schedule: SampleActivitySchedule, day: string): boolean {
+  const lastUploadDay = uploadDeadline(schedule);
+  return lastUploadDay < day && day <= daysAfter(lastUploadDay, LATELY_DAYS);
 }
 
 const NOTES: Record<AttendanceStatus, string> = {
@@ -151,21 +166,21 @@ export function sampleActivityAttendances(
 
 /**
  * What one student gets at each of the schedules they take part in. The
- * schedules that still take a clarification are counted on their own, so
- * the first student of an angkatan is absent at the first and the third
- * of them and has a rejected photo at the second, however many other
- * schedules lie between.
+ * schedules whose upload time closed a few days ago are counted on their
+ * own, so the first student of an angkatan is absent at the first and the
+ * third of them and has a rejected photo at the second, however many
+ * other schedules lie between.
  */
 function turnsAt(
   begun: SampleActivitySchedule[],
   studentPlace: number,
   day: string,
 ): Turn[] {
-  let clarifiable = 0;
+  let lately = 0;
   return begun.map((schedule, schedulePlace) => {
-    if (takesClarifications(schedule, day)) {
-      clarifiable += 1;
-      return turnAt(WHILE_CLARIFYING, studentPlace + clarifiable - 1);
+    if (closedLately(schedule, day)) {
+      lately += 1;
+      return turnAt(CLOSED_LATELY, studentPlace + lately - 1);
     }
     const isClosed = uploadDeadline(schedule) < day;
     const turns = isClosed ? AFTER_CLOSING : WHILE_OPEN;

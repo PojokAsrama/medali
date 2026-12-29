@@ -28,7 +28,10 @@ export const TEST_CLARIFICATION: ClarificationCard = {
 /** The tab with nothing sent yet, at Diajukan. */
 export const TEST_NO_CLARIFICATIONS: Clarifications = {
   counts: { submitted: 0, accepted: 0, rejected: 0 },
-  filters: { query: "", status: "submitted" },
+  filters: { query: "", status: "submitted", stage: null, scheduleId: null },
+  choices: [],
   askedPage: 1,
   list: { cards: [], matching: 0, page: 1 },
+  keptAcceptedAttachments: 0,
+  semesterEndsOn: "2027-01-31",
 };

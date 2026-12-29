@@ -28,17 +28,17 @@ describe("readGroupListParams", () => {
     expect(readGroupListParams({})).toEqual(OPENS_THE_LIST);
   });
 
-  it("reads the search, the program studi, the angkatan and the page", () => {
+  it("reads the search, the program studi, the Tahapan and the page", () => {
     const params = readGroupListParams({
-      q: "  KP 24  ",
+      q: "  KP T2  ",
       prodi: "3",
-      angkatan: "2024",
+      tahap: "2",
       hal: "2",
     });
 
     expect(params).toEqual({
       ...OPENS_THE_LIST,
-      filters: { query: "KP 24", studyProgramId: 3, cohortYear: 2024 },
+      filters: { query: "KP T2", studyProgramId: 3, stage: 2 },
       page: 2,
     });
   });
@@ -46,7 +46,7 @@ describe("readGroupListParams", () => {
   it("takes what it does not understand as not chosen", () => {
     const params = readGroupListParams({
       prodi: "tiga",
-      angkatan: "24",
+      tahap: "5",
       hal: "0",
     });
 
@@ -104,15 +104,13 @@ describe("groupListAddress", () => {
   });
 
   it("leaves out what is not chosen and the first page", () => {
-    const filters = { ...NO_FILTERS, cohortYear: 2024 };
+    const filters = { ...NO_FILTERS, stage: 3 };
 
-    expect(groupListAddress(filters, 1)).toBe(
-      "/pengasuh/kelompok?angkatan=2024",
-    );
+    expect(groupListAddress(filters, 1)).toBe("/pengasuh/kelompok?tahap=3");
   });
 
   it("gives an address that reads back as the same filters and page", () => {
-    const filters = { query: "Hendra W", studyProgramId: 3, cohortYear: 2025 };
+    const filters = { query: "Hendra W", studyProgramId: 3, stage: 4 };
 
     expect(readAddress(groupListAddress(filters, 4))).toEqual({
       ...OPENS_THE_LIST,

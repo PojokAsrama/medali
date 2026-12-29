@@ -2,17 +2,19 @@
 // Sample NIMs of this file: 9982070000 to 9982070099.
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { academicPeriods } from "@/db/schema";
+import { academicPeriods, dormViolationUploads } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { cancelViolation } from "./cancel-violation";
 import { saveViolations } from "./save-violations";
 import { EVERYONE } from "./test-records";
 import {
   addTestAppeal,
+  addTestViolation,
   addViolationActor,
   addViolationSetting,
   sentList,
   sentRow,
+  startingTypeId,
   violationsUnder,
 } from "./test-violations";
 import { readAnnouncement } from "./violation-announcement";
@@ -70,11 +72,23 @@ async function setUp(db: Database): Promise<Setting> {
     if (!saved.ok) throw new Error(saved.error);
     return key;
   }
-  await save("3157-01-30", [sentRow(ani), sentRow(ani), sentRow(bea)]);
-  await save("3157-02-02", [sentRow(ani)]);
-  await save("3157-02-03", [sentRow(ani), sentRow(cici)], "20:00");
-  await save("3157-02-03", [sentRow(setting.otherDorm)], "23:00");
-  const cancelled = await save("3157-02-01", [sentRow(bea)]);
+  await save("3157-01-30", [
+    sentRow(ani, setting.typeId),
+    sentRow(ani, setting.typeId),
+    sentRow(bea, setting.typeId),
+  ]);
+  await save("3157-02-02", [sentRow(ani, setting.typeId)]);
+  await save(
+    "3157-02-03",
+    [sentRow(ani, setting.typeId), sentRow(cici, setting.typeId)],
+    "20:00",
+  );
+  await save(
+    "3157-02-03",
+    [sentRow(setting.otherDorm, setting.typeId)],
+    "23:00",
+  );
+  const cancelled = await save("3157-02-01", [sentRow(bea, setting.typeId)]);
   const [row] = await violationsUnder(db, cancelled);
   const undone = await cancelViolation(
     db,
@@ -85,6 +99,50 @@ async function setUp(db: Database): Promise<Setting> {
   if (!undone.ok) throw new Error(undone.error);
   return { ani, bea, cici };
 }
+
+/** A violation of Bea of 15 points from a violation file, on 3 February. */
+async function addFromFile(db: Database, bea: string, announceTime: string) {
+  const ki = await addViolationActor(db, "KI Uji Berkas", ["bam_compliance"]);
+  const enteredAt = new Date("3157-02-03T20:00:00+07:00");
+  const uploadId = crypto.randomUUID();
+  await db.insert(dormViolationUploads).values({
+    id: uploadId,
+    fileName: "pelanggaran.csv",
+    fingerprint: "a".repeat(64),
+    enteredBy: ki.id,
+    enteredAt,
+  });
+  await addTestViolation(db, bea, ki.id, "3157-02-03", {
+    uploadId,
+    bamId: `L-${announceTime}`,
+    typeId: await startingTypeId(db),
+    points: 15,
+    announcedAt: new Date(`3157-02-03T${announceTime}:00+07:00`),
+    enteredAt,
+  });
+}
+
+describe("a violation from a violation file", () => {
+  it("counts as gone up from its announcement, never in Masa advokasi", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      await addFromFile(db, bea, "21:59");
+      await addFromFile(db, bea, "23:00");
+
+      expect(await readViolationNumbers(db, EVERYONE, NOW, EVEN)).toEqual({
+        announcedToday: 3,
+        inAppeal: 2,
+        escalated: 2,
+      });
+      const even = await readViolationRekap(db, EVERYONE, NOW, EVEN, "", 1);
+      expect(even.rows.find((row) => row.name.startsWith("Bea"))).toMatchObject(
+        { escalated: 1, points: 15, inAppeal: 0 },
+      );
+      const announced = await readAnnouncement(db, EVERYONE, NOW, null, 1);
+      expect(announced.rows.filter((row) => row.fromFile)).toHaveLength(1);
+    });
+  });
+});
 
 describe("readViolationNumbers", () => {
   it("counts today's announcements, those in Masa advokasi, and those of the semester gone up, never a cancelled or waiting one", async () => {
@@ -99,6 +157,36 @@ describe("readViolationNumbers", () => {
       expect(
         (await readViolationNumbers(db, EVERYONE, NOW, ODD)).escalated,
       ).toBe(3);
+    });
+  });
+
+  it("counts Klarifikasi ke BAM as announced, never in Masa advokasi nor gone up", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      const actor = await addViolationActor(db, "BAM Uji KI", [
+        "bam_compliance",
+      ]);
+      const announcedAt = new Date("3157-02-03T21:30:00+07:00");
+      await addTestViolation(db, bea, actor.id, "3157-02-03", {
+        punishment: "bam_clarification",
+        reason: "Laporan kembali ditolak: Foto buram.",
+        announcedAt,
+        enteredAt: announcedAt,
+      });
+      const later = new Date("3157-03-03T21:30:00+07:00");
+
+      expect(await readViolationNumbers(db, EVERYONE, NOW, EVEN)).toEqual({
+        announcedToday: 3,
+        inAppeal: 2,
+        escalated: 1,
+      });
+      expect(
+        (await readViolationNumbers(db, EVERYONE, later, EVEN)).escalated,
+      ).toBe(4);
+      const own = await readStudentViolations(db, EVERYONE, bea, NOW, EVEN, 1);
+      expect(
+        own?.rows.find((row) => row.punishment === "bam_clarification")?.points,
+      ).toBe(0);
     });
   });
 
@@ -118,7 +206,7 @@ describe("readViolationNumbers", () => {
 });
 
 describe("readViolationRekap", () => {
-  it("lists each student with an announced violation of the semester, the most Tercatat first", async () => {
+  it("lists each student with an announced violation of the semester, the most points first", async () => {
     await inTestDatabase(async (db) => {
       await setUp(db);
 
@@ -307,6 +395,48 @@ describe("the numbers and lists with appeals", () => {
     });
   });
 
+  it("give each student the points of the violations that count, without an accepted appeal, with a rejected one", async () => {
+    await inTestDatabase(async (db) => {
+      await withAppeals(db);
+
+      const even = await readViolationRekap(db, EVERYONE, NOW, EVEN, "", 1);
+      const odd = await readViolationRekap(db, EVERYONE, NOW, ODD, "", 1);
+
+      const points = (rekap: typeof even) =>
+        rekap.rows.map((row) => [row.name, row.points]);
+      expect(points(even)).toEqual([
+        ["Ani Uji Pelanggaran", 1],
+        ["Cici Uji Pelanggaran", 1],
+      ]);
+      expect(points(odd)).toEqual([
+        ["Ani Uji Pelanggaran", 2],
+        ["Bea Uji Pelanggaran", 0],
+      ]);
+    });
+  });
+
+  it("puts the most points first, before the most Tercatat, and counts an old one Belum berjenis as 0", async () => {
+    await inTestDatabase(async (db) => {
+      const { bea } = await setUp(db);
+      const bam = await addViolationActor(db, "BAM Uji Poin", ["bam_bphk"]);
+      const hewan = await startingTypeId(db, "Membawa hewan peliharaan");
+      await addTestViolation(db, bea, bam.id, "3157-01-29", {
+        typeId: hewan,
+        points: 15,
+      });
+      await addTestViolation(db, bea, bam.id, "3157-01-28");
+
+      const odd = await readViolationRekap(db, EVERYONE, NOW, ODD, "", 1);
+
+      expect(
+        odd.rows.map((row) => [row.name, row.escalated, row.points]),
+      ).toEqual([
+        ["Bea Uji Pelanggaran", 3, 16],
+        ["Ani Uji Pelanggaran", 2, 2],
+      ]);
+    });
+  });
+
   it("read only the result of an appeal for each row, the same status the counts give", async () => {
     await inTestDatabase(async (db) => {
       await withAppeals(db);
@@ -315,7 +445,7 @@ describe("the numbers and lists with appeals", () => {
       const old = await readAnnouncement(db, EVERYONE, NOW, "3157-01-30", 1);
       const statuses = [...announced.rows, ...old.rows].map((row) => [
         row.name,
-        violationStatus(row.announcedAt, row.appeal, NOW),
+        violationStatus(row.announcedAt, row.appeal, NOW, row.fromFile),
       ]);
 
       expect(statuses).toEqual([

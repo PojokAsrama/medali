@@ -7,6 +7,8 @@ export interface LeaveScreens {
   staff: boolean;
   /** The resident's own part: "Ajukan izin", Ketentuan and "Riwayat izin saya". */
   own: boolean;
+  /** The kind choice of the staff screen, there unless only one kind is read. */
+  kinds: boolean;
 }
 
 /**
@@ -16,8 +18,11 @@ export interface LeaveScreens {
  * today is checked when their part is read.
  */
 export function leaveScreensOf(roles: readonly RoleId[]): LeaveScreens {
+  const kinds =
+    may(roles, "view_dorm_leave") || may(roles, "review_dorm_leave");
   return {
-    staff: may(roles, "view_dorm_leave"),
+    staff: kinds || may(roles, "review_sick_dorm_leave"),
     own: may(roles, "ask_dorm_leave"),
+    kinds,
   };
 }

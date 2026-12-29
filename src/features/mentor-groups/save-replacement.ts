@@ -65,7 +65,7 @@ async function readGroupCode(
 ): Promise<ShownGroup> {
   const [group] = await tx
     .select({
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,

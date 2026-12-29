@@ -1,4 +1,5 @@
 import { DORM_IDS } from "@/dorms/dorms";
+import type { Religion } from "@/religions";
 
 /** The Kategori of a dorm activity, in the order the form offers them. */
 export const ACTIVITY_CATEGORIES = [
@@ -48,21 +49,6 @@ export const AUDIENCES = [
 
 export type Audience = (typeof AUDIENCES)[number];
 
-/**
- * The religions an activity may be for ("Agama peserta"), in the order
- * the form offers them: those a student's Agama is kept as.
- */
-export const RELIGIONS = [
-  "islam",
-  "protestant",
-  "catholic",
-  "hindu",
-  "buddhist",
-  "confucian",
-] as const;
-
-export type Religion = (typeof RELIGIONS)[number];
-
 /** Who an activity is for, as its version keeps it. */
 export interface Reach {
   audience: Audience;
@@ -78,6 +64,17 @@ export interface Reach {
 export interface RundownLine {
   time: string;
   activity: string;
+}
+
+/**
+ * "Jam lain pada hari tertentu": other hours of a daily or weekly
+ * activity on the days of the week given, 0 for Minggu to 6 for Sabtu,
+ * each an hour and minute such as 07:30.
+ */
+export interface OtherHours {
+  weekdays: number[];
+  startTime: string;
+  endTime: string;
 }
 
 /** The last date of a month an activity may repeat on: every month has it. */

@@ -9,7 +9,11 @@ import {
   studyPrograms,
 } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
-import { dormInSql, isPlaceRoomOf } from "@/dorms/resident-condition";
+import {
+  type DormDay,
+  dormInSql,
+  isPlaceRoomOf,
+} from "@/dorms/resident-condition";
 import { MENTOR_NAME } from "@/mentoring/mentor-name";
 import { pageWithin } from "@/ui/list-pages";
 import { finalRankSql } from "./final-category-sql";
@@ -91,7 +95,19 @@ const ATTENTION = sql.raw(String(SERIOUSNESS.attention));
 export function sickParts(
   db: Database,
   limits: FitnessLimits,
-  dorms: number[],
+  dormDay: DormDay,
+) {
+  return sickPartsBy(db, limits, dormInSql(dormDay));
+}
+
+/**
+ * The parts of the list's reads that work on one student row, each
+ * student in the dorm `dorm` gives them.
+ */
+export function sickPartsBy(
+  db: Database,
+  limits: FitnessLimits,
+  dorm: SQL<DormId | null>,
 ) {
   const latest = latestFitnessScores(db);
   const note = latestHealthNotes(db);
@@ -104,7 +120,6 @@ export function sickParts(
   // Listed: an illness history, a note with its own category, or Perlu
   // tindak lanjut medis.
   const listed = sql`(${hasHistory} or ${note.category} is not null or coalesce(${rank} = ${MEDICAL}, false))`;
-  const dorm = dormInSql(dorms);
   return { latest, note, rank, listed, dorm };
 }
 

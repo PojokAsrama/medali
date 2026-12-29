@@ -270,6 +270,8 @@ describe("Jadwal konseling of Konselor", () => {
             },
           ],
           hasConsent: false,
+          forName: null,
+          isForOther: false,
           version: "2026-10-19T03:00:00.000Z",
         },
       ]);

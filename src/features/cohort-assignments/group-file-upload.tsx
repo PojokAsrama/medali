@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { stageName } from "@/academic-periods/stages";
 import { checkFileShape } from "@/files/csv-file";
 import shared from "@/ui/data-screen.module.css";
 import { FileDrop } from "@/ui/file-drop";
@@ -9,6 +10,7 @@ import styles from "@/ui/file-upload.module.css";
 import { FormMessage } from "@/ui/form-message";
 import { previewGroupFileAction, saveGroupFileAction } from "./actions";
 import type { AssignmentStatus } from "./assignment-steps";
+import { changeForm } from "./change-form";
 import {
   askBeforeReplacing,
   GROUP_TEMPLATE_FILE_NAME,
@@ -35,26 +37,33 @@ function ColumnNotes() {
   return (
     <p className={styles.uploadNote}>
       Satu baris per mahasiswa. Kolom: <b>NIM</b>, <b>Nama Kelompok</b>. Satu
-      kelompok hanya berisi mahasiswa dari satu program studi dan jalur. Nama
-      kelompok paling banyak {GROUP_NAME_MAX} karakter. Satu berkas paling besar
-      1 MB.
+      kelompok hanya berisi mahasiswa dari satu program studi dan satu jalur,
+      dari angkatan mana pun. Nama kelompok paling banyak {GROUP_NAME_MAX}{" "}
+      karakter. Satu berkas paling besar 1 MB.
     </p>
   );
 }
 
 /**
- * The rows of a checked file, then the groups it would make and the new
- * students of the angkatan that none of them holds, with the rows skipped.
+ * The rows of a checked file, then the groups it would make and the
+ * waiting students of the Tahapan that none of them holds, with the rows
+ * skipped.
  */
 function Preview({
   name,
-  cohortYear,
+  stage,
+  round,
   preview,
 }: {
   name: string;
-  cohortYear: number;
+  stage: number;
+  round: number;
   preview: GroupFilePreview;
 }) {
+  const left =
+    round > 0
+      ? "anggota kelompok yang dirombak"
+      : `mahasiswa tahap ${stageName(stage)} yang belum punya kelompok`;
   return (
     <>
       <FileSummary
@@ -64,8 +73,8 @@ function Preview({
       />
       <p className={shared.detail}>
         {shown(preview.groups)} kelompok dengan {shown(preview.members)}{" "}
-        anggota. {shown(preview.notInFile)} mahasiswa baru angkatan {cohortYear}{" "}
-        tidak masuk kelompok mana pun dari berkas ini.
+        anggota. {shown(preview.notInFile)} {left} tidak masuk kelompok mana pun
+        dari berkas ini.
       </p>
       <SkippedRows skipped={preview.skipped} first={preview.firstSkipped} />
     </>
@@ -80,14 +89,18 @@ function Preview({
  * replaced.
  */
 export function GroupFileUpload({
-  cohortYear,
+  stage,
+  round,
   version,
   status,
 }: {
-  cohortYear: number;
-  /** The version of the draft shown, or 0 for an angkatan without one. */
+  /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+  stage: number;
+  /** 0 for the penetapan, and from 1 for a regrouping. */
+  round: number;
+  /** The version of the draft shown, or 0 without one. */
   version: number;
-  /** Null for an angkatan without a penetapan. */
+  /** Null while there is no draft to replace. */
   status: AssignmentStatus | null;
 }) {
   const { isSaving, save } = useOneSave();
@@ -104,8 +117,7 @@ export function GroupFileUpload({
   function pick(file: File) {
     const wrongShape = checkFileShape(file.name, file.size);
     if (wrongShape) return refuse(wrongShape);
-    const form = new FormData();
-    form.set("cohortYear", String(cohortYear));
+    const form = changeForm({ stage, round, version });
     form.set("file", file);
     startReading(async () => {
       const preview = await previewGroupFileAction(form);
@@ -118,9 +130,7 @@ export function GroupFileUpload({
   function saveFile(file: File) {
     const question = askBeforeReplacing(status);
     if (question !== null && !window.confirm(question)) return;
-    const form = new FormData();
-    form.set("cohortYear", String(cohortYear));
-    form.set("version", String(version));
+    const form = changeForm({ stage, round, version });
     form.set("file", file);
     save(async () => {
       await sendChange(form);
@@ -155,7 +165,8 @@ export function GroupFileUpload({
         <>
           <Preview
             name={checked.file.name}
-            cohortYear={cohortYear}
+            stage={stage}
+            round={round}
             preview={checked.preview}
           />
           {checked.preview.groups === 0 && (

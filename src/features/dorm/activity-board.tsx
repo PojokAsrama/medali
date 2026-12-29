@@ -31,8 +31,11 @@ import { LEAVE_QUESTION } from "./count-form";
 import { CountPanel } from "./count-panel";
 import { DailyPanel } from "./daily-panel";
 import { OneOffPanel } from "./one-off-panel";
-import { RoutinePanel } from "./routine-panel";
+import { RoutineView } from "./routine-view";
 import { ViewSwitch } from "./view-switch";
+import type { OfferedType } from "./violation-draft";
+import { WeeklyPanel } from "./weekly-panel";
+import { OfficerPanel } from "./worship-officer-panel";
 
 /** What the form needs, for an account that may change the activities. */
 export interface FormParts {
@@ -42,6 +45,8 @@ export interface FormParts {
   mayManage: boolean;
   /** The study programs "Prodi peserta" offers. */
   programs: ProgramChoice[];
+  /** The types "Pelanggaran bila telat" and "... bila tidak hadir" offer. */
+  types: OfferedType[];
   /**
    * How many dates each activity has a count of, for an account that may
    * remove an activity with its history; null for any other.
@@ -88,7 +93,6 @@ function OpenList({
   actionsOf,
   eraseOf,
   leaveQuestion,
-  mayChangeCommanders,
 }: {
   view: ActivitiesView;
   params: ActivitiesParams;
@@ -97,11 +101,21 @@ function OpenList({
   eraseOf: ActionsOf;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
-  /** Whether the account may change the commander rooms. */
-  mayChangeCommanders: boolean;
 }) {
   if (view.view === "rutin") {
-    return <RoutinePanel routines={view.routines} actionsOf={actionsOf} />;
+    return (
+      <RoutineView
+        routines={view.routines}
+        actionsOf={actionsOf}
+        uploads={view.uploads}
+        uploadsAddress={(page) =>
+          activitiesAddress({ ...params, page }, now.day)
+        }
+      />
+    );
+  }
+  if (view.view === "petugas") {
+    return <OfficerPanel view={view.officers} today={now.day} />;
   }
   if (view.view === "komandan") {
     return (
@@ -109,7 +123,8 @@ function OpenList({
         day={view.day}
         floors={view.floors}
         now={now}
-        mayChange={mayChangeCommanders}
+        changeable={view.changeable}
+        switches={view.switches}
       />
     );
   }
@@ -120,6 +135,16 @@ function OpenList({
         now={now}
         addressOf={(page) => activitiesAddress({ ...params, page }, now.day)}
         actionsOf={actionsOf}
+      />
+    );
+  }
+  if (view.view === "mingguan") {
+    return (
+      <WeeklyPanel
+        day={view.day}
+        from={params.from ?? null}
+        week={view.week}
+        today={now.day}
       />
     );
   }
@@ -172,7 +197,6 @@ export function ActivityBoard({
   now,
   form,
   ownStudentId,
-  mayChangeCommanders = false,
 }: {
   params: ActivitiesParams;
   /** The lists the account may open. */
@@ -184,8 +208,6 @@ export function ActivityBoard({
   form: FormParts | null;
   /** The student the account belongs to, whose own attendance it does not mark. */
   ownStudentId: string | null;
-  /** Whether the account may change the commander rooms on Komandan lantai. */
-  mayChangeCommanders?: boolean;
 }) {
   const [target, setTarget] = useState<FormTarget | null>(null);
   const [said, setSaid] = useState<Said | null>(null);
@@ -267,6 +289,7 @@ export function ActivityBoard({
             day={params.day}
             today={now.day}
             programs={form.programs}
+            types={form.types}
             onSaved={(text) => closeWith(text)}
             onCancel={() => setTarget(null)}
             removal={
@@ -300,7 +323,6 @@ export function ActivityBoard({
         actionsOf={form ? rowActions : null}
         eraseOf={eraseOf(form, (text) => closeWith(text))}
         leaveQuestion={isCountUnsaved ? LEAVE_QUESTION : null}
-        mayChangeCommanders={mayChangeCommanders}
       />
       {view.view === "harian" && view.count && (
         <CountPanel

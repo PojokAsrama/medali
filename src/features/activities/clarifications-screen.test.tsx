@@ -17,7 +17,14 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("./clarification-actions", () => ({
   decideClarificationAction: vi.fn(),
+  removeAcceptedAttachmentAction: vi.fn(),
+  removeAllAcceptedAttachmentsAction: vi.fn(),
 }));
+
+const CHOICE = {
+  id: "00000000-0000-4000-8000-0000000000e1",
+  words: "10 Okt 2026 · Latihan uji (Semester 5)",
+};
 
 const TABS = {
   pagePath: "kegiatan",
@@ -68,7 +75,7 @@ describe("ClarificationsScreen", () => {
       ["Menunggu verifikasi", "12", "klarifikasi"],
       ["Diterima", "3", "klarifikasi"],
       ["Ditolak", "4", "klarifikasi"],
-      ["Batas pengajuan", "7", "hari setelah masa unggah foto berakhir"],
+      ["Batas pengajuan", "31 Jan 2027", "akhir semester berjalan"],
     ]) {
       expect(screen).toMatch(
         new RegExp(
@@ -76,6 +83,13 @@ describe("ClarificationsScreen", () => {
         ),
       );
     }
+    expect(screen).not.toContain("7 hari");
+  });
+
+  it("shows a dash as Batas pengajuan while no semester runs", () => {
+    expect(shown({ semesterEndsOn: null })).toMatch(
+      /<dt[^>]*>Batas pengajuan<\/dt><dd[^>]*>-<\/dd><dd[^>]*>akhir semester berjalan<\/dd>/,
+    );
   });
 
   it("says the flow in one sentence", () => {
@@ -96,12 +110,40 @@ describe("ClarificationsScreen", () => {
     expect(screen).toContain('<option value="ditolak">Ditolak</option>');
   });
 
+  it("offers every tahap by its name, none chosen at the start", () => {
+    const screen = shown();
+
+    expect(screen).toContain(
+      '<option value="" selected="">Semua tahapan</option><option value="1">Penanaman</option><option value="2">Penumbuhan</option><option value="3">Pengembangan</option><option value="4">Pematangan</option>',
+    );
+  });
+
+  it("offers every activity it is given, none chosen at the start", () => {
+    expect(shown({ choices: [CHOICE] })).toContain(
+      `<option value="" selected="">Semua kegiatan</option><option value="${CHOICE.id}">${CHOICE.words}</option>`,
+    );
+  });
+
   it("shows in the fields what the address holds", () => {
-    const screen = shown({ filters: { query: "Citra", status: "all" } });
+    const screen = shown({
+      choices: [CHOICE],
+      filters: {
+        query: "Citra",
+        status: "all",
+        stage: 3,
+        scheduleId: CHOICE.id,
+      },
+    });
 
     expect(screen).toContain('value="Citra"');
     expect(screen).toContain(
       '<option value="semua" selected="">Semua status</option>',
+    );
+    expect(screen).toContain(
+      '<option value="3" selected="">Pengembangan</option>',
+    );
+    expect(screen).toContain(
+      `<option value="${CHOICE.id}" selected="">${CHOICE.words}</option>`,
     );
   });
 
@@ -114,13 +156,13 @@ describe("ClarificationsScreen", () => {
 
   it("counts the cards under them and steps to the next page with the filters kept", () => {
     const screen = shown({
-      filters: { query: "uji", status: "all" },
+      filters: { query: "uji", status: "all", stage: 2, scheduleId: CHOICE.id },
       ...listOf([TEST_CLARIFICATION], 21),
     });
 
     expect(screen).toContain("1–20 dari 21 klarifikasi");
     expect(screen).toContain(
-      'href="/kegiatan/klarifikasi?cari=uji&amp;status=semua&amp;hal=2"',
+      'href="/kegiatan/klarifikasi?cari=uji&amp;status=semua&amp;tahap=2&amp;kegiatan=00000000-0000-4000-8000-0000000000e1&amp;hal=2"',
     );
   });
 
@@ -142,6 +184,23 @@ describe("ClarificationsScreen", () => {
     }
     expect(screen).not.toContain("<dt>Keputusan</dt>");
     expect(screen).not.toContain("/mahasiswa");
+  });
+
+  it('offers "Hapus semua lampiran diterima (n)" with how many accepted attachments are still kept', () => {
+    const screen = shown({ keptAcceptedAttachments: 2 });
+
+    expect(screen).toMatch(
+      /<button type="submit"[^>]*>Hapus semua lampiran diterima \(2\)<\/button>/,
+    );
+    expect(screen).not.toMatch(/disabled=""[^>]*>Hapus semua lampiran/);
+  });
+
+  it('switches "Hapus semua lampiran diterima (0)" off while no accepted attachment is kept', () => {
+    const screen = shown({ keptAcceptedAttachments: 0 });
+
+    expect(screen).toMatch(
+      /<button type="submit"[^>]*disabled=""[^>]*>Hapus semua lampiran diterima \(0\)<\/button>/,
+    );
   });
 
   it("shows a dash for a card without a file, and the decision of a decided card with who decided and when", () => {
@@ -206,28 +265,43 @@ describe("ClarificationFileDialog", () => {
 });
 
 describe("ClarificationFiltersView", () => {
-  it("tells what is typed and which status is chosen", () => {
-    const told: string[] = [];
+  it("tells what is typed and what is chosen, with the other choices kept, but no activity once the tahap changes", () => {
+    const told: unknown[] = [];
     const drawn = draw(
       <ClarificationFiltersView
         typed=""
-        status="submitted"
+        chosen={{ status: "accepted", stage: 1, scheduleId: "x" }}
+        choices={[CHOICE]}
         onTyped={(typed) => told.push(typed)}
-        onStatus={(status) => told.push(status)}
+        onChosen={(chosen) => told.push(chosen)}
       />,
     );
-    const change = (type: string, value: string) => {
-      const field = drawn.find((element) => element.type === type);
-      if (!field) throw new Error(`No ${type} is shown.`);
+    const change = (label: string, value: string) => {
+      const field = drawn.find(
+        (element) => element.props["aria-label"] === label,
+      );
+      if (!field) throw new Error(`No ${label} is shown.`);
       (field.props.onChange as (event: unknown) => void)({
         target: { value },
       });
     };
 
-    change("input", "Cit");
-    change("select", "ditolak");
-    change("select", "bukan pilihan");
+    change("Cari nama atau NIM", "Cit");
+    change("Status", "ditolak");
+    change("Status", "bukan pilihan");
+    change("Kegiatan", CHOICE.id);
+    change("Kegiatan", "");
+    change("Tahapan", "2");
+    change("Tahapan", "");
 
-    expect(told).toEqual(["Cit", "rejected", "submitted"]);
+    expect(told).toEqual([
+      "Cit",
+      { status: "rejected", stage: 1, scheduleId: "x" },
+      { status: "submitted", stage: 1, scheduleId: "x" },
+      { status: "accepted", stage: 1, scheduleId: CHOICE.id },
+      { status: "accepted", stage: 1, scheduleId: null },
+      { status: "accepted", stage: 2, scheduleId: null },
+      { status: "accepted", stage: null, scheduleId: null },
+    ]);
   });
 });

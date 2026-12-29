@@ -4,8 +4,9 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormCompanions, students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_NAMES, DORM_RESIDENTS } from "@/dorms/dorms";
+import type { DormDay } from "@/dorms/resident-condition";
 import type { Parsed } from "@/parsed";
 import {
   COMPANION_DORM_IDS,
@@ -74,14 +75,14 @@ export function parseCompanion(sent: SentCompanion): Parsed<NewCompanion> {
  * and such a change never run at the same moment: the second waits and
  * then sees what the first one saved.
  */
-function lockStudent(tx: Database, dormCohorts: number[], studentId: string) {
+function lockStudent(tx: Database, dormDay: DormDay, studentId: string) {
   return tx
     .select({
       name: students.name,
       sex: students.sex,
       status: students.status,
       deletedAt: students.deletedAt,
-      livesWithCompanions: livesWithCompanions(dormCohorts),
+      livesWithCompanions: livesWithCompanions(dormDay),
     })
     .from(students)
     .where(eq(students.id, studentId))
@@ -90,10 +91,10 @@ function lockStudent(tx: Database, dormCohorts: number[], studentId: string) {
 
 async function save(
   tx: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   companion: NewCompanion,
 ): Promise<Parsed<string>> {
-  const [student] = await lockStudent(tx, dormCohorts, companion.studentId);
+  const [student] = await lockStudent(tx, dormDay, companion.studentId);
   if (!student || student.deletedAt !== null) return NOT_ACTIVE;
   if (student.status !== "active") return NOT_ACTIVE;
   if (student.livesWithCompanions) return LIVES_WITH_COMPANIONS;
@@ -133,7 +134,7 @@ export async function nameCompanion(
   }
   const companion = parseCompanion(sent);
   if (!companion.ok) return companion;
-  const dormCohorts = await readDormCohorts(db, day);
-  if (dormCohorts === null) return NO_PERIOD_TO_NAME;
-  return db.transaction((tx) => save(tx, dormCohorts, companion.value));
+  const dormDay = await readDormDay(db, day);
+  if (dormDay === null) return NO_PERIOD_TO_NAME;
+  return db.transaction((tx) => save(tx, dormDay, companion.value));
 }

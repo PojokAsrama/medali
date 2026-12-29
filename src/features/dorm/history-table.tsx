@@ -10,11 +10,18 @@ import { HistoryTableView } from "./history-table-view";
  * time, and what the server last answered; how the rows are drawn is
  * apart from it.
  */
-export function HistoryTable({ history }: { history: ClarifiedEntry[] }) {
+export function HistoryTable({
+  history,
+  mayClarify,
+}: {
+  history: ClarifiedEntry[];
+  mayClarify: boolean;
+}) {
   const [state, tell] = useReducer(historyAfter, NO_ROW_OPEN);
   return (
     <HistoryTableView
       history={history}
+      mayClarify={mayClarify}
       state={state}
       onOpen={(key) => tell({ kind: "opened", key })}
       onCancel={() => tell({ kind: "cancelled" })}

@@ -13,11 +13,35 @@ import {
 import type { ApprovedLeave } from "./leave-marks";
 
 const GROUPS: MarkGroup[] = [
-  { countId: "a", dorm: "dana_rakca", isAbsent: false, students: 8 },
-  { countId: "a", dorm: "dana_rakca", isAbsent: true, students: 2 },
-  { countId: "a", dorm: "cipta_bakti", isAbsent: false, students: 5 },
-  { countId: "b", dorm: "dana_rakca", isAbsent: false, students: 3 },
-  { countId: "b", dorm: null, isAbsent: true, students: 1 },
+  {
+    countId: "a",
+    dorm: "dana_rakca",
+    isAbsent: false,
+    isExcused: false,
+    students: 8,
+  },
+  {
+    countId: "a",
+    dorm: "dana_rakca",
+    isAbsent: true,
+    isExcused: false,
+    students: 2,
+  },
+  {
+    countId: "a",
+    dorm: "cipta_bakti",
+    isAbsent: false,
+    isExcused: false,
+    students: 5,
+  },
+  {
+    countId: "b",
+    dorm: "dana_rakca",
+    isAbsent: false,
+    isExcused: false,
+    students: 3,
+  },
+  { countId: "b", dorm: null, isAbsent: true, isExcused: false, students: 1 },
 ];
 
 describe("changeOf", () => {
@@ -86,6 +110,26 @@ describe("tallyWhere", () => {
       present: 0,
       absent: 0,
       leave: 0,
+    });
+  });
+});
+
+describe("tallyWhere with Haid and Mandi wajib", () => {
+  it("counts a group with Haid or Mandi wajib as Izin, neither Hadir nor Tidak hadir", () => {
+    const groups: MarkGroup[] = [
+      ...GROUPS,
+      {
+        countId: "a",
+        dorm: "cipta_bakti",
+        isAbsent: false,
+        isExcused: true,
+        students: 4,
+      },
+    ];
+    expect(tallyWhere(groups, [], (row) => row.countId === "a")).toEqual({
+      present: 13,
+      absent: 2,
+      leave: 4,
     });
   });
 });

@@ -43,7 +43,7 @@ export type ShownMentorGroup = Omit<
 /** A group with only what the Pengasuh line says of it. */
 export function shownPartOf(group: StudentMentorGroup): ShownMentorGroup {
   return {
-    cohortYear: group.cohortYear,
+    stage: group.stage,
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,
@@ -57,7 +57,9 @@ export function shownPartOf(group: StudentMentorGroup): ShownMentorGroup {
  * The address of the page of a student's group, or null for an account
  * that may not open it. The group is then named without a link.
  */
-export type GroupAddressOf = (group: StudentMentorGroup) => string | null;
+export type GroupAddressOf = (
+  group: Pick<StudentMentorGroup, "id" | "studyProgramId">,
+) => string | null;
 
 /**
  * The address of the page of the mentor of a student's group, or null for
@@ -71,7 +73,7 @@ export type MentorAddressOf = (
 const LINE = {
   id: mentorGroups.id,
   studyProgramId: mentorGroups.studyProgramId,
-  cohortYear: mentorGroups.cohortYear,
+  stage: mentorGroups.stage,
   entryPath: mentorGroups.entryPath,
   number: mentorGroups.number,
   name: mentorGroups.name,
@@ -141,7 +143,7 @@ export function mentorGroupOf(
     id: group.id,
     studyProgramId: group.studyProgramId,
     mentorId: today === null ? null : today.mentorId,
-    cohortYear: group.cohortYear,
+    stage: group.stage,
     entryPath: group.entryPath,
     number: group.number,
     name: group.name,

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "./app-shell.module.css";
+import { InstallHint } from "./install-hint";
 import type { MenuItem, SignedInAs } from "./menu-types";
 import { PageContent, PageOpeningWatch } from "./page-opening";
 import { SideMenu } from "./side-menu";
@@ -18,7 +19,10 @@ export function AppShell({ children, menu, signedInAs }: AppShellProps) {
         <SideMenu menu={menu} signedInAs={signedInAs} />
         <div className={styles.main}>
           <TopBar />
-          <PageContent className={styles.content}>{children}</PageContent>
+          <PageContent className={styles.content}>
+            <InstallHint />
+            {children}
+          </PageContent>
         </div>
       </div>
     </PageOpeningWatch>

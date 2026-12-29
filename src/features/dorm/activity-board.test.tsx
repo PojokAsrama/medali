@@ -7,6 +7,7 @@ import type { ActivitiesView } from "./activities-view";
 import type { ResidentGroup } from "./activity-audience";
 import { ActivityBoard, eraseOf, type FormParts } from "./activity-board";
 import { ActivityDetail } from "./activity-detail";
+import { weekOf } from "./activity-week";
 import { TEST_ONE_OFF, TEST_ROW } from "./test-activities";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -15,6 +16,10 @@ vi.mock("./activity-actions", () => ({
   markDayOffAction: vi.fn(),
   removeActivityAction: vi.fn(),
   restoreActivityAction: vi.fn(),
+}));
+vi.mock("./schedule-file-actions", () => ({
+  previewScheduleFileAction: vi.fn(),
+  saveScheduleFileAction: vi.fn(),
 }));
 vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
 vi.mock("./commander-actions", () => ({ chooseCommanderRoomAction: vi.fn() }));
@@ -53,6 +58,7 @@ const FORM: FormParts = {
   newActivityId: "00000000-0000-4000-8000-00000000f001",
   mayManage: true,
   programs: [],
+  types: [],
   countedDays: null,
 };
 
@@ -65,7 +71,6 @@ function board(
   view: ActivitiesView,
   form: FormParts | null = null,
   mayViewCommanders = false,
-  mayChangeCommanders = false,
 ): string {
   return renderToStaticMarkup(
     <ActivityBoard
@@ -75,7 +80,6 @@ function board(
       now={NOW}
       form={form}
       ownStudentId={null}
-      mayChangeCommanders={mayChangeCommanders}
     />,
   );
 }
@@ -101,12 +105,42 @@ describe("Jadwal harian", () => {
     expect(shown).toContain("05:30–06:15");
     expect(shown).toContain("Rutin</span>");
     expect(shown).toContain("Non rutin</span>");
-    expect(shown).toContain("Setiap hari · Apel · Lapangan uji");
+    expect(shown).toContain("Apel</span>");
+    expect(shown).toContain("Setiap hari · Lapangan uji");
     expect(shown).toContain("Pelatih</span>");
     expect(shown).toContain("Semua penghuni (68)");
     expect(shown).toContain("Penghuni putri (45)");
     expect(shown).toContain("Selesai</span>");
     expect(shown).toContain("Hari ini, belum dimulai</span>");
+  });
+
+  it("lists the day under Pagi, Siang, and Sore dan malam, and only a part that has an activity", () => {
+    const shown = board(DAILY);
+
+    expect(shown).toMatch(/Pagi<\/span>.*05:30–06:15.*Sore dan malam<\/span>/);
+    expect(shown).not.toContain("Siang</span>");
+  });
+
+  it("names today what goes on and what comes next, and neither on another day", () => {
+    const running = { ...TEST_ROW, startTime: "17:30", endTime: "18:30" };
+    const activities = [running, TEST_ONE_OFF];
+    const today = board({ ...DAILY, activities });
+    const tomorrow = board({ ...DAILY, day: "2026-10-15", activities });
+
+    expect(today).toMatch(
+      /Sedang berlangsung<\/h3>.*17:30–18:30.*Berikutnya<\/h3>/,
+    );
+    expect(tomorrow).not.toMatch(/Sedang berlangsung|Berikutnya/);
+  });
+
+  it("dims an activity that is over, and marks the one going on", () => {
+    const running = { ...TEST_ROW, startTime: "17:30", endTime: "18:30" };
+    const over = board({ ...DAILY, activities: [TEST_ROW] });
+    const now = board({ ...DAILY, activities: [running] });
+
+    expect(over).toMatch(/<tr class="[^"]*over/);
+    expect(now).toMatch(/<tr class="[^"]*running/);
+    expect(now).toContain("Berlangsung</span>");
   });
 
   it("labels an activity with Presensi oleh komandan lantai, and no other", () => {
@@ -115,6 +149,18 @@ describe("Jadwal harian", () => {
 
     expect(shown.match(/Presensi komandan lantai<\/span>/g)).toHaveLength(1);
     expect(board(DAILY)).not.toContain("Presensi komandan lantai");
+  });
+
+  it("labels a worship activity filled by floor Presensi Kerohanian", () => {
+    const worship = {
+      ...TEST_ONE_OFF,
+      category: "worship" as const,
+      byFloorCommanders: true,
+    };
+    const shown = board({ ...DAILY, activities: [TEST_ROW, worship] });
+
+    expect(shown.match(/Presensi Kerohanian<\/span>/g)).toHaveLength(1);
+    expect(shown).not.toContain("Presensi komandan lantai");
   });
 
   it("counts the Peserta of an activity the floor commanders fill as the residents of Dana Rakca and Cipta Bakti of its religions", () => {
@@ -165,7 +211,9 @@ describe("Jadwal harian", () => {
     expect(shown).toContain(
       'href="/asrama/kegiatan?lihat=rutin">Kegiatan rutin</a>',
     );
-    expect(shown.match(/aria-current="true"/g)).toHaveLength(1);
+    // The list, and the look of it that is open.
+    expect(shown.match(/aria-current="true"[^>]*>[^<]*/g)).toHaveLength(2);
+    expect(shown).toMatch(/aria-current="true"[^>]*>Harian</);
   });
 });
 
@@ -219,7 +267,11 @@ describe("Kegiatan rutin", () => {
       endsOn: "2026-12-31",
       daysOff: ["2026-10-21"],
     };
-    const shown = board({ view: "rutin", routines: [TEST_ROW, weekly] });
+    const shown = board({
+      view: "rutin",
+      uploads: null,
+      routines: [TEST_ROW, weekly],
+    });
 
     expect(shown).toContain("Harian</span>");
     expect(shown).toContain("Setiap hari");
@@ -231,7 +283,7 @@ describe("Kegiatan rutin", () => {
   });
 
   it("says so when there is none", () => {
-    expect(board({ view: "rutin", routines: [] })).toContain(
+    expect(board({ view: "rutin", uploads: null, routines: [] })).toContain(
       "Belum ada kegiatan rutin.",
     );
   });
@@ -261,7 +313,7 @@ describe("Kegiatan non rutin", () => {
 describe("the board for an account that only reads", () => {
   it.each([
     DAILY,
-    { view: "rutin", routines: [TEST_ROW] },
+    { view: "rutin", uploads: null, routines: [TEST_ROW] },
     {
       view: "nonrutin",
       list: { activities: [TEST_ONE_OFF], matching: 1, page: 1 },
@@ -314,7 +366,11 @@ describe("the board for Pengelola Asrama", () => {
   });
 
   it("offers Ubah on each activity that can still be changed", () => {
-    const routines: ActivitiesView = { view: "rutin", routines: [TEST_ROW] };
+    const routines: ActivitiesView = {
+      view: "rutin",
+      uploads: null,
+      routines: [TEST_ROW],
+    };
 
     expect(board(DAILY, FORM).match(/>Ubah<\/button>/g)).toHaveLength(2);
     expect(board(routines, FORM).match(/>Ubah<\/button>/g)).toHaveLength(1);
@@ -327,7 +383,11 @@ describe("the board for Pengelola Asrama", () => {
   });
 
   it("offers Tiada kegiatan in Jadwal harian only", () => {
-    const routines: ActivitiesView = { view: "rutin", routines: [TEST_ROW] };
+    const routines: ActivitiesView = {
+      view: "rutin",
+      uploads: null,
+      routines: [TEST_ROW],
+    };
 
     expect(board(routines, FORM)).not.toContain("Tiada kegiatan");
   });
@@ -356,6 +416,13 @@ describe("Komandan lantai", () => {
     view: "komandan",
     day: NOW.day,
     floors,
+    changeable: [],
+    switches: null,
+  } satisfies ActivitiesView;
+  const ALL_CHANGEABLE = {
+    ...COMMANDERS,
+    changeable: ["dana_rakca", "cipta_bakti"],
+    switches: null,
   } satisfies ActivitiesView;
 
   it("shows the day with its steps, and per dorm each floor's commander room, a dash for a floor with no residents", () => {
@@ -373,13 +440,28 @@ describe("Komandan lantai", () => {
   });
 
   it("offers Ganti on each floor with residents to an account that may change them, from today on", () => {
-    const html = board(COMMANDERS, null, true, true);
+    const html = board(ALL_CHANGEABLE, null, true);
 
     expect(html.match(/>Ganti</g)).toHaveLength(12);
     expect(html).toContain('aria-label="Ganti kamar komandan lantai 2"');
     expect(board(COMMANDERS, null, true)).not.toContain(">Ganti<");
-    const past = { ...COMMANDERS, day: "2026-10-13" };
-    expect(board(past, null, true, true)).not.toContain(">Ganti<");
+    const past = { ...ALL_CHANGEABLE, day: "2026-10-13" };
+    expect(board(past, null, true)).not.toContain(">Ganti<");
+  });
+
+  it("offers Ganti only on the floors of the dorm BAM - Kordum lives in, and shows the other dorm without it", () => {
+    const html = board(
+      { ...COMMANDERS, changeable: ["dana_rakca"] },
+      null,
+      true,
+    );
+    const cipta = html.indexOf("Cipta Bakti");
+    const dana = html.indexOf("Dana Rakca");
+
+    expect(cipta).toBeLessThan(dana);
+    expect(html.slice(cipta, dana)).not.toContain(">Ganti<");
+    expect(html.slice(cipta, dana).match(/Lantai [2-8] ·/g)).toHaveLength(7);
+    expect(html.slice(dana).match(/>Ganti</g)).toHaveLength(6);
   });
 
   it("is offered in the switch only to an account that may see the commander rooms", () => {
@@ -428,5 +510,92 @@ describe("Hapus beserta riwayat in Rincian of Jadwal harian", () => {
 
   it("is not offered to an account that may not change the activities", () => {
     expect(eraseOf(null, vi.fn())).toBeNull();
+  });
+});
+
+describe("Mingguan", () => {
+  function weekly(day: string, from?: string): string {
+    const week = weekOf([TEST_ROW, TEST_ONE_OFF], day);
+    return renderToStaticMarkup(
+      <ActivityBoard
+        params={{ ...params("mingguan"), day, ...(from ? { from } : {}) }}
+        views={viewsFor(false)}
+        view={{ view: "mingguan", day, week }}
+        now={NOW}
+        form={FORM}
+        ownStudentId={null}
+      />,
+    );
+  }
+
+  it("shows the seven days, today marked, each activity with its first hour, its name and its Kategori", () => {
+    const shown = weekly(NOW.day);
+
+    expect(shown).toContain("12 Okt 2026 sampai 18 Okt 2026");
+    expect(shown.match(/Apel pagi uji/g)).toHaveLength(7);
+    expect(shown.match(/aria-current="date"/g)).toHaveLength(1);
+    expect(shown).toMatch(/aria-current="date".*Rabu 14.*Hari ini.*19:00/);
+    expect(shown).toContain("(Kesenian dan budaya)");
+  });
+
+  it("opens a day of it in Harian, and steps a week while Harian keeps the day it came from", () => {
+    const shown = weekly(NOW.day);
+
+    expect(shown).toContain('href="/asrama/kegiatan?tgl=2026-10-16"');
+    expect(shown).toContain(
+      'href="/asrama/kegiatan?lihat=mingguan&amp;tgl=2026-10-21&amp;dari=2026-10-14"',
+    );
+    const later = weekly("2026-10-20", "2026-10-13");
+    expect(later).toMatch(/href="\/asrama\/kegiatan\?tgl=2026-10-13">Harian</);
+    expect(later).not.toContain('aria-current="date"');
+  });
+
+  it("says which day has no activity", () => {
+    const week = weekOf([], NOW.day);
+    const shown = board({ view: "mingguan", day: NOW.day, week });
+
+    expect(shown.match(/Tidak ada kegiatan\./g)).toHaveLength(7);
+  });
+
+  it("is a look of Jadwal harian, beside Harian, and not one more list", () => {
+    const shown = board(DAILY);
+
+    expect(shown).toMatch(/aria-label="Tampilan jadwal".*Mingguan<\/a>/);
+    expect(shown.match(/>Mingguan<\/a>/g)).toHaveLength(1);
+  });
+});
+
+describe("Unggah jadwal in Kegiatan rutin", () => {
+  const upload = {
+    id: "00000000-0000-4000-8000-00000000c001",
+    fileName: "jadwal-uji.csv",
+    enteredBy: "Pengelola Uji",
+    // 10:00 on campus.
+    enteredAt: new Date("2026-10-14T03:00:00Z"),
+    added: 12,
+    changed: 3,
+  };
+
+  it("offers the upload and lists the files saved, with who, when and how many", () => {
+    const uploads = { rows: [upload], matching: 26, page: 1 };
+    const shown = board({ view: "rutin", routines: [TEST_ROW], uploads }, FORM);
+
+    expect(shown).toContain(">Unggah jadwal</button>");
+    expect(shown).toMatch(
+      /Riwayat unggahan jadwal.*14 Okt 2026 10:00.*Pengelola Uji.*jadwal-uji\.csv.*12<\/td>.*3<\/td>/,
+    );
+    expect(shown).toContain('href="/asrama/kegiatan?lihat=rutin&amp;hal=2"');
+  });
+
+  it("says so when no file was saved, and shows neither to an account that may not upload", () => {
+    const none = { rows: [], matching: 0, page: 1 };
+    const view = { view: "rutin", routines: [TEST_ROW] } as const;
+
+    expect(board({ ...view, routines: [TEST_ROW], uploads: none })).toContain(
+      "Belum ada berkas jadwal yang diunggah.",
+    );
+    expect(board({ ...view, routines: [TEST_ROW], uploads: null })).not.toMatch(
+      /Unggah jadwal|Riwayat unggahan jadwal/,
+    );
   });
 });

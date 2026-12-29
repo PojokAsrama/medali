@@ -11,7 +11,11 @@ import { OwnRecordNote } from "./own-record-note";
 import { cancelViolationAction } from "./violation-actions";
 import type { ScheduledViolation } from "./violation-schedule";
 import { appealEndOf } from "./violation-status";
-import { punishmentText, shownHour } from "./violation-words";
+import {
+  APPEAL_THROUGH_BAM,
+  punishmentText,
+  shownHour,
+} from "./violation-words";
 
 export const NOTHING_WAITING = "Tidak ada pelanggaran yang menunggu diumumkan.";
 
@@ -49,7 +53,7 @@ function CancelButton({
 
 /**
  * "Jadwal publikasi": each violation that waits for its announcement,
- * with the hour it is announced, until when it may be appealed, and
+ * with the hour it is announced, until when it may be appealed or that its appeals go through BAM, and
  * "Batalkan", but not on the account's own violation. A cancelled row
  * leaves the list as the page is drawn again.
  */
@@ -94,7 +98,9 @@ export function ViolationScheduleTable({
                 <td data-title="Diumumkan">
                   <b>{shownHour(row.announcedAt)}</b>
                   <small className={shared.detail}>
-                    advokasi s.d. {shownHour(appealEndOf(row.announcedAt))}
+                    {row.fromFile
+                      ? APPEAL_THROUGH_BAM
+                      : `advokasi s.d. ${shownHour(appealEndOf(row.announcedAt))}`}
                   </small>
                 </td>
                 <td data-title="Tanggal pelanggaran">{shownDay(row.day)}</td>

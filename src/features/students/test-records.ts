@@ -76,6 +76,8 @@ export interface TestMentorGroup {
   earlierMentorId?: string;
   /** Angkatan 2026 unless another is given. */
   cohortYear?: number;
+  /** Tahapan 1 unless another is given. */
+  stage?: number;
   /** The reguler jalur unless another is given. */
   entryPath?: typeof mentorGroups.$inferInsert.entryPath;
 }
@@ -109,6 +111,7 @@ export async function addTestMentorGroup(
   const [added] = await db
     .insert(mentorGroups)
     .values({
+      stage: group.stage ?? 1,
       studyProgramId,
       cohortYear: group.cohortYear ?? 2026,
       entryPath: group.entryPath ?? "regular",

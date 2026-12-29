@@ -1,3 +1,4 @@
+import type { SemesterAndStage } from "@/academic-periods/entered-semester";
 import shared from "@/ui/data-screen.module.css";
 import { CATEGORIES, ENTRY_PATH_LABELS, SEX_LABELS } from "./labels";
 import { detailSemesterWords } from "./semester-words";
@@ -41,8 +42,8 @@ export function MainFacts({
   semester,
 }: {
   student: StudentFacts;
-  /** The semester the student is in now, or null when there is none. */
-  semester: number | null;
+  /** The Semester and Tahapan the student is in now, or null for none. */
+  semester: SemesterAndStage | null;
 }) {
   const path = ENTRY_PATH_LABELS[student.entryPath];
   return (

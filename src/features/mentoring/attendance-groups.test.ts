@@ -157,7 +157,7 @@ describe("listAttendanceGroups", () => {
 
       expect(group).toEqual({
         id: records.groupA,
-        cohortYear: 2026,
+        stage: 1,
         entryPath: "regular",
         number: 1,
         programCode: "UJIKELOMPOKHADIR-A",

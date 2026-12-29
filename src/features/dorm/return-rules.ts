@@ -76,14 +76,20 @@ export function timelinessOf(returnedAt: Date, endsAt: Date): Timeliness {
  * Why a report of a return from a leave is refused at a moment, or null
  * when it may be sent: ITMK needs none, leave that is Selesai has its
  * return already, other leave than approved has none, and the report
- * opens some minutes before the return time.
+ * opens some minutes before the return time. Leave that was reported back
+ * from before keeps its report open, as an extension may have moved the
+ * return time since.
  */
-export function reportFault(leave: ReturningLeave, at: Date) {
+export function reportFault(
+  leave: ReturningLeave,
+  at: Date,
+  wasReported = false,
+) {
   if (!needsReturn(leave.kind)) return NEEDS_NO_REPORT;
   if (leave.status === "completed") return ALREADY_BACK;
   if (leave.status !== "approved") return LEAVE_NOT_APPROVED;
   const opens = reportOpensAt(leave);
-  if (at < opens) return reportNotOpen(shownMoment(opens));
+  if (!wasReported && at < opens) return reportNotOpen(shownMoment(opens));
   return null;
 }
 
@@ -205,7 +211,8 @@ export function ownReturnOf(
     };
   }
   const opens = reportOpensAt(leave);
-  if (now < opens) return { kind: "opens", at: shownMoment(opens) };
+  if (report === null && now < opens)
+    return { kind: "opens", at: shownMoment(opens) };
   if (!hasDeparture) {
     // Past the return time the report of leaving is closed, and says so itself.
     if (now > leave.endsAt) return { kind: "none" };

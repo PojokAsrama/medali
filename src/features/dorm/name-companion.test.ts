@@ -40,7 +40,7 @@ const BEFORE_ANY_PERIOD = "2530-01-01";
 
 type TestStudent = Partial<typeof students.$inferInsert>;
 
-/** A Reguler woman of semester 3, unless told otherwise. */
+/** A Reguler woman in Penumbuhan, unless told otherwise. */
 async function addSenior(db: Database, student: TestStudent = {}) {
   await db.insert(academicPeriods).values(ODD_2530).onConflictDoNothing();
   const program = await addTestProgram(db, "Prodi Uji Tetapkan Kakak");
@@ -48,6 +48,7 @@ async function addSenior(db: Database, student: TestStudent = {}) {
     nim: "9932600001",
     name: "Sinta Uji",
     cohortYear: 2529,
+    stage: 2,
     ...student,
   });
 }
@@ -182,7 +183,11 @@ describe("nameCompanion", () => {
     "refuses a %s student in semester 1, who lives in Cipta Bakti",
     async (_who, facts) => {
       await inTestDatabase(async (db) => {
-        const studentId = await addSenior(db, { ...facts, cohortYear: 2530 });
+        const studentId = await addSenior(db, {
+          ...facts,
+          cohortYear: 2530,
+          stage: 1,
+        });
 
         const named = await name(db, { studentId });
 

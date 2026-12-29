@@ -33,6 +33,7 @@ export const CHANGE_TITLES: Record<ChangeAction, string> = {
   group_added: "Menambah kelompok",
   group_renamed: "Mengubah nama kelompok",
   group_deleted: "Menghapus kelompok",
+  old_groups_chosen: "Memilih kelompok yang dirombak",
 };
 
 /** What can be done to the penetapan of an angkatan. */

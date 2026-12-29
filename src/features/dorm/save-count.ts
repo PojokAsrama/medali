@@ -5,12 +5,14 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { brokeUniqueRule } from "@/db/unique-violation";
 import type { Parsed } from "@/parsed";
+import { isFilledByKerohanian } from "./activity-row";
 import { closeWithdrawn } from "./clarification-store";
 import type { CountMarks } from "./count-ids";
 import type { CountInput } from "./count-input";
 import {
   ANNOUNCED_ALREADY,
   BY_FLOOR_COMMANDERS,
+  BY_KEROHANIAN,
   COUNT_CHANGED,
   COUNT_NOT_ALLOWED,
   NOT_A_PARTICIPANT,
@@ -111,6 +113,7 @@ async function saveIn(
   if (!(await lockActivity(tx, sent.activityId))) return NOT_HELD_THAT_DAY;
   const held = await readActivityOn(tx, sent.activityId, sent.day);
   if (held === null) return NOT_HELD_THAT_DAY;
+  if (isFilledByKerohanian(held)) return BY_KEROHANIAN;
   if (held.byFloorCommanders) return BY_FLOOR_COMMANDERS;
   const now = { day: campusDay(moment), time: campusTime(moment) };
   if (!hasStarted({ ...held, day: sent.day }, now)) return NOT_STARTED;
@@ -143,7 +146,7 @@ async function saveIn(
  * "Simpan" and "Umumkan ketidakhadiran": keeps the count of an activity
  * on a day as the work of the actor, as a draft or announced. Refused for
  * a role that may not count, for an activity that does not take place
- * that day, whose attendance the floor commanders fill, or that has not
+ * that day, whose attendance is filled by floor, or that has not
  * started at the moment of the save, for a form that
  * was opened on another state of the count than the one kept now, for a
  * draft of a count already announced, for a form that marks someone

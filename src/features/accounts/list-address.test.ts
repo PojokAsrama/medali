@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listAddress, readListParams } from "./list-address";
+import { bamRolesAddress, listAddress, readListParams } from "./list-address";
 
 const NOTHING = {
   query: "",
@@ -99,5 +99,19 @@ describe("listAddress", () => {
     const address = new URL(listAddress(view), "http://contoh.test");
     const read = readListParams(Object.fromEntries(address.searchParams));
     expect(read).toEqual({ ...view, editing: null, bamEditing: null });
+  });
+});
+
+describe("bamRolesAddress", () => {
+  it("leaves out the first page and nobody being changed", () => {
+    expect(bamRolesAddress(0)).toBe("/pengaturan/bam");
+  });
+
+  it("holds the page and the student, and reads back the same", () => {
+    const address = bamRolesAddress(2, "def");
+    expect(address).toBe("/pengaturan/bam?halBam=3&ubahBam=def");
+    const { searchParams } = new URL(address, "http://contoh.test");
+    const read = readListParams(Object.fromEntries(searchParams));
+    expect(read).toMatchObject({ bamPage: 2, bamEditing: "def" });
   });
 });

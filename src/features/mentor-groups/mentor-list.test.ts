@@ -132,7 +132,7 @@ describe("listMentors", () => {
               {
                 id: newer,
                 mentorId: id,
-                cohortYear: 2025,
+                stage: 2,
                 entryPath: "regular",
                 number: 1,
                 programCode: "UJIBARISPG",
@@ -142,7 +142,7 @@ describe("listMentors", () => {
               {
                 id: older,
                 mentorId: id,
-                cohortYear: 2024,
+                stage: 3,
                 entryPath: "regular",
                 number: 1,
                 programCode: "UJIBARISPG",
@@ -496,7 +496,7 @@ describe("listMentors", () => {
       const whole = await listMentors(db, EVERYONE, inTestUnit(), 1);
 
       expect(limited.mentors[0]?.groups.map(groupName)).toEqual([
-        "KP 26-UJISENDIRI-01",
+        "KP T1-UJISENDIRI-01",
       ]);
       expect(limited.mentors[0]?.students).toBe(1);
       expect(whole.mentors[0]?.groups).toHaveLength(2);

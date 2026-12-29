@@ -2,9 +2,9 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
-import { ppksActivities } from "@/db/schema";
+import { academicPeriods, ppksActivities } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { readCohortCounts } from "./cohort-counts";
+import { readParticipantCounts } from "./cohort-counts";
 import { listSchedules } from "./list-schedules";
 import { countParticipants } from "./participants";
 import {
@@ -264,7 +264,7 @@ describe("the participants of a listed schedule", () => {
 
       const [list, counts] = await Promise.all([
         listSchedules(db, { kind: "ppks", level: null }, 1),
-        readCohortCounts(db),
+        readParticipantCounts(db),
       ]);
       const participants = new Map(
         list.schedules.map((schedule) => [
@@ -287,7 +287,7 @@ describe("the participants of a listed schedule", () => {
   });
 });
 
-describe("readCohortCounts", () => {
+describe("readParticipantCounts", () => {
   it("counts the Aktif students of each angkatan, and none who is on Cuti, Non aktif or removed", async () => {
     await inTestDatabase(async (db) => {
       const actor = await addTestActor(db, "Pegawai Uji Hitung", ["upk_staff"]);
@@ -317,14 +317,67 @@ describe("readCohortCounts", () => {
         { nim: "9971000026", name: "Mahasiswa Uji Aktif C", cohortYear: 2111 },
       ]);
 
-      const counts = await readCohortCounts(db);
+      const { cohorts } = await readParticipantCounts(db);
 
       expect(
-        counts.sort((one, other) => one.cohortYear - other.cohortYear),
+        [...cohorts].sort((one, other) => one.cohortYear - other.cohortYear),
       ).toEqual([
         { cohortYear: 2110, students: 2 },
         { cohortYear: 2111, students: 1 },
       ]);
+    });
+  });
+
+  it("counts the Aktif students of each Tahapan of their own in the period that runs on the day", async () => {
+    await inTestDatabase(async (db) => {
+      const [period] = await db
+        .insert(academicPeriods)
+        .values({
+          startYear: 2111,
+          term: "odd",
+          startsOn: "2111-08-01",
+          endsOn: "2112-01-31",
+        })
+        .returning({ id: academicPeriods.id });
+      const programId = await addTestProgram(db, "UJIJADWALTAHAP");
+      const inStage = (nim: string, stage: number) => ({
+        nim,
+        name: `Mahasiswa Uji Tahap ${nim}`,
+        cohortYear: 2110,
+        semester: stage * 2 - 1,
+        stage,
+        semesterInStage: 1,
+        semesterSetOn: "2111-09-01",
+      });
+      await addTestStudents(db, programId, [
+        inStage("9971000031", 3),
+        inStage("9971000032", 3),
+        inStage("9971000033", 1),
+        { ...inStage("9971000034", 3), status: "on_leave" },
+      ]);
+
+      const counts = await readParticipantCounts(db, "2111-10-12");
+
+      expect(counts.running).toEqual({
+        periodId: period?.id,
+        startYear: 2111,
+        term: "odd",
+        stages: { 1: 1, 3: 2 },
+      });
+      expect(
+        countParticipants(counts, 5, { startYear: 2111, term: "odd" }),
+      ).toBe(2);
+      expect(
+        countParticipants(counts, 2, { startYear: 2111, term: "odd" }),
+      ).toBe(1);
+    });
+  });
+
+  it("gives no running period on a day no period runs", async () => {
+    await inTestDatabase(async (db) => {
+      expect(
+        (await readParticipantCounts(db, "2113-10-12")).running,
+      ).toBeNull();
     });
   });
 });

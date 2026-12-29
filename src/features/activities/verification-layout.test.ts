@@ -28,6 +28,17 @@ describe("the tab Verifikasi presensi on a phone", () => {
     expect(ruleOf(".decision")).toContain("flex-wrap: wrap;");
   });
 
+  it("places the stamp over the foot of the photo, inside the card", () => {
+    const stamp = readFileSync("src/ui/photo-stamp.module.css", "utf8");
+
+    expect(ruleOf(".photoFrame")).toContain("position: relative;");
+    expect(ruleOf(".photoFrame")).toContain("margin: 0;");
+    expect(stamp).toContain("position: absolute;");
+    expect(stamp).toContain("inset-inline: 0;");
+    expect(stamp).toContain("bottom: 0;");
+    expect(stamp).toContain("overflow-wrap: anywhere;");
+  });
+
   it("gives each thing a card offers to decide the whole width of the card and more height, through the names for phone width", () => {
     const control = ruleOf(".decide .decideControl");
     const tokens = readFileSync("src/ui/tokens.css", "utf8");
@@ -62,15 +73,27 @@ describe("the photo on a card of Verifikasi presensi", () => {
     );
   });
 
-  it("shows the focus of the photo link inside the card, which cuts off whatever spills out", () => {
-    const focus = ruleOf(".photoLink:focus-visible");
+  it("shows the focus of the photo link inside the card, which cuts off whatever spills out, and over the stamp, so the whole ring shows", () => {
+    const ring = ruleOf(".photoFrame:has(.photoLink:focus-visible)::after");
 
     expect(ruleOf(".photoCard")).toContain("overflow: hidden;");
+    const focus = ruleOf(".photoLink:focus-visible");
+
     expect(focus).toContain(
       "outline: var(--line-width-strong) solid var(--gold);",
     );
     expect(focus).toContain(
       "outline-offset: calc(-1 * var(--line-width-strong));",
+    );
+    expect(STYLES).toMatch(
+      /@supports selector\(:has\(\*\)\) \{\s*\.photoLink:focus-visible \{\s*outline: none;/,
+    );
+    expect(ring).toContain('content: "";');
+    expect(ring).toContain("pointer-events: none;");
+    expect(ring).toContain("position: absolute;");
+    expect(ring).toContain("inset: 0;");
+    expect(ring).toContain(
+      "border: var(--line-width-strong) solid var(--gold);",
     );
   });
 });

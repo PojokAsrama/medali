@@ -56,7 +56,8 @@ function ColumnNotes({ cohortYears }: { cohortYears: number[] }) {
       kabupaten, paling banyak {BIRTH_PLACE_MAX_LENGTH} karakter. Angkatan:{" "}
       {yearRange(cohortYears)}. Kolom kategori diisi ya atau tidak. Status:
       Aktif, Cuti, atau Non Aktif. Email: alamat email kampus mahasiswa, boleh
-      dikosongkan. Satu berkas paling besar 1 MB.
+      dikosongkan. Semester: 1 sampai 8. Tahapan: Penanaman, Penumbuhan,
+      Pengembangan, atau Pematangan. Satu berkas paling besar 1 MB.
     </p>
   );
 }

@@ -11,6 +11,7 @@ import {
   students,
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { memoryStore } from "@/files/memory-store";
 import { scorePercent } from "./attendance-score";
 import type { SentRecord } from "./manual-record";
 import { recordAttendance } from "./record-attendance";
@@ -89,7 +90,13 @@ function sent(records: Records, more: Partial<SentRecord> = {}): SentRecord {
 }
 
 function record(db: Database, records: Records, more?: Partial<SentRecord>) {
-  return recordAttendance(db, records.staff, sent(records, more), AT);
+  return recordAttendance(
+    db,
+    records.staff,
+    sent(records, more),
+    AT,
+    memoryStore(),
+  );
 }
 
 function stored(db: Database) {
@@ -199,7 +206,7 @@ describe("recordAttendance", () => {
     });
   });
 
-  it("saves nothing while the student already has a status, and says which; a second Simpan replaces it and keeps the photo", async () => {
+  it("saves nothing while the student already has a status, and says which; a second Simpan replaces it and removes the photo that waited", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
       const attendanceId = await addTestAttendance(db, records.staff.id, {
@@ -235,7 +242,8 @@ describe("recordAttendance", () => {
           id: attendanceId,
           status: "dispensation",
           note: "Izin. Surat izin 7",
-          photoKey: "attendance-photos/uji-catat",
+          photoKey: null,
+          fileRemovedFor: "validated",
           sentAt: TEST_SENT_AT,
           decidedBy: records.staff.id,
         }),
@@ -356,7 +364,13 @@ describe("recordAttendance", () => {
         // Even the student's own account, sending the exact keys.
         const other = { ...records.student, roles: [role] };
 
-        const answer = await recordAttendance(db, other, sent(records), AT);
+        const answer = await recordAttendance(
+          db,
+          other,
+          sent(records),
+          AT,
+          memoryStore(),
+        );
 
         expect(answer).toEqual(
           refusal("Anda tidak berhak memverifikasi presensi."),

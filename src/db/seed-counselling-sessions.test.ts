@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { campusDay } from "@/academic-periods/campus-day";
 import { SAMPLE_SESSIONS } from "./sample-counselling-sessions";
 import {
+  counsellingEvaluations,
   counsellingSchedules,
   counsellingSessionChanges,
   counsellingSessions,
@@ -33,6 +34,7 @@ describe("the sample counselling sessions", { timeout: 20_000 }, () => {
           nextDay: counsellingSessions.nextDay,
           writtenAt: counsellingSessions.writtenAt,
           changedAt: counsellingSessions.changedAt,
+          asksEvaluation: counsellingSessions.asksEvaluation,
         })
         .from(counsellingSessions)
         .innerJoin(students, eq(students.id, counsellingSessions.studentId));
@@ -45,7 +47,12 @@ describe("the sample counselling sessions", { timeout: 20_000 }, () => {
         .from(counsellingSchedules)
         .where(eq(counsellingSchedules.status, "done"));
 
+      const evaluations = await db.select().from(counsellingEvaluations);
+
       expect(sessions).toHaveLength(SAMPLE_SESSIONS.length);
+      expect(evaluations).toHaveLength(
+        SAMPLE_SESSIONS.filter((sample) => sample.evaluation !== null).length,
+      );
       for (const sample of SAMPLE_SESSIONS) {
         const session = sessions.find(
           (each) => each.nim === sample.nim && each.notes === sample.notes,
@@ -60,6 +67,22 @@ describe("the sample counselling sessions", { timeout: 20_000 }, () => {
         expect(schedule !== undefined).toBe(sample.forDoneSchedule);
         if (schedule) expect(session?.day).toBe(schedule.day);
 
+        expect(session?.asksEvaluation).toBe(sample.asksEvaluation);
+        const evaluation = evaluations.find(
+          (each) => each.sessionId === session?.id,
+        );
+        expect(evaluation ?? null).toEqual(
+          sample.evaluation === null
+            ? null
+            : expect.objectContaining(sample.evaluation),
+        );
+        if (evaluation) {
+          expect(sample.asksEvaluation).toBe(true);
+          expect(evaluation.sentAt.getTime()).toBeLessThanOrEqual(
+            now.getTime(),
+          );
+        }
+
         const own = lines.filter((line) => line.sessionId === session?.id);
         const steps = sample.firstNotes ? ["write", "change"] : ["write"];
         expect(own.map((line) => line.step)).toEqual(steps);
@@ -72,5 +95,13 @@ describe("the sample counselling sessions", { timeout: 20_000 }, () => {
         if (sample.firstNotes) expect(logged).not.toContain(sample.firstNotes);
       }
     });
+  });
+
+  it("hold a student with sessions waiting for an evaluation, and one written before evaluations were asked", () => {
+    const waiting = SAMPLE_SESSIONS.filter(
+      (sample) => sample.asksEvaluation && sample.evaluation === null,
+    );
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(SAMPLE_SESSIONS.some((sample) => !sample.asksEvaluation)).toBe(true);
   });
 });

@@ -16,13 +16,24 @@ import {
   readCounsellingNumbers,
 } from "./counselling-list";
 import type { CounsellingListParams } from "./counselling-list-address";
+import { closeTestCase } from "./test-cases";
 import { addTestActor, addTestPeople } from "./test-consents";
 import { addTestAssignment, addTestSchedule } from "./test-schedules";
 import { setTestConsent } from "./test-screenings";
 
 const inTestDatabase = withTestDatabase();
 
-const ALL: CounsellingListParams = { query: "", filter: "all", page: 1 };
+const THREE_WHATSAPP = "6281200000303";
+
+/** Ya to questions 1, 5, 9 and 17, the one about ending one's life. */
+const THREE_SRQ = "YNNNYNNNYNNNNNNNYNNN";
+
+const ALL: CounsellingListParams = {
+  query: "",
+  filter: "all",
+  status: null,
+  page: 1,
+};
 
 // 10:00 on campus on Rabu 21 October 2026.
 const NOW = new Date("2026-10-21T03:00:00Z");
@@ -76,8 +87,10 @@ async function addSharing(
 /**
  * Students 1 to 6: 1 only asked for consent; 2 with consent, two
  * sessions, the latest setting the next one, and a sharing declined then
- * published; 3 with only an active request; 4 with only a finished one;
- * 5 with an assignment waiting for its time; 6 with nothing.
+ * published; 3 with only an active request, sent with a WhatsApp number
+ * and a screening; 4 with only a finished one, sent before either was
+ * asked; 5 with an
+ * assignment waiting for its time; 6 with nothing.
  */
 async function addList(db: Database) {
   const people = await addTestPeople(db, "Prodi Uji Daftar Konseling", [
@@ -107,6 +120,8 @@ async function addList(db: Database) {
     status: "scheduled",
     day: "2026-10-26",
     counsellorId: by,
+    whatsappNumber: THREE_WHATSAPP,
+    srqAnswers: THREE_SRQ,
   });
   await addTestSchedule(db, {
     studentId: four,
@@ -123,7 +138,7 @@ async function addList(db: Database) {
 }
 
 describe("Daftar mahasiswa of Konselor on Konseling", () => {
-  it("lists every student with a consent, a schedule or a session, by name, with each column", async () => {
+  it("lists every student with a consent, a schedule or a session, those without a registration last by name, with each column", async () => {
     await inTestDatabase(async (db) => {
       const { counsellor, ids } = await addList(db);
 
@@ -132,16 +147,40 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
       expect(list?.matching).toBe(5);
       expect(list?.page).toBe(1);
       expect(list?.rows).toEqual([
+        expect.objectContaining({
+          studentId: ids.three,
+          consent: null,
+          sessions: 0,
+          schedule: { status: "scheduled", day: "2026-10-26", hour: "10:00" },
+          sharing: null,
+          whatsapp: THREE_WHATSAPP,
+          screening: { score: 4, endingLife: true },
+        }),
+        expect.objectContaining({
+          studentId: ids.four,
+          schedule: null,
+          whatsapp: null,
+          screening: null,
+        }),
+        expect.objectContaining({
+          studentId: ids.five,
+          schedule: { status: "awaiting", day: null, hour: null },
+          whatsapp: null,
+          screening: null,
+        }),
         {
           studentId: ids.one,
           name: "Mahasiswa Uji Konseling 1",
           nim: "9986330001",
           program: "Prodi Uji Daftar Konseling",
+          status: "open",
           consent: "waiting",
           sessions: 0,
           nextDay: null,
           schedule: null,
           sharing: null,
+          whatsapp: null,
+          screening: null,
         },
         expect.objectContaining({
           studentId: ids.two,
@@ -151,19 +190,59 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
           schedule: null,
           sharing: "published",
         }),
-        expect.objectContaining({
-          studentId: ids.three,
-          consent: null,
-          sessions: 0,
-          schedule: { status: "scheduled", day: "2026-10-26", hour: "10:00" },
-          sharing: null,
-        }),
-        expect.objectContaining({ studentId: ids.four, schedule: null }),
-        expect.objectContaining({
-          studentId: ids.five,
-          schedule: { status: "awaiting", day: null, hour: null },
-        }),
       ]);
+    });
+  });
+
+  it("puts the latest registration first, a Penugasan counted as one, by each student's latest", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids, students: accounts } = await addList(db);
+      const [oneAccount, , , fourAccount] = accounts;
+      if (!oneAccount || !fourAccount) throw new Error("No student account.");
+      const sender = await addTestActor(db, "Pembina Uji Urutan", [
+        "discipline_officer",
+      ]);
+      await addTestSchedule(db, {
+        studentId: ids.four,
+        studentAccountId: fourAccount.id,
+        status: "cancelled",
+        at: new Date("2026-10-20T03:00:00Z"),
+      });
+      await addTestAssignment(db, {
+        studentId: ids.two,
+        senderId: sender.id,
+        at: new Date("2026-10-21T01:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        studentId: ids.one,
+        studentAccountId: oneAccount.id,
+        status: "cancelled",
+        at: new Date("2026-10-01T03:00:00Z"),
+      });
+      await setTestConsent(db, ids.six, counsellor.id, "waiting");
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+
+      expect(list?.rows.map((row) => row.studentId)).toEqual([
+        ids.two,
+        ids.four,
+        ids.three,
+        ids.five,
+        ids.one,
+        ids.six,
+      ]);
+    });
+  });
+
+  it("shows a closed counselling as Closed", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids } = await addList(db);
+      await closeTestCase(db, ids.four, counsellor.id);
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+      const closed = list?.rows.filter((row) => row.status === "closed");
+
+      expect(closed?.map((row) => row.studentId)).toEqual([ids.four]);
     });
   });
 
@@ -200,6 +279,70 @@ describe("Daftar mahasiswa of Konselor on Konseling", () => {
         day: "2026-10-23",
         hour: "10:00",
       });
+    });
+  });
+
+  it("shows the WhatsApp number of the latest registration that has one", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids, students: accounts } = await addList(db);
+      const fourAccount = accounts[3];
+      if (!fourAccount) throw new Error("No student account.");
+      const four = { studentId: ids.four, studentAccountId: fourAccount.id };
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        whatsappNumber: "6281200000401",
+        at: new Date("2026-10-13T03:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        whatsappNumber: "6281200000402",
+        at: new Date("2026-10-15T03:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        whatsappNumber: "6281200000400",
+        at: new Date("2026-10-14T03:00:00Z"),
+      });
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+      const shown = list?.rows.find((row) => row.studentId === ids.four);
+
+      expect(shown?.whatsapp).toBe("6281200000402");
+    });
+  });
+
+  it("shows the score and the answer about ending one's life of the latest registration that has a screening", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids, students: accounts } = await addList(db);
+      const fourAccount = accounts[3];
+      if (!fourAccount) throw new Error("No student account.");
+      const four = { studentId: ids.four, studentAccountId: fourAccount.id };
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        srqAnswers: THREE_SRQ,
+        at: new Date("2026-10-13T03:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        srqAnswers: "YYNNNNNNNNNNNNNNNNNN",
+        at: new Date("2026-10-15T03:00:00Z"),
+      });
+      await addTestSchedule(db, {
+        ...four,
+        status: "cancelled",
+        srqAnswers: "Y".repeat(20),
+        at: new Date("2026-10-14T03:00:00Z"),
+      });
+
+      const list = await readCounsellingList(db, counsellor, ALL, NOW);
+      const shown = list?.rows.find((row) => row.studentId === ids.four);
+
+      expect(shown?.screening).toEqual({ score: 2, endingLife: false });
     });
   });
 
@@ -307,6 +450,33 @@ describe("the search and the filter of Daftar mahasiswa", () => {
     });
   });
 
+  it("keeps only the Open or the Closed, together with the search and the other filter", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids } = await addList(db);
+      await closeTestCase(db, ids.two, counsellor.id);
+      await closeTestCase(db, ids.four, counsellor.id);
+
+      expect(await shownFor(db, counsellor, { status: "closed" })).toEqual([
+        "9986330004",
+        "9986330002",
+      ]);
+      expect(await shownFor(db, counsellor, { status: "open" })).toEqual([
+        "9986330003",
+        "9986330005",
+        "9986330001",
+      ]);
+      expect(
+        await shownFor(db, counsellor, {
+          status: "closed",
+          filter: "approved",
+        }),
+      ).toEqual(["9986330002"]);
+      expect(
+        await shownFor(db, counsellor, { status: "open", query: "330004" }),
+      ).toEqual([]);
+    });
+  });
+
   it("finds nobody when nothing matches", async () => {
     await inTestDatabase(async (db) => {
       const { counsellor } = await addList(db);
@@ -390,7 +560,7 @@ const REFUSED: [string, RoleId][] = [
 
 describe("a hand-made request for Daftar mahasiswa or its numbers", () => {
   it.each(REFUSED)(
-    "is refused for %s, with nothing given back",
+    "is refused for %s, with nothing given back, not even a WhatsApp number or a screening",
     async (_, role) => {
       await inTestDatabase(async (db) => {
         await addList(db);

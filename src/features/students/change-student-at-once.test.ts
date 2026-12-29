@@ -56,6 +56,8 @@ async function addStudentAndGroups(db: Database, nim: string) {
     province: null,
     originAgency: null,
     status: "active",
+    semester: 1,
+    stage: 1,
     isAffirmation: false,
     isSeedling: false,
     isInternational: false,

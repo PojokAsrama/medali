@@ -6,6 +6,7 @@ import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { counsellingSessionChanges, counsellingSessions } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { SESSION_FOLLOW_UPS } from "@/mental-health/session-ids";
 import {
   DAY_IN_FUTURE,
   NEEDS_CONSENT,
@@ -50,6 +51,31 @@ async function consented(db: Database, nim: string) {
 }
 
 describe("Simpan sesi of Konselor", () => {
+  it.each(
+    SESSION_FOLLOW_UPS.map((followUp, place) => [
+      followUp,
+      `99862110${90 + place}`,
+    ]),
+  )(
+    "asks the student to evaluate the session, whatever its Tindak lanjut: %s",
+    async (followUp, nim) => {
+      await inTestDatabase(async (db) => {
+        const { counsellor, studentId } = await consented(db, nim);
+
+        await writeSession(
+          db,
+          counsellor,
+          { id: randomUUID(), studentId },
+          { ...TEST_SESSION, followUp, nextDay: "2026-10-26" },
+          NOW,
+        );
+
+        const [kept] = await sessionsOf(db, studentId);
+        expect(kept?.asksEvaluation).toBe(true);
+      });
+    },
+  );
+
   it("keeps the session of a student with consent, as their work, with its log line", async () => {
     await inTestDatabase(async (db) => {
       const { counsellor, studentId } = await consented(db, "9986211001");

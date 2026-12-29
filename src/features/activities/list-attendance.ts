@@ -2,7 +2,7 @@ import type { SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { readAbsent } from "./absent-students";
 import { readAttendanceCounts } from "./attendance-counts";
-import type { CohortCount } from "./participants";
+import type { ParticipantCounts } from "./participants";
 import { hasStarted, type ListAttendance } from "./schedule-attendance";
 import type { OpenAbsent } from "./schedule-list-address";
 import type { ScheduleRow } from "./schedule-row";
@@ -19,7 +19,7 @@ export async function readListAttendance(
   db: Database,
   visible: SQL,
   schedules: readonly ScheduleRow[],
-  cohorts: readonly CohortCount[],
+  cohorts: ParticipantCounts,
   open: OpenAbsent | null,
   today: string,
 ): Promise<ListAttendance> {

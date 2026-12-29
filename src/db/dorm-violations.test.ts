@@ -6,13 +6,17 @@ import type { Database } from "./connect";
 import {
   academicPeriods,
   accounts,
+  dormActivities,
+  dormAttendanceCounts,
   dormViolationAppeals,
   dormViolationChanges,
   dormViolations,
+  dormViolationTypes,
   students,
   studyPrograms,
 } from "./schema";
 import { withTestDatabase } from "./test-database";
+import { brokeUniqueRule } from "./unique-violation";
 
 const inTestDatabase = withTestDatabase();
 
@@ -99,7 +103,52 @@ async function addLogLine(db: Database): Promise<{ id: string; of: string }> {
   return { id: line.id, of: violation.id };
 }
 
+/** A count of an activity on the day of the violations. */
+async function addCount(db: Database, by: string): Promise<string> {
+  const [activity] = await db
+    .insert(dormActivities)
+    .values({ changedAt: ENTERED, changedBy: by })
+    .returning();
+  if (!activity) throw new Error("The activity was not added.");
+  const [count] = await db
+    .insert(dormAttendanceCounts)
+    .values({
+      activityId: activity.id,
+      day: "3150-10-12",
+      savedBy: by,
+      savedAt: ENTERED,
+    })
+    .returning();
+  if (!count) throw new Error("The count was not added.");
+  return count.id;
+}
+
 describe("a dorm violation", () => {
+  it("is kept once for a resident and the count it was scheduled from, but for a cancelled one", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const attendanceCountId = await addCount(db, records.accountId);
+      const cancelled = {
+        cancelledBy: records.accountId,
+        cancelledAt: ENTERED,
+      };
+
+      await addViolation(db, records, { attendanceCountId, ...cancelled });
+      await addViolation(db, records, { attendanceCountId });
+      const again = inOwnStep(db, (tx) =>
+        addViolation(tx, records, { attendanceCountId }),
+      );
+
+      await expect(again).rejects.toSatisfy((error) =>
+        brokeUniqueRule(error, "dorm_violations_one_per_attendance"),
+      );
+      // One recorded by hand names no count, and is not held to it.
+      await addViolation(db, records);
+      await addViolation(db, records);
+      expect(await db.select().from(dormViolations)).toHaveLength(4);
+    });
+  });
+
   it("is refused a reason under 3 or over 200 letters", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
@@ -111,6 +160,27 @@ describe("a dorm violation", () => {
       }
       await expect(
         addViolation(db, records, { reason: "abc" }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("takes a reason up to 525 letters only for Klarifikasi ke BAM", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const punishment = "bam_clarification";
+
+      await expect(
+        inOwnStep(db, (tx) =>
+          addViolation(tx, records, { punishment, reason: "a".repeat(526) }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        inOwnStep(db, (tx) =>
+          addViolation(tx, records, { reason: "a".repeat(525) }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        addViolation(db, records, { punishment, reason: "a".repeat(525) }),
       ).resolves.toHaveLength(1);
     });
   });
@@ -205,6 +275,79 @@ describe("a dorm violation", () => {
         .delete(dormViolations)
         .where(eq(dormViolations.id, line.of));
       await expect(removal).rejects.toThrow();
+    });
+  });
+});
+
+describe("the type and points of a dorm violation", () => {
+  async function typeOfHewan(db: Database): Promise<string> {
+    const [type] = await db
+      .select({ id: dormViolationTypes.id })
+      .from(dormViolationTypes)
+      .where(eq(dormViolationTypes.name, "Membawa hewan peliharaan"));
+    if (!type) throw new Error("The starting list has no such type.");
+    return type.id;
+  }
+
+  it("is Belum berjenis with 0 points when nothing is given", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+
+      const [added] = await addViolation(db, records);
+
+      expect(added?.typeId).toBeNull();
+      expect(added?.points).toBe(0);
+    });
+  });
+
+  it("holds points only with a type, from 1 to 1000", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const typeId = await typeOfHewan(db);
+
+      for (const more of [
+        { points: 5 },
+        { typeId, points: 0 },
+        { typeId, points: 1001 },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) => addViolation(tx, records, more)),
+        ).rejects.toThrow();
+      }
+      await expect(
+        addViolation(db, records, { typeId, points: 15 }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("logs a type picked with the type and its points, and no other line with them", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const typeId = await typeOfHewan(db);
+      const [violation] = await addViolation(db, records);
+      if (!violation) throw new Error("The violation was not added.");
+      const line = {
+        violationId: violation.id,
+        changedBy: records.accountId,
+      };
+
+      for (const wrong of [
+        { action: "typed" as const },
+        { action: "typed" as const, typeId },
+        { action: "entered" as const, typeId, points: 15 },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) =>
+            tx.insert(dormViolationChanges).values({ ...line, ...wrong }),
+          ),
+        ).rejects.toThrow();
+      }
+      await expect(
+        db
+          .insert(dormViolationChanges)
+          .values({ ...line, action: "typed", typeId, points: 15 })
+          .returning(),
+      ).resolves.toHaveLength(1);
     });
   });
 });
@@ -429,6 +572,72 @@ describe("a reduction of a dorm violation", () => {
         .returning();
 
       expect(undone).toMatchObject({ id: violation.id, reducedAt: null });
+    });
+  });
+});
+
+function removedBy(by: string) {
+  return {
+    removedBy: by,
+    removedAt: new Date(ANNOUNCED.getTime() + 60 * 60 * 1000),
+    removalReason: "Salah memilih mahasiswa.",
+  };
+}
+
+describe("a removal of a dorm violation", () => {
+  it("keeps the reason, who and when together", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const whole = removedBy(records.accountId);
+
+      for (const part of [
+        { removedAt: whole.removedAt },
+        { removedBy: whole.removedBy, removedAt: whole.removedAt },
+        { removalReason: whole.removalReason },
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) => addViolation(tx, records, part)),
+        ).rejects.toThrow();
+      }
+      await expect(addViolation(db, records, whole)).resolves.toHaveLength(1);
+    });
+  });
+
+  it("is refused a reason under 5 or over 500 letters", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const whole = removedBy(records.accountId);
+
+      for (const removalReason of ["a".repeat(4), "a".repeat(501)]) {
+        await expect(
+          inOwnStep(db, (tx) =>
+            addViolation(tx, records, { ...whole, removalReason }),
+          ),
+        ).rejects.toThrow();
+      }
+      await expect(
+        addViolation(db, records, { ...whole, removalReason: "a".repeat(5) }),
+      ).resolves.toHaveLength(1);
+    });
+  });
+
+  it("is refused before the announcement, on a cancelled violation and on a reduced one", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const whole = removedBy(records.accountId);
+      const before = new Date(ANNOUNCED.getTime() - 1000);
+
+      for (const more of [
+        { removedAt: before },
+        { cancelledAt: before, cancelledBy: records.accountId },
+        reducedBy(records.accountId),
+      ]) {
+        await expect(
+          inOwnStep(db, (tx) =>
+            addViolation(tx, records, { ...whole, ...more }),
+          ),
+        ).rejects.toThrow();
+      }
     });
   });
 });

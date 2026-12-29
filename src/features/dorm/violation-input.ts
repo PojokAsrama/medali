@@ -5,11 +5,9 @@ import { isUuid } from "@/db/is-uuid";
 import type { Parsed } from "@/parsed";
 import { momentOf } from "./leave-time";
 import {
+  CHOSEN_PUNISHMENTS,
   OTHER_PUNISHMENT_MAX_LENGTH,
-  PUNISHMENTS,
   type Punishment,
-  REASON_MAX_LENGTH,
-  REASON_MIN_LENGTH,
   VIOLATIONS_PER_SAVE_MAX,
 } from "./violation-ids";
 
@@ -22,7 +20,8 @@ import {
 /** One row of the list, as the form sends it, every field as text. */
 export interface SentViolationRow {
   studentId: string;
-  reason: string;
+  /** The type of "Jenis pelanggaran" picked as Alasan pelanggaran. */
+  typeId: string;
   punishment: string;
   otherPunishment: string;
 }
@@ -35,12 +34,17 @@ export interface SentViolations {
   rows: SentViolationRow[];
 }
 
-export interface ViolationRowInput {
-  studentId: string;
-  reason: string;
+/** Jenis hukuman as a violation keeps it. */
+export interface PunishmentInput {
   punishment: Punishment;
   /** Empty for every punishment but Hukuman lainnya. */
   otherPunishment: string;
+}
+
+export interface ViolationRowInput extends PunishmentInput {
+  studentId: string;
+  /** The type picked; the server takes its name and points. */
+  typeId: string;
 }
 
 export interface ViolationsInput {
@@ -55,8 +59,8 @@ export interface ViolationsInput {
 const ANNOUNCEMENT_DAYS_AHEAD = 7;
 
 export const NEEDS_STUDENT = "Pilih mahasiswa.";
-export const NEEDS_REASON = `Isi alasan pelanggaran, minimal ${REASON_MIN_LENGTH} huruf.`;
-export const REASON_TOO_LONG = `Alasan pelanggaran paling banyak ${REASON_MAX_LENGTH} karakter.`;
+export const NEEDS_TYPE =
+  "Pilih alasan pelanggaran dari daftar jenis pelanggaran.";
 export const NEEDS_PUNISHMENT = "Pilih jenis hukuman dari daftar.";
 export const NEEDS_OTHER_PUNISHMENT = "Sebutkan hukuman lainnya.";
 export const OTHER_PUNISHMENT_TOO_LONG = `Hukuman lainnya paling banyak ${OTHER_PUNISHMENT_MAX_LENGTH} karakter.`;
@@ -77,7 +81,7 @@ function refused(error: string): { ok: false; error: string } {
 }
 
 function punishmentOf(sent: string): Punishment | null {
-  return PUNISHMENTS.find((punishment) => punishment === sent) ?? null;
+  return CHOSEN_PUNISHMENTS.find((punishment) => punishment === sent) ?? null;
 }
 
 function otherPunishmentOf(
@@ -93,6 +97,18 @@ function otherPunishmentOf(
   return { ok: true, value: other };
 }
 
+/** Checks Jenis hukuman as sent: one BAM chooses, and what Hukuman lainnya is. */
+export function parsePunishment(
+  sentPunishment: string,
+  sentOther: string,
+): Parsed<PunishmentInput> {
+  const punishment = punishmentOf(sentPunishment);
+  if (punishment === null) return refused(NEEDS_PUNISHMENT);
+  const other = otherPunishmentOf(punishment, sentOther);
+  if (!other.ok) return other;
+  return { ok: true, value: { punishment, otherPunishment: other.value } };
+}
+
 /**
  * Checks one row of the list. `ownStudentId` is the student of the
  * account that records it, or null for an account that is no student:
@@ -104,22 +120,11 @@ export function parseViolationRow(
 ): Parsed<ViolationRowInput> {
   if (!isUuid(sent.studentId)) return refused(NEEDS_STUDENT);
   if (sent.studentId === ownStudentId) return refused(NOT_FOR_YOURSELF);
-  const reason = sent.reason.trim();
-  if (reason.length < REASON_MIN_LENGTH) return refused(NEEDS_REASON);
-  if (reason.length > REASON_MAX_LENGTH) return refused(REASON_TOO_LONG);
-  const punishment = punishmentOf(sent.punishment);
-  if (punishment === null) return refused(NEEDS_PUNISHMENT);
-  const other = otherPunishmentOf(punishment, sent.otherPunishment);
-  if (!other.ok) return other;
-  return {
-    ok: true,
-    value: {
-      studentId: sent.studentId,
-      reason,
-      punishment,
-      otherPunishment: other.value,
-    },
-  };
+  if (!isUuid(sent.typeId)) return refused(NEEDS_TYPE);
+  const punishment = parsePunishment(sent.punishment, sent.otherPunishment);
+  if (!punishment.ok) return punishment;
+  const { studentId, typeId } = sent;
+  return { ok: true, value: { studentId, typeId, ...punishment.value } };
 }
 
 /** The announcement hour as sent, on campus. */

@@ -4,7 +4,12 @@ import {
   activityAttendances,
   activityClarifications,
   activitySchedules,
+  dormCleaningDuties,
+  dormCleaningPhotos,
+  dormDamagePhotos,
+  dormDamageReports,
 } from "@/db/schema";
+import { addTestRoom } from "@/dorms/test-records";
 import {
   addTestActivity,
   addTestActor,
@@ -27,7 +32,7 @@ import {
 } from "@/features/dorm/test-violations";
 import { addTestRequest, photosOf } from "@/features/siku/test-requests";
 import type { MemoryStore } from "@/files/memory-store";
-import type { ProofKind } from "./proof-kinds";
+import type { ProofKind } from "@/proof-files/proof-kinds";
 
 /** Made-up records with a kept file of each kind, for the checks of this area. */
 
@@ -227,6 +232,84 @@ async function addAppeal(
   });
 }
 
+/** A photo before of a duty of a room's own room, judged and validated when decided. */
+async function addCleaningPhoto(
+  db: Database,
+  setting: ProofSetting,
+  sentAt: Date,
+  isDecided: boolean,
+  key: string,
+): Promise<string> {
+  const number = `UB${crypto.randomUUID().slice(0, 8)}`;
+  const roomId = await addTestRoom(db, { number });
+  const decided = {
+    status: "validated" as const,
+    result: "met" as const,
+    judgedBy: setting.deciderId,
+    judgedAt: sentAt,
+    validatedBy: setting.deciderId,
+    validatedAt: sentAt,
+  };
+  const [duty] = await db
+    .insert(dormCleaningDuties)
+    .values({
+      day: dayOf(sentAt),
+      dorm: "cipta_bakti",
+      roomId,
+      roomNumber: number,
+      createdBy: setting.deciderId,
+      ...(isDecided ? decided : {}),
+    })
+    .returning({ id: dormCleaningDuties.id });
+  if (!duty) throw new Error("The duty was not added.");
+  const id = crypto.randomUUID();
+  await db.insert(dormCleaningPhotos).values({
+    id,
+    dutyId: duty.id,
+    side: "before",
+    sentBy: setting.student.studentId,
+    photoKey: key,
+    sentAt,
+  });
+  return id;
+}
+
+/** The photo of a damage in a place of its own, repaired when decided. */
+async function addDamagePhoto(
+  db: Database,
+  setting: ProofSetting,
+  sentAt: Date,
+  isDecided: boolean,
+  key: string,
+): Promise<string> {
+  const name = `area uji ${crypto.randomUUID()}`;
+  const reportId = crypto.randomUUID();
+  await db.insert(dormDamageReports).values({
+    id: reportId,
+    dorm: "cipta_bakti",
+    floor: 1,
+    placeKind: "shared",
+    placeName: name,
+    placeKey: name,
+    asset: "AC",
+    assetKey: "ac",
+    level: "minor",
+    status: isDecided ? "repaired" : "open",
+    reportedBy: setting.student.studentId,
+    reportedAt: sentAt,
+  });
+  const id = crypto.randomUUID();
+  await db.insert(dormDamagePhotos).values({
+    id,
+    reportId,
+    side: "damage",
+    sentBy: setting.student.studentId,
+    photoKey: key,
+    sentAt,
+  });
+  return id;
+}
+
 const ADDERS: Record<
   ProofKind,
   (
@@ -243,6 +326,8 @@ const ADDERS: Record<
   activity_clarification: addActivityClarification,
   dorm_clarification: addDormClarification,
   appeal_proof: addAppeal,
+  cleaning_photo: addCleaningPhoto,
+  damage_photo: addDamagePhoto,
 };
 
 /** The schedule a record of an activity kind belongs to. */
@@ -313,5 +398,7 @@ export async function addTestProofs(
     activity_clarification: await addOne("activity_clarification"),
     dorm_clarification: await addOne("dorm_clarification"),
     appeal_proof: await addOne("appeal_proof"),
+    cleaning_photo: await addOne("cleaning_photo"),
+    damage_photo: await addOne("damage_photo"),
   };
 }

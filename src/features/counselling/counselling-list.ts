@@ -17,6 +17,7 @@ import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { containsPattern } from "@/db/contains-pattern";
 import {
+  counsellingCases,
   counsellingConsents,
   counsellingSchedules,
   counsellingSessions,
@@ -31,6 +32,7 @@ import {
   type ScheduleStatus,
 } from "@/mental-health/schedule-ids";
 import { pageWithin } from "@/ui/list-pages";
+import type { CaseStatus } from "./case-ids";
 import {
   COUNSELLING_LIST_PAGE_SIZE,
   type CounsellingListParams,
@@ -39,8 +41,10 @@ import type {
   CounsellingNumbers,
   CounsellingStudentList,
   CounsellingStudentRow,
+  ListScreening,
 } from "./counselling-list-view";
 import { comingDay } from "./counselling-list-words";
+import { srqScore, thinksOfEndingLife } from "./srq-20";
 
 /**
  * The students whose counselling the account may list, never the
@@ -56,6 +60,9 @@ export function counsellingListReachOf(actor: AccountForAccess): SQL | null {
   return and(visible, ne(students.id, actor.studentId)) ?? visible;
 }
 
+/** The student row's counselling status, where the query joins it. */
+const CASE_STATUS = sql<CaseStatus>`coalesce(${counsellingCases.status}, 'open')`;
+
 const HAS_SCHEDULE = sql`exists (
   select 1 from ${counsellingSchedules}
   where ${counsellingSchedules.studentId} = ${students.id}
@@ -66,8 +73,11 @@ const HAS_SESSION = sql`exists (
   where ${counsellingSessions.studentId} = ${students.id}
 )`;
 
-/** A student with a consent record, a schedule or a session. */
-const IN_LIST = or(
+/**
+ * A student with a consent record, a schedule or a session, where the
+ * query joins the consents.
+ */
+export const IN_LIST = or(
   sql`${counsellingConsents.id} is not null`,
   HAS_SCHEDULE,
   HAS_SESSION,
@@ -85,6 +95,39 @@ export const LATEST_NEXT_DAY = sql<string | null>`(
   where ${counsellingSessions.studentId} = ${students.id}
   order by ${counsellingSessions.day} desc, ${counsellingSessions.writtenAt} desc,
     ${counsellingSessions.id} desc
+  limit 1
+)`;
+
+/**
+ * When the student row last registered or was sent a Penugasan or
+ * Pemanggilan; none for a student without a schedule.
+ */
+const LATEST_REGISTRATION = sql`(
+  select max(${counsellingSchedules.createdAt}) from ${counsellingSchedules}
+  where ${counsellingSchedules.studentId} = ${students.id}
+)`;
+
+/**
+ * The WhatsApp number of the student row's latest registration that has
+ * one; none for a student who never sent one.
+ */
+const LATEST_WHATSAPP = sql<string | null>`(
+  select ${counsellingSchedules.whatsappNumber} from ${counsellingSchedules}
+  where ${counsellingSchedules.studentId} = ${students.id}
+    and ${counsellingSchedules.whatsappNumber} is not null
+  order by ${counsellingSchedules.createdAt} desc, ${counsellingSchedules.id} desc
+  limit 1
+)`;
+
+/**
+ * The screening answers of the student row's latest registration that
+ * has them; none for a student who never sent them.
+ */
+const LATEST_SRQ = sql<string | null>`(
+  select ${counsellingSchedules.srqAnswers} from ${counsellingSchedules}
+  where ${counsellingSchedules.studentId} = ${students.id}
+    and ${counsellingSchedules.srqAnswers} is not null
+  order by ${counsellingSchedules.createdAt} desc, ${counsellingSchedules.id} desc
   limit 1
 )`;
 
@@ -109,6 +152,11 @@ function filtered(
     return sql`${LATEST_NEXT_DAY} >= ${today}`;
   }
   return undefined;
+}
+
+/** "Status konseling"; nothing for "Semua status". */
+function ofStatus(status: CaseStatus | null): SQL | undefined {
+  return status === null ? undefined : eq(CASE_STATUS, status);
 }
 
 const shownSchedule = alias(counsellingSchedules, "shown_schedule");
@@ -166,27 +214,45 @@ export async function readCounsellingNumbers(
   };
 }
 
-interface ReadRow extends Omit<CounsellingStudentRow, "nextDay" | "schedule"> {
+interface ReadRow
+  extends Omit<CounsellingStudentRow, "nextDay" | "schedule" | "screening"> {
   latestNextDay: string | null;
+  srqAnswers: string | null;
   scheduleStatus: ScheduleStatus | null;
   scheduleDay: string | null;
   scheduleHour: CounsellingHour | null;
 }
 
+/** Only the score and the answer about ending one's life leave the server. */
+function screeningOf(srqAnswers: string | null): ListScreening | null {
+  if (srqAnswers === null) return null;
+  return {
+    score: srqScore(srqAnswers),
+    endingLife: thinksOfEndingLife(srqAnswers),
+  };
+}
+
 function rowOf(read: ReadRow, today: string): CounsellingStudentRow {
-  const { latestNextDay, scheduleStatus, scheduleDay, scheduleHour, ...rest } =
-    read;
+  const {
+    latestNextDay,
+    scheduleStatus,
+    scheduleDay,
+    scheduleHour,
+    srqAnswers,
+    ...rest
+  } = read;
   const schedule =
     scheduleStatus === null
       ? null
       : { status: scheduleStatus, day: scheduleDay, hour: scheduleHour };
-  return { ...rest, nextDay: comingDay(latestNextDay, today), schedule };
+  const nextDay = comingDay(latestNextDay, today);
+  return { ...rest, nextDay, schedule, screening: screeningOf(srqAnswers) };
 }
 
 /**
  * One page of "Daftar mahasiswa": each student with a consent record, a
- * schedule or a session that matches the search and the filter, by
- * name. Each row holds only what the list shows, never the notes. Null,
+ * schedule or a session that matches the search and the filter, the
+ * latest registration first and those without one last, by name. Each row holds only what the list shows, never the notes. Null,
  * with nothing read, for an account without the right.
  */
 export async function readCounsellingList(
@@ -203,6 +269,7 @@ export async function readCounsellingList(
     IN_LIST,
     searched(params.query),
     filtered(params, today),
+    ofStatus(params.status),
   );
   const [found] = await db
     .select({ matching: count() })
@@ -211,6 +278,7 @@ export async function readCounsellingList(
       counsellingConsents,
       eq(counsellingConsents.studentId, students.id),
     )
+    .leftJoin(counsellingCases, eq(counsellingCases.studentId, students.id))
     .where(where);
   const matching = found?.matching ?? 0;
   const page = pageWithin(params.page, matching, COUNSELLING_LIST_PAGE_SIZE);
@@ -220,6 +288,7 @@ export async function readCounsellingList(
       name: students.name,
       nim: students.nim,
       program: studyPrograms.name,
+      status: CASE_STATUS,
       consent: counsellingConsents.status,
       sessions: SESSION_COUNT,
       latestNextDay: LATEST_NEXT_DAY,
@@ -227,6 +296,8 @@ export async function readCounsellingList(
       scheduleDay: shownSchedule.day,
       scheduleHour: shownSchedule.hour,
       sharing: latestSharing.status,
+      whatsapp: LATEST_WHATSAPP,
+      srqAnswers: LATEST_SRQ,
     })
     .from(students)
     .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
@@ -234,10 +305,15 @@ export async function readCounsellingList(
       counsellingConsents,
       eq(counsellingConsents.studentId, students.id),
     )
+    .leftJoin(counsellingCases, eq(counsellingCases.studentId, students.id))
     .leftJoin(shownSchedule, eq(shownSchedule.id, SOONEST_ACTIVE_SCHEDULE))
     .leftJoin(latestSharing, eq(latestSharing.id, LATEST_SHARING))
     .where(where)
-    .orderBy(asc(students.name), asc(students.nim))
+    .orderBy(
+      sql`${LATEST_REGISTRATION} desc nulls last`,
+      asc(students.name),
+      asc(students.nim),
+    )
     .limit(COUNSELLING_LIST_PAGE_SIZE)
     .offset((page - 1) * COUNSELLING_LIST_PAGE_SIZE);
   return { rows: rows.map((row) => rowOf(row, today)), matching, page };

@@ -96,6 +96,31 @@ export async function pickableStudentName(
 }
 
 /**
+ * The student the address asks to pick on "Persetujuan konseling", or
+ * null for an account without the right and for any other id: `studentId`
+ * comes from outside.
+ */
+export async function readPickableStudent(
+  db: Database,
+  actor: AccountForAccess,
+  studentId: string | null,
+): Promise<ConsentPick | null> {
+  if (!may(actor.roles, "manage_counselling_consent")) return null;
+  if (studentId === null || !isUuid(studentId)) return null;
+  const [found] = await db
+    .select({
+      id: students.id,
+      name: students.name,
+      nim: students.nim,
+      program: studyPrograms.name,
+    })
+    .from(students)
+    .innerJoin(studyPrograms, eq(studyPrograms.id, students.studyProgramId))
+    .where(and(eq(students.id, studentId), pickable(actor)));
+  return found ?? null;
+}
+
+/**
  * The current consent of a picked student, or null when they were never
  * asked. Refused for a student Konselor may not pick; an account without
  * the right finds no student.

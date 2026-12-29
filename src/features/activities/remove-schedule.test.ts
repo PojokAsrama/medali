@@ -74,7 +74,7 @@ describe("removeSchedule", () => {
         const before = await storedOf(db, id);
         expect(await listedIds(db)).toEqual([id]);
 
-        const removed = await removeSchedule(db, actor, id);
+        const removed = await removeSchedule(db, actor, id, null);
 
         expect(removed).toEqual(REMOVED);
         expect(await listedIds(db)).toEqual([]);
@@ -99,7 +99,7 @@ describe("removeSchedule", () => {
         const { id } = await addRecords(db);
         const reader = await addTestActor(db, "Pembaca Uji Jadwal", [role]);
 
-        const removed = await removeSchedule(db, reader, id);
+        const removed = await removeSchedule(db, reader, id, null);
 
         expect(removed).toEqual(SCHEDULES_NOT_ALLOWED);
         expect((await storedOf(db, id))?.deletedAt).toBeNull();
@@ -120,7 +120,7 @@ describe("removeSchedule", () => {
         startsOn: "2140-09-02",
       });
 
-      await removeSchedule(db, actor, id);
+      await removeSchedule(db, actor, id, null);
 
       expect(await listedIds(db)).toEqual([other]);
     });
@@ -149,7 +149,7 @@ describe("removeSchedule", () => {
       );
       expect(changed.ok).toBe(true);
 
-      const removed = await removeSchedule(db, actor, id);
+      const removed = await removeSchedule(db, actor, id, null);
 
       expect(removed).toEqual(REMOVED);
       expect(await listedIds(db)).toEqual([]);
@@ -162,10 +162,10 @@ describe("removeSchedule", () => {
       const other = await addTestActor(db, "Kepala Uji Jadwal", [
         "head_of_unit",
       ]);
-      await removeSchedule(db, actor, id);
+      await removeSchedule(db, actor, id, null);
       const first = await storedOf(db, id);
 
-      const again = await removeSchedule(db, other, id);
+      const again = await removeSchedule(db, other, id, null);
 
       expect(again).toEqual(SCHEDULE_NOT_FOUND);
       expect(await storedOf(db, id)).toEqual(first);
@@ -179,7 +179,9 @@ describe("removeSchedule", () => {
     await inTestDatabase(async (db) => {
       const { actor } = await addRecords(db);
 
-      expect(await removeSchedule(db, actor, id)).toEqual(SCHEDULE_NOT_FOUND);
+      expect(await removeSchedule(db, actor, id, null)).toEqual(
+        SCHEDULE_NOT_FOUND,
+      );
     });
   });
 });

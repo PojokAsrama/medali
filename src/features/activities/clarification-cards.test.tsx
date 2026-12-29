@@ -13,11 +13,13 @@ import type {
   ClarificationAnswer,
   DecisionKind,
 } from "./clarification-decision";
+import { RemoveFileButton } from "./remove-file-button";
 import { TEST_CLARIFICATION } from "./test-clarifications";
 import { type Drawn, draw, isPressable, offered, press } from "./test-press";
 
 vi.mock("./clarification-actions", () => ({
   decideClarificationAction: vi.fn(),
+  removeAcceptedAttachmentAction: vi.fn(),
 }));
 
 const EMPTY_WORDS = "Tidak ada klarifikasi pada filter ini.";
@@ -67,7 +69,7 @@ function board() {
   }
   return {
     drawn: (cards: ClarificationCard[]) =>
-      draw(view(cards), [ClarificationDecide]),
+      draw(view(cards), [ClarificationDecide, RemoveFileButton]),
     markup: (cards: ClarificationCard[]) => renderToStaticMarkup(view(cards)),
     /** The cards whose file name was pressed, in order. */
     opened,
@@ -263,5 +265,65 @@ describe("ClarificationDecideView", () => {
       true,
     );
     expect(told).toEqual([]);
+  });
+});
+
+describe('"Hapus lampiran" on a clarification card', () => {
+  const ACCEPTED_CARD = ACCEPTED.card as ClarificationCard;
+
+  function removalsOf(drawn: Drawn) {
+    return drawn.filter(({ type }) => type === RemoveFileButton);
+  }
+
+  it("is offered on an accepted card that keeps its attachment, asking first that it cannot be brought back", () => {
+    const [removal, ...more] = removalsOf(board().drawn([ACCEPTED_CARD]));
+
+    expect(more).toEqual([]);
+    expect(removal?.props.words).toBe("Hapus lampiran");
+    expect(removal?.props.question).toBe(
+      "Hapus lampiran klarifikasi Mahasiswa Uji Klarifikasi?\nLampiran yang dihapus tidak dapat dikembalikan.",
+    );
+  });
+
+  it.each(["submitted", "rejected"] as const)(
+    "is not offered on a card that is %s",
+    (status) => {
+      const card = { ...ACCEPTED_CARD, status };
+
+      expect(removalsOf(board().drawn([card]))).toEqual([]);
+    },
+  );
+
+  it("is not offered once the attachment is gone", () => {
+    const card = {
+      ...ACCEPTED_CARD,
+      file: null,
+      removed: "Berkas sudah dihapus pada 14 Okt 2026.",
+    };
+
+    expect(removalsOf(board().drawn([card]))).toEqual([]);
+  });
+
+  it("shows the card as the answer gives it: the attachment removed, with the decision kept", () => {
+    const cards = board();
+    const [removal] = removalsOf(cards.drawn([ACCEPTED_CARD]));
+    const onAnswer = removal?.props.onAnswer as (
+      sent: ClarificationAnswer,
+    ) => void;
+    onAnswer({
+      state: { error: null, done: "Lampiran dihapus." },
+      card: {
+        ...ACCEPTED_CARD,
+        file: null,
+        removed: "Berkas sudah dihapus pada 14 Okt 2026.",
+      },
+    });
+
+    const markup = cards.markup([]);
+
+    expect(markup).toContain("Berkas sudah dihapus pada 14 Okt 2026.");
+    expect(markup).toContain("Diterima sebagai hadir");
+    expect(markup).toContain('role="status">Lampiran dihapus.</p>');
+    expect(removalsOf(cards.drawn([]))).toEqual([]);
   });
 });

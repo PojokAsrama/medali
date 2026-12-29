@@ -5,14 +5,14 @@ import type { RoleId } from "@/auth/role-ids";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
 import { students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { dormInSql } from "@/dorms/resident-condition";
 import { pageWithin } from "@/ui/list-pages";
 import { roomWords } from "./leave-list";
 import { readStandingPage } from "./warning-calls";
 import { WARNINGS_PAGE_SIZE, type WarningLevel } from "./warning-ids";
 import { readRejected } from "./warning-process";
-import { causesOf, letterMark } from "./warning-rule";
+import { causesOf } from "./warning-rule";
 import {
   readWarningSemester,
   standingOf,
@@ -74,13 +74,13 @@ export async function readRejectedPanel(
   const visible = visibleTo(rowLimitForAction(account, "view_dorm_violations"));
   const standing = standingsOf(db, semester, now);
   const where = and(visible, gt(standing.rejected, 0));
-  const [[counted], dormCohorts] = await Promise.all([
+  const [[counted], dormDay] = await Promise.all([
     db
       .select({ matching: count() })
       .from(standing)
       .innerJoin(students, eq(students.id, standing.studentId))
       .where(where),
-    readDormCohorts(db, campusDay(now)),
+    readDormDay(db, campusDay(now)),
   ]);
   const matching = counted?.matching ?? 0;
   const shown = pageWithin(page, matching, WARNINGS_PAGE_SIZE);
@@ -89,7 +89,7 @@ export async function readRejectedPanel(
     standing,
     where,
     [desc(standing.rejected), asc(students.name), asc(students.nim)],
-    dormInSql(dormCohorts ?? []),
+    dormInSql(dormDay),
     shown,
   );
   const ids = rows.map((row) => row.studentId);
@@ -113,7 +113,7 @@ export async function readRejectedPanel(
         lastActivity: latest?.activity ?? "-",
         level: row.level,
         causes: row.level === null ? [] : causesOf(kept, row.level),
-        mark: letterMark(kept),
+        mark: row.issued,
       };
     }),
     matching,

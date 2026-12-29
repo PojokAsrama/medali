@@ -5,7 +5,11 @@ import shared from "@/ui/data-screen.module.css";
 import type { FormState } from "@/ui/form-message";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import styles from "./leave.module.css";
-import { validateReturnAction, verifyReturnAction } from "./leave-actions";
+import {
+  checkReturnAction,
+  validateReturnAction,
+  verifyReturnAction,
+} from "./leave-actions";
 import { DECISION_NOTE_MAX_LENGTH } from "./leave-ids";
 import type { DecidedStatus } from "./return-messages";
 import {
@@ -14,16 +18,27 @@ import {
   ReturnNoteField,
 } from "./return-note-field";
 
-/** Whose check of a report this is: BAM - BPHK's, or Pengelola Asrama's. */
-export type ReturnCheck = "verify" | "validate";
+/** Whose check of a report this is: BAM - BPHK's, BAM - KI's, or Pengelola Asrama's. */
+export type ReturnCheck = "verify" | "check" | "validate";
 
 const AGREE = {
-  verify: { label: "Verifikasi", status: "verified" },
-  validate: { label: "Validasi kembali", status: "validated" },
+  verify: { decision: "verify", label: "Verifikasi", status: "verified" },
+  check: { decision: "approve", label: "Setujui", status: "verified" },
+  validate: {
+    decision: "validate",
+    label: "Validasi kembali",
+    status: "validated",
+  },
+} as const;
+
+/** The server action of a check that is not Pengelola Asrama's. */
+const BAM_ACTIONS = {
+  verify: verifyReturnAction,
+  check: checkReturnAction,
 } as const;
 
 /**
- * Catatan, then "Verifikasi" or "Validasi kembali", and "Tolak", on a
+ * Catatan, then "Verifikasi", "Setujui" or "Validasi kembali", and "Tolak", on a
  * report of a return. Validating also asks for the Catatan of the return,
  * which "Tolak" does not need. What the server answered goes to `onAnswer`, with
  * what the report is since when the decision was kept.
@@ -54,7 +69,7 @@ export function ReturnDecide({
                 returnNote.choice,
                 returnNote.text,
               )
-            : verifyReturnAction(reportId, decision, note),
+            : BAM_ACTIONS[check](reportId, decision, note),
         refusedSave,
       );
       onAnswer(state, state.done ? status : null);
@@ -78,7 +93,7 @@ export function ReturnDecide({
         type="button"
         className={shared.button}
         disabled={pending}
-        onClick={() => send(check, agree.status)}
+        onClick={() => send(agree.decision, agree.status)}
       >
         {agree.label}
       </button>

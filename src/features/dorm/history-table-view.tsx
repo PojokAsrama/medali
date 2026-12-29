@@ -15,7 +15,7 @@ import {
   type ClarifiedEntry,
   takesClarification,
 } from "./clarification-time";
-import { HISTORY_STATUS_WORDS, type HistoryStatus, heldKey } from "./history";
+import { type HistoryStatus, heldKey, historyStatusWords } from "./history";
 import type { HistoryState } from "./history-state";
 
 const TITLES = ["Tanggal", "Kegiatan", "Status", "Catatan", "Klarifikasi"];
@@ -83,9 +83,11 @@ function ClarificationCellView({
 
 function RowCells({
   entry,
+  mayClarify,
   onOpen,
 }: {
   entry: ClarifiedEntry;
+  mayClarify: boolean;
   onOpen: () => void;
 }) {
   return (
@@ -97,13 +99,15 @@ function RowCells({
       <td data-title="Kegiatan">{entry.name}</td>
       <td data-title="Status">
         <span className={toneBadge(STATUS_TONES[entry.status])}>
-          {HISTORY_STATUS_WORDS[entry.status]}
+          {historyStatusWords(entry)}
         </span>
       </td>
       <td data-title="Catatan">{entry.note || "-"}</td>
-      <td data-title="Klarifikasi">
-        <ClarificationCellView cell={entry.clarification} onOpen={onOpen} />
-      </td>
+      {mayClarify && (
+        <td data-title="Klarifikasi">
+          <ClarificationCellView cell={entry.clarification} onOpen={onOpen} />
+        </td>
+      )}
     </>
   );
 }
@@ -112,16 +116,19 @@ function RowCells({
  * Riwayat as it is drawn for one state: a row for each activity that is
  * over, under it the form of a clarification when that row has it open
  * and may still be asked, and under that the last answer to its form,
- * then who checks a clarification. A table, and cards on a phone.
+ * then who checks a clarification. A table, and cards on a phone. For a
+ * resident who may not send one, the clarifications are left out.
  */
 export function HistoryTableView({
   history,
+  mayClarify = true,
   state,
   onOpen,
   onCancel,
   onAnswer,
 }: {
   history: ClarifiedEntry[];
+  mayClarify?: boolean;
   state: HistoryState;
   onOpen: (key: string) => void;
   onCancel: () => void;
@@ -131,13 +138,14 @@ export function HistoryTableView({
     return <p className={shared.empty}>Belum ada riwayat.</p>;
   }
   const { openKey, answer } = state;
+  const titles = mayClarify ? TITLES : TITLES.slice(0, -1);
   return (
     <>
       <div className={shared.tableWrap}>
         <table className={`${shared.table} ${shared.stacked}`}>
           <thead>
             <tr>
-              {TITLES.map((title) => (
+              {titles.map((title) => (
                 <th key={title}>{title}</th>
               ))}
             </tr>
@@ -146,11 +154,17 @@ export function HistoryTableView({
             {history.map((entry) => {
               const key = heldKey(entry);
               const isOpen =
-                openKey === key && takesClarification(entry.clarification);
+                mayClarify &&
+                openKey === key &&
+                takesClarification(entry.clarification);
               return (
                 <Fragment key={key}>
                   <tr>
-                    <RowCells entry={entry} onOpen={() => onOpen(key)} />
+                    <RowCells
+                      entry={entry}
+                      mayClarify={mayClarify}
+                      onOpen={() => onOpen(key)}
+                    />
                   </tr>
                   {isOpen && (
                     <tr>
@@ -177,10 +191,12 @@ export function HistoryTableView({
           </tbody>
         </table>
       </div>
-      <p className={styles.quietLine}>
-        Klarifikasi diverifikasi Badan Asrama Mahasiswa lalu divalidasi
-        Pengelola Asrama.
-      </p>
+      {mayClarify && (
+        <p className={styles.quietLine}>
+          Klarifikasi diverifikasi Badan Asrama Mahasiswa lalu divalidasi
+          Pengelola Asrama.
+        </p>
+      )}
     </>
   );
 }

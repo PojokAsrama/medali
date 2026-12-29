@@ -20,6 +20,7 @@ import {
   addTestCallPeriod,
   INTENSIVE_SCORES,
 } from "./test-assessment-calls";
+import { closeTestCase, testCaseStatus } from "./test-cases";
 import { addTestActor, addTestPeople } from "./test-consents";
 import { addTestSchedule } from "./test-schedules";
 
@@ -121,6 +122,17 @@ describe("Panggil konseling from Asesmen karakter", () => {
           statusAfter: "awaiting",
         }),
       ]);
+    });
+  });
+
+  it("opens the student's Closed counselling again", async () => {
+    await inTestDatabase(async (db) => {
+      const { listed, penilai } = await addRecords(db);
+      await closeTestCase(db, listed, penilai.id);
+
+      await callFromAssessment(db, penilai, listed, NOW);
+
+      expect(await testCaseStatus(db, listed)).toBe("open");
     });
   });
 

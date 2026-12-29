@@ -20,7 +20,8 @@ import { saveFloorAttendance } from "./save-floor-attendance";
  */
 async function commander(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "fill_floor_attendance")) forbidden();
+  if (!account || !may(account.roles, "fill_switched_floor_attendance"))
+    forbidden();
   return account;
 }
 
@@ -28,6 +29,26 @@ async function commander(): Promise<Account> {
 async function anyFloorFiller(): Promise<Account> {
   const account = await currentAccount();
   if (!account || !may(account.roles, "fill_any_floor")) forbidden();
+  return account;
+}
+
+/**
+ * The signed-in account when its role may fill the worship attendance;
+ * any other is refused.
+ */
+async function worshipFiller(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_worship_attendance")) forbidden();
+  return account;
+}
+
+/**
+ * The signed-in account when it may be a Kerohanian officer; whether it
+ * is on duty is decided by the save.
+ */
+async function officer(): Promise<Account> {
+  const account = await currentAccount();
+  if (!account || !may(account.roles, "fill_worship_duty")) forbidden();
   return account;
 }
 
@@ -53,6 +74,24 @@ export async function saveAnyFloorAttendanceAction(
   return saveAs(actor, before, form);
 }
 
+/** "Simpan" of a floor at a worship activity in "Penghitungan kehadiran". */
+export async function saveWorshipAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await worshipFiller();
+  return saveAs(actor, before, form);
+}
+
+/** "Simpan" of a floor at a worship activity, by the officer on duty. */
+export async function saveDutyAttendanceAction(
+  before: FloorFormState,
+  form: FormData,
+): Promise<FloorFormState> {
+  const actor = await officer();
+  return saveAs(actor, before, form);
+}
+
 async function saveAs(
   actor: Account,
   before: FloorFormState,
@@ -65,6 +104,10 @@ async function saveAs(
     floor: text(form, "floor"),
     version: text(form, "version"),
     presentIds: texts(form, "present"),
+    lateIds: texts(form, "late"),
+    menstruationIds: texts(form, "menstruation"),
+    ghuslIds: texts(form, "ghusl"),
+    excusedIds: texts(form, "excused"),
   });
   if (!parsed.ok) return { ...before, error: parsed.error, done: null };
 

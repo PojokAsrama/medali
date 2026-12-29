@@ -9,7 +9,13 @@ import {
 } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
-import { changeActionOf, STEP_ACTIONS, statusAfter } from "./assignment-steps";
+import type { AssignmentKey } from "./assignment-key";
+import {
+  type ChangeAction,
+  changeActionOf,
+  STEP_ACTIONS,
+  statusAfter,
+} from "./assignment-steps";
 import {
   type AssignmentRow,
   addLogLine,
@@ -17,7 +23,13 @@ import {
 } from "./assignment-writes";
 import type { DraftKey } from "./draft-change-input";
 import { numberAfterLive, readHighestNumbers } from "./number-groups";
-import { ALREADY_FIXED, DRAFT_CHANGED, NOT_ALLOWED } from "./refusals";
+import {
+  ALREADY_FIXED,
+  DRAFT_CHANGED,
+  NO_REGROUPING,
+  NOT_ALLOWED,
+} from "./refusals";
+import { hasGroupsToRegroup } from "./regroup-rounds";
 
 type Actor = Pick<Account, "id" | "roles">;
 
@@ -41,16 +53,21 @@ export type MakeGroups = (tx: Database) => Promise<Parsed<GroupToSave[]>>;
  */
 const SPLIT_NO_LONGER_USED = { targetSize: 30, method: "balanced" } as const;
 
-/** Starts the penetapan of an angkatan. Null when another one just did. */
-async function startDraft(
+/**
+ * Starts the penetapan, or the regrouping, a key names. Null when
+ * another save just did.
+ */
+export async function startDraft(
   tx: Database,
   actorId: string,
-  cohortYear: number,
+  key: AssignmentKey,
 ): Promise<string | null> {
   const [started] = await tx
     .insert(cohortAssignments)
     .values({
-      cohortYear,
+      stage: key.stage,
+      periodId: key.periodId,
+      round: key.round,
       ...SPLIT_NO_LONGER_USED,
       savedAt: WRITTEN_NOW,
       savedBy: actorId,
@@ -58,6 +75,23 @@ async function startDraft(
     .onConflictDoNothing()
     .returning({ id: cohortAssignments.id });
   return started?.id ?? null;
+}
+
+/**
+ * What forming groups adds to "Riwayat proses". A regrouping is stored
+ * before it has groups, so its first ones are not formed again.
+ */
+async function formingLine(
+  tx: Database,
+  stored: AssignmentRow | null,
+): Promise<ChangeAction> {
+  if (stored === null) return changeActionOf("form", null);
+  const groups = await tx.$count(
+    cohortAssignmentGroups,
+    eq(cohortAssignmentGroups.assignmentId, stored.id),
+  );
+  const isFirst = stored.round > 0 && groups === 0;
+  return changeActionOf("form", isFirst ? null : stored.status);
 }
 
 /** Makes a stored penetapan a draft again. */
@@ -112,9 +146,10 @@ async function addGroup(
 
 /**
  * A student who is still named by a group of another penetapan could not
- * be placed here: a student is in one such group at most. It happens
- * only to a student whose angkatan was changed after their old angkatan
- * was formed, and the old place is given up.
+ * be placed here: a student is in one such group at most. It happens to
+ * a student whose Tahapan was changed after their old one was formed, or
+ * who was in a draft of an earlier academic period that was never fixed,
+ * and the old place is given up.
  */
 export async function freeFromOtherDrafts(
   tx: Database,
@@ -127,10 +162,11 @@ export async function freeFromOtherDrafts(
 }
 
 /**
- * Forms the draft of an angkatan anew: the groups `make` gives, numbered
+ * Forms the draft of a Tahapan anew: the groups `make` gives, numbered
  * after the groups in force, take the place of every group the draft
  * held, mentors included. Adds a line to "Riwayat proses". Refused for a
- * fixed angkatan, and for a key that was shown with an older draft. Gives
+ * fixed Tahapan, for a regrouping whose old groups are not chosen yet,
+ * and for a key that was shown with an older draft. Gives
  * back how many groups were formed.
  */
 export async function replaceDraft(
@@ -140,22 +176,23 @@ export async function replaceDraft(
   make: MakeGroups,
 ): Promise<Parsed<number>> {
   if (!may(actor.roles, STEP_ACTIONS.form)) return NOT_ALLOWED;
-  const { cohortYear } = key;
-
   return db.transaction(async (tx) => {
-    const stored = await lockAssignment(tx, cohortYear);
+    const stored = await lockAssignment(tx, key);
     const status = stored?.status ?? null;
+    if (stored === null && key.round > 0) return NO_REGROUPING;
     if (statusAfter(status, "form") === null) return ALREADY_FIXED;
     if ((stored?.version ?? 0) !== key.version) return DRAFT_CHANGED;
+    if (!(await hasGroupsToRegroup(tx, key))) return NO_REGROUPING;
 
     const made = await make(tx);
     if (!made.ok) return made;
-    const highest = await readHighestNumbers(tx, cohortYear);
+    const highest = await readHighestNumbers(tx, key.stage);
     const groups = numberAfterLive(made.value, highest);
+    const line = await formingLine(tx, stored);
 
     const assignmentId = stored
       ? await restartDraft(tx, actor.id, stored)
-      : await startDraft(tx, actor.id, cohortYear);
+      : await startDraft(tx, actor.id, key);
     if (assignmentId === null) return DRAFT_CHANGED;
     await removeGroups(tx, assignmentId);
     await freeFromOtherDrafts(
@@ -163,12 +200,7 @@ export async function replaceDraft(
       groups.flatMap((group) => group.studentIds),
     );
     for (const group of groups) await addGroup(tx, assignmentId, group);
-    await addLogLine(
-      tx,
-      assignmentId,
-      actor.id,
-      changeActionOf("form", status),
-    );
+    await addLogLine(tx, assignmentId, actor.id, line);
     return { ok: true, value: groups.length };
   });
 }

@@ -9,21 +9,45 @@ import {
   dormActivities,
   dormActivityDaysOff,
   dormActivityVersions,
+  dormViolationTypes,
 } from "./schema";
 import { listStudyPrograms } from "./study-programs";
 
-/** A sample version as it is kept: its study programs by their keys. */
-function keptVersion(
-  version: SampleActivityVersion,
-  programIds: Map<string, number>,
-) {
-  const { studyPrograms, ...kept } = version;
+/** The keys of what the samples name, by name. */
+interface NamedIds {
+  programs: Map<string, number>;
+  violationTypes: Map<string, string>;
+}
+
+/** The key of a type of "Jenis pelanggaran", or null for "Tidak ada". */
+function typeIdOf(name: string | null, ids: Map<string, string>) {
+  if (name === null) return null;
+  const id = ids.get(name);
+  if (id === undefined) throw new Error(`No violation type ${name}.`);
+  return id;
+}
+
+async function readTypeIds(db: Database): Promise<Map<string, string>> {
+  const types = await db
+    .select({ id: dormViolationTypes.id, name: dormViolationTypes.name })
+    .from(dormViolationTypes);
+  return new Map(types.map(({ id, name }) => [name, id]));
+}
+
+/** A sample version as it is kept: its study programs and types by their keys. */
+function keptVersion(version: SampleActivityVersion, ids: NamedIds) {
+  const { studyPrograms, lateType, absentType, ...kept } = version;
   const studyProgramIds = studyPrograms.map((name) => {
-    const id = programIds.get(name);
+    const id = ids.programs.get(name);
     if (id === undefined) throw new Error(`No study program ${name}.`);
     return id;
   });
-  return { ...kept, studyProgramIds };
+  return {
+    ...kept,
+    studyProgramIds,
+    lateTypeId: typeIdOf(lateType, ids.violationTypes),
+    absentTypeId: typeIdOf(absentType, ids.violationTypes),
+  };
 }
 
 /**
@@ -43,7 +67,10 @@ export async function addSampleDormActivities(
   if (added.length === 0) return added;
   const changed = { changedAt: new Date(), changedBy: by };
   const programs = await listStudyPrograms(db);
-  const programIds = new Map(programs.map(({ id, name }) => [name, id]));
+  const ids: NamedIds = {
+    programs: new Map(programs.map(({ id, name }) => [name, id])),
+    violationTypes: await readTypeIds(db),
+  };
 
   await db
     .insert(dormActivities)
@@ -51,7 +78,7 @@ export async function addSampleDormActivities(
   await db.insert(dormActivityVersions).values(
     added.flatMap(({ id, sample }) =>
       sample.versions.map((version) => ({
-        ...keptVersion(version, programIds),
+        ...keptVersion(version, ids),
         activityId: id,
       })),
     ),

@@ -1,13 +1,18 @@
 import { forbidden } from "next/navigation";
-import { may, rowLimitForAction } from "@/auth/access";
+import { campusDay } from "@/academic-periods/campus-day";
+import { hasPausedActions, may, rowLimitForAction } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import { openPage } from "@/auth/open-page";
 import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
+import { floorParam } from "@/features/dorm/activities-address";
 import { ActivitiesScreen } from "@/features/dorm/activities-screen";
 import { activitiesScreensOf } from "@/features/dorm/activities-screens";
+import { DutyPanel } from "@/features/dorm/duty-panel";
+import { readDutyView } from "@/features/dorm/duty-view";
 import { FloorAttendancePanel } from "@/features/dorm/floor-attendance-form";
 import { readFloorPanels } from "@/features/dorm/floor-attendance-panel";
+import { mayOnOwnFloor } from "@/features/dorm/floor-switches";
 import { OwnRoomLine } from "@/features/dorm/own-room-line";
 import { readOwnWarning } from "@/features/dorm/own-warning";
 import { ActivitiesWarning } from "@/features/dorm/own-warning-view";
@@ -15,36 +20,71 @@ import { readResidentActivities } from "@/features/dorm/resident-activities";
 import { ResidentActivitiesView } from "@/features/dorm/resident-activities-view";
 import { readOwnAttendance } from "@/features/dorm/resident-attendance";
 import { residentHeader } from "@/features/dorm/resident-header";
+import { ResidentWeekView } from "@/features/dorm/resident-week-view";
+import { firstParam, type SearchParams } from "@/ui/search-params";
 import { TabbedHead } from "@/ui/tabbed-head";
 
 /**
  * The resident part: today's and the next activities of the student's
  * group, and their own attendance, with a warning when a clarification
  * of theirs was rejected or they have an SP. A floor commander fills
- * "Presensi lantai" of today's activities that ask for it above. Null for
+ * "Presensi lantai" of today's activities that ask for it above. While
+ * these are paused and their floor is not switched on, only "Jadwal
+ * harian" of this week. Null for
  * an account whose roles give no resident part, or whose student lives in
  * no dorm today.
  */
-async function residentPartOf(account: Account, moment: Date) {
+async function residentPartOf(
+  account: Account,
+  moment: Date,
+  searchParams: SearchParams,
+) {
   if (!activitiesScreensOf(account.roles).own) return null;
   const answer = await readResidentActivities(database(), account, moment);
   if (answer.kind === "refused") return null;
+  const isPaused = hasPausedActions(account.roles);
+  const today = campusDay(moment);
+  const seesOwn = await mayOnOwnFloor(
+    database(),
+    account,
+    "view_own_dorm_attendance",
+    today,
+  );
+  const duty = await readDutyView(
+    database(),
+    account,
+    {
+      activityId: firstParam(searchParams.tugas) || null,
+      floor: floorParam(firstParam(searchParams.tugaslantai)),
+    },
+    moment,
+  );
+  const dutyPart = duty === null ? null : <DutyPanel view={duty} />;
+  if (isPaused && !seesOwn) {
+    const { week, now } = answer.activities;
+    return (
+      <>
+        {dutyPart}
+        <ResidentWeekView week={week} now={now} />
+      </>
+    );
+  }
   const [own, warning, floors] = await Promise.all([
-    may(account.roles, "view_own_dorm_attendance")
-      ? readOwnAttendance(database(), account, moment)
-      : null,
-    readOwnWarning(database(), account, moment),
+    readOwnAttendance(database(), account, moment),
+    // The warning stays paused: a floor switched on gives attendance only.
+    isPaused ? null : readOwnWarning(database(), account, moment),
     readFloorPanels(database(), account, moment),
   ]);
   return (
     <>
       {warning !== null && <ActivitiesWarning warning={warning} />}
+      {dutyPart}
       {floors.map((floor) => (
         <FloorAttendancePanel key={floor.activity.id} view={floor} />
       ))}
       <ResidentActivitiesView
         activities={answer.activities}
-        attendance={own?.kind === "shown" ? own.attendance : null}
+        attendance={own.kind === "shown" ? own.attendance : null}
       />
     </>
   );
@@ -63,27 +103,30 @@ export default async function DormActivitiesPage(
   const opened = await openPage("asrama", "kegiatan");
   const { account } = opened;
   const tabs = { pagePath: "asrama", tabs: opened.tabs, open: "kegiatan" };
-  const residentPart = await residentPartOf(account, new Date());
+  const searchParams = await props.searchParams;
+  const residentPart = await residentPartOf(account, new Date(), searchParams);
   if (activitiesScreensOf(account.roles).staff) {
     return (
       <ActivitiesScreen
         tabs={tabs}
-        searchParams={await props.searchParams}
+        searchParams={searchParams}
         visible={visibleTo(rowLimitForAction(account, "view_dorm_activities"))}
         mayEdit={may(account.roles, "edit_dorm_activities")}
         mayManage={may(account.roles, "manage_dorm_activities")}
         mayErase={may(account.roles, "erase_dorm_activities")}
         mayCount={may(account.roles, "count_dorm_attendance")}
         mayViewCommanders={may(account.roles, "view_floor_commanders")}
-        mayChangeCommanders={may(account.roles, "change_floor_commanders")}
-        mayFillFloors={may(account.roles, "fill_any_floor")}
+        mayFillFloors={
+          may(account.roles, "fill_any_floor") ||
+          may(account.roles, "fill_worship_attendance")
+        }
         attendanceVisible={
           may(account.roles, "view_dorm_attendance")
             ? visibleTo(rowLimitForAction(account, "view_dorm_attendance"))
             : null
         }
         ownPart={residentPart}
-        ownStudentId={account.studentId}
+        actor={account}
       />
     );
   }

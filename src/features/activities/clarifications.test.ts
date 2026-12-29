@@ -6,7 +6,7 @@ import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { activitySchedules } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import type { ClarificationChoice } from "./clarification-list-address";
+import type { ClarificationFilters } from "./clarification-list-address";
 import { type Clarifications, readClarifications } from "./clarifications";
 import {
   addTestActivity,
@@ -35,6 +35,7 @@ interface Records {
   scheduleId: string;
   /** Held on 1 September. */
   earlierScheduleId: string;
+  academicPeriodId: string;
   students: TestStudentAccount[];
 }
 
@@ -76,8 +77,27 @@ async function addRecords(db: Database, studentCount = 3): Promise<Records> {
       ...schedule,
       startsOn: "2330-09-01",
     }),
+    academicPeriodId: periods.oddId,
     students,
   };
+}
+
+/** A schedule on 5 September of a new activity of a semester, or of none. */
+async function addScheduleOf(
+  db: Database,
+  records: Records,
+  semester: number | null,
+): Promise<string> {
+  const activityId = await addTestActivity(db, records.assessor.id, {
+    name: `Kegiatan uji semester ${semester}`,
+    semester,
+  });
+  return addTestSchedule(db, {
+    activityId,
+    academicPeriodId: records.academicPeriodId,
+    changedBy: records.assessor.id,
+    startsOn: "2330-09-05",
+  });
 }
 
 function studentAt(records: Records, place: number): TestStudentAccount {
@@ -105,15 +125,16 @@ function addSent(
 async function read(
   db: Database,
   account: AccountForAccess,
-  more: { status?: ClarificationChoice; query?: string; page?: number } = {},
+  more: Partial<ClarificationFilters> & { page?: number } = {},
   keepsFiles = true,
 ): Promise<Clarifications> {
+  const { page = 1, ...filters } = more;
   const answer = await readClarifications(
     db,
     account,
     {
-      filters: { status: more.status ?? "submitted", query: more.query ?? "" },
-      page: more.page ?? 1,
+      filters: { ...TEST_FILTERS, ...filters },
+      page,
     },
     keepsFiles,
   );
@@ -121,11 +142,47 @@ async function read(
   return answer.clarifications;
 }
 
+const TEST_FILTERS: ClarificationFilters = {
+  status: "submitted",
+  query: "",
+  stage: null,
+  scheduleId: null,
+};
+
 function namesOf(clarifications: Clarifications): string[] {
   return clarifications.list.cards.map((card) => card.name);
 }
 
 describe("readClarifications", () => {
+  it("gives the last day of the semester that runs on the day, or none before the first semester", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const params = { filters: TEST_FILTERS, page: 1 };
+
+      const during = await readClarifications(
+        db,
+        records.assessor,
+        params,
+        true,
+        "2330-09-12",
+      );
+      const before = await readClarifications(
+        db,
+        records.assessor,
+        params,
+        true,
+        "2330-07-31",
+      );
+
+      expect(during).toMatchObject({
+        clarifications: { semesterEndsOn: "2331-01-31" },
+      });
+      expect(before).toMatchObject({
+        clarifications: { semesterEndsOn: null },
+      });
+    });
+  });
+
   it("gives Penilai Mahasiswa the cards", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db);
@@ -153,7 +210,7 @@ describe("readClarifications", () => {
       const answer = await readClarifications(
         db,
         { ...student, roles: [role] },
-        { filters: { status: "all", query: "" }, page: 1 },
+        { filters: { ...TEST_FILTERS, status: "all" }, page: 1 },
         true,
       );
 
@@ -249,6 +306,25 @@ describe("readClarifications", () => {
     });
   });
 
+  it("says the file of a decided one was removed once it was decided, in place of the file", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addSent(db, records, 0, {
+        status: "rejected",
+        fileKey: null,
+        fileRemovedAt: new Date("2150-09-12T03:00:00Z"),
+        fileRemovedFor: "clarification_decided",
+      });
+
+      const shown = await read(db, records.assessor, { status: "all" });
+
+      expect(shown.list.cards[0]).toMatchObject({
+        file: null,
+        removed: "Lampiran dihapus setelah klarifikasi diputuskan",
+      });
+    });
+  });
+
   it("starts at the ones that wait, the newest first, and narrows to each status or to every status", async () => {
     await inTestDatabase(async (db) => {
       const records = await addRecords(db, 4);
@@ -289,6 +365,116 @@ describe("readClarifications", () => {
       expect(namesOf(byName)).toEqual(["Mahasiswa Uji Klarifikasi 1"]);
       expect(namesOf(byNim)).toEqual(["Mahasiswa Uji Klarifikasi 0"]);
       expect(bySign.list).toEqual({ cards: [], matching: 0, page: 1 });
+    });
+  });
+
+  it("narrows to the activities of a tahap; one without a semester shows under every tahap only", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const extraId = await addScheduleOf(db, records, null);
+      const fourthId = await addScheduleOf(db, records, 4);
+      const fifthId = await addScheduleOf(db, records, 5);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1, { scheduleId: extraId });
+      await addSent(db, records, 1, { scheduleId: fourthId });
+      await addSent(db, records, 2, { scheduleId: fifthId });
+      const { assessor } = records;
+      const query = "Mahasiswa Uji Klarifikasi";
+
+      const second = await read(db, assessor, { query, stage: 2 });
+      const third = await read(db, assessor, { query, stage: 3 });
+      const every = await read(db, assessor, { query });
+
+      expect(namesOf(second)).toEqual([
+        "Mahasiswa Uji Klarifikasi 1",
+        "Mahasiswa Uji Klarifikasi 0",
+      ]);
+      expect(second.list.matching).toBe(2);
+      expect(namesOf(third)).toEqual(["Mahasiswa Uji Klarifikasi 2"]);
+      expect(every.list.matching).toBe(4);
+    });
+  });
+
+  it("narrows to one schedule, not to others of the same activity", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1, { scheduleId: records.earlierScheduleId });
+
+      const shown = await read(db, records.assessor, {
+        scheduleId: records.earlierScheduleId,
+      });
+
+      expect(namesOf(shown)).toEqual(["Mahasiswa Uji Klarifikasi 1"]);
+      expect(shown.list.matching).toBe(1);
+    });
+  });
+
+  it("offers each schedule with a clarification of any status once, the newest first, of the chosen tahap, and none that was removed", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const { assessor, scheduleId, earlierScheduleId } = records;
+      const fifthId = await addScheduleOf(db, records, 5);
+      const unclarifiedId = await addScheduleOf(db, records, 3);
+      const removedId = await addScheduleOf(db, records, 4);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1);
+      await addSent(db, records, 0, {
+        scheduleId: earlierScheduleId,
+        status: "accepted",
+      });
+      await addSent(db, records, 0, { scheduleId: fifthId });
+      await addSent(db, records, 0, { scheduleId: removedId });
+      await db
+        .update(activitySchedules)
+        .set({ deletedAt: new Date(), deletedBy: assessor.id })
+        .where(eq(activitySchedules.id, removedId));
+      const own = [
+        scheduleId,
+        earlierScheduleId,
+        fifthId,
+        unclarifiedId,
+        removedId,
+      ];
+      const offered = (shown: Clarifications) =>
+        shown.choices.filter((choice) => own.includes(choice.id));
+
+      const every = offered(await read(db, assessor));
+      const second = offered(await read(db, assessor, { stage: 2 }));
+
+      expect(every.map((choice) => choice.id)).toEqual([
+        scheduleId,
+        fifthId,
+        earlierScheduleId,
+      ]);
+      expect(second).toEqual([
+        {
+          id: scheduleId,
+          words: "10 Sep 2330 · Kegiatan uji klarifikasi (Semester 3)",
+        },
+        {
+          id: earlierScheduleId,
+          words: "1 Sep 2330 · Kegiatan uji klarifikasi (Semester 3)",
+        },
+      ]);
+    });
+  });
+
+  it("counts an activity that is not offered for the chosen tahap as not chosen", async () => {
+    await inTestDatabase(async (db) => {
+      const records = await addRecords(db);
+      const fifthId = await addScheduleOf(db, records, 5);
+      await addSent(db, records, 0);
+      await addSent(db, records, 1, { scheduleId: fifthId });
+
+      const shown = await read(db, records.assessor, {
+        query: "Mahasiswa Uji Klarifikasi",
+        stage: 2,
+        scheduleId: fifthId,
+      });
+
+      expect(shown.filters.scheduleId).toBeNull();
+      expect(namesOf(shown)).toEqual(["Mahasiswa Uji Klarifikasi 0"]);
     });
   });
 

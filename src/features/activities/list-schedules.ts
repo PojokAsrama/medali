@@ -61,7 +61,7 @@ const ROW = {
 };
 
 /** The activities of a tahap: those of its two semesters. */
-function ofLevel(level: number | null): SQL | undefined {
+export function ofLevel(level: number | null): SQL | undefined {
   if (level === null) return undefined;
   const semesters = SEMESTERS.filter((semester) => levelOf(semester) === level);
   return inArray(ppksActivities.semester, semesters);

@@ -5,6 +5,9 @@ import {
   type PostgresJsQueryResultHKT,
 } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { leaveValuesOutOfFaults } from "./valueless-fault";
+
+leaveValuesOutOfFaults();
 
 /** The whole database or one transaction in it; both read and write alike. */
 export type Database = PgDatabase<PostgresJsQueryResultHKT>;

@@ -12,7 +12,17 @@ export const CHOICE_INCOMPLETE = {
 export const NOT_COMMANDER_CHANGER = {
   ok: false,
   error:
-    "Kamar komandan lantai hanya dapat diganti oleh BAM - Kabid Sisfo dan Pengelola Asrama.",
+    "Kamar komandan lantai hanya dapat diganti oleh BAM - Kabid Sisfo, BAM - Kordum, dan Pengelola Asrama.",
+} as const;
+
+/**
+ * What a choice answers to an account that may change commander rooms
+ * only in the dorm it lives in, for a floor of another dorm.
+ */
+export const NOT_OWN_DORM_COMMANDERS = {
+  ok: false,
+  error:
+    "Anda hanya dapat mengganti kamar komandan lantai di asrama tempat Anda tinggal pada tanggal tersebut.",
 } as const;
 
 export const PAST_DAY = {

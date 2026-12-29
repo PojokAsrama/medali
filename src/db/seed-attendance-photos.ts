@@ -33,7 +33,8 @@ async function addSamplePhoto(
  * Gives the drawn sample picture to every attendance that has a time
  * sent and no photo, and says how many got one. That is the sample
  * attendance alone: a photo a person sends is kept before its attendance
- * is saved. Each gets a copy of its own, as each sent photo has. Run a
+ * is saved. One whose photo was removed gets none again. Each gets a
+ * copy of its own, as each sent photo has. Run a
  * second time it finds none left. It is for sample data only, so it is
  * never run on the campus server.
  */
@@ -48,6 +49,7 @@ export async function addSamplePhotos(
       and(
         isNotNull(activityAttendances.sentAt),
         isNull(activityAttendances.photoKey),
+        isNull(activityAttendances.fileRemovedAt),
       ),
     );
   const photo = { name: PHOTO_FILE_NAME, bytes: samplePhotoBytes() };

@@ -1,4 +1,5 @@
-import { levelOf, stageNameOf } from "@/academic-periods/stages";
+import type { SemesterAndStage } from "@/academic-periods/entered-semester";
+import { stageName } from "@/academic-periods/stages";
 import type { students } from "@/db/schema";
 
 type Status = (typeof students.$inferSelect)["status"];
@@ -6,16 +7,16 @@ type Status = (typeof students.$inferSelect)["status"];
 const BETWEEN = " · ";
 
 /**
- * What a row of the list says under the angkatan: the semester and its
- * tahap when a semester is known, then the kelas when one is kept.
+ * What a row of the list says under the angkatan: the semester and the
+ * tahap of a student in one, then the kelas when one is kept.
  */
 export function rowSemesterWords(
-  semester: number | null,
+  place: SemesterAndStage | null,
   className: string | null,
 ): string {
   const words: string[] = [];
-  if (semester !== null) {
-    words.push(`Smt ${semester}`, stageNameOf(semester));
+  if (place !== null) {
+    words.push(`Smt ${place.semester}`, stageName(place.stage));
   }
   if (className) words.push(className);
   return words.join(BETWEEN);
@@ -23,15 +24,13 @@ export function rowSemesterWords(
 
 /**
  * What the detail says for "Semester · tahap". The tingkat has the number
- * of the tahap. A Non aktif student is in no semester, and nobody's
- * semester is known while no academic period runs.
+ * of the tahap. A Non aktif student is in no semester.
  */
 export function detailSemesterWords(
   status: Status,
-  semester: number | null,
+  place: SemesterAndStage | null,
 ): string {
-  if (status === "inactive") return "Tidak aktif";
-  if (semester === null) return "-";
-  const stage = `Tahap ${stageNameOf(semester)} (tingkat ${levelOf(semester)})`;
-  return `Semester ${semester}${BETWEEN}${stage}`;
+  if (status === "inactive" || place === null) return "Tidak aktif";
+  const stage = `Tahap ${stageName(place.stage)} (tingkat ${place.stage})`;
+  return `Semester ${place.semester}${BETWEEN}${stage}`;
 }

@@ -5,11 +5,14 @@ import {
   accounts,
   mentorGroupMentors,
   mentorGroups,
+  mentorReplacements,
 } from "@/db/schema";
 import { LEFT_AS_INACTIVE } from "@/mentoring/left-group";
-import { IS_PROMISED } from "@/mentoring/waiting-replacement";
+import { isPromisedBy } from "@/mentoring/waiting-replacement";
+import type { AssignmentKey } from "./assignment-key";
 import { mentorsToChoose } from "./mentor-choices";
 import type { PoolMentor } from "./mentor-options";
+import { isRegroupedIn } from "./old-groups";
 
 /** A mentor line of today, of a group that is in force. */
 const HELD_TODAY = and(
@@ -34,20 +37,31 @@ const HOLDS_A_GROUP = sql`exists (
   where ${and(eq(mentorGroupMentors.mentorId, accounts.id), HELD_TODAY)}
 )`;
 
-/** The angkatan of every group held today, with who holds it. */
-function readHeldCohorts(db: Database) {
+/** The Tahapan of every group held today, with who holds it. */
+function readHeldStages(db: Database) {
   return db
     .select({
       mentorId: mentorGroupMentors.mentorId,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
     })
     .from(mentorGroupMentors)
     .innerJoin(mentorGroups, eq(mentorGroups.id, mentorGroupMentors.groupId))
     .where(HELD_TODAY);
 }
 
+/**
+ * Whether a waiting replacement keeps a mentor for a group. One of a
+ * group that the draft of a regrouping forms anew does not: fixing the
+ * regrouping cancels it.
+ */
+function isPromisedElsewhere(key: AssignmentKey) {
+  return isPromisedBy(
+    sql`not ${isRegroupedIn(key, mentorReplacements.groupId)}`,
+  );
+}
+
 /** The staff who have the Pengasuh role or hold a group today. */
-function readMentors(db: Database) {
+function readMentors(db: Database, key: AssignmentKey) {
   return db
     .select({
       id: accounts.id,
@@ -56,28 +70,32 @@ function readMentors(db: Database) {
       unit: accounts.unit,
       hasMentorRole: HAS_MENTOR_ROLE,
       leftAsInactive: LEFT_AS_INACTIVE,
-      isPromised: IS_PROMISED,
+      isPromised: isPromisedElsewhere(key),
     })
     .from(accounts)
     .where(and(isNull(accounts.studentId), or(HAS_MENTOR_ROLE, HOLDS_A_GROUP)));
 }
 
 /**
- * The mentors that may be chosen for a group, by name: see
+ * The mentors that may be chosen for a group of the draft a key names, by
+ * name: see
  * `mayBeChosen`. Read at the server for the choices the tab offers
  * and again for every choice that is sent. The NIP of a mentor is never
  * read.
  */
-export async function readMentorPool(db: Database): Promise<PoolMentor[]> {
+export async function readMentorPool(
+  db: Database,
+  key: AssignmentKey,
+): Promise<PoolMentor[]> {
   const [mentors, held] = await Promise.all([
-    readMentors(db),
-    readHeldCohorts(db),
+    readMentors(db, key),
+    readHeldStages(db),
   ]);
   const candidates = mentors.map((mentor) => ({
     ...mentor,
-    heldCohortYears: held
+    heldStages: held
       .filter((line) => line.mentorId === mentor.id)
-      .map((line) => line.cohortYear),
+      .map((line) => line.stage),
   }));
   return mentorsToChoose(candidates);
 }

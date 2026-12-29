@@ -10,7 +10,7 @@ import { ownProfileLine } from "./own-profile-words";
 import type { OwnSurvey } from "./own-survey";
 import { OwnSurveyCard } from "./own-survey-card";
 import { residenceWords } from "./residence-words";
-import { type RunningPeriod, semesterNow } from "./semester-now";
+import { semesterNow } from "./semester-now";
 import {
   CategoryTags,
   Fact,
@@ -25,21 +25,22 @@ import { StudentMentorFact } from "./student-mentor-fact";
  * that changes the record, which only the campus corrects. The pengasuh
  * and the group are named without a link: the Pengasuh menu is not a
  * student's to open. While a survey period is Dibuka, the survey to rate
- * the pengasuh stands at the top. The cards of other areas, such as the
+ * the pengasuh stands at the top, under the posters of Pengumuman that
+ * run today. The cards of other areas, such as the
  * student's own character results, stand under the record.
  */
 export function OwnProfileScreen({
   student,
-  period,
   survey = null,
+  announcements = null,
   morePanels = null,
   sanction = null,
 }: {
   student: OwnProfile;
-  /** The academic period that runs now, which says the semester. */
-  period: RunningPeriod;
   /** Null while the student has no survey to fill in. */
   survey?: OwnSurvey | null;
+  /** The running posters of Pengumuman, above everything but the name. */
+  announcements?: ReactNode;
   /** The cards of other areas, under the record and its source line. */
   morePanels?: ReactNode;
   /**
@@ -48,7 +49,7 @@ export function OwnProfileScreen({
    */
   sanction?: Sanction | null;
 }) {
-  const semester = semesterNow(student, period);
+  const semester = semesterNow(student);
   const hasTags = CATEGORIES.some(({ field }) => student[field]);
   return (
     <>
@@ -60,6 +61,7 @@ export function OwnProfileScreen({
           <SanctionBadge sanction={sanction} />
         )}
       </PageHead>
+      {announcements}
       {survey !== null && (
         <OwnSurveyCard
           survey={survey}
@@ -76,7 +78,10 @@ export function OwnProfileScreen({
           <MainFacts student={student} semester={semester} />
           <Fact title="Asrama">{residenceWords(student.residence)}</Fact>
           <OriginAgencyFact student={student} />
-          <StudentMentorFact group={student.mentorGroup} />
+          <StudentMentorFact
+            group={student.mentorGroup}
+            oldGroups={student.oldGroups}
+          />
         </dl>
       </section>
       <p className={styles.source}>

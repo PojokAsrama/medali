@@ -77,6 +77,7 @@ export async function addTestGroupToReplace(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId: program.id,
       cohortYear: 2026,
       entryPath: "regular",

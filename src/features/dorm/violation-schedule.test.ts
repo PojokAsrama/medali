@@ -39,15 +39,15 @@ describe("readViolationSchedule", () => {
           sentList(TODAY, rows, { announceTime: time }),
           MOMENT,
         );
-      await save([sentRow(bea)], "21:00");
-      await save([sentRow(ani)], "18:00");
-      await save([sentRow(setting.otherDorm)], "09:00");
+      await save([sentRow(bea, setting.typeId)], "21:00");
+      await save([sentRow(ani, setting.typeId)], "18:00");
+      await save([sentRow(setting.otherDorm, setting.typeId)], "09:00");
       const cancelledKey = crypto.randomUUID();
       await saveViolations(
         db,
         actor,
         cancelledKey,
-        sentList(TODAY, [sentRow(cici)]),
+        sentList(TODAY, [sentRow(cici, setting.typeId)]),
         MOMENT,
       );
       const [cancelled] = await violationsUnder(db, cancelledKey);

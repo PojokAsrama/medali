@@ -40,6 +40,7 @@ async function addRecords(db: Database) {
   const budi = await student("9937790002", "Budi Riwayat Uji");
   const senior = await student("9937790003", "Senior Riwayat Uji", {
     cohortYear: 2739,
+    stage: 2,
   });
   const counter = await addTestActor(db, "BAM Uji Riwayat", ["bam_bphk"]);
   // Apel pagi 05:30 to 06:15, every day from yesterday on.

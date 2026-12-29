@@ -14,6 +14,12 @@ import type { Manager } from "./save-bam-roles";
 
 /** Made-up records for the checks of this area. */
 
+/** The roles that give and take away BAM roles. */
+export const BAM_ROLE_MANAGERS: readonly RoleId[] = [
+  "head_of_unit",
+  "dorm_manager",
+];
+
 export async function addTestManager(
   db: Database,
   roles: RoleId[] = ["head_of_unit"],
@@ -109,6 +115,7 @@ export async function addTestGroupHeldBy(
   const [group] = await db
     .insert(mentorGroups)
     .values({
+      stage: 1,
       studyProgramId,
       cohortYear: 2026,
       entryPath: "regular",

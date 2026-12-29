@@ -109,11 +109,21 @@ export function readDormHealthParams(params: SearchParams): DormHealthParams {
   };
 }
 
+/** Parts of an address, each its name and value. */
+export type AddressParts = [string, string][];
+
+/** The address of the tab with these parts. */
+export function tabAddress(parts: AddressParts): string {
+  const text = new URLSearchParams(parts).toString();
+  if (text === "") return DORM_HEALTH_ADDRESS;
+  return `${DORM_HEALTH_ADDRESS}?${text}`;
+}
+
 /**
- * The address of the tab with these choices. What is not chosen is left
- * out, and so is the first page.
+ * The parts of the address these choices take. What is not chosen is
+ * left out, and so is the first page.
  */
-export function dormHealthAddress(params: DormHealthParams): string {
+export function dormHealthParts(params: DormHealthParams): AddressParts {
   const search = new URLSearchParams();
   if (params.query !== "") search.set("cari", params.query);
   if (params.dorm !== "all") search.set("asrama", params.dorm);
@@ -127,7 +137,16 @@ export function dormHealthAddress(params: DormHealthParams): string {
   if (params.status !== "all")
     search.set("status", statusChoice(params.status));
   if (params.page > 1) search.set("hal", String(params.page));
-  const text = search.toString();
-  if (text === "") return DORM_HEALTH_ADDRESS;
-  return `${DORM_HEALTH_ADDRESS}?${text}`;
+  return [...search];
+}
+
+/**
+ * The address of the tab with these choices. `keep` holds the parts of
+ * "Riwayat perawatan" lower on the tab, which a new choice here keeps.
+ */
+export function dormHealthAddress(
+  params: DormHealthParams,
+  keep: AddressParts = [],
+): string {
+  return tabAddress([...dormHealthParts(params), ...keep]);
 }

@@ -2,6 +2,7 @@ import type { SQL } from "drizzle-orm";
 import Link from "next/link";
 import { forbidden } from "next/navigation";
 import type { ReactNode } from "react";
+import { stageName } from "@/academic-periods/stages";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { RowLimit } from "@/auth/access";
 import { database } from "@/db/database";
@@ -23,23 +24,36 @@ import { readGroupPage } from "./group-page";
 import { readMemberScores } from "./member-scores";
 import styles from "./mentor-groups.module.css";
 import { currentMentor } from "./mentor-history";
+import { OldGroupScreen } from "./old-group-screen";
 import type { MentorAddressOf } from "./open-mentor-address";
 import { scheduledWords } from "./replacement-words";
 import { ScoresPanel } from "./scores-panel";
 import { readWaitingReplacementOf } from "./waiting-replacement-of";
 
+/** Why a group holds fewer Aktif members than it should. */
+export function smallGroupNote(least: number): string {
+  return `Anggota aktif kelompok ini kurang dari ${least} karena sebagian anggotanya sudah lulus, tidak aktif, atau pindah tahap, atau jumlah penerimaan prodi kecil.`;
+}
+
 /** The line under the code: whose group it is, since when, and how large. */
-function groupLede(group: GroupDetail): string {
+export function groupLede(
+  group: Pick<
+    GroupDetail,
+    "studyProgram" | "stage" | "entryPath" | "startsOn" | "memberCounts"
+  >,
+): string {
   const path = group.entryPath === "transfer" ? " jalur alih program" : "";
-  const whose = `${group.studyProgram} angkatan ${group.cohortYear}${path}`;
-  const formed = `dibentuk saat masuk pada ${shownDay(group.startsOn)}`;
+  const stage = stageName(group.stage).toLowerCase();
+  const whose = `${group.studyProgram} tahap ${stage}${path}`;
+  const formed = `dibentuk pada ${shownDay(group.startsOn)}`;
   const size = `${group.memberCounts.counted} mahasiswa aktif`;
   const classes = `${group.memberCounts.classes} kelas akademik`;
   return `Kelompok pengasuhan ${whose}, ${formed}. ${size}, saat ini tersebar di ${classes}.`;
 }
 
 /**
- * The page of one group. An address that names no group gets
+ * The page of one group, or of a "Kelompok lama" as `OldGroupScreen`
+ * shows it. An address that names no group gets
  * `whenNotFound`; a group outside the account's rows is refused aloud.
  */
 export async function GroupScreen({
@@ -90,7 +104,17 @@ export async function GroupScreen({
     readGroupPage(db, limit, groupId, detailVisible, memberPage),
     readRunningPeriod(db),
   ]);
-  if (answer.kind === "not_found") return whenNotFound;
+  if (answer.kind === "not_found") {
+    return OldGroupScreen({
+      limit,
+      groupId,
+      memberPage,
+      detailVisible,
+      memberAddressOf,
+      mentorAddressOf,
+      whenNotFound,
+    });
+  }
   if (answer.kind === "refused") forbidden();
   const { group, recentNotes, needsCoaching } = answer;
   // Read once the group is found: its id is then known to be one.
@@ -121,11 +145,7 @@ export async function GroupScreen({
         />
       )}
       {isSmallGroup(group.memberCounts.counted) && (
-        <p className={styles.note}>
-          Anggota aktif kelompok ini kurang dari {GROUP_MIN} karena sebagian
-          anggota angkatannya sudah lulus, tidak aktif, atau jumlah penerimaan
-          prodi kecil.
-        </p>
+        <p className={styles.note}>{smallGroupNote(GROUP_MIN)}</p>
       )}
       {waiting !== null && (
         <p className={styles.warnedNote}>{scheduledWords(waiting)}</p>

@@ -8,7 +8,10 @@ export interface GroupListFilters {
   /** Searched for in the group code and in the name of the mentor. */
   query: string;
   studyProgramId: number | null;
-  cohortYear: number | null;
+  /** The Tahapan, 1 to 4. */
+  stage: number | null;
+  /** Set to list the "Kelompok lama" instead of the groups in force. */
+  isOld?: boolean;
 }
 
 export interface GroupListParams {
@@ -30,14 +33,18 @@ export interface GroupListParams {
 /** Apart from the list's own page, so paging the members moves nothing else. */
 const MEMBER_PAGE = "hal-anggota";
 
+/** The part of the address that asks for the "Kelompok lama". */
+export const KIND = "jenis";
+export const OLD_KIND = "lama";
+
 export const NO_FILTERS: GroupListFilters = {
   query: "",
   studyProgramId: null,
-  cohortYear: null,
+  stage: null,
 };
 
 const SEARCH_MAX_LENGTH = 100;
-const YEAR = /^\d{4}$/;
+const STAGE = /^[1-4]$/;
 const PAGE = /^[1-9]\d{0,5}$/;
 /** Short enough to fit the number the database keeps for a program studi. */
 const PROGRAM_ID = /^[1-9]\d{0,8}$/;
@@ -60,7 +67,7 @@ function readPage(value: SearchParams[string]): number {
  */
 export function readGroupListParams(params: SearchParams): GroupListParams {
   const program = firstParam(params.prodi);
-  const year = firstParam(params.angkatan);
+  const stage = firstParam(params.tahap);
   return {
     page: readPage(params.hal),
     groupId: readId(params.kelompok),
@@ -71,7 +78,8 @@ export function readGroupListParams(params: SearchParams): GroupListParams {
         .trim()
         .slice(0, SEARCH_MAX_LENGTH),
       studyProgramId: PROGRAM_ID.test(program) ? Number(program) : null,
-      cohortYear: YEAR.test(year) ? Number(year) : null,
+      stage: STAGE.test(stage) ? Number(stage) : null,
+      ...(firstParam(params[KIND]) === OLD_KIND && { isOld: true }),
     },
   };
 }
@@ -86,9 +94,8 @@ export function groupListAddress(filters: GroupListFilters, page = 1): string {
   if (filters.studyProgramId !== null) {
     params.set("prodi", String(filters.studyProgramId));
   }
-  if (filters.cohortYear !== null) {
-    params.set("angkatan", String(filters.cohortYear));
-  }
+  if (filters.stage !== null) params.set("tahap", String(filters.stage));
+  if (filters.isOld) params.set(KIND, OLD_KIND);
   if (page > 1) params.set("hal", String(page));
   const search = params.toString();
   return search === "" ? GROUP_LIST_ADDRESS : `${GROUP_LIST_ADDRESS}?${search}`;

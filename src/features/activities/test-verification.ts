@@ -12,6 +12,7 @@ export const TEST_CARD: VerificationCard = {
   program: "Akuntansi uji",
   activity: "Latihan dasar kepemimpinan uji",
   sent: "Dikirim 13 Okt 2026, 12.00",
+  stampTime: "13 Okt 2026, 12.00",
   isOutsideDates: false,
   isMeant: true,
   hasPhoto: true,
@@ -28,4 +29,5 @@ export const TEST_EMPTY_VERIFICATION: Verification = {
   filters: { scheduleId: null, status: "waiting" },
   askedPage: 1,
   list: { cards: [], matching: 0, page: 1 },
+  keptValidPhotos: 0,
 };

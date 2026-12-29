@@ -1,3 +1,5 @@
+import type { FormState } from "@/ui/form-message";
+import type { LeaveReviewer, SpecialReason } from "./leave-ids";
 import type { LeaveRow } from "./leave-row";
 import { fitsKind, startPassedWords } from "./leave-rules";
 import { KIND_SHORT_WORDS } from "./leave-words";
@@ -15,7 +17,34 @@ export interface DecisionWords {
   note: string;
 }
 
+/** A recommendation of BAM - KI or BAM - Kesehatan as a card says it. */
+export interface RecommendationWords {
+  reviewer: LeaveReviewer;
+  by: string;
+  /** When, such as 14 Okt 2026, 16.20. */
+  at: string;
+  note: string;
+}
+
+/** One "Perpanjang jam kembali" as a card says it. */
+export interface ExtensionWords {
+  id: string;
+  /** The return time before and the new one, such as 14 Okt 2026, 16.20. */
+  from: string;
+  to: string;
+  by: string;
+  /** When it was extended. */
+  at: string;
+  reason: string;
+}
+
 export interface LeaveCard extends LeaveRow {
+  /** The return time as a time on campus, such as 2026-10-14T16:00. */
+  endsAt: string;
+  /** The latest return time one extension may give, as a time on campus. */
+  extendsUntil: string;
+  /** Its extensions, the first first. */
+  extensions: ExtensionWords[];
   studentId: string;
   name: string;
   nim: string;
@@ -35,6 +64,15 @@ export interface LeaveCard extends LeaveRow {
   isLate: boolean;
   /** The actual return of leave that is Selesai; null before it. */
   returned: ReturnWords | null;
+  /** Jenis keperluan of Izin khusus; null for the other kinds. */
+  specialReason: SpecialReason | null;
+  /** Its recommendations, the first first. */
+  recommendations: RecommendationWords[];
+}
+
+/** What "Perpanjang jam kembali" answers the screen: once kept, the card as it is now. */
+export interface ExtendAnswer extends FormState {
+  card: LeaveCard | null;
 }
 
 /** The actual return of a leave as its card says it. */

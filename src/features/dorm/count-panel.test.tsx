@@ -10,6 +10,7 @@ vi.mock("./count-actions", () => ({ saveCountAction: vi.fn() }));
 vi.mock("./floor-attendance-actions", () => ({
   saveFloorAttendanceAction: vi.fn(),
   saveAnyFloorAttendanceAction: vi.fn(),
+  saveWorshipAttendanceAction: vi.fn(),
 }));
 
 const DAY = "2026-10-14";
@@ -116,9 +117,43 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).not.toContain("Umumkan");
   });
 
+  it("says BAM - Kerohanian fills a worship activity with Presensi oleh komandan lantai, to those who may not and to those who may", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      category: "worship",
+      byFloorCommanders: true,
+    } as const;
+    const closed = panel({ kind: "by_commanders", activity });
+    const open = panel({
+      kind: "floors",
+      mayReport: false,
+      mayRecap: false,
+      activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
+      floor: null,
+    });
+
+    expect(closed).toContain("Presensi diisi oleh BAM - Kerohanian.");
+    expect(closed).not.toContain("lantai=");
+    expect(open).toContain(
+      "Presensi diisi oleh BAM - Kerohanian. Pilih asrama dan lantai.",
+    );
+    expect(open).toContain("lantai=cipta_bakti-2");
+    for (const shown of [closed, open]) {
+      expect(shown).not.toContain("komandan lantai");
+    }
+  });
+
   it("lets staff who may fill any floor pick a dorm and a floor of an activity the floor commanders fill", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
-    const shown = panel({ kind: "floors", activity, floor: null });
+    const shown = panel({
+      kind: "floors",
+      mayReport: false,
+      mayRecap: false,
+      activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
+      floor: null,
+    });
 
     expect(shown).toContain("Presensi diisi oleh komandan lantai");
     expect(shown.indexOf("Cipta Bakti")).toBeLessThan(
@@ -129,19 +164,41 @@ describe("Penghitungan kehadiran", () => {
     expect(shown).not.toContain('type="checkbox"');
   });
 
+  it("offers BAM - Kordum only the floors of the dorm they live in", () => {
+    const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
+    const shown = panel({
+      kind: "floors",
+      mayReport: false,
+      mayRecap: false,
+      activity,
+      dorms: ["dana_rakca"],
+      floor: null,
+    });
+
+    expect(shown).toContain("lantai=dana_rakca-2");
+    expect(shown).toContain("lantai=dana_rakca-8");
+    expect(shown).not.toContain("lantai=cipta_bakti");
+    expect(shown).not.toContain("Cipta Bakti");
+  });
+
   it("shows staff the picked floor's residents with Hadir and Simpan, and who saved it last", () => {
     const activity = { ...TEST_ONE_OFF, byFloorCommanders: true };
     const floor = { dorm: "dana_rakca", floor: 1 } as const;
     const shown = panel({
       kind: "floors",
+      mayReport: false,
+      mayRecap: false,
       activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
       floor: {
         kind: "open",
         activity,
         floor,
         day: activity.startsOn,
         residents: [PARTICIPANTS[0]].flatMap((one) => (one ? [one] : [])),
-        presentIds: [],
+        choices: { [ANI?.id ?? ""]: "absent" },
+        seesReasons: false,
+        ghuslUsedUp: [],
         kept: {
           version: 2,
           savedAt: new Date("2026-10-14T12:00:00Z"),
@@ -151,9 +208,40 @@ describe("Penghitungan kehadiran", () => {
     });
 
     expect(shown).toContain("Dana Rakca · Lantai 1");
-    expect(shown).toContain("Hadir Ani Wiratama");
+    expect(shown).toContain("Kehadiran Ani Wiratama");
     expect(shown).toContain("Simpan");
     expect(shown).toContain("oleh Staf Uji");
+  });
+
+  it("offers no Simpan on a floor of a worship activity without anyone the account fills", () => {
+    const activity = {
+      ...TEST_ONE_OFF,
+      category: "worship",
+      byFloorCommanders: true,
+    } as const;
+    const shown = panel({
+      kind: "floors",
+      mayReport: false,
+      mayRecap: false,
+      activity,
+      dorms: ["dana_rakca", "cipta_bakti"],
+      floor: {
+        kind: "open",
+        activity,
+        floor: { dorm: "dana_rakca", floor: 3 },
+        day: activity.startsOn,
+        residents: [],
+        choices: {},
+        seesReasons: false,
+        ghuslUsedUp: [],
+        kept: null,
+      },
+    });
+
+    expect(shown).toContain(
+      "Tidak ada peserta yang Anda isi presensinya di lantai ini.",
+    );
+    expect(shown).not.toContain("Simpan");
   });
 
   it("tells staff a picked floor opens once the activity starts, or only on its date", () => {
@@ -163,14 +251,20 @@ describe("Penghitungan kehadiran", () => {
     expect(
       panel({
         kind: "floors",
+        mayReport: false,
+        mayRecap: false,
         activity,
+        dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_started", activity, floor },
       }),
     ).toContain("Presensi lantai dibuka setelah kegiatan dimulai.");
     expect(
       panel({
         kind: "floors",
+        mayReport: false,
+        mayRecap: false,
         activity,
+        dorms: ["dana_rakca", "cipta_bakti"],
         floor: { kind: "not_its_day", activity, floor },
       }),
     ).toContain("Presensi lantai hanya dapat diisi pada tanggal kegiatan.");

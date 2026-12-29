@@ -11,13 +11,19 @@ import { searchText } from "@/ui/search-text";
 
 export const VIOLATIONS_ADDRESS = "/asrama/pel";
 
+/**
+ * How the address asks, in place of a day, for every violation whose
+ * Binsik or TKS was not carried out.
+ */
+export const OPEN_FOLLOW_UPS = "belum";
+
 /** What the staff screen of Pelanggaran shows. */
 export interface StaffViolationParams {
   /** The page of "Advokasi masuk", counted from 1. */
   appealPage: number;
   /** The page of Jadwal publikasi, counted from 1. */
   schedulePage: number;
-  /** The violation day of "Pengumuman pelanggaran", or null for the latest. */
+  /** The violation day of "Pengumuman pelanggaran", `OPEN_FOLLOW_UPS`, or null for the latest day. */
   day: string | null;
   /** The page of "Pengumuman pelanggaran", counted from 1. */
   announcementPage: number;
@@ -43,6 +49,14 @@ export interface StaffViolationParams {
   callStudentId: string | null;
   /** The page of "Riwayat pengurangan pelanggaran", counted from 1. */
   reductionPage: number;
+  /** The page of "Pelanggaran belum berjenis", counted from 1. */
+  untypedPage: number;
+  /** The page of "Riwayat penghapusan", counted from 1. */
+  removalPage: number;
+  /** The page of "Usulan otomatis", counted from 1. */
+  attendancePage: number;
+  /** The page of "Riwayat unggahan", counted from 1. */
+  uploadPage: number;
 }
 
 /** What the screen of a resident shows. */
@@ -67,6 +81,11 @@ export function pageOf(sent: string): number {
 
 function dayOf(sent: string): string | null {
   return isDay(sent) ? sent : null;
+}
+
+/** What the staff screen asks "Pengumuman pelanggaran" for. */
+function staffDayOf(sent: string): string | null {
+  return sent === OPEN_FOLLOW_UPS ? OPEN_FOLLOW_UPS : dayOf(sent);
 }
 
 /**
@@ -98,7 +117,7 @@ export function readStaffViolationParams(
   return {
     appealPage: pageOf(firstParam(params.advokasi)),
     schedulePage: pageOf(firstParam(params.jadwal)),
-    day: dayOf(firstParam(params.tgl)),
+    day: staffDayOf(firstParam(params.tgl)),
     announcementPage: pageOf(firstParam(params.umum)),
     periodId: keyOf(firstParam(params.sem)),
     query: searchText(firstParam(params.cari)) ?? "",
@@ -111,6 +130,10 @@ export function readStaffViolationParams(
     callPage: pageOf(firstParam(params.panggilan)),
     callStudentId: keyOf(firstParam(params.proses)),
     reductionPage: pageOf(firstParam(params.kurang)),
+    untypedPage: pageOf(firstParam(params.jenis)),
+    removalPage: pageOf(firstParam(params.hapus)),
+    attendancePage: pageOf(firstParam(params.usulan)),
+    uploadPage: pageOf(firstParam(params.unggah)),
   };
 }
 
@@ -153,6 +176,10 @@ export function staffViolationsAddress(params: StaffViolationParams): string {
   setPage(search, "panggilan", params.callPage);
   if (params.callStudentId !== null) search.set("proses", params.callStudentId);
   setPage(search, "kurang", params.reductionPage);
+  setPage(search, "jenis", params.untypedPage);
+  setPage(search, "hapus", params.removalPage);
+  setPage(search, "usulan", params.attendancePage);
+  setPage(search, "unggah", params.uploadPage);
   return withSearch(search);
 }
 

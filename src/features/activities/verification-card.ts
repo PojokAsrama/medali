@@ -22,6 +22,8 @@ export interface VerificationCard {
   activity: string;
   /** The time the photo was sent, as the card says it. */
   sent: string;
+  /** The time the server received the photo, as the stamp on it says it. */
+  stampTime: string;
   isOutsideDates: boolean;
   /**
    * Whether the schedule is still meant for the student. A photo of one
@@ -30,7 +32,7 @@ export interface VerificationCard {
   isMeant: boolean;
   /** Whether a file is kept for it here, so the picture can be shown. */
   hasPhoto: boolean;
-  /** What the card says once the photo was removed as old proof, or null. */
+  /** What the card says once the photo was removed, or null. */
   removed: string | null;
   status: AttendanceStatus;
   /** The reason of a rejection, or what else was noted. Empty with none. */

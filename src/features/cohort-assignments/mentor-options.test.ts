@@ -6,7 +6,7 @@ function mentor(
   name: string,
   unit: string | null,
   title: string | null = null,
-  heldCohortYears: number[] = [],
+  heldStages: number[] = [],
 ): PoolMentor {
   return {
     id,
@@ -16,7 +16,7 @@ function mentor(
     hasMentorRole: true,
     leftAsInactive: false,
     isPromised: false,
-    heldCohortYears,
+    heldStages,
   };
 }
 

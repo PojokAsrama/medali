@@ -7,6 +7,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   or,
   type SQL,
   sql,
@@ -32,17 +33,29 @@ export const HOLDING = inArray(dormLeaves.status, [
 ]);
 
 /**
- * When a leave stops covering the resident: at their return once there
- * is one, earlier or later than its end, and at its end until then.
+ * When a leave stops taking up the resident's time: at their return once
+ * there is one, earlier or later than its end, and at its end until then.
  */
-export const LEAVE_END =
-  sql<Date>`coalesce(${dormLeaves.returnedAt}, ${dormLeaves.endsAt})`.mapWith(
+const HELD_END = sql<Date>`coalesce(${dormLeaves.returnedAt}, ${dormLeaves.endsAt})`;
+
+/**
+ * When a leave stops excusing the resident from activities: at their
+ * return when they are back early, and otherwise at its end. The hours of
+ * a late return count, unless the leave was extended. The database's
+ * `least` passes over a return that is not there.
+ */
+const EXCUSED_END =
+  sql<Date>`least(${dormLeaves.returnedAt}, ${dormLeaves.endsAt})`.mapWith(
     dormLeaves.endsAt,
   );
 
-/** Whether a leave still covers the resident after a moment. */
-export function coversAfter(moment: Date): SQL {
-  return gt(LEAVE_END, sql.param(moment, dormLeaves.endsAt));
+function isAfter(end: SQL, moment: Date): SQL {
+  return gt(end, sql.param(moment, dormLeaves.endsAt));
+}
+
+/** Whether a leave still excuses its resident after a moment. */
+export function excusesAfter(moment: Date): SQL {
+  return isAfter(EXCUSED_END, moment);
 }
 
 /**
@@ -63,12 +76,14 @@ export async function lockStudent(
 
 /**
  * Whether a student has a leave that waits or is approved in the span,
- * up to its return for one that is Selesai.
+ * up to its return for one that is Selesai. `exceptId` is a leave of
+ * theirs that is not looked at: the one whose time is being changed.
  */
 export async function overlapsOwn(
   db: Database,
   studentId: string,
   span: LeaveSpan,
+  exceptId?: string,
 ): Promise<boolean> {
   const [found] = await db
     .select({ id: dormLeaves.id })
@@ -78,7 +93,8 @@ export async function overlapsOwn(
         eq(dormLeaves.studentId, studentId),
         HOLDING,
         lt(dormLeaves.startsAt, span.end),
-        coversAfter(span.start),
+        isAfter(HELD_END, span.start),
+        exceptId === undefined ? undefined : ne(dormLeaves.id, exceptId),
       ),
     )
     .limit(1);
@@ -86,8 +102,8 @@ export async function overlapsOwn(
 }
 
 /**
- * The approved leave, Selesai or not, whose time up to its return
- * overlaps a span, of the students `which` picks from the student rows:
+ * The approved leave, Selesai or not, that excuses its resident during a
+ * span, up to its return time or an earlier return, of the students `which` picks from the student rows:
  * of every student when it is not given.
  */
 export async function readApprovedLeaves(
@@ -100,7 +116,7 @@ export async function readApprovedLeaves(
       studentId: dormLeaves.studentId,
       kind: dormLeaves.kind,
       start: dormLeaves.startsAt,
-      end: LEAVE_END,
+      end: EXCUSED_END,
     })
     .from(dormLeaves)
     .innerJoin(students, eq(students.id, dormLeaves.studentId))
@@ -108,7 +124,7 @@ export async function readApprovedLeaves(
       and(
         inArray(dormLeaves.status, APPROVED_STATUSES),
         lt(dormLeaves.startsAt, span.end),
-        coversAfter(span.start),
+        excusesAfter(span.start),
         which,
       ),
     );

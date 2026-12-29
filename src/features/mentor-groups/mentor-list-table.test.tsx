@@ -24,7 +24,7 @@ const HOLDING: ListedMentor = {
     {
       id: GROUP_ID,
       mentorId: "00000000-0000-4000-8000-000000000002",
-      cohortYear: 2024,
+      stage: 3,
       entryPath: "regular",
       number: 1,
       programCode: "UJI",
@@ -74,7 +74,7 @@ describe("MentorListTable", () => {
     const table = shown(HOLDING);
 
     expect(table).toContain(`href="${groupAddress(GROUP_ID)}"`);
-    expect(table).toContain("KP 24-UJI-01");
+    expect(table).toContain("KP T3-UJI-01");
     expect(table).toContain('<td data-title="Binaan">1.234</td>');
   });
 

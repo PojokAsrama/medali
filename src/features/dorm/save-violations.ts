@@ -1,49 +1,41 @@
-import { asc, eq, sql } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import { dormViolationChanges, dormViolations } from "@/db/schema";
-import { WRITTEN_NOW } from "@/db/written-now";
 import type { Parsed } from "@/parsed";
+import { offeredTypes } from "./offered-types";
+import {
+  addViolations,
+  answerOf,
+  keptUnder,
+  lockListKey,
+  type SavedViolations,
+  type StoredViolation,
+} from "./violation-batch";
 import {
   parseViolations,
   type SentViolations,
-  type ViolationRowInput,
   type ViolationsInput,
 } from "./violation-input";
 import {
   LIST_ALREADY_SENT,
   NOT_ALLOWED_TO_RECORD,
   NOT_RESIDENTS,
+  TYPES_NOT_OFFERED,
 } from "./violation-messages";
 import { readResidentDorms } from "./violation-residents";
 
-/** What "Simpan dan jadwalkan publikasi" tells the one who saved. */
-export interface SavedViolations {
-  /** How many violations it kept. */
-  count: number;
-  announcedAt: Date;
+interface KeyedRow {
+  studentId: string;
+  typeId: string | null;
+  punishment: string;
+  otherPunishment: string;
 }
 
-type StoredViolation = typeof dormViolations.$inferSelect;
-
-/**
- * Holds the key of a list until the transaction ends. Its rows share the
- * key, which no rule of the table keeps once: without this, a list sent
- * twice at the same moment would find no row of the other and be kept
- * twice.
- */
-async function lockListKey(tx: Database, key: string): Promise<void> {
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
-  );
-}
-
-function rowKey(row: ViolationRowInput): string {
+function rowKey(row: KeyedRow): string {
   return JSON.stringify([
     row.studentId,
-    row.reason,
+    row.typeId,
     row.punishment,
     row.otherPunishment,
   ]);
@@ -89,19 +81,6 @@ function isSameList(
   return keptRows.join() === sentRows.join();
 }
 
-function answerOf(rows: { announcedAt: Date }[]): Parsed<SavedViolations> {
-  const announcedAt = rows[0]?.announcedAt ?? new Date(0);
-  return { ok: true, value: { count: rows.length, announcedAt } };
-}
-
-async function keptUnder(tx: Database, key: string) {
-  return tx
-    .select()
-    .from(dormViolations)
-    .where(eq(dormViolations.batchId, key))
-    .orderBy(asc(dormViolations.enteredAt));
-}
-
 async function save(
   tx: Database,
   actor: AccountForAccess,
@@ -117,6 +96,9 @@ async function save(
       ? answerOf(kept)
       : LIST_ALREADY_SENT;
   }
+  const typeIds = new Set(input.rows.map((row) => row.typeId));
+  const types = await offeredTypes(tx, [...typeIds]);
+  if (types.size !== typeIds.size) return TYPES_NOT_OFFERED;
   const dorms = await readResidentDorms(
     tx,
     input.rows.map((row) => row.studentId),
@@ -126,8 +108,12 @@ async function save(
   for (const row of input.rows) {
     const dorm = dorms.get(row.studentId);
     if (dorm === undefined) return NOT_RESIDENTS;
+    const type = types.get(row.typeId);
+    if (type === undefined) return TYPES_NOT_OFFERED;
     values.push({
       ...row,
+      reason: type.name,
+      points: type.points,
       batchId: key,
       dorm,
       day: input.day,
@@ -136,29 +122,21 @@ async function save(
       enteredAt: moment,
     });
   }
-  const added = await tx
-    .insert(dormViolations)
-    .values(values)
-    .returning({ id: dormViolations.id });
-  await tx.insert(dormViolationChanges).values(
-    added.map(({ id }) => ({
-      violationId: id,
-      changedBy: actor.id,
-      changedAt: WRITTEN_NOW,
-      action: "entered" as const,
-    })),
-  );
+  await addViolations(tx, actor.id, values);
   return answerOf(values);
 }
 
 /**
  * "Simpan dan jadwalkan publikasi": keeps the list of violations, each
- * for a resident of a dorm today, in the dorm they live in, as the work
- * of the actor, with a line in the log for each. Refused, with nothing
- * kept, for a role without the right, for what the form rules refuse,
- * and for a student who does not live in a dorm. `key` is the key its
- * form made: a list sent twice is kept once, and the second press is
- * answered as the first.
+ * for a resident of a dorm today, in the dorm they live in, with the
+ * type picked from the list, its name as Alasan pelanggaran and its
+ * points of this moment, which a later change of the type leaves as they
+ * are. Each is the work of the actor, with a line in the log. Refused,
+ * with nothing kept, for a role without the right, for what the form
+ * rules refuse, for a student who does not live in a dorm, and for a
+ * type that is off or not in the list. `key` is the key its form made: a
+ * list sent twice is kept once, and the second press is answered as the
+ * first.
  */
 export async function saveViolations(
   db: Database,

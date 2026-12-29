@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { RowLimit } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import {
@@ -17,8 +17,8 @@ export interface EvaluationChoice extends ShownGroup {
   mentorName: string | null;
 }
 
-export interface CohortChoices {
-  cohortYear: number;
+export interface StageChoices {
+  stage: number;
   groups: EvaluationChoice[];
 }
 
@@ -39,7 +39,7 @@ export function listEvaluationChoices(
   return db
     .select({
       id: mentorGroups.id,
-      cohortYear: mentorGroups.cohortYear,
+      stage: mentorGroups.stage,
       entryPath: mentorGroups.entryPath,
       number: mentorGroups.number,
       name: mentorGroups.name,
@@ -52,23 +52,23 @@ export function listEvaluationChoices(
     .leftJoin(accounts, eq(accounts.id, mentorGroupMentors.mentorId))
     .where(groupsVisibleTo(limit))
     .orderBy(
-      desc(mentorGroups.cohortYear),
+      asc(mentorGroups.stage),
       asc(studyPrograms.name),
       asc(mentorGroups.entryPath),
       asc(mentorGroups.number),
     );
 }
 
-/** The choices under their angkatan, in the order they came. */
-export function choicesByCohort(choices: EvaluationChoice[]): CohortChoices[] {
-  const cohorts: CohortChoices[] = [];
+/** The choices under their Tahapan, in the order they came. */
+export function choicesByStage(choices: EvaluationChoice[]): StageChoices[] {
+  const stages: StageChoices[] = [];
   for (const choice of choices) {
-    const last = cohorts.at(-1);
-    if (last && last.cohortYear === choice.cohortYear) {
+    const last = stages.at(-1);
+    if (last && last.stage === choice.stage) {
       last.groups.push(choice);
       continue;
     }
-    cohorts.push({ cohortYear: choice.cohortYear, groups: [choice] });
+    stages.push({ stage: choice.stage, groups: [choice] });
   }
-  return cohorts;
+  return stages;
 }

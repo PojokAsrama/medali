@@ -22,10 +22,10 @@
   border-top: var(--line-width) solid var(--line);
 }
 
-/* "Status" of a row, kept within the card on a narrow phone. */
+/* "Status" of a row, kept within the card on a narrow phone, and no wider for a long room name. */
 select.statusChoice {
   min-width: 0;
-  max-width: 100%;
+  max-width: min(100%, var(--card-min-width));
   padding-top: var(--decide-control-padding);
   padding-bottom: var(--decide-control-padding);
 }

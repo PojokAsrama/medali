@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, startTransition } from "react";
+import { type FormEvent, startTransition, useState } from "react";
 import {
   COUNSELLING_HOURS,
   COUNSELLING_TOPICS,
@@ -12,6 +12,8 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { useSaveState } from "@/ui/use-save-state";
 import { CONSENT_TEXT } from "./consent-words";
 import styles from "./counselling.module.css";
+import { CounsellorField, pickOnDay } from "./counsellor-field";
+import type { DutyChoice } from "./duty-view";
 import { registerCounsellingAction } from "./own-schedule-actions";
 import { useScheduleNotice } from "./schedule-notice";
 import { ChoiceOptions } from "./schedule-options";
@@ -20,16 +22,34 @@ import {
   HOURS_NOTE,
   TOPIC_WORDS,
 } from "./schedule-words";
+import { SrqFields } from "./srq-20-fields";
 
 const START: FormState = { error: null, done: null };
 
 /**
- * "Daftar konseling sukarela": Topik, Tanggal yang diinginkan, Jam, Cara
- * konseling, "Ceritakan singkat" and the consent tick. `tomorrow` is the
- * first day that may be picked, as the day the form opens with.
+ * "Daftar konseling sukarela": Topik, Tanggal yang diinginkan, Jam,
+ * Konselor, Cara konseling, Nomor WhatsApp, "Ceritakan singkat", "Skrining Kondisimu
+ * (SRQ-20)" and the consent tick.
+ * `tomorrow` is the first day that may be picked, as the day the form
+ * opens with.
  */
-export function RegisterForm({ tomorrow }: { tomorrow: string }) {
+export function RegisterForm({
+  tomorrow,
+  counsellors,
+}: {
+  tomorrow: string;
+  /** The Konselor on duty on some weekday, to pick from. */
+  counsellors: readonly DutyChoice[];
+}) {
   const [state, save, pending] = useSaveState(registerCounsellingAction, START);
+  const [day, setDay] = useState(tomorrow);
+  const [chosen, setChosen] = useState("");
+
+  // A Konselor not on duty on the new day is unpicked.
+  function pickDay(next: string) {
+    setDay(next);
+    setChosen(pickOnDay(counsellors, next, chosen));
+  }
   const announce = useScheduleNotice();
 
   // Sent from here, not by the browser: the browser empties a sent form,
@@ -60,7 +80,8 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
             type="date"
             className={shared.input}
             min={tomorrow}
-            defaultValue={tomorrow}
+            value={day}
+            onChange={(event) => pickDay(event.target.value)}
           />
         </label>
         <label className={shared.field}>
@@ -69,6 +90,12 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
             <ChoiceOptions choices={COUNSELLING_HOURS} />
           </select>
         </label>
+        <CounsellorField
+          counsellors={counsellors}
+          day={day}
+          chosen={chosen}
+          onChoose={setChosen}
+        />
         <label className={`${shared.field} ${styles.full}`}>
           Cara konseling
           <select name="way" className={shared.input}>
@@ -79,6 +106,16 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
           </select>
         </label>
         <label className={`${shared.field} ${styles.full}`}>
+          Nomor WhatsApp
+          <input
+            name="whatsapp"
+            type="tel"
+            autoComplete="tel"
+            required
+            className={shared.input}
+          />
+        </label>
+        <label className={`${shared.field} ${styles.full}`}>
           Ceritakan singkat (opsional, hanya dibaca konselor)
           <textarea
             name="story"
@@ -87,6 +124,7 @@ export function RegisterForm({ tomorrow }: { tomorrow: string }) {
             className={shared.input}
           />
         </label>
+        <SrqFields />
         <label className={`${styles.tick} ${styles.full}`}>
           <input type="checkbox" name="consented" value="yes" />
           <span>{CONSENT_TEXT}</span>

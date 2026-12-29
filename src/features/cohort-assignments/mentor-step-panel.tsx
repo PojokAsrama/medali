@@ -1,9 +1,10 @@
 import shared from "@/ui/data-screen.module.css";
 import { groupName } from "@/ui/group-code";
 import { AddGroupButton } from "./add-group-button";
+import type { OutsideStudent } from "./add-member";
 import styles from "./cohort-assignments.module.css";
 import { DeleteGroupButton } from "./delete-group-button";
-import type { DraftKey } from "./draft-change-input";
+import type { ShownKey } from "./draft-change-input";
 import type { DraftCheck } from "./draft-check";
 import { DraftCheckNote } from "./draft-check-note";
 import { FillMentorsButton } from "./fill-mentors-button";
@@ -19,20 +20,16 @@ import {
 } from "./mentor-options";
 import { MentorSelect } from "./mentor-select";
 import { RenameGroupButton } from "./rename-group-button";
-import type {
-  DraftGroup,
-  DraftMember,
-  StoredAssignment,
-} from "./stored-assignment";
+import type { DraftGroup, StoredAssignment } from "./stored-assignment";
 
 const COLUMNS = 5;
 
 interface StepProps {
   /** The draft the step is shown with. */
-  shown: DraftKey;
+  shown: ShownKey;
   groups: DraftGroup[];
-  /** The new students of the angkatan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim">[];
+  /** The students the draft may hold who are in none of its groups. */
+  outside: OutsideStudent[];
   /** The mentors that may be chosen for the angkatan. */
   pool: PoolMentor[];
   /** The group whose members are shown, if any. */
@@ -62,11 +59,7 @@ function GroupRow({ group, ...step }: StepProps & { group: DraftGroup }) {
         </td>
         <td>
           <div className={styles.groupActions}>
-            <MembersLink
-              cohortYear={shown.cohortYear}
-              groupId={group.id}
-              isOpen={isOpen}
-            />
+            <MembersLink shown={shown} groupId={group.id} isOpen={isOpen} />
             <RenameGroupButton
               shown={shown}
               groupId={group.id}
@@ -127,18 +120,18 @@ export function MentorStepPanel({
   outside,
   openGroupId,
 }: {
-  assignment: Pick<StoredAssignment, "cohortYear" | "version" | "groups">;
+  assignment: Pick<StoredAssignment, "stage" | "round" | "version" | "groups">;
   /** What the note under the groups says of the draft. */
   check: DraftCheck;
   pool: PoolMentor[];
   /** Where "Tambah kelompok" may add a group. */
   places: GroupPlace[];
-  /** The new students of the angkatan who are in no group of the draft. */
-  outside: Pick<DraftMember, "id" | "name" | "nim">[];
+  /** The students the draft may hold who are in none of its groups. */
+  outside: OutsideStudent[];
   openGroupId: string | null;
 }) {
-  const { cohortYear, version, groups } = assignment;
-  const shown = { cohortYear, version };
+  const { stage, round, version, groups } = assignment;
+  const shown = { stage, round, version };
   const step = { shown, groups, outside, pool, openGroupId };
   return (
     <section className={shared.panel}>

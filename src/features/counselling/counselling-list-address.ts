@@ -1,6 +1,7 @@
 import { firstParam, type SearchParams } from "@/ui/search-params";
 import { searchText } from "@/ui/search-text";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
+import { CASE_STATUSES, type CaseStatus } from "./case-ids";
+import { STUDENTS_ADDRESS } from "./schedule-address";
 
 /*
  * The address of "Daftar mahasiswa" on Konseling and what it asks the
@@ -42,6 +43,8 @@ export const COUNSELLING_LIST_FILTER_WORDS: Record<
 export interface CounsellingListParams {
   query: string;
   filter: CounsellingListFilter;
+  /** "Status konseling"; null for "Semua status". */
+  status: CaseStatus | null;
   /** The page of "Daftar mahasiswa", counted from 1. */
   page: number;
 }
@@ -62,16 +65,18 @@ function filterNamed(sent: string): CounsellingListFilter {
 /**
  * What the address asks the list for. Nothing in an address is trusted:
  * a part that is not understood counts as not chosen, and a text too
- * long to search for is left out. Its page has a name of its own, as
- * "Jadwal konseling" on the same page has another.
+ * long to search for is left out. Its page and status have names of
+ * their own, as "Jadwal konseling" on the same page has others.
  */
 export function readCounsellingListParams(
   params: SearchParams,
 ): CounsellingListParams {
   const page = firstParam(params["hal-mahasiswa"]);
+  const status = firstParam(params["status-konseling"]);
   return {
     query: searchText(firstParam(params.cari)) ?? "",
     filter: filterNamed(firstParam(params.filter)),
+    status: CASE_STATUSES.find((each) => each === status) ?? null,
     page: PAGE.test(page) ? Number(page) : 1,
   };
 }
@@ -83,8 +88,9 @@ export function counsellingListAddress(params: CounsellingListParams): string {
   if (params.filter !== "all") {
     search.set("filter", listFilterName(params.filter));
   }
+  if (params.status !== null) search.set("status-konseling", params.status);
   if (params.page > 1) search.set("hal-mahasiswa", String(params.page));
   const text = search.toString();
-  if (text === "") return COUNSELLING_ADDRESS;
-  return `${COUNSELLING_ADDRESS}?${text}`;
+  if (text === "") return STUDENTS_ADDRESS;
+  return `${STUDENTS_ADDRESS}?${text}`;
 }

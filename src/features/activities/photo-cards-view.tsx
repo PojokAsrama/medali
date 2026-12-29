@@ -1,12 +1,21 @@
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
+import { SAVE_NOT_SENT } from "@/ui/save-not-sent";
 import { BulkBar, CardTick } from "./bulk-bar";
 import { tickableIds, tickedOf, ticksAfter } from "./bulk-validation";
 import { CardDecision } from "./card-decision";
 import { type CardAnswers, shownCards } from "./card-decisions";
+import { mayRemovePhoto, photoQuestion } from "./removable-proofs";
+import { RemoveFileButton } from "./remove-file-button";
 import styles from "./verification.module.css";
+import { removeValidatedPhotoAction } from "./verification-actions";
 import type { DecisionAnswer, VerificationCard } from "./verification-card";
 import { VerificationCardView } from "./verification-card-view";
+
+const NOT_SENT: DecisionAnswer = {
+  state: { error: SAVE_NOT_SENT, done: null },
+  card: null,
+};
 
 /** The ticks on the cards, and the press that validates the ticked ones. */
 export interface BulkParts {
@@ -24,7 +33,8 @@ export interface BulkParts {
  * The photo cards as they are drawn for the answers so far: each card
  * the list holds, and each that was decided here and has left the list
  * since. A card that waits can be ticked and offers "Validasi" and
- * "Tolak"; the last answer to a decision stays under its card. "Pilih
+ * "Tolak", and a validated card that keeps its photo offers "Hapus foto";
+ * the last answer to a decision stays under its card. "Pilih
  * semua" ticks the waiting cards shown. With no card at all the panel
  * says so.
  */
@@ -80,6 +90,15 @@ export function PhotoCardsView({
                     onAnswer={(sent) => onAnswer(card.id, sent)}
                   />
                 </>
+              )}
+              {mayRemovePhoto(card) && (
+                <RemoveFileButton
+                  words="Hapus foto"
+                  question={photoQuestion(card.name)}
+                  send={() => removeValidatedPhotoAction(card.id)}
+                  notSent={NOT_SENT}
+                  onAnswer={(sent) => onAnswer(card.id, sent)}
+                />
               )}
               {answer !== undefined && <FormMessage state={answer.state} />}
             </VerificationCardView>

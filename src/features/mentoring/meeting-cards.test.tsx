@@ -61,6 +61,86 @@ describe("MeetingCards", () => {
     expect(card).not.toContain("Terlaksana");
   });
 
+  it("leaves a meeting of a Kelompok lama after its last one to the new mentor", () => {
+    const [card = ""] = cardsOf(
+      [{ number: 3, stored: null, isPassedOn: true }],
+      true,
+    );
+
+    expect(card).toContain("Dilanjutkan oleh pengasuh baru.");
+    expect(card).not.toContain("Belum diisi");
+    expect(card).not.toContain("href=");
+  });
+
+  it("offers nothing to fill in on a meeting nobody has with the group", () => {
+    const [card = ""] = cardsOf(
+      [{ number: 1, stored: null, isOthers: true }],
+      true,
+    );
+
+    expect(card).not.toContain("Isi daftar hadir");
+  });
+
+  it("says why members are missing from a card when nothing else does", () => {
+    const shown = cardsOf([
+      { number: 1, stored: null, isOthers: true },
+      { number: 2, stored: null, isPartlyOthers: true },
+      {
+        number: 3,
+        stored: null,
+        isPartlyOthers: true,
+        waitingFor: ["Pengasuh Lain"],
+      },
+      { number: 4, stored: null },
+    ]);
+
+    expect(shown[0]).toContain(
+      "Semua anggota mengikuti pertemuan ini dengan pengasuh sebelumnya.",
+    );
+    expect(shown[1]).toContain(
+      "Sebagian anggota mengikuti pertemuan ini dengan pengasuh sebelumnya.",
+    );
+    expect(shown[1]).toContain("Daftar hadir belum diisi.");
+    expect(shown[2]).not.toContain("pengasuh sebelumnya");
+    expect(shown[3]).not.toContain("pengasuh sebelumnya");
+  });
+
+  it("shows what an old mentor filled in as theirs, and who is still waited for", () => {
+    const carried = [
+      {
+        meeting: {
+          ...HELD,
+          id: "m",
+          heldOn: "2026-09-02",
+          topic: "T",
+          version: 1,
+        },
+        mentor: "Pengasuh Lama, M.Si.",
+        marks: { ani: "present", budi: "sick" } as const,
+      },
+    ];
+    const [card = ""] = cardsOf(
+      [
+        {
+          number: 1,
+          stored: null,
+          isOthers: true,
+          carried,
+          waitingFor: ["Pengasuh Lain"],
+        },
+      ],
+      true,
+    );
+
+    expect(card).toContain("Terlaksana");
+    expect(card).toContain(
+      "Diisi Pengasuh Lama, M.Si., 2 Sep 2026: Hadir 1 · izin 0 · sakit 1 · alpa 0",
+    );
+    expect(card).toContain("Menunggu daftar hadir dari Pengasuh Lain");
+    expect(card).toContain("Lihat daftar hadir");
+    expect(card).not.toContain("Isi daftar hadir");
+  });
+
   it("offers Isi daftar hadir on a meeting without a list, to an account that may fill in for the group", () => {
     const [, card = ""] = cardsOf(CARDS, true);
 
@@ -112,7 +192,7 @@ describe("MeetingNumbers", () => {
         held={2}
         periodTitle="Ganjil 2026/2027"
         members={28}
-        groupCode="KP 24-D3PJK-01"
+        groupCode="KP T3-D3PJK-01"
         average={average}
         mentor="Pengasuh Uji, M.Si."
       />,
@@ -128,7 +208,7 @@ describe("MeetingNumbers", () => {
       "semester Ganjil 2026/2027",
       "Anak asuh",
       "28",
-      "KP 24-D3PJK-01",
+      "KP T3-D3PJK-01",
       "Rerata kehadiran pengasuhan",
       "93%",
       "izin dan sakit tidak dihitung",

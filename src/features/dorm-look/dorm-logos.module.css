@@ -1,0 +1,67 @@
+.logos {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-md);
+  border-bottom: var(--line-width) solid var(--line);
+}
+
+/* Light in dark mode too, or the dark green of the BAM logo is lost. */
+.owners {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  padding: var(--space-xs) var(--space-md);
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--sidestrong);
+}
+
+.logo {
+  flex: none;
+  width: var(--dorm-logo-size);
+  height: var(--dorm-logo-size);
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+
+.campus {
+  background-image: url("./logo-pkn-stan.webp");
+}
+
+.unit {
+  background-image: url("./logo-upk.webp");
+}
+
+.board {
+  background-image: url("./logo-bam.webp");
+}
+
+.dorm {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.name {
+  color: var(--navy);
+  font-size: var(--text-base);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-snug);
+  text-align: right;
+}
+
+.by {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.myDorm {
+  border-radius: var(--radius-md);
+  background-image: url("./logo-my-dorm.webp");
+}

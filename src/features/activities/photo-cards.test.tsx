@@ -6,6 +6,7 @@ import { CardDecisionView } from "./card-decision-view";
 import { type AnsweredCard, answersAfter, NO_ANSWERS } from "./card-decisions";
 import { PhotoCards } from "./photo-cards";
 import { PhotoCardsView } from "./photo-cards-view";
+import { RemoveFileButton } from "./remove-file-button";
 import { type Drawn, draw, isPressable, offered, press } from "./test-press";
 import { TEST_CARD } from "./test-verification";
 import type { DecisionAnswer, VerificationCard } from "./verification-card";
@@ -14,6 +15,7 @@ vi.mock("./verification-actions", () => ({
   validateAttendanceAction: vi.fn(),
   rejectAttendanceAction: vi.fn(),
   validateTickedAction: vi.fn(),
+  removeValidatedPhotoAction: vi.fn(),
 }));
 
 const EMPTY_WORDS = "Tidak ada swafoto yang menunggu verifikasi.";
@@ -60,7 +62,8 @@ function board(more: { busy?: boolean; state?: FormState } = {}) {
     );
   }
   return {
-    drawn: (cards: VerificationCard[]) => draw(view(cards), [CardDecision]),
+    drawn: (cards: VerificationCard[]) =>
+      draw(view(cards), [CardDecision, RemoveFileButton]),
     markup: (cards: VerificationCard[]) => renderToStaticMarkup(view(cards)),
     /** The cards that each press of "Validasi (n) terpilih" asked for. */
     validated,
@@ -359,5 +362,68 @@ describe("CardDecisionView", () => {
     press(drawn, "Tolak");
 
     expect(pressed).toEqual([]);
+  });
+});
+
+describe('"Hapus foto" on a card', () => {
+  const VALID_CARD: VerificationCard = {
+    ...TEST_CARD,
+    status: "valid",
+    decidedBy: "Pegawai Uji",
+  };
+
+  function removalsOf(drawn: Drawn) {
+    return drawn.filter(({ type }) => type === RemoveFileButton);
+  }
+
+  it("is offered on a validated card that keeps its photo, asking first that it cannot be brought back", () => {
+    const [removal, ...more] = removalsOf(board().drawn([VALID_CARD]));
+
+    expect(more).toEqual([]);
+    expect(removal?.props.words).toBe("Hapus foto");
+    expect(removal?.props.question).toBe(
+      "Hapus foto presensi Mahasiswa Uji Kartu?\nFoto yang dihapus tidak dapat dikembalikan.",
+    );
+  });
+
+  it.each(["waiting", "rejected", "dispensation"] as const)(
+    "is not offered on a card that is %s",
+    (status) => {
+      const card = { ...VALID_CARD, status };
+
+      expect(removalsOf(board().drawn([card]))).toEqual([]);
+    },
+  );
+
+  it("is not offered once the photo is gone", () => {
+    const card = {
+      ...VALID_CARD,
+      hasPhoto: false,
+      removed: "Berkas sudah dihapus pada 1 Okt 2026.",
+    };
+
+    expect(removalsOf(board().drawn([card]))).toEqual([]);
+  });
+
+  it("shows the card as the answer gives it: the photo removed, still Hadir with who validated it", () => {
+    const cards = board();
+    const [removal] = removalsOf(cards.drawn([VALID_CARD]));
+    const onAnswer = removal?.props.onAnswer as (sent: DecisionAnswer) => void;
+    onAnswer({
+      state: { error: null, done: "Foto dihapus." },
+      card: {
+        ...VALID_CARD,
+        hasPhoto: false,
+        removed: "Berkas sudah dihapus pada 1 Okt 2026.",
+      },
+    });
+
+    const markup = cards.markup([]);
+
+    expect(markup).toContain("Berkas sudah dihapus pada 1 Okt 2026.");
+    expect(markup).toMatch(/<span[^>]*>Hadir<\/span>/);
+    expect(markup).toContain(">Pegawai Uji</span>");
+    expect(markup).toContain('role="status">Foto dihapus.</p>');
+    expect(removalsOf(cards.drawn([]))).toEqual([]);
   });
 });

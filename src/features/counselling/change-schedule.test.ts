@@ -32,7 +32,7 @@ import {
   WEEKDAYS_ONLY,
 } from "./schedule-words";
 import { addTestPeople, type TestPeople } from "./test-consents";
-import { addTestSchedule } from "./test-schedules";
+import { addTestSchedule, TEST_SRQ } from "./test-schedules";
 
 const inTestDatabase = withTestDatabase();
 
@@ -204,6 +204,8 @@ describe("Batalkan pendaftaran and Batalkan", () => {
           hour: "10:00",
           way: "online",
           story: null,
+          whatsapp: "081200000003",
+          ...TEST_SRQ,
           consented: true,
         },
         NOW,

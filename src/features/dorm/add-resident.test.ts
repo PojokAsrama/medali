@@ -56,6 +56,7 @@ async function addSenior(db: Database, nim: string, more: TestStudent = {}) {
     nim,
     name: `Uji ${nim}`,
     cohortYear: 3500,
+    stage: 2,
     ...more,
   });
 }
@@ -77,7 +78,7 @@ async function logOf(db: Database, studentId: string) {
 }
 
 async function unplacedIds(db: Database, dorm: "cipta_bakti") {
-  const scope = { dorm, dormCohorts: [3501], visible: EVERYONE };
+  const scope = { dorm, dormDay: DAY, visible: EVERYONE };
   const unplaced = await listUnplaced(db, scope, "");
   return unplaced.shown.map((resident) => resident.id);
 }
@@ -166,7 +167,10 @@ describe("addResident", () => {
 
   it("refuses a student who already lives in a dorm", async () => {
     await inTestDatabase(async (db) => {
-      const id = await addSenior(db, "9935000205", { cohortYear: 3501 });
+      const id = await addSenior(db, "9935000205", {
+        cohortYear: 3501,
+        stage: 1,
+      });
       const manager = await addManager(db);
 
       const added = await addResident(
@@ -267,9 +271,12 @@ describe("listNonResidents", () => {
   it("offers the active students who live in no dorm, found by name or NIM", async () => {
     await inTestDatabase(async (db) => {
       const senior = await addSenior(db, "9935000211");
-      const resident = await addSenior(db, "9935000212", { cohortYear: 3501 });
+      const resident = await addSenior(db, "9935000212", {
+        cohortYear: 3501,
+        stage: 1,
+      });
       const away = await addSenior(db, "9935000213", { status: "on_leave" });
-      const scope = { dormCohorts: [3501], visible: EVERYONE };
+      const scope = { dormDay: DAY, visible: EVERYONE };
 
       const all = await listNonResidents(db, scope, "993500021");
       const found = await listNonResidents(db, scope, "9935000211");

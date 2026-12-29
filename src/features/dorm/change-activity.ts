@@ -9,6 +9,7 @@ import { momentOf } from "@/db/row-version";
 import {
   dormActivityVersions,
   dormAttendanceCounts,
+  dormDayActivities,
   dormFloorAttendances,
 } from "@/db/schema";
 import type { Parsed } from "@/parsed";
@@ -26,10 +27,12 @@ import {
   KIND_KEPT,
   ONE_OFF_BEFORE_TODAY,
   ONE_OFF_IS_PAST,
+  TYPE_NOT_ON_LIST,
   UNKNOWN_STUDY_PROGRAM,
 } from "./activity-messages";
 import { isRoutine } from "./activity-row";
 import {
+  activityTypesOffered,
   lockActivity,
   markChanged,
   putDaysOff,
@@ -61,7 +64,7 @@ function wrongForNow(
  * that began today, and a one-off activity, which lies today or later,
  * are changed as they are.
  */
-async function writeVersion(
+export async function writeVersion(
   tx: Database,
   current: StoredVersion,
   input: ActivityInput,
@@ -112,8 +115,8 @@ async function isCounted(
   return count !== undefined;
 }
 
-/** Whether a floor commander filled a floor of the activity today or later. */
-async function isFilledByCommanders(
+/** Whether a floor of the activity was filled today or later. */
+async function isFilledByFloor(
   tx: Database,
   activityId: string,
   today: string,
@@ -148,7 +151,7 @@ async function wrongBoxChange(
   if (input.byFloorCommanders) {
     return (await isCounted(tx, id, today)) ? COUNTED_BY_BAM : null;
   }
-  const isFilled = await isFilledByCommanders(tx, id, today);
+  const isFilled = await isFilledByFloor(tx, id, today);
   return isFilled ? FILLED_BY_COMMANDERS : null;
 }
 
@@ -159,6 +162,22 @@ interface Change {
   openedAt: Date | null;
   sent: SentActivity;
   today: string;
+}
+
+async function takeSavedHours(
+  tx: Database,
+  id: string,
+  { startTime, endTime }: ActivityInput,
+): Promise<void> {
+  await tx
+    .update(dormDayActivities)
+    .set({ startTime, endTime, parts: [] })
+    .where(
+      and(
+        eq(dormDayActivities.activityId, id),
+        eq(dormDayActivities.isCancelled, false),
+      ),
+    );
 }
 
 async function save(
@@ -186,10 +205,13 @@ async function save(
   if (!(await studyProgramsExist(tx, parsed.value.studyProgramIds))) {
     return UNKNOWN_STUDY_PROGRAM;
   }
+  if (!(await activityTypesOffered(tx, parsed.value))) return TYPE_NOT_ON_LIST;
   const stored = await readDaysOff(tx, change.id);
   const daysOff = daysOffToKeep(stored, parsed.value.daysOff, change.today);
   if (!daysOff.ok) return daysOff;
   await writeVersion(tx, current, parsed.value, change.today);
+  // A one-off takes the hours just saved, not those of an earlier jarkom.
+  if (!isRoutine(current)) await takeSavedHours(tx, change.id, parsed.value);
   await putDaysOff(tx, change.id, daysOff.value);
   await markChanged(tx, change.id, change.actorId);
   return { ok: true, value: { ...parsed.value, daysOff: daysOff.value } };
@@ -206,7 +228,7 @@ async function save(
  * activity can be changed only while its day is today or later, and not
  * moved to a day gone by. "Presensi oleh komandan lantai" is not ticked
  * on an activity BAM has a count of today or later, and not unticked
- * once a floor commander filled a floor of it today or later. `today` is the day on campus.
+ * once a floor of it was filled today or later. `today` is the day on campus.
  */
 export async function changeActivity(
   db: Database,

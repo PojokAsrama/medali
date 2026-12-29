@@ -1,3 +1,5 @@
+import { campusDay } from "@/academic-periods/campus-day";
+import { enteredOn } from "@/academic-periods/entered-semester";
 import { may } from "@/auth/access";
 import { refusedWhenEmailInUse } from "@/auth/account-email";
 import type { RoleId } from "@/auth/role-ids";
@@ -36,6 +38,7 @@ export async function inputStudent(
   if (!may(actor.roles, "input_new_students")) return NOT_ALLOWED;
   const newStudent: NewStudent = {
     ...student,
+    ...enteredOn(student, null, campusDay()),
     inputAt: new Date(),
     inputBy: actor.id,
     inputSource: "form",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { stageName } from "@/academic-periods/stages";
 import { shownRerata } from "@/character-scores/shown-rerata";
 import shared from "@/ui/data-screen.module.css";
 import { shownDay } from "@/ui/day";
@@ -10,25 +11,29 @@ import type { ListedGroup } from "./group-list";
 import { groupAddress } from "./group-list-address";
 import type { LastEvaluations } from "./last-evaluations";
 import type { Reratas } from "./medali-averages";
+import { type MeetingsHeld, shownMeetingRecap } from "./meeting-recap";
 import { historyWords, NO_MENTOR } from "./mentor-history";
 
 const BETWEEN = " · ";
 
-/** The program studi, the angkatan, and the jalur when it is alih program. */
-export function programAndCohort(
-  group: Pick<ListedGroup, "studyProgram" | "cohortYear" | "entryPath">,
+/** The program studi, the Tahapan, and the jalur when it is alih program. */
+export function programAndStage(
+  group: Pick<ListedGroup, "studyProgram" | "stage" | "entryPath">,
 ): string {
-  const words = [group.studyProgram, `angkatan ${group.cohortYear}`];
+  const stage = `tahap ${stageName(group.stage).toLowerCase()}`;
+  const words = [group.studyProgram, stage];
   if (group.entryPath === "transfer") words.push("alih program");
   return words.join(BETWEEN);
 }
 
 function GroupRow({
   group,
+  meetingsHeld,
   lastEvaluations,
   rerata,
 }: {
   group: ListedGroup;
+  meetingsHeld: MeetingsHeld | null;
   lastEvaluations: LastEvaluations | null;
   rerata: number | null;
 }) {
@@ -39,7 +44,13 @@ function GroupRow({
         <Link href={address} className={pressable.open}>
           <b>{groupName(group)}</b>
         </Link>
-        <small className={shared.detail}>{programAndCohort(group)}</small>
+        <small className={shared.detail}>{programAndStage(group)}</small>
+        {group.regroupedOn && (
+          <small className={shared.detail}>
+            <span className={shared.badge}>Kelompok lama</span> dirombak{" "}
+            {shownDay(group.regroupedOn)}
+          </small>
+        )}
       </td>
       <td data-title="Pengasuh">
         <b>{group.mentorName ?? NO_MENTOR}</b>
@@ -50,6 +61,9 @@ function GroupRow({
         )}
       </td>
       <td data-title="Anggota">{group.members.toLocaleString("id-ID")}</td>
+      <td data-title="Rekap kehadiran">
+        {shownMeetingRecap(meetingsHeld, group.id)}
+      </td>
       <td data-title="Rerata MEDALI">{shownRerata(rerata)}</td>
       {lastEvaluations !== null && (
         <td data-title="Evaluasi terakhir">
@@ -65,10 +79,13 @@ function GroupRow({
 
 export function GroupListTable({
   groups,
+  meetingsHeld,
   lastEvaluations,
   reratas,
 }: {
   groups: ListedGroup[];
+  /** The meetings held of the groups shown, or null while no period runs. */
+  meetingsHeld: MeetingsHeld | null;
   /**
    * "Evaluasi terakhir" of the groups shown, or null for an account that
    * may not see evaluations: it gets no such column.
@@ -85,6 +102,7 @@ export function GroupListTable({
             <th>Kelompok</th>
             <th>Pengasuh</th>
             <th>Anggota</th>
+            <th>Rekap kehadiran</th>
             <th>Rerata MEDALI</th>
             {lastEvaluations !== null && <th>Evaluasi terakhir</th>}
             <th>Riwayat</th>
@@ -95,6 +113,7 @@ export function GroupListTable({
             <GroupRow
               key={group.id}
               group={group}
+              meetingsHeld={meetingsHeld}
               lastEvaluations={lastEvaluations}
               rerata={reratas.get(group.id) ?? null}
             />

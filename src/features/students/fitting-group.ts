@@ -16,7 +16,7 @@ export const GROUP_NOT_AVAILABLE = {
 export const GROUP_DOES_NOT_FIT = {
   ok: false,
   error:
-    "Kelompok pengasuhan yang dipilih bukan untuk angkatan, program studi, dan jalur mahasiswa ini. Pilih kelompok lain atau Belum ditetapkan.",
+    "Kelompok pengasuhan yang dipilih bukan untuk tahapan, program studi, dan jalur mahasiswa ini. Pilih kelompok lain atau Belum ditetapkan.",
 } as const;
 
 const FITS = { ok: true, value: null } as const;
@@ -26,13 +26,13 @@ type MentorGroup = typeof mentorGroups.$inferSelect;
 /** What decides whether a group may take a student. */
 export type CheckedGroup = Pick<
   MentorGroup,
-  "cohortYear" | "studyProgramId" | "entryPath" | "endedAt"
+  "stage" | "studyProgramId" | "entryPath" | "endedAt"
 >;
 
 /** What a group must share with a student to take them. */
-export type StudentCohort = Pick<
+export type StudentPlace = Pick<
   StudentInput,
-  "cohortYear" | "studyProgramId" | "entryPath"
+  "stage" | "studyProgramId" | "entryPath"
 >;
 
 /**
@@ -47,19 +47,19 @@ export function parseGroupChoice(text: string): Parsed<string | null> {
 
 /**
  * Whether a group may take a student: it is in force, and of the
- * student's angkatan, program studi and jalur. A group still being
+ * student's Tahapan, program studi and jalur, of any angkatan. A group still being
  * prepared in a penetapan is not stored as a group, so it is not found.
  */
 export function checkGroupFits(
   group: CheckedGroup | undefined,
-  student: StudentCohort,
+  student: StudentPlace,
 ): Parsed<null> {
   if (group === undefined || group.endedAt !== null) return GROUP_NOT_AVAILABLE;
-  const sameCohort =
-    group.cohortYear === student.cohortYear &&
+  const samePlace =
+    group.stage === student.stage &&
     group.studyProgramId === student.studyProgramId &&
     group.entryPath === student.entryPath;
-  return sameCohort ? FITS : GROUP_DOES_NOT_FIT;
+  return samePlace ? FITS : GROUP_DOES_NOT_FIT;
 }
 
 /**
@@ -70,7 +70,7 @@ export function checkGroupFits(
 export async function holdFittingGroup(
   tx: Database,
   groupId: string | null,
-  student: StudentCohort,
+  student: StudentPlace,
 ): Promise<Parsed<null>> {
   if (groupId === null) return FITS;
   const [group] = await tx

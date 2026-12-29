@@ -4,7 +4,8 @@ import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { dormRooms } from "@/db/schema";
 import { brokeUniqueRule } from "@/db/unique-violation";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
+import type { DormDay } from "@/dorms/resident-condition";
 import type { Parsed } from "@/parsed";
 import { NUMBER_RULE, numberTaken } from "./add-room";
 import { NOT_ALLOWED } from "./not-allowed";
@@ -68,15 +69,15 @@ async function writeDetails(
 
 async function saveDetails(
   tx: Database,
-  dormCohorts: number[] | null,
+  dormDay: DormDay,
   roomId: string,
   details: RoomDetails,
 ): Promise<Parsed<string>> {
   const room = await lockRoom(tx, roomId);
   if (!room) return NOT_FOUND;
   if (details.capacity !== room.capacity) {
-    if (dormCohorts === null) return NO_PERIOD;
-    await freeStalePlacesIn(tx, dormCohorts, room.id);
+    if (dormDay === null) return NO_PERIOD;
+    await freeStalePlacesIn(tx, dormDay, room.id);
     const taken = await countTaken(tx, room.id);
     if (details.capacity < taken) return tooSmall(taken);
   }
@@ -106,8 +107,8 @@ export async function changeRoom(
   if (!roomId.ok) return roomId;
   const details = parseRoomDetails(sent);
   if (!details.ok) return details;
-  const dormCohorts = await readDormCohorts(db, day);
+  const dormDay = await readDormDay(db, day);
   return db.transaction((tx) =>
-    saveDetails(tx, dormCohorts, roomId.value, details.value),
+    saveDetails(tx, dormDay, roomId.value, details.value),
   );
 }

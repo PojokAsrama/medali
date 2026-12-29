@@ -50,6 +50,19 @@ describe("the form of BAM on a phone", () => {
   });
 });
 
+describe("the type picker on a phone", () => {
+  it("is never wider than its room, beside its button in Pelanggaran belum berjenis", () => {
+    expect(read("violation-type-picker.tsx")).toMatch(
+      /className=\{`\$\{shared\.input\} \$\{styles\.typePicker\}`\}/,
+    );
+    expect(ruleOf(".typePicker")).toContain("min-width: 0;");
+    expect(ruleOf(".typePicker")).toContain("max-width: 100%;");
+    expect(read("untyped-violations-table.tsx")).toMatch(
+      /<div className=\{shared\.actions\}>\s*<TypePicker/,
+    );
+  });
+});
+
 describe("the appeal form of a resident on a phone", () => {
   const FORM = read("appeal-form.tsx");
 
@@ -88,6 +101,7 @@ describe("the lists of Pelanggaran on a phone", () => {
     for (const name of [
       "violation-lists.tsx",
       "violation-schedule-table.tsx",
+      "violation-proposals-table.tsx",
       "violation-rekap.tsx",
       "own-violation-table.tsx",
     ]) {
@@ -105,6 +119,7 @@ describe("the screen parts of Pelanggaran that run in the browser", () => {
   const PARTS = [
     `${FOLDER}/violation-form.tsx`,
     `${FOLDER}/violation-schedule-table.tsx`,
+    `${FOLDER}/violation-proposals-form.tsx`,
     `${FOLDER}/rekap-filters.tsx`,
     `${FOLDER}/appeal-form.tsx`,
     `${FOLDER}/own-violation-table.tsx`,

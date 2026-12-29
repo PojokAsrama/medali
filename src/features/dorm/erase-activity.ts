@@ -13,6 +13,7 @@ import {
   dormAttendanceMarks,
   dormClarificationChanges,
   dormClarifications,
+  dormDayActivities,
   dormFloorAttendances,
 } from "@/db/schema";
 import type { FileStore } from "@/files/file-store";
@@ -95,7 +96,10 @@ async function deleteClarifications(
     .where(inArray(dormClarifications.id, ids));
 }
 
-/** Deletes the counts with their marks, floors and log. */
+/**
+ * Deletes the counts with their marks, floors and log. A violation
+ * scheduled from one stays, and no longer names it.
+ */
 async function deleteCounts(tx: Database, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   await tx
@@ -113,6 +117,9 @@ async function deleteCounts(tx: Database, ids: string[]): Promise<void> {
 }
 
 async function deleteActivity(tx: Database, id: string): Promise<void> {
+  await tx
+    .delete(dormDayActivities)
+    .where(eq(dormDayActivities.activityId, id));
   await tx
     .delete(dormActivityDaysOff)
     .where(eq(dormActivityDaysOff.activityId, id));

@@ -1,12 +1,12 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { type CountsByKind, totalOf } from "@/proof-files/proof-kinds";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { useSaveState } from "@/ui/use-save-state";
 import { removeOldProofsAction } from "./actions";
 import styles from "./proof-files.module.css";
-import { type CountsByKind, totalOf } from "./proof-kinds";
 import { removalQuestion } from "./removal-question";
 
 const START: FormState = { error: null, done: null };

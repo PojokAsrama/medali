@@ -17,18 +17,29 @@ import {
   OwnViolationsView,
 } from "@/features/dorm/own-violations-view";
 import { ProposalsPanel } from "@/features/dorm/proposals-panel";
+import { readRemovableIds } from "@/features/dorm/remove-violation";
 import { residentHeader } from "@/features/dorm/resident-header";
 import { readStaffViolations } from "@/features/dorm/staff-violations";
 import { StaffViolationsScreen } from "@/features/dorm/staff-violations-screen";
+import { readUntypedViolations } from "@/features/dorm/untyped-violations";
+import { UntypedViolationsPanel } from "@/features/dorm/untyped-violations-panel";
+import { UploadHistoryPanel } from "@/features/dorm/upload-history-panel";
 import {
   readOwnViolationParams,
   readStaffViolationParams,
   type StaffViolationParams,
   staffViolationsAddress,
 } from "@/features/dorm/violation-address";
+import type { Announcement } from "@/features/dorm/violation-announcement";
 import { ViolationForm } from "@/features/dorm/violation-form";
+import { ViolationInputPanel } from "@/features/dorm/violation-input-panel";
+import { readViolationProposals } from "@/features/dorm/violation-proposals";
+import { ViolationProposalsPanel } from "@/features/dorm/violation-proposals-panel";
 import { readViolationSchedule } from "@/features/dorm/violation-schedule";
 import { violationScreensOf } from "@/features/dorm/violation-screens";
+import { readViolationTypes } from "@/features/dorm/violation-types";
+import { ViolationTypesPanel } from "@/features/dorm/violation-types-panel";
+import { readViolationUploads } from "@/features/dorm/violation-uploads";
 import { readWarningCalls } from "@/features/dorm/warning-calls";
 import { readWarningProcess } from "@/features/dorm/warning-process";
 import { WarningProcessDialog } from "@/features/dorm/warning-process-dialog";
@@ -74,6 +85,76 @@ async function ownRecordOf(
 }
 
 /**
+ * "Usulan otomatis" for BAM - KI and BAM - Kabid Sisfo; null for any
+ * other account.
+ */
+async function suggestionsOf(
+  account: Account,
+  params: StaffViolationParams,
+  now: Date,
+) {
+  if (!may(account.roles, "schedule_dorm_violation_proposals")) return null;
+  const proposals = await readViolationProposals(
+    database(),
+    visibleTo(rowLimitForAction(account, "schedule_dorm_violation_proposals")),
+    now,
+    params.attendancePage,
+  );
+  return (
+    <ViolationProposalsPanel
+      proposals={proposals}
+      params={params}
+      newListId={crypto.randomUUID()}
+      ownStudentId={account.studentId}
+    />
+  );
+}
+
+/**
+ * "Jenis pelanggaran" and "Pelanggaran belum berjenis" for BAM - KI and
+ * BAM - Kabid Sisfo; null for any other account.
+ */
+async function typesOf(account: Account, params: StaffViolationParams) {
+  if (!may(account.roles, "manage_dorm_violation_types")) return null;
+  const db = database();
+  const types = await readViolationTypes(db);
+  const untyped = await readUntypedViolations(
+    db,
+    visibleTo(rowLimitForAction(account, "manage_dorm_violation_types")),
+    params.untypedPage,
+  );
+  return (
+    <>
+      <UntypedViolationsPanel
+        untyped={untyped}
+        types={types.filter((type) => type.active)}
+        params={params}
+        ownStudentId={account.studentId}
+      />
+      <ViolationTypesPanel types={types} />
+    </>
+  );
+}
+
+/**
+ * "Riwayat unggahan" for BAM - KI and BAM - Kabid Sisfo; null for any
+ * other account.
+ */
+async function uploadsOf(
+  account: Account,
+  params: StaffViolationParams,
+  now: Date,
+) {
+  if (!may(account.roles, "upload_dorm_violation_files")) return null;
+  const history = await readViolationUploads(
+    database(),
+    params.uploadPage,
+    now,
+  );
+  return <UploadHistoryPanel history={history} params={params} />;
+}
+
+/**
  * "Proses" of the resident the address names, for Pengelola Asrama only,
  * with the ticks "Kurangi". Null for any other account, for none named,
  * and for the account's own student, whose call another Pengelola Asrama
@@ -105,6 +186,20 @@ async function callProcessOf(
       reduces={may(account.roles, "reduce_dorm_violations")}
     />
   );
+}
+
+/**
+ * The rows of the announcement shown that the account may remove with
+ * "Hapus (salah input)", or null for an account that removes none.
+ */
+async function removableIdsOf(
+  account: Account,
+  announcement: Announcement,
+  now: Date,
+): Promise<string[] | null> {
+  if (!may(account.roles, "remove_dorm_violations")) return null;
+  const ids = announcement.rows.map((row) => row.id);
+  return readRemovableIds(database(), account, ids, now);
 }
 
 /**
@@ -168,6 +263,7 @@ async function StaffScreen({
       now,
       may(account.roles, "view_dorm_warning_results"),
       may(account.roles, "view_dorm_violation_reductions"),
+      may(account.roles, "view_dorm_violation_removals"),
     ),
     readWarningCalls(db, visible, now, params.callPage),
   ]);
@@ -185,8 +281,11 @@ async function StaffScreen({
       newListId={crypto.randomUUID()}
       today={campusDay(now)}
       ownStudentId={account.studentId}
+      types={await readViolationTypes(db, true)}
     />
   ) : null;
+  const uploads =
+    form !== null && may(account.roles, "upload_dorm_violation_files");
   const decides = may(account.roles, "decide_dorm_violation_appeals");
   const inbox = decides
     ? await readAppealInbox(
@@ -209,8 +308,10 @@ async function StaffScreen({
       params={params}
       board={board}
       now={now}
-      form={form}
+      form={uploads ? <ViolationInputPanel form={form} /> : form}
+      suggestions={await suggestionsOf(account, params, now)}
       schedule={schedule}
+      uploads={await uploadsOf(account, params, now)}
       appeals={appeals}
       waitingAppeals={inbox?.waiting ?? null}
       proposals={await proposalsOf(account, params, now)}
@@ -220,6 +321,9 @@ async function StaffScreen({
       reduces={may(account.roles, "reduce_dorm_violations")}
       callProcess={await callProcessOf(account, params, now)}
       ownRecord={await ownRecordOf(account, params, now)}
+      types={await typesOf(account, params)}
+      removableIds={await removableIdsOf(account, board.announcement, now)}
+      closes={may(account.roles, "close_dorm_follow_ups")}
     />
   );
 }

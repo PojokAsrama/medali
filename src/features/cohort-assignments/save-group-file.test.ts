@@ -1,10 +1,11 @@
-import { eq } from "drizzle-orm";
+// Sample Tahun akademik of this file: 6148 to 6148.
 import { describe, expect, it } from "vitest";
 import type { RoleId } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
 import { cohortAssignments } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import type { SentFile } from "@/files/file-check";
+import { isAssignmentOf } from "./assignment-writes";
 import { checkOfGroups } from "./draft-check";
 import { fillDraftMentors } from "./fill-draft-mentors";
 import { fixAssignment } from "./fix-assignment";
@@ -15,6 +16,7 @@ import { readAssignment } from "./stored-assignment";
 import { testDraftOf } from "./test-drafts";
 import {
   addTestActor,
+  addTestKey,
   addTestLiveGroup,
   addTestMentor,
   addTestProgram,
@@ -25,8 +27,18 @@ import { readWaitingStudents } from "./waiting-students";
 
 const inTestDatabase = withTestDatabase();
 
+const PERIOD_YEAR = 6148;
+
+/** The penetapan of Penanaman in the period of this file. */
+function keyOf(db: Database) {
+  return addTestKey(db, PERIOD_YEAR);
+}
+
 const YEAR = 2048;
-const FIRST = { cohortYear: YEAR, version: 0 };
+/** The key a draft is first formed with. */
+async function first(db: Database) {
+  return { ...(await keyOf(db)), version: 0 };
+}
 
 function csv(rows: string[][]): SentFile {
   const text = [["NIM", "Nama Kelompok"], ...rows]
@@ -62,10 +74,15 @@ describe("saveGroupFile", () => {
       const program = await addIntake(db);
       const actor = await addTestActor(db, ["upk_staff"], "Pegawai Berkas");
 
-      const saved = await saveGroupFile(db, actor, FIRST, THREE_IN_TWO_GROUPS);
+      const saved = await saveGroupFile(
+        db,
+        actor,
+        await first(db),
+        THREE_IN_TWO_GROUPS,
+      );
 
       expect(saved).toEqual({ ok: true, value: 2 });
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({
         status: "draft",
         version: 1,
@@ -110,10 +127,10 @@ describe("saveGroupFile", () => {
         `Kelompok ${(index % 40) + 1}`,
       ]);
 
-      const saved = await saveGroupFile(db, actor, FIRST, csv(rows));
+      const saved = await saveGroupFile(db, actor, await first(db), csv(rows));
 
       expect(saved).toEqual({ ok: true, value: 40 });
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       const members = draft.groups.flatMap((group) => group.members);
       expect(members).toHaveLength(1200);
     });
@@ -124,10 +141,10 @@ describe("saveGroupFile", () => {
       await addIntake(db);
       const actor = await addTestActor(db, ["upk_staff"]);
 
-      await saveGroupFile(db, actor, FIRST, THREE_IN_TWO_GROUPS);
+      await saveGroupFile(db, actor, await first(db), THREE_IN_TWO_GROUPS);
 
-      const draft = await testDraftOf(db, YEAR);
-      const waiting = await readWaitingStudents(db, EVERY_ROW, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
+      const waiting = await readWaitingStudents(db, EVERY_ROW, 1);
       expect(waiting).toHaveLength(5);
       expect(checkOfGroups(draft.groups, waiting).studentsOutside).toBe(2);
     });
@@ -139,9 +156,9 @@ describe("saveGroupFile", () => {
       await addTestLiveGroup(db, program, { cohortYear: YEAR, number: 3 });
       const actor = await addTestActor(db, ["upk_staff"]);
 
-      await saveGroupFile(db, actor, FIRST, THREE_IN_TWO_GROUPS);
+      await saveGroupFile(db, actor, await first(db), THREE_IN_TWO_GROUPS);
 
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft.groups.map((group) => group.number)).toEqual([4, 5]);
     });
   });
@@ -152,18 +169,18 @@ describe("saveGroupFile", () => {
       const actor = await addTestActor(db, ["upk_staff"]);
       await addTestMentor(db, { name: "Pengasuh Berkas Satu" });
       await addTestMentor(db, { name: "Pengasuh Berkas Dua" });
-      await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
-      await fillDraftMentors(db, actor, { cohortYear: YEAR, version: 1 });
+      await saveGroupFile(db, actor, await first(db), ALL_IN_TWO_GROUPS);
+      await fillDraftMentors(db, actor, { ...(await keyOf(db)), version: 1 });
 
       const again = await saveGroupFile(
         db,
         actor,
-        { cohortYear: YEAR, version: 2 },
+        { ...(await keyOf(db)), version: 2 },
         THREE_IN_TWO_GROUPS,
       );
 
       expect(again).toEqual({ ok: true, value: 2 });
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({ status: "draft", version: 3 });
       expect(draft.groups.map((group) => group.mentor)).toEqual([null, null]);
       expect(draft.groups.flatMap((group) => group.members)).toHaveLength(3);
@@ -178,14 +195,14 @@ describe("saveGroupFile", () => {
       const head = await addTestActor(db, ["head_of_unit"]);
       await addTestMentor(db, { name: "Pengasuh Berkas Satu" });
       await addTestMentor(db, { name: "Pengasuh Berkas Dua" });
-      await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
+      await saveGroupFile(db, actor, await first(db), ALL_IN_TWO_GROUPS);
 
       const filled = await fillDraftMentors(db, actor, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 1,
       });
       const fixed = await fixAssignment(db, head, {
-        cohortYear: YEAR,
+        ...(await keyOf(db)),
         version: 2,
         decreeNumber: "KEP-BERKAS/2048",
         effectiveOn: "2048-09-01",
@@ -193,7 +210,7 @@ describe("saveGroupFile", () => {
 
       expect(filled.ok).toBe(true);
       expect(fixed.ok).toBe(true);
-      expect(await readWaitingStudents(db, EVERY_ROW, YEAR)).toEqual([]);
+      expect(await readWaitingStudents(db, EVERY_ROW, 1)).toEqual([]);
     });
   });
 
@@ -201,12 +218,17 @@ describe("saveGroupFile", () => {
     await inTestDatabase(async (db) => {
       await addIntake(db);
       const actor = await addTestActor(db, ["upk_staff"]);
-      await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
+      await saveGroupFile(db, actor, await first(db), ALL_IN_TWO_GROUPS);
 
-      const stale = await saveGroupFile(db, actor, FIRST, THREE_IN_TWO_GROUPS);
+      const stale = await saveGroupFile(
+        db,
+        actor,
+        await first(db),
+        THREE_IN_TWO_GROUPS,
+      );
 
       expect(stale).toEqual(DRAFT_CHANGED);
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft.version).toBe(1);
       expect(draft.groups.flatMap((group) => group.members)).toHaveLength(5);
     });
@@ -216,7 +238,7 @@ describe("saveGroupFile", () => {
     await inTestDatabase(async (db) => {
       await addIntake(db);
       const actor = await addTestActor(db, ["upk_staff"]);
-      await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
+      await saveGroupFile(db, actor, await first(db), ALL_IN_TWO_GROUPS);
       await db
         .update(cohortAssignments)
         .set({
@@ -224,17 +246,17 @@ describe("saveGroupFile", () => {
           decreeNumber: "KEP-BERKAS/2048",
           effectiveOn: "2048-09-01",
         })
-        .where(eq(cohortAssignments.cohortYear, YEAR));
+        .where(isAssignmentOf(await keyOf(db)));
 
       const again = await saveGroupFile(
         db,
         actor,
-        { cohortYear: YEAR, version: 1 },
+        { ...(await keyOf(db)), version: 1 },
         THREE_IN_TWO_GROUPS,
       );
 
       expect(again).toEqual(ALREADY_FIXED);
-      const draft = await testDraftOf(db, YEAR);
+      const draft = await testDraftOf(db, await keyOf(db));
       expect(draft).toMatchObject({ status: "fixed", version: 1 });
     });
   });
@@ -247,12 +269,12 @@ describe("saveGroupFile", () => {
       const saved = await saveGroupFile(
         db,
         actor,
-        FIRST,
+        await first(db),
         csv([["9948199999", "Kelompok Melati"]]),
       );
 
       expect(saved).toEqual({ ok: false, error: NO_GROUP_IN_FILE });
-      expect(await readAssignment(db, EVERY_ROW, YEAR)).toBeNull();
+      expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
     });
   });
 
@@ -263,10 +285,15 @@ describe("saveGroupFile", () => {
         await addIntake(db);
         const actor = await addTestActor(db, [role]);
 
-        const saved = await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
+        const saved = await saveGroupFile(
+          db,
+          actor,
+          await first(db),
+          ALL_IN_TWO_GROUPS,
+        );
 
         expect(saved).toEqual(NOT_ALLOWED);
-        expect(await readAssignment(db, EVERY_ROW, YEAR)).toBeNull();
+        expect(await readAssignment(db, EVERY_ROW, await keyOf(db))).toBeNull();
       });
     },
   );
@@ -278,7 +305,12 @@ describe("saveGroupFile", () => {
         await addIntake(db);
         const actor = await addTestActor(db, [role]);
 
-        const saved = await saveGroupFile(db, actor, FIRST, ALL_IN_TWO_GROUPS);
+        const saved = await saveGroupFile(
+          db,
+          actor,
+          await first(db),
+          ALL_IN_TWO_GROUPS,
+        );
 
         expect(saved.ok).toBe(true);
       });

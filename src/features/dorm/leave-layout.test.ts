@@ -73,6 +73,16 @@ describe("the request cards of staff on a phone", () => {
   });
 });
 
+describe("a field under its own label on a card", () => {
+  it("keeps its height, though the row it stands in grows its fields sideways", () => {
+    expect(ruleOf(".decide input")).toContain("flex: 1 1");
+    expect(ruleOf(".recordTime input")).toContain("flex: none;");
+    expect(STYLES.indexOf("\n.recordTime input {")).toBeGreaterThan(
+      STYLES.indexOf("\n.decide input {"),
+    );
+  });
+});
+
 describe("the screen parts of Perizinan asrama that run in the browser", () => {
   const PARTS = [
     `${FOLDER}/leave-form.tsx`,
@@ -91,4 +101,24 @@ describe("the screen parts of Perizinan asrama that run in the browser", () => {
   it.each(PARTS)("%s takes no database code along", (path) => {
     expect(databaseCodeReachedFrom(path)).toEqual([]);
   });
+});
+
+describe("the frame of a recommended request", () => {
+  const TOKENS = readFileSync("src/ui/tokens.css", "utf8");
+  const darkStart = TOKENS.indexOf("@media (prefers-color-scheme: dark)");
+  const LIGHT = TOKENS.slice(0, darkStart);
+  const DARK = TOKENS.slice(darkStart);
+
+  it.each([
+    [".recommendedCompliance", "--reviewer-compliance"],
+    [".recommendedHealth", "--reviewer-health"],
+  ])(
+    "%s takes the colour %s, named for light and for dark mode",
+    (rule, token) => {
+      expect(ruleOf(rule)).toContain(`border-color: var(${token});`);
+      expect(ruleOf(rule)).toContain("border-width: var(--line-width-strong);");
+      expect(LIGHT).toContain(`${token}:`);
+      expect(DARK).toContain(`${token}:`);
+    },
+  );
 });

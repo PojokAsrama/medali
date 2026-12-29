@@ -7,6 +7,7 @@ import {
   accounts,
   mentorGroupMembers,
   mentorGroupMentors,
+  mentorGroupPastMembers,
   studentSurveyAnswers,
   studentSurveyPeriods,
 } from "./schema";
@@ -18,7 +19,7 @@ const inTestDatabase = withTestDatabase();
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("the sample survey answers", { timeout: 20_000 }, () => {
-  it("answer the sample survey period, each for the group its student is a member of", async () => {
+  it("answer the sample survey period, each for the group its student is or was a member of", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
@@ -28,18 +29,23 @@ describe("the sample survey answers", { timeout: 20_000 }, () => {
           surveyPeriodId: studentSurveyAnswers.surveyPeriodId,
           groupId: studentSurveyAnswers.groupId,
           memberOf: mentorGroupMembers.groupId,
+          memberThen: mentorGroupPastMembers.groupId,
           sentOn: studentSurveyAnswers.sentAt,
         })
         .from(studentSurveyAnswers)
         .innerJoin(
           mentorGroupMembers,
           eq(mentorGroupMembers.studentId, studentSurveyAnswers.studentId),
+        )
+        .leftJoin(
+          mentorGroupPastMembers,
+          eq(mentorGroupPastMembers.studentId, studentSurveyAnswers.studentId),
         );
 
       expect(stored.length).toBeGreaterThan(0);
       for (const answer of stored) {
         expect(answer.surveyPeriodId).toBe(survey?.id);
-        expect(answer.groupId).toBe(answer.memberOf);
+        expect(answer.groupId).toBe(answer.memberThen ?? answer.memberOf);
         const day = campusDay(answer.sentOn);
         expect(day >= (survey?.startsOn ?? "")).toBe(true);
         expect(day <= (survey?.endsOn ?? "")).toBe(true);

@@ -4,11 +4,13 @@ import type {
   activityAttendanceStatus,
   activityClarificationStatus,
   dormClarificationStatus,
+  dormCleaningStatus,
+  dormDamageStatus,
   dormReturnReportStatus,
   dormViolationAppealStatus,
   sikuRequestStatus,
 } from "@/db/schema";
-import type { ProofKind } from "./proof-kinds";
+import type { ProofKind } from "@/proof-files/proof-kinds";
 
 type StatusOf<E extends { enumValues: readonly string[] }> =
   E["enumValues"][number];
@@ -19,6 +21,7 @@ type ReturnReportStatus = StatusOf<typeof dormReturnReportStatus>;
 type ActivityClarificationStatus = StatusOf<typeof activityClarificationStatus>;
 type DormClarificationStatus = StatusOf<typeof dormClarificationStatus>;
 type AppealStatus = StatusOf<typeof dormViolationAppealStatus>;
+type CleaningStatus = StatusOf<typeof dormCleaningStatus>;
 
 const ATTENDANCE_DECIDED: AttendanceStatus[] = [
   "valid",
@@ -41,6 +44,11 @@ const DORM_CLARIFICATION_DECIDED: DormClarificationStatus[] = [
   "closed",
 ];
 const APPEAL_DECIDED: AppealStatus[] = ["accepted", "rejected"];
+const CLEANING_DECIDED: CleaningStatus[] = ["validated"];
+const DAMAGE_DECIDED: StatusOf<typeof dormDamageStatus>[] = [
+  "repaired",
+  "cancelled",
+];
 
 /**
  * The statuses of each kind of record that no longer wait for anyone: a
@@ -55,6 +63,8 @@ export const DECIDED_STATUSES: Record<ProofKind, readonly string[]> = {
   activity_clarification: ACTIVITY_CLARIFICATION_DECIDED,
   dorm_clarification: DORM_CLARIFICATION_DECIDED,
   appeal_proof: APPEAL_DECIDED,
+  cleaning_photo: CLEANING_DECIDED,
+  damage_photo: DAMAGE_DECIDED,
 };
 
 /** A kept file as the rule sees it: what record it belongs to and when it was sent. */

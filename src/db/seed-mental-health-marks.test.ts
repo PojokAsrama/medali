@@ -27,7 +27,7 @@ describe("the sample mental health marks", { timeout: 20_000 }, () => {
       const now = new Date();
       const [running] = samplePeriods(campusDay(now));
       if (!running) throw new Error("There is no sample period.");
-      const residents = await noteResidents(db, running);
+      const residents = await noteResidents(db);
       const markedIds = SAMPLE_MENTAL_HEALTH_MARKS.map(
         (mark) => residents[mark.resident] ?? "",
       );

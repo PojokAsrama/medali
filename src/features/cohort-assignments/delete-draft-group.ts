@@ -27,7 +27,7 @@ export function deleteDraftGroup(
     actor,
     input,
     async (tx, stored) => {
-      const draft = await readAssignment(tx, EVERY_ROW, stored.cohortYear);
+      const draft = await readAssignment(tx, EVERY_ROW, input);
       const group = draft?.groups.find((one) => one.id === groupId);
       if (!group) return GROUP_NOT_IN_DRAFT;
       if (group.members.length > 0) return STILL_HAS_MEMBERS;

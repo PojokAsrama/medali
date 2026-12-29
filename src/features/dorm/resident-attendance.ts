@@ -24,8 +24,7 @@ import {
   dormAttendanceMarks,
   students,
 } from "@/db/schema";
-import { hourAndMinute } from "@/db/stored-time";
-import { readVersions } from "./activity-reads";
+import { dayChangesOf, readVersions, storedHoursOn } from "./activity-reads";
 import {
   historyWithClarifications,
   tallyWithClarifications,
@@ -36,6 +35,8 @@ import {
   firstClarifiableDay,
   waitingCount,
 } from "./clarification-time";
+import { NOT_EXCUSED } from "./excused-marks";
+import { mayOnOwnFloor } from "./floor-switches";
 import {
   type HeldActivity,
   type HistoryEntry,
@@ -85,6 +86,8 @@ export interface OwnAttendance {
   history: ClarifiedEntry[];
   /** "Klarifikasi aktif": the resident's clarifications that wait. */
   waitingClarifications: number;
+  /** Whether they may send a clarification; false while that is paused for them. */
+  mayClarify: boolean;
 }
 
 export type OwnAttendanceAnswer =
@@ -95,7 +98,8 @@ const ANNOUNCED = isNotNull(dormAttendanceCounts.announcedAt);
 
 /**
  * How often the student was Hadir and Tidak hadir in announced counts of
- * the days before `today`, whose activities are all over.
+ * the days before `today`, whose activities are all over. Haid and Mandi
+ * wajib count as neither.
  */
 async function readTotalsBefore(
   db: Database,
@@ -114,6 +118,7 @@ async function readTotalsBefore(
         eq(dormAttendanceMarks.studentId, studentId),
         ANNOUNCED,
         lt(dormAttendanceCounts.day, today),
+        NOT_EXCUSED,
       ),
     )
     .groupBy(dormAttendanceMarks.isAbsent);
@@ -140,9 +145,12 @@ async function readOwnMarks(
       name: dormActivityVersions.name,
       startTime: dormActivityVersions.startTime,
       endTime: dormActivityVersions.endTime,
+      otherHours: dormActivityVersions.otherHours,
+      dayChanges: dayChangesOf(dormActivityVersions.activityId),
       byFloorCommanders: dormActivityVersions.byFloorCommanders,
       isAbsent: dormAttendanceMarks.isAbsent,
       note: dormAttendanceMarks.note,
+      reason: dormAttendanceMarks.reason,
     })
     .from(dormAttendanceMarks)
     .innerJoin(
@@ -169,10 +177,10 @@ async function readOwnMarks(
       desc(dormActivityVersions.startTime),
     );
   const rows = await (limit === undefined ? query : query.limit(limit));
-  return rows.map((row) => ({
+  return rows.map(({ otherHours, reason, ...row }) => ({
     ...row,
-    startTime: hourAndMinute(row.startTime),
-    endTime: hourAndMinute(row.endTime),
+    ...(reason === null ? {} : { reason }),
+    ...storedHoursOn({ ...row, otherHours }, row.day),
   }));
 }
 
@@ -237,12 +245,16 @@ export async function readOwnAttendance(
   account: Pick<Account, "roles" | "studentId">,
   moment: Date,
 ): Promise<OwnAttendanceAnswer> {
-  if (!may(account.roles, "view_own_dorm_attendance")) {
-    return { kind: "refused" };
-  }
   const { studentId } = account;
   if (studentId === null) return { kind: "refused" };
   const now = { day: campusDay(moment), time: campusTime(moment) };
+  const maySee = await mayOnOwnFloor(
+    db,
+    account,
+    "view_own_dorm_attendance",
+    now.day,
+  );
+  if (!maySee) return { kind: "refused" };
   const dorm = await readStudentDorm(db, studentId, now.day);
   if (dorm === null) return { kind: "refused" };
 
@@ -297,6 +309,7 @@ export async function readOwnAttendance(
     attendance: {
       ...tally,
       history: clarified,
+      mayClarify: may(account.roles, "ask_dorm_clarification"),
       waitingClarifications: waitingCount(statuses),
     },
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useState } from "react";
+import { useState } from "react";
 import { DORM_SHORT_NAMES } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
@@ -8,6 +8,7 @@ import { SEARCH_TEXT_MAX } from "@/ui/search-text";
 import { sendForm } from "@/ui/send-form";
 import { useFound } from "@/ui/use-found";
 import { useSaveState } from "@/ui/use-save-state";
+import { keepFormOnEnter, PunishmentFields } from "./punishment-fields";
 import {
   saveViolationsAction,
   searchViolationStudentsAction,
@@ -21,27 +22,18 @@ import {
 import {
   ANNOUNCEMENT_TIME,
   APPEAL_HOURS,
-  OTHER_PUNISHMENT_MAX_LENGTH,
-  PUNISHMENTS,
-  REASON_MAX_LENGTH,
-  VIOLATION_REASONS,
+  CHOSEN_PUNISHMENTS,
 } from "./violation-ids";
 import type { ViolationPick } from "./violation-residents";
-import { PUNISHMENT_WORDS, punishmentText } from "./violation-words";
+import { TypePicker } from "./violation-type-picker";
+import type { ViolationTypeRow } from "./violation-type-row";
+import { punishmentText } from "./violation-words";
 import styles from "./violations.module.css";
 
 const START: FormState = { error: null, done: null };
 
 export const NOBODY_FOUND = "Tidak ada penghuni asrama yang cocok.";
 export const EMPTY_LIST = "Belum ada pelanggaran di daftar.";
-
-/**
- * The search box sits inside the form, where Enter would send the whole
- * list while the person only means to search.
- */
-function keepFormOnEnter(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key === "Enter") event.preventDefault();
-}
 
 function pickWords(pick: ViolationPick): string {
   return `${pick.name} · NIM ${pick.nim} · ${DORM_SHORT_NAMES[pick.dorm]}`;
@@ -139,6 +131,7 @@ function DraftTable({
           <tr>
             <th>Mahasiswa</th>
             <th>Alasan</th>
+            <th>Poin</th>
             <th>Hukuman</th>
             <th>
               <span className={shared.hidden}>Tindakan</span>
@@ -157,6 +150,7 @@ function DraftTable({
               <td data-title="Alasan">
                 <span className={shared.typed}>{row.reason}</span>
               </td>
+              <td data-title="Poin">{row.points}</td>
               <td data-title="Hukuman">
                 <span className={shared.typed}>
                   {punishmentText(row.punishment, row.otherPunishment)}
@@ -184,7 +178,7 @@ function RowFields({ rows }: { rows: DraftRow[] }) {
   return rows.map((row) => (
     <span key={row.key} hidden>
       <input type="hidden" name="student" value={row.studentId} />
-      <input type="hidden" name="reason" value={row.reason} />
+      <input type="hidden" name="type" value={row.typeId} />
       <input type="hidden" name="punishment" value={row.punishment} />
       <input type="hidden" name="otherPunishment" value={row.otherPunishment} />
     </span>
@@ -193,8 +187,9 @@ function RowFields({ rows }: { rows: DraftRow[] }) {
 
 /**
  * "Input dan publikasi pelanggaran": the violation day, the day and hour
- * of the announcement, and a list of rows, each a resident with a reason
- * and a punishment, added with "Tambahkan ke daftar". "Simpan dan
+ * of the announcement, and a list of rows, each a resident with a type of
+ * "Jenis pelanggaran" as the reason and a punishment, added with
+ * "Tambahkan ke daftar". "Simpan dan
  * jadwalkan publikasi" keeps the whole list; the form then starts a new
  * list with a new key and keeps the days.
  */
@@ -202,11 +197,14 @@ export function ViolationForm({
   newListId,
   today,
   ownStudentId,
+  types,
 }: {
   newListId: string;
   today: string;
   /** The student of the account, who may not be picked. */
   ownStudentId: string | null;
+  /** The types of "Jenis pelanggaran" that are on. */
+  types: ViolationTypeRow[];
 }) {
   // Kept as it was when the form opened: two presses of the save button
   // must send the same key.
@@ -215,18 +213,19 @@ export function ViolationForm({
   const [announceDay, setAnnounceDay] = useState(today);
   const [announceTime, setAnnounceTime] = useState(ANNOUNCEMENT_TIME);
   const [picked, setPicked] = useState<ViolationPick | null>(null);
-  const [reason, setReason] = useState("");
-  const [punishment, setPunishment] = useState<string>(PUNISHMENTS[0]);
+  const [typeId, setTypeId] = useState("");
+  const [punishment, setPunishment] = useState<string>(CHOSEN_PUNISHMENTS[0]);
   const [otherPunishment, setOtherPunishment] = useState("");
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [addError, setAddError] = useState<string | null>(null);
 
   function add() {
-    const typed = { reason, punishment, otherPunishment };
+    const typed = { typeId, punishment, otherPunishment };
     const added = withDraftRow(
       rows,
       picked,
       typed,
+      types,
       ownStudentId,
       crypto.randomUUID(),
     );
@@ -237,7 +236,7 @@ export function ViolationForm({
     setAddError(null);
     setRows(added.value);
     setPicked(null);
-    setReason("");
+    setTypeId("");
     setOtherPunishment("");
   }
 
@@ -301,50 +300,21 @@ export function ViolationForm({
             <span className={shared.label}>Mahasiswa</span>
             <StudentPicker picked={picked} onPick={setPicked} />
           </div>
-          <label className={`${shared.field} ${styles.field} ${styles.full}`}>
-            Alasan pelanggaran
-            <input
-              className={shared.input}
-              list="violation-reasons"
-              placeholder="Pilih atau tulis alasan"
-              maxLength={REASON_MAX_LENGTH}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              onKeyDown={keepFormOnEnter}
+          <div className={`${shared.field} ${styles.field} ${styles.full}`}>
+            <span className={shared.label}>Alasan pelanggaran</span>
+            <TypePicker
+              types={types}
+              typeId={typeId}
+              onPick={setTypeId}
+              label="Alasan pelanggaran"
             />
-            <datalist id="violation-reasons">
-              {VIOLATION_REASONS.map((each) => (
-                <option key={each} value={each} />
-              ))}
-            </datalist>
-          </label>
-          <label className={`${shared.field} ${styles.field}`}>
-            Jenis hukuman
-            <select
-              className={shared.input}
-              value={punishment}
-              onChange={(event) => setPunishment(event.target.value)}
-            >
-              {PUNISHMENTS.map((each) => (
-                <option key={each} value={each}>
-                  {PUNISHMENT_WORDS[each]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {punishment === "other" && (
-            <label className={`${shared.field} ${styles.field}`}>
-              Hukuman lainnya
-              <input
-                className={shared.input}
-                placeholder="Sebutkan hukumannya"
-                maxLength={OTHER_PUNISHMENT_MAX_LENGTH}
-                value={otherPunishment}
-                onChange={(event) => setOtherPunishment(event.target.value)}
-                onKeyDown={keepFormOnEnter}
-              />
-            </label>
-          )}
+          </div>
+          <PunishmentFields
+            punishment={punishment}
+            onPunishment={setPunishment}
+            otherPunishment={otherPunishment}
+            onOtherPunishment={setOtherPunishment}
+          />
           <div className={`${shared.actions} ${styles.full}`}>
             <button type="button" className={shared.quiet} onClick={add}>
               Tambahkan ke daftar

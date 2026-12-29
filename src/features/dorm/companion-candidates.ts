@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, not, type SQL, sql } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormCompanions, students } from "@/db/schema";
+import type { DormDay } from "@/dorms/resident-condition";
 import { CANDIDATES_SHOWN } from "./companion-limits";
 import { livesWithCompanions } from "./lives-with-companions";
 import { matchesSearch } from "./room-list";
@@ -23,7 +24,7 @@ export interface Candidates {
 /** Which students a read is about. */
 export interface CandidateScope {
   /** The angkatan years in a semester that lives in the dorm. */
-  dormCohorts: number[];
+  dormDay: DormDay;
   /** The student rows the account may see, as a condition. */
   visible: SQL;
 }
@@ -53,7 +54,7 @@ export async function listCandidates(
       and(
         scope.visible,
         eq(students.status, "active"),
-        not(livesWithCompanions(scope.dormCohorts)),
+        not(livesWithCompanions(scope.dormDay)),
         isNull(dormCompanions.studentId),
         matchesSearch(query),
       ),

@@ -8,6 +8,7 @@ import {
 } from "@/db/schema";
 import { hourAndMinute } from "@/db/stored-time";
 import type { ActivityInput } from "./activity-input";
+import { offeredTypes } from "./offered-types";
 
 /*
  * What adding, changing and removing a dorm activity share.
@@ -38,6 +39,7 @@ export function inputOf(
     daysOff,
     startTime: hourAndMinute(version.startTime),
     endTime: hourAndMinute(version.endTime),
+    otherHours: version.otherHours,
     organiser: version.organiser,
     organiserName: version.organiserName,
     audience: version.audience,
@@ -45,6 +47,10 @@ export function inputOf(
     studyProgramIds: version.studyProgramIds,
     isRequired: version.isRequired,
     byFloorCommanders: version.byFloorCommanders,
+    allowsMenstruation: version.allowsMenstruation,
+    allowsGhusl: version.allowsGhusl,
+    lateTypeId: version.lateTypeId,
+    absentTypeId: version.absentTypeId,
     rundown: version.rundown,
   };
 }
@@ -60,6 +66,20 @@ export async function studyProgramsExist(
     .from(studyPrograms)
     .where(inArray(studyPrograms.id, ids));
   return found.length === ids.length;
+}
+
+/**
+ * Whether the types "Pelanggaran bila telat" and "... bila tidak hadir"
+ * name are in the list and on.
+ */
+export async function activityTypesOffered(
+  tx: Database,
+  input: Pick<ActivityInput, "lateTypeId" | "absentTypeId">,
+): Promise<boolean> {
+  const { lateTypeId, absentTypeId } = input;
+  const ids = [lateTypeId, absentTypeId].filter((id) => id !== null);
+  const offered = await offeredTypes(tx, ids);
+  return ids.every((id) => offered.has(id));
 }
 
 /** Matches the activity with that id when it is not removed. */

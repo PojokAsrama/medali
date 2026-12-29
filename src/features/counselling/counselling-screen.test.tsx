@@ -1,15 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { OwnSessionSummary } from "@/mental-health/session-view";
 import { ConsentStatusLine } from "./consent-badge";
 import type { ConsentView } from "./consent-view";
 import { CONSENT_TEXT } from "./consent-words";
-import {
-  CounsellingScreen,
-  EMERGENCY_TEXT,
-  HELP_TEXT,
-} from "./counselling-screen";
+import { CounsellingScreen, HELP_TEXT } from "./counselling-screen";
 import type { OwnHistory, OwnScheduleView } from "./schedule-view";
+import { SRQ_HEADING, SRQ_INTRO, SRQ_QUESTIONS } from "./srq-20";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
 
 // 10:00 on campus on 16 October 2026.
 const MOMENT = new Date("2026-10-16T03:00:00Z");
@@ -17,36 +18,12 @@ const MOMENT = new Date("2026-10-16T03:00:00Z");
 describe("the head of Konseling", () => {
   it("shows the prototype's description under its title", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
+      <CounsellingScreen own={{ consent: null, registration: null }} />,
     );
 
     expect(page).toMatch(
       /<h1[^>]*>Konseling<\/h1><p[^>]*>Daftar konseling secara sukarela, dan pantau jadwal konseling yang ditugaskan kepada Anda\. Isi pembicaraan dalam sesi bersifat rahasia antara Anda dan konselor\.<\/p>/,
     );
-  });
-});
-
-describe("Konseling of Konselor", () => {
-  it("shows the emergency notice with 119, and Persetujuan konseling with a student search until one is picked", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={true} />,
-    );
-
-    expect(page).toContain("Keadaan darurat.");
-    expect(EMERGENCY_TEXT).toContain("119");
-    expect(page).toContain(EMERGENCY_TEXT);
-    expect(page).toContain("Persetujuan konseling");
-    expect(page).toContain('aria-label="Cari mahasiswa"');
-    expect(page).toContain("Pilih mahasiswa untuk melihat status persetujuan");
-  });
-
-  it("shows neither to an account without the right", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen own={null} mayManage={false} />,
-    );
-
-    expect(page).not.toContain("Keadaan darurat.");
-    expect(page).not.toContain("Persetujuan konseling");
   });
 });
 
@@ -74,9 +51,13 @@ function studentPage(
     <CounsellingScreen
       own={{
         consent,
-        registration: { schedules, history, tomorrow: "2026-10-17" },
+        registration: {
+          schedules,
+          history,
+          tomorrow: "2026-10-17",
+          counsellors: [],
+        },
       }}
-      mayManage={false}
     />,
   );
 }
@@ -130,10 +111,7 @@ describe("Konseling of the student", () => {
 
   it("shows no registration form and no Jadwal konseling saya without the right to register", () => {
     const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={{ consent: null, registration: null }}
-        mayManage={false}
-      />,
+      <CounsellingScreen own={{ consent: null, registration: null }} />,
     );
 
     expect(page).toContain("Belum diminta");
@@ -146,27 +124,6 @@ describe("Konseling of the student", () => {
 
     expect(page).not.toContain("Keadaan darurat.");
     expect(page).not.toContain("Cari mahasiswa");
-  });
-
-  it("shows a student who is also Konselor their own part first, then that of Konselor", () => {
-    const page = renderToStaticMarkup(
-      <CounsellingScreen
-        own={{
-          consent: consentOf("waiting"),
-          registration: {
-            schedules: [],
-            history: NO_HISTORY,
-            tomorrow: "2026-10-17",
-          },
-        }}
-        mayManage={true}
-      />,
-    );
-
-    const own = page.indexOf("Permintaan persetujuan konseling");
-    const counsellor = page.indexOf("Keadaan darurat.");
-    expect(own).toBeGreaterThan(-1);
-    expect(counsellor).toBeGreaterThan(own);
   });
 });
 
@@ -220,6 +177,40 @@ describe("Daftar konseling sukarela of the student", () => {
       (match) => match[1],
     );
     expect(hours).toEqual(["08:30", "10:00", "13:00", "14:30"]);
+  });
+
+  it("asks a required Nomor WhatsApp as a phone number", () => {
+    expect(page).toMatch(
+      /Nomor WhatsApp<input type="tel"[^>]* required=""[^>]* name="whatsapp"/,
+    );
+  });
+
+  it("asks Skrining Kondisimu (SRQ-20) after Ceritakan singkat: the intro, the 20 questions in order, each Ya or Tidak with none picked, and a required Keterangan", () => {
+    const story = page.indexOf("Ceritakan singkat");
+    const heading = page.indexOf(`>${SRQ_HEADING}<`);
+    const tick = page.indexOf('name="consented"');
+    expect(heading).toBeGreaterThan(story);
+    expect(tick).toBeGreaterThan(heading);
+    expect(page).toContain(SRQ_INTRO);
+    let before = heading;
+    SRQ_QUESTIONS.forEach((question, index) => {
+      const at = page.indexOf(`${index + 1}. ${question}`);
+      expect(at, question).toBeGreaterThan(before);
+      before = at;
+      for (const value of ["yes", "no"]) {
+        expect(page).toMatch(
+          new RegExp(
+            `<input type="radio" required="" name="srq${index + 1}" value="${value}"/>`,
+          ),
+        );
+      }
+    });
+    expect(page.match(/>Ya</g)).toHaveLength(SRQ_QUESTIONS.length);
+    expect(page.match(/>Tidak</g)).toHaveLength(SRQ_QUESTIONS.length);
+    expect(page).not.toMatch(/type="radio"[^>]*checked/);
+    expect(page).toMatch(
+      /Keterangan lebih lanjut yang ingin disampaikan<textarea name="srqNote"[^>]* required=""/,
+    );
   });
 
   it("has the consent tick with the full consent text", () => {
@@ -297,6 +288,20 @@ describe("Jadwal konseling saya", () => {
     ]);
   });
 
+  it("shows Konselor yang dipilih on a voluntary request: the name picked, or Siapa saja yang tersedia", () => {
+    const named = studentPage(null, [
+      scheduleOf("submitted", {
+        chosenCounsellorName: "Yusuf Hidayat, S.E., M.Si.",
+      }),
+    ]);
+    const free = studentPage(null, [scheduleOf("submitted")]);
+
+    expect(named).toContain("Konselor yang dipilih");
+    expect(named).toContain("Yusuf Hidayat, S.E., M.Si.");
+    expect(free).toContain("Konselor yang dipilih");
+    expect(free).toContain("Siapa saja yang tersedia");
+  });
+
   it("names the Konselor of a Dijadwalkan request", () => {
     const page = studentPage(null, [
       scheduleOf("scheduled", { counsellorName: "Konselor Contoh" }),
@@ -309,6 +314,17 @@ describe("Jadwal konseling saya", () => {
 });
 
 describe("an assignment in Jadwal konseling saya", () => {
+  it("has no Konselor yang dipilih", () => {
+    const page = studentPage(null, [
+      scheduleOf("awaiting", {
+        kind: "assigned",
+        topic: "discipline_violation",
+      }),
+    ]);
+
+    expect(page).not.toContain("Konselor yang dipilih");
+  });
+
   const WAITING = scheduleOf("awaiting", {
     kind: "assigned",
     topic: "discipline_violation",
@@ -514,7 +530,6 @@ describe("the counselling sessions of the student", () => {
           registration: null,
           sessions,
         }}
-        mayManage={false}
       />,
     );
   }

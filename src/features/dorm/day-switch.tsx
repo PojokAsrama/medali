@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { daysAfter } from "@/academic-periods/days-after";
 import { isDay } from "@/db/is-day";
+import type { WorshipGroup } from "@/dorms/worship-groups";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./activities.module.css";
 import { type ActivityView, activitiesAddress } from "./activities-address";
@@ -17,18 +18,21 @@ export function DaySwitch({
   day,
   today,
   leaveQuestion,
+  group,
 }: {
   view: ActivityView;
   day: string;
   today: string;
   /** What is asked before another day opens, or null to ask nothing. */
   leaveQuestion: string | null;
+  /** The group of "Petugas Kerohanian", kept as the day changes. */
+  group?: WorshipGroup | undefined;
 }) {
   const router = useRouter();
 
   function addressOf(shown: string): string {
     return activitiesAddress(
-      { view, day: shown, page: 1, counted: null, floor: null },
+      { view, day: shown, page: 1, counted: null, floor: null, group },
       today,
     );
   }

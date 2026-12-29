@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { type AccountForAccess, may, rowLimitForAction } from "@/auth/access";
 import { visibleTo } from "@/auth/visible-students";
 import type { Database } from "@/db/connect";
@@ -25,7 +25,7 @@ export interface SentHandling {
   note: unknown;
 }
 
-/** The issued SP 2 under the key, of a student the account sees, or null. */
+/** The SP with a proposal under the key, of a student the account sees, or null. */
 async function readProposal(
   db: Database,
   actor: AccountForAccess,
@@ -46,8 +46,7 @@ async function readProposal(
     .where(
       and(
         eq(dormWarningLetters.id, letterId),
-        eq(dormWarningLetters.level, 2),
-        isNotNull(dormWarningLetters.issuedAt),
+        eq(dormWarningLetters.hasProposal, true),
         visible,
       ),
     );

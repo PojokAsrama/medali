@@ -1,12 +1,14 @@
+import type { Religion } from "@/religions";
 import {
   type ActivityCategory,
   type ActivityPattern,
   type Audience,
   ONE_OFF,
   type Organiser,
-  type Religion,
+  type OtherHours,
   type RundownLine,
 } from "./activity-ids";
+import type { DayChange } from "./day-change";
 
 /*
  * Read by the screen parts in the browser, so nothing here may take from
@@ -38,6 +40,8 @@ export interface ActivityRow {
   /** The hour and minute, such as 05:30. */
   startTime: string;
   endTime: string;
+  /** "Jam lain pada hari tertentu"; empty for none. */
+  otherHours: OtherHours[];
   organiser: Organiser;
   organiserName: string;
   audience: Audience;
@@ -47,10 +51,29 @@ export interface ActivityRow {
   studyProgramIds: number[];
   studyProgramNames: string[];
   isRequired: boolean;
-  /** "Presensi oleh komandan lantai": the floor commanders count, not BAM. */
+  /** "Presensi oleh komandan lantai": counted by floor, see `isFilledByKerohanian`. */
   byFloorCommanders: boolean;
+  /** "Boleh Haid" and "Boleh Mandi wajib". */
+  allowsMenstruation: boolean;
+  allowsGhusl: boolean;
+  /** "Pelanggaran bila telat" and "... bila tidak hadir"; null for "Tidak ada". */
+  lateTypeId: string | null;
+  absentTypeId: string | null;
   rundown: RundownLine[];
   daysOff: string[];
+  /** What schedule messages change on single dates; none when left out. */
+  dayChanges?: DayChange[];
+}
+
+/**
+ * Whether BAM - Kerohanian fills the attendance of an activity by floor,
+ * and not the floor commanders: one of Kategori Ibadah with "Presensi
+ * oleh komandan lantai".
+ */
+export function isFilledByKerohanian(
+  activity: Pick<ActivityRow, "category" | "byFloorCommanders">,
+): boolean {
+  return activity.category === "worship" && activity.byFloorCommanders;
 }
 
 /** Whether an activity repeats (rutin), or takes place once (non rutin). */

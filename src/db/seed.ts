@@ -1,4 +1,7 @@
 import { campusDay } from "@/academic-periods/campus-day";
+import { semesterInStageOf } from "@/academic-periods/entered-semester";
+import { levelOf } from "@/academic-periods/stages";
+import { studentSemester } from "@/academic-periods/student-semester";
 import { addStudent, addStudents } from "@/features/students/add-student";
 import type { Database } from "./connect";
 import {
@@ -11,7 +14,10 @@ import {
   samplePeriods,
 } from "./sample-data";
 import { sampleFirstYears } from "./sample-dorms";
-import { sampleGroupedFirstYears } from "./sample-new-intake";
+import {
+  sampleGroupedFirstYears,
+  sampleWaitingSeniors,
+} from "./sample-new-intake";
 import {
   academicPeriodChanges,
   academicPeriods,
@@ -27,17 +33,22 @@ import {
   addSampleActivitySchedules,
   addSampleExtraSchedules,
 } from "./seed-activity-schedules";
+import { addSampleAnnouncements } from "./seed-announcements";
 import { addSampleCharacterAssessments } from "./seed-character-assessments";
 import { addSampleCoachingStatuses } from "./seed-coaching-statuses";
+import { addSampleCounsellingCases } from "./seed-counselling-cases";
 import { addSampleCounsellingConsents } from "./seed-counselling-consents";
 import { addSampleCounsellingSchedules } from "./seed-counselling-schedules";
 import { addSampleCounsellingSessions } from "./seed-counselling-sessions";
 import { addSampleCounsellingSharings } from "./seed-counselling-sharings";
+import { addSampleCounsellorDuties } from "./seed-counsellor-duties";
 import { addSampleDisciplinePenalties } from "./seed-discipline-penalties";
 import { addSampleDormActivities } from "./seed-dorm-activities";
 import { addSampleDormClarifications } from "./seed-dorm-clarifications";
 import { addSampleDormCleaning } from "./seed-dorm-cleaning";
-import { addSampleDormCounts } from "./seed-dorm-counts";
+import { addSampleDormCounts, addSampleFloorCounts } from "./seed-dorm-counts";
+import { addSampleDormDamage } from "./seed-dorm-damage";
+import { addSampleDormFollowUps } from "./seed-dorm-follow-ups";
 import { addSampleDormHealthStatuses } from "./seed-dorm-health-statuses";
 import { addSampleDormLeaves } from "./seed-dorm-leaves";
 import { addSampleDormViolations } from "./seed-dorm-violations";
@@ -48,6 +59,7 @@ import {
   addSampleDormHealthNotes,
   addSampleHealthNotes,
 } from "./seed-health-notes";
+import { addSampleKordums } from "./seed-kordums";
 import { addSampleMentalHealthMarks } from "./seed-mental-health-marks";
 import { addSampleMentalHealthScreenings } from "./seed-mental-health-screenings";
 import { addSampleMentorEvaluations } from "./seed-mentor-evaluations";
@@ -56,6 +68,7 @@ import { addSampleMentorReplacements } from "./seed-mentor-replacements";
 import { addSampleMentoringMeetings } from "./seed-mentoring-meetings";
 import { addSampleMentoringNotes } from "./seed-mentoring-notes";
 import { addSampleMentoringScores } from "./seed-mentoring-scores";
+import { addSampleRegrouping } from "./seed-regrouping";
 import { addSampleSikuAdjustments } from "./seed-siku-adjustments";
 import { addSampleSikuRequests } from "./seed-siku-requests";
 import { addSampleSkpm } from "./seed-skpm";
@@ -128,12 +141,27 @@ async function hasAccounts(db: Database): Promise<boolean> {
   return found !== undefined;
 }
 
+/**
+ * Adds the sample periods. Those that have begun by today have moved the
+ * students on already: the sample students are given their Semester and
+ * Tahapan of today.
+ */
 async function addSamplePeriods(
   db: Database,
   periods: SamplePeriod[],
+  today: string,
   by: string,
 ): Promise<void> {
-  const added = await db.insert(academicPeriods).values(periods).returning();
+  const movedOnAt = new Date();
+  const added = await db
+    .insert(academicPeriods)
+    .values(
+      periods.map((period) => ({
+        ...period,
+        studentsMovedOnAt: period.startsOn <= today ? movedOnAt : null,
+      })),
+    )
+    .returning();
   await db.insert(academicPeriodChanges).values(
     added.map((period) => ({
       periodId: period.id,
@@ -145,31 +173,59 @@ async function addSamplePeriods(
   );
 }
 
-/** Adds the students in their first year of a period, who fill the dorms. */
+/**
+ * The Semester and Tahapan of a sample student: those of their angkatan
+ * in the running period, set today.
+ */
+function sampleSemesterOf(
+  cohortYear: number,
+  running: SamplePeriod,
+  today: string,
+) {
+  const semester = studentSemester(cohortYear, running);
+  const stage = levelOf(semester);
+  return {
+    semester,
+    stage,
+    semesterInStage: semesterInStageOf(semester, stage),
+    semesterSetOn: today,
+  };
+}
+
+/**
+ * Adds the students in their first year of a period, who fill the dorms,
+ * and the few older students who wait for a kelompok pengasuhan.
+ */
 async function addSampleFirstYears(
   db: Database,
   period: SamplePeriod,
+  today: string,
   programIds: Map<string, number>,
   by: string,
 ): Promise<void> {
-  const firstYears = sampleFirstYears(period.startYear);
+  const firstYears = [
+    ...sampleFirstYears(period.startYear),
+    ...sampleWaitingSeniors(period.startYear),
+  ];
   const added = await addStudents(
     db,
     firstYears.map(({ studyProgram, ...student }) => ({
       ...student,
+      ...sampleSemesterOf(student.cohortYear, period, today),
       studyProgramId: programId(programIds, studyProgram),
     })),
     by,
   );
   if (added.length !== firstYears.length) {
-    throw new Error("A sample NIM of the first year is used twice.");
+    throw new Error("A sample NIM of a new student is used twice.");
   }
 }
 
 /**
  * Fills a freshly built database with the sample data, among it the
  * students in their first year of the running period, the dorm rooms
- * with some of the residents in them, the dorm activities that repeat
+ * with some of the residents in them, one of whom holds BAM - Kordum in
+ * each dorm with floor commanders, the dorm activities that repeat
  * and the one-off ones with the counts BAM made of them in the week
  * before today and the residents' clarifications of their absences in
  * every status, the residents' leave requests around today in every
@@ -177,10 +233,10 @@ async function addSampleFirstYears(
  * duties around today, the residents' dorm violations around now,
  * waiting, in Masa advokasi and gone up to Pengelola Asrama, with their
  * appeals waiting, accepted and rejected, a resident called to explain
- * and residents given SP 1 and SP 2, and the
+ * and residents given SP 1, SP 2 and SP 3, and the
  * kelompok pengasuhan of
- * every sample student but those of the new angkatan, whose groups are
- * still to be formed, with a few evaluations of their mentors, one
+ * every sample student but those of the new angkatan and a few of each
+ * older one, whose groups are still to be formed, with a few evaluations of their mentors, one
  * replacement of a mentor, one closed survey period, a few notes their mentors wrote, the first two
  * meetings of the running period with their attendance lists and the
  * scores of that period for part of the groups, schedules of the PPKS
@@ -198,7 +254,9 @@ async function addSampleFirstYears(
  * marks of dorm residents of both kinds, and health statuses of some
  * of those residents, and violation notes and
  * discipline penalties of this semester and the one before, and the
- * coaching statuses of some students their assessment lists.
+ * coaching statuses of some students their assessment lists, and the
+ * posters of Pengumuman: running, still to come and over, and one
+ * perombakan fixed today, whose old mentor still has a list to fill in.
  * Every role given is logged as the
  * work of the first sample account, the sample Kepala Unit, who is logged
  * as adding themselves.
@@ -222,11 +280,16 @@ export async function fillWithSampleData(db: Database): Promise<void> {
       sampleActor ??= id;
     }
     if (sampleActor === null) throw new Error("There are no sample accounts.");
+    const today = campusDay();
+    const periods = samplePeriods(today);
+    const [running] = periods;
+    if (!running) throw new Error("There are no sample periods.");
     for (const { studyProgram, ...student } of SAMPLE_STUDENTS) {
       const studyProgramId = programId(programIds, studyProgram);
+      const semester = sampleSemesterOf(student.cohortYear, running, today);
       const added = await addStudent(
         tx,
-        { ...student, studyProgramId },
+        { ...student, ...semester, studyProgramId },
         sampleActor,
       );
       if (!added) {
@@ -244,11 +307,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
         ...changed,
       })),
     );
-    const today = campusDay();
-    const periods = samplePeriods(today);
-    const [running] = periods;
-    if (!running) throw new Error("There are no sample periods.");
-    await addSamplePeriods(tx, periods, sampleActor);
+    await addSamplePeriods(tx, periods, today, sampleActor);
     const schedules = await addSampleActivitySchedules(
       tx,
       periods,
@@ -258,24 +317,23 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleExtraSchedules(tx, periods, today, sampleActor);
     await addSampleActivityAttendances(tx, schedules, SAMPLE_STUDENTS, today);
     await addSampleClarifications(tx, schedules, SAMPLE_STUDENTS, today);
-    await addSampleFirstYears(tx, running, programIds, sampleActor);
-    await addSampleDorms(tx, running);
+    await addSampleFirstYears(tx, running, today, programIds, sampleActor);
+    await addSampleDorms(tx);
+    await addSampleKordums(tx, sampleActor);
+    await addSampleDormDamage(tx, sampleActor);
     const dormActivities = await addSampleDormActivities(
       tx,
       today,
       sampleActor,
     );
-    const dormCounts = await addSampleDormCounts(
-      tx,
-      dormActivities,
-      running,
-      today,
-    );
-    await addSampleDormLeaves(tx, running, today);
+    const dormCounts = await addSampleDormCounts(tx, dormActivities, today);
+    await addSampleFloorCounts(tx, dormActivities, today);
+    await addSampleDormLeaves(tx, today);
     await addSampleDormCleaning(tx, today);
-    await addSampleDormViolations(tx, running);
+    await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
-    await addSampleDormClarifications(tx, dormCounts, running);
+    await addSampleDormFollowUps(tx);
+    await addSampleDormClarifications(tx, dormCounts);
     const grouped = [
       ...SAMPLE_STUDENTS,
       ...sampleGroupedFirstYears(running.startYear),
@@ -298,13 +356,18 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleDisciplinePenalties(tx, periods, today);
     await addSampleCounsellingSchedules(tx, today);
     await addSampleCounsellingSessions(tx, today);
+    await addSampleCounsellingCases(tx, today);
+    await addSampleCounsellorDuties(tx, today);
     await addSampleCounsellingSharings(tx, today);
     await addSampleFitnessScores(tx, groups, today);
     await addSampleHealthNotes(tx, today);
-    await addSampleDormHealthNotes(tx, running, today);
-    await addSampleMentalHealthMarks(tx, running, today);
-    await addSampleDormHealthStatuses(tx, running, today);
+    await addSampleDormHealthNotes(tx, today);
+    await addSampleMentalHealthMarks(tx, today);
+    await addSampleDormHealthStatuses(tx, today);
     await addSampleMentalHealthScreenings(tx, today);
     await addSampleViolationNotes(tx, periods, today);
+    await addSampleAnnouncements(tx, today, sampleActor);
+    // Last, so that the rest is filled in for the groups as they were.
+    await addSampleRegrouping(tx, groups, running, sampleActor);
   });
 }

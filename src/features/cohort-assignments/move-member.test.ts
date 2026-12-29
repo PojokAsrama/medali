@@ -9,7 +9,7 @@ const DRAFT = [
 ];
 
 describe("moveTargets", () => {
-  it("offers every other group of the draft, of any program studi or jalur, in the order of the draft", () => {
+  it("offers every other group of the draft, of any program studi, angkatan or jalur, in the order of the draft", () => {
     const targets = moveTargets(DRAFT, "pajak-1").map((one) => one.id);
 
     expect(targets).toEqual(["pajak-2", "pajak-alih", "akuntansi-1"]);
@@ -27,7 +27,7 @@ describe("moveTargets", () => {
 describe("moveTargetLabel", () => {
   const shown = {
     name: null,
-    cohortYear: 2026,
+    stage: 1,
     entryPath: "regular" as const,
     number: 2,
     programCode: "D3AKT",
@@ -37,7 +37,7 @@ describe("moveTargetLabel", () => {
     const mentor = { name: "Yuni Contoh", title: "M.Si." };
 
     expect(moveTargetLabel({ ...shown, mentor })).toBe(
-      "KP 26-D3AKT-02 · Yuni Contoh, M.Si.",
+      "KP T1-D3AKT-02 · Yuni Contoh, M.Si.",
     );
   });
 

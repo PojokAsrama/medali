@@ -5,9 +5,14 @@ import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { dormChoiceOf } from "@/features/dorm/dashboard-address";
 import { dormsOfChoice } from "@/features/dorm/dashboard-dorms";
-import { loadDormHealth } from "@/features/dorm/dashboard-health";
+import {
+  healthShownTo,
+  loadMentalPanel,
+  loadPhysicalPanel,
+} from "@/features/dorm/dashboard-health";
 import { DashboardScreen } from "@/features/dorm/dashboard-screen";
-import { loadDashboard } from "@/features/dorm/dashboard-view";
+import { shareDashboardReads } from "@/features/dorm/dashboard-shared";
+import { dashboardReads } from "@/features/dorm/dashboard-view";
 import { pageOf } from "@/features/dorm/leave-address";
 
 /**
@@ -17,7 +22,10 @@ import { pageOf } from "@/features/dorm/leave-address";
  * only. The names, Tujuan and rooms of those out of the dorm are read
  * only for an account with the right to them, among the students that
  * right lets it see. The health panels are read only for an account with
- * the right to each, among the residents it lets it see.
+ * the right to each, among the residents it lets it see. The date the
+ * dorm rule uses and the residents of the chosen dorms are read once,
+ * for every panel to share; each panel shows when its own numbers are
+ * ready.
  */
 export default async function DormDashboardPage(
   props: PageProps<"/asrama/dash">,
@@ -37,17 +45,24 @@ export default async function DormDashboardPage(
   const dorms = dormsOfChoice(dorm);
   const db = database();
   const now = new Date();
-  const [view, health] = await Promise.all([
-    loadDashboard(db, reader, now, pageOf(params), dorms),
-    loadDormHealth(db, account, now, dorms),
-  ]);
+  const shared = shareDashboardReads(db, now, dorms);
+  const shown = healthShownTo(account);
+  const health = {
+    physical: shown.physical
+      ? () => loadPhysicalPanel(db, account, shared)
+      : null,
+    mental: shown.mental
+      ? () => loadMentalPanel(db, account, now, shared)
+      : null,
+  };
   return (
     <DashboardScreen
       tabs={tabs}
-      view={view}
+      dorm={dorm}
+      page={pageOf(params)}
+      reads={dashboardReads(db, reader, now, dorms, shared)}
       health={health}
       mayCount={may(account.roles, "count_dorm_attendance")}
-      dorm={dorm}
     />
   );
 }

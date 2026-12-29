@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import {
   cohortAssignmentGroups,
@@ -6,6 +6,7 @@ import {
   mentorGroupMentors,
   mentorGroups,
 } from "@/db/schema";
+import { KEEPS_NUMBER } from "@/mentoring/old-group";
 import type { GroupNumber, GroupToFix } from "./fix-check";
 
 /** A group of a draft that becomes a kelompok pengasuhan. */
@@ -16,10 +17,10 @@ export interface GroupToStart extends GroupToFix {
   name: string | null;
 }
 
-/** The numbers the groups in force of an angkatan hold. */
+/** The numbers the groups in force of a Tahapan and its "Kelompok lama" hold. */
 export function readLiveNumbers(
   db: Database,
-  cohortYear: number,
+  stage: number,
 ): Promise<GroupNumber[]> {
   return db
     .select({
@@ -28,24 +29,34 @@ export function readLiveNumbers(
       number: mentorGroups.number,
     })
     .from(mentorGroups)
-    .where(
-      and(
-        eq(mentorGroups.cohortYear, cohortYear),
-        isNull(mentorGroups.endedAt),
-      ),
-    );
+    .where(and(eq(mentorGroups.stage, stage), KEEPS_NUMBER));
+}
+
+/** The Tahapan the groups are of, and the day they start. */
+interface GroupStart {
+  stage: number;
+  startsOn: string;
+  /** The regrouping that forms them, or null for a penetapan. */
+  formedIn: string | null;
 }
 
 async function startLiveGroup(
   tx: Database,
   group: GroupToStart,
-  cohortYear: number,
-  startsOn: string,
+  { stage, startsOn, formedIn }: GroupStart,
 ): Promise<void> {
   const { studyProgramId, entryPath, number, name } = group;
   const [live] = await tx
     .insert(mentorGroups)
-    .values({ studyProgramId, cohortYear, entryPath, number, name, startsOn })
+    .values({
+      studyProgramId,
+      entryPath,
+      stage,
+      number,
+      name,
+      startsOn,
+      formedIn,
+    })
     .returning({ id: mentorGroups.id });
   if (!live) throw new Error("The mentor group was not added.");
   await tx
@@ -66,17 +77,16 @@ async function startLiveGroup(
 
 /**
  * Makes each group of a draft a kelompok pengasuhan in force: the group
- * with its name, and its members and its mentor of today, both from
- * "Berlaku mulai". The group of the draft then names the kelompok it
- * became.
+ * with its name and the Tahapan of its draft, and its members and its
+ * mentor of today, both from "Berlaku mulai".
+ * The group of the draft then names the kelompok it became.
  */
 export async function startLiveGroups(
   tx: Database,
   groups: GroupToStart[],
-  cohortYear: number,
-  startsOn: string,
+  start: GroupStart,
 ): Promise<void> {
   for (const group of groups) {
-    await startLiveGroup(tx, group, cohortYear, startsOn);
+    await startLiveGroup(tx, group, start);
   }
 }

@@ -1,8 +1,10 @@
 import { and, eq } from "drizzle-orm";
+import { PROPOSAL_LEVEL } from "@/features/dorm/warning-ids";
 import type { Database } from "./connect";
 import type { SamplePeriod } from "./sample-data";
 import type { SampleResident } from "./sample-dorm-counts";
 import {
+  SAMPLE_WARNING_TYPE_NAMES,
   type SampleCountedViolation,
   type SampleHandling,
   type SampleLetter,
@@ -18,6 +20,7 @@ import {
 } from "./schema";
 import { sampleResidents } from "./seed-dorm-counts";
 import { sampleAccount } from "./seed-dorm-leaves";
+import { keptTypeOf, sampleTypesByName } from "./seed-dorm-violations";
 
 const HALF_HOUR_MS = 30 * 60 * 1000;
 
@@ -71,7 +74,8 @@ function reductionOf(
 
 /**
  * Adds the violations, each recorded half an hour before its
- * announcement, and the reductions of some of them.
+ * announcement with its type and the points it keeps, and the reductions
+ * of some of them.
  */
 async function addViolations(
   db: Database,
@@ -81,6 +85,7 @@ async function addViolations(
 ): Promise<void> {
   const rows: (typeof dormViolations.$inferInsert)[] = [];
   const lines: (typeof dormViolationChanges.$inferInsert)[] = [];
+  const types = await sampleTypesByName(db, SAMPLE_WARNING_TYPE_NAMES);
   for (const violation of violations) {
     const resident = residentOf(residents, violation.resident);
     const id = crypto.randomUUID();
@@ -93,6 +98,7 @@ async function addViolations(
       dorm: resident.dorm,
       day: violation.day,
       reason: violation.reason,
+      ...keptTypeOf(types, { reason: violation.reason, isTyped: true }),
       punishment: violation.punishment,
       announcedAt: violation.announcedAt,
       enteredBy: by.recorder,
@@ -155,6 +161,7 @@ async function addLetters(
         ? {}
         : {
             result: issue.result,
+            hasProposal: level === PROPOSAL_LEVEL,
             proposalNote: issue.proposalNote,
             issuedBy: by,
             issuedAt: issue.at,
@@ -197,7 +204,7 @@ export async function addSampleDormWarnings(
   period: SamplePeriod,
   now: Date = new Date(),
 ): Promise<void> {
-  const residents = await sampleResidents(db, period);
+  const residents = await sampleResidents(db);
   const { violations, letters } = sampleDormWarnings(now, period.startsOn);
   const manager = await sampleAccount(db, "dorm_manager");
   await addViolations(db, violations, residents, {

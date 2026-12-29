@@ -1,3 +1,4 @@
+import { type CareRoom, careRoomWords } from "./care-room-ids";
 import {
   DORM_HEALTH_STATUS_WORDS,
   type DormHealthStatus,
@@ -27,10 +28,20 @@ export const NOT_IN_DORM_HEALTH_LIST = {
     "Mahasiswa ini tidak ada di daftar mahasiswa asrama yang sakit. Muat ulang halaman.",
 } as const;
 
-/** What a kept change says: whose status and what it is now. */
+/** A status with its room, such as "Isolasi Asrama, Ruang Melati (Difabel)". */
+export function dormStatusWords(
+  status: DormHealthStatus,
+  room: Omit<CareRoom, "id"> | null,
+): string {
+  const words = DORM_HEALTH_STATUS_WORDS[status];
+  return room === null ? words : `${words}, ${careRoomWords(room)}`;
+}
+
+/** What a kept change says: whose status, what it is now and in which room. */
 export function dormStatusChangedMessage(
   name: string,
   status: DormHealthStatus,
+  room: CareRoom | null,
 ): string {
-  return `Status ${name}: ${DORM_HEALTH_STATUS_WORDS[status]}.`;
+  return `Status ${name}: ${dormStatusWords(status, room)}.`;
 }

@@ -27,6 +27,7 @@ export const TEST_ROW: ActivityRow = {
   endsOn: null,
   startTime: "05:30",
   endTime: "06:15",
+  otherHours: [],
   organiser: "coach",
   organiserName: "Tim Pelatih Uji",
   audience: "all",
@@ -35,6 +36,10 @@ export const TEST_ROW: ActivityRow = {
   studyProgramNames: [],
   isRequired: true,
   byFloorCommanders: false,
+  allowsMenstruation: false,
+  allowsGhusl: false,
+  lateTypeId: null,
+  absentTypeId: null,
   rundown: [{ time: "05:30", activity: "Apel uji" }],
   daysOff: [],
 };
@@ -77,9 +82,16 @@ export const SENT_ROUTINE: SentActivity = {
   studyProgramIds: [],
   isRequired: true,
   byFloorCommanders: false,
+  allowsMenstruation: false,
+  allowsGhusl: false,
+  lateTypeId: "",
+  absentTypeId: "",
   daysOff: [],
   rundownTimes: ["05:30"],
   rundownActivities: ["Apel uji"],
+  otherWeekdays: [],
+  otherStartTimes: [],
+  otherEndTimes: [],
 };
 
 /** A one-off activity as its form sends it, with nothing wrong in it. */

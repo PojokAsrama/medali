@@ -57,19 +57,19 @@ const ROW = {
 const OF_SCHEDULE = eq(ppksActivities.id, activitySchedules.activityId);
 
 /**
- * The schedules of a PPKS activity of the semester a student is in during
+ * The schedules of a PPKS activity of a semester meant for a student in
  * the period the schedule keeps, removed or not. `semesters` holds the
- * periods in which the student takes part, with their semester in each:
- * undefined with none.
+ * periods in which the student takes part, with the semesters meant for
+ * them in each: undefined with none.
  */
 export function ofSemesterIn(
   semesters: readonly PeriodSemester[],
 ): SQL | undefined {
   return or(
-    ...semesters.map(({ periodId, semester }) =>
+    ...semesters.map(({ periodId, semesters: ofPeriod }) =>
       and(
         eq(activitySchedules.academicPeriodId, periodId),
-        eq(ppksActivities.semester, semester),
+        inArray(ppksActivities.semester, ofPeriod),
       ),
     ),
   );
@@ -77,11 +77,11 @@ export function ofSemesterIn(
 
 /**
  * The schedules that are meant for a student, among those not removed
- * of the periods given: of a PPKS activity of the semester the student
- * is in during the period the schedule keeps, or of a special or
+ * of the periods given: of a PPKS activity of a semester meant for the
+ * student in the period the schedule keeps, or of a special or
  * additional activity that names the student, their class or their
  * angkatan. `semesters` holds the periods in which the student takes
- * part, with their semester in each: with none, as for a student who is
+ * part, with the semesters meant for them in each: with none, as for a student who is
  * not Aktif, no schedule is meant for them.
  */
 export function meantFor(

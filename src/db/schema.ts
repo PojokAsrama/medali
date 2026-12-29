@@ -41,22 +41,38 @@ import {
   type PenaltyLevel,
 } from "@/discipline-penalties/penalty-kinds";
 import { DORM_IDS } from "@/dorms/dorms";
+import { WORSHIP_GROUPS } from "@/dorms/worship-groups";
+import { POSTER_CATEGORIES } from "@/features/announcements/poster-ids";
 import {
   NOTE_MAX_LENGTH as ASSESSMENT_NOTE_MAX_LENGTH,
   ASSESSMENT_SOURCES,
 } from "@/features/character-assessment/assessment-ids";
 import { ASSIGNMENT_METHODS } from "@/features/cohort-assignments/methods";
+import { CASE_STATUSES } from "@/features/counselling/case-ids";
 import {
   CONSENT_STATUSES,
   CONSENT_WAYS,
 } from "@/features/counselling/consent-ids";
+import { DUTY_DAYS } from "@/features/counselling/duty-days";
+import {
+  EVALUATION_HIGHEST,
+  EVALUATION_LOWEST,
+  EVALUATION_STATEMENTS,
+  EVALUATION_SUGGESTION_CHARS_MAX,
+} from "@/features/counselling/evaluation-statements";
+import {
+  SRQ_COUNT,
+  SRQ_NO,
+  SRQ_NOTE_CHARS_MAX,
+  SRQ_YES,
+} from "@/features/counselling/srq-20";
 import {
   ACTIVITY_CATEGORIES,
   ACTIVITY_PATTERNS,
   AUDIENCES,
   LAST_MONTH_DAY,
   ORGANISERS,
-  RELIGIONS,
+  type OtherHours,
   type RundownLine,
 } from "@/features/dorm/activity-ids";
 import {
@@ -66,6 +82,10 @@ import {
   APPEAL_STATUSES,
 } from "@/features/dorm/appeal-ids";
 import {
+  CARE_ROOM_KINDS,
+  CARE_ROOM_NAME_MAX,
+} from "@/features/dorm/care-room-ids";
+import {
   ACCEPTED_AS,
   CLARIFICATION_NOTE_MAX_LENGTH,
   DORM_CLARIFICATION_REASONS,
@@ -73,19 +93,34 @@ import {
 } from "@/features/dorm/clarification-ids";
 import {
   CLEANING_NOTE_MAX_LENGTH,
+  CLEANING_PHOTO_SIDES,
   CLEANING_RESULTS,
   CLEANING_STATUSES,
   CLEANING_STEPS,
   PLACE_NAME_MAX_LENGTH,
   PLACE_NAME_MIN_LENGTH,
 } from "@/features/dorm/cleaning-ids";
-import { type CountMarks, NOTE_MAX_LENGTH } from "@/features/dorm/count-ids";
+import {
+  type CountMarks,
+  MARK_REASONS,
+  NOTE_MAX_LENGTH,
+} from "@/features/dorm/count-ids";
+import {
+  DAMAGE_LEVELS,
+  DAMAGE_PHOTO_SIDES,
+  DAMAGE_STATUSES,
+  PLACE_KINDS,
+} from "@/features/dorm/damage-words";
+import type { DayPart } from "@/features/dorm/day-change";
 import { DORM_HEALTH_STATUSES } from "@/features/dorm/dorm-health-status-ids";
 import {
   CONTACT_MAX_LENGTH,
   DECISION_NOTE_MAX_LENGTH,
   DESTINATION_MAX_LENGTH,
+  EXTENSION_REASON_MAX_LENGTH,
+  EXTENSION_REASON_MIN_LENGTH,
   LEAVE_KINDS,
+  LEAVE_REVIEWERS,
   LEAVE_STATUSES,
   PURPOSE_MAX_LENGTH,
   PURPOSE_MIN_LENGTH,
@@ -100,15 +135,29 @@ import {
   RETURN_NOTE_CHOICES,
   RETURN_NOTE_MAX_LENGTH,
 } from "@/features/dorm/return-note";
+import { ID_BAM_MAX_LENGTH } from "@/features/dorm/violation-file-columns";
 import {
+  BAM_CLARIFICATION,
+  CLARIFICATION_REASON_MAX_LENGTH,
   OTHER_PUNISHMENT_MAX_LENGTH,
   PUNISHMENTS,
   REASON_MAX_LENGTH,
   REASON_MIN_LENGTH,
   REDUCTION_REASON_MAX_LENGTH,
   REDUCTION_REASON_MIN_LENGTH,
+  REMOVAL_REASON_MAX_LENGTH,
+  REMOVAL_REASON_MIN_LENGTH,
   VIOLATION_CHANGE_ACTIONS,
 } from "@/features/dorm/violation-ids";
+import {
+  type LoggedViolationType,
+  TYPE_CHANGE_ACTIONS,
+  TYPE_CODE_PATTERN,
+  TYPE_POINTS_MAX,
+  TYPE_POINTS_MIN,
+  VIOLATION_FOLLOW_UPS,
+  VIOLATION_LEVELS,
+} from "@/features/dorm/violation-type-ids";
 import {
   PLACE_MAX_LENGTH as CALL_PLACE_MAX_LENGTH,
   PLACE_MIN_LENGTH as CALL_PLACE_MIN_LENGTH,
@@ -194,6 +243,8 @@ import {
   SCHEDULE_KINDS,
   SCHEDULE_STATUSES,
   SCHEDULE_STEPS,
+  WHATSAPP_DIGITS_MAX,
+  WHATSAPP_DIGITS_MIN,
 } from "@/mental-health/schedule-ids";
 import {
   DASS_SUM_MAX,
@@ -244,6 +295,7 @@ import {
   SUGGESTION_MAX,
   SURVEY_STATEMENTS,
 } from "@/mentoring/survey-statements";
+import { RELIGIONS } from "@/religions";
 import type { ValueKey } from "@/ui/medali-values";
 
 export const role = pgEnum("role", ROLE_IDS);
@@ -300,6 +352,8 @@ export const dormActivityOrganiser = pgEnum(
 
 export const dormActivityAudience = pgEnum("dorm_activity_audience", AUDIENCES);
 
+export const dormMarkReason = pgEnum("dorm_mark_reason", MARK_REASONS);
+
 export const dormLeaveKind = pgEnum("dorm_leave_kind", LEAVE_KINDS);
 
 export const dormLeaveStatus = pgEnum("dorm_leave_status", LEAVE_STATUSES);
@@ -313,6 +367,8 @@ export const dormLeaveSpecialReason = pgEnum(
   "dorm_leave_special_reason",
   SPECIAL_REASONS,
 );
+
+export const dormLeaveReviewer = pgEnum("dorm_leave_reviewer", LEAVE_REVIEWERS);
 
 export const dormReturnReportStatus = pgEnum(
   "dorm_return_report_status",
@@ -345,6 +401,21 @@ export const dormCleaningResult = pgEnum(
 );
 
 export const dormCleaningStep = pgEnum("dorm_cleaning_step", CLEANING_STEPS);
+export const dormCleaningPhotoSide = pgEnum(
+  "dorm_cleaning_photo_side",
+  CLEANING_PHOTO_SIDES,
+);
+
+export const dormDamagePlaceKind = pgEnum(
+  "dorm_damage_place_kind",
+  PLACE_KINDS,
+);
+export const dormDamageLevel = pgEnum("dorm_damage_level", DAMAGE_LEVELS);
+export const dormDamageStatus = pgEnum("dorm_damage_status", DAMAGE_STATUSES);
+export const dormDamagePhotoSide = pgEnum(
+  "dorm_damage_photo_side",
+  DAMAGE_PHOTO_SIDES,
+);
 
 export const dormViolationPunishment = pgEnum(
   "dorm_violation_punishment",
@@ -354,6 +425,21 @@ export const dormViolationPunishment = pgEnum(
 export const dormViolationChangeAction = pgEnum(
   "dorm_violation_change_action",
   VIOLATION_CHANGE_ACTIONS,
+);
+
+export const dormViolationLevel = pgEnum(
+  "dorm_violation_level",
+  VIOLATION_LEVELS,
+);
+
+export const dormViolationFollowUp = pgEnum(
+  "dorm_violation_follow_up",
+  VIOLATION_FOLLOW_UPS,
+);
+
+export const dormViolationTypeChangeAction = pgEnum(
+  "dorm_violation_type_change_action",
+  TYPE_CHANGE_ACTIONS,
 );
 
 export const dormViolationAppealStatus = pgEnum(
@@ -405,6 +491,11 @@ export const mentalHealthMarkCategory = pgEnum(
 export const characterAssessmentSource = pgEnum(
   "character_assessment_source",
   ASSESSMENT_SOURCES,
+);
+
+export const counsellingCaseStatus = pgEnum(
+  "counselling_case_status",
+  CASE_STATUSES,
 );
 
 export const counsellingConsentStatus = pgEnum(
@@ -520,6 +611,7 @@ export const cohortAssignmentChangeAction = pgEnum(
     "group_added",
     "group_renamed",
     "group_deleted",
+    "old_groups_chosen",
   ],
 );
 
@@ -559,6 +651,19 @@ export const activityClarificationStatus = pgEnum(
   ["submitted", "accepted", "rejected"],
 );
 
+/**
+ * Why the photo of an attendance or the file of a clarification was
+ * removed once it was no longer needed: the photo was validated, its
+ * clarification was closed, the clarification was decided, or its
+ * schedule was removed while the photo still waited.
+ */
+export const activityFileRemoval = pgEnum("activity_file_removal", [
+  "validated",
+  "clarification_closed",
+  "clarification_decided",
+  "schedule_removed",
+]);
+
 /** Why a student says they were not recorded as present, as the form lists it. */
 export const activityClarificationReason = pgEnum(
   "activity_clarification_reason",
@@ -585,45 +690,73 @@ export const studyPrograms = pgTable("study_programs", {
   code: text().notNull().unique(),
 });
 
-export const students = pgTable("students", {
-  id: uuid().primaryKey().defaultRandom(),
-  nim: text().notNull().unique(),
-  name: text().notNull(),
-  studyProgramId: integer()
-    .notNull()
-    .references(() => studyPrograms.id),
-  entryPath: entryPath().notNull(),
-  sex: sex().notNull(),
-  /** Empty only for a student saved before Agama was asked. */
-  religion: religion(),
-  /** Empty only for a student saved before Tanggal lahir was asked. */
-  birthDate: date(),
-  /** Empty only for a student saved before Tempat lahir was asked. */
-  birthPlace: text(),
-  cohortYear: smallint().notNull(),
-  className: text(),
-  province: text(),
-  originAgency: text(),
-  isAffirmation: boolean().notNull().default(false),
-  isSeedling: boolean().notNull().default(false),
-  isInternational: boolean().notNull().default(false),
-  isBlended: boolean().notNull().default(false),
-  status: studentStatus().notNull().default("active"),
-  /**
-   * Goes up with every change made on Pengguna mahasiswa, so a change
-   * made from an older one is caught.
-   */
-  version: integer().notNull().default(1),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  /** Set only for a student put in through Pengguna mahasiswa. */
-  inputAt: timestamp({ withTimezone: true }),
-  inputBy: uuid().references((): AnyPgColumn => accounts.id),
-  inputSource: text().$type<StudentInputSource>(),
-  /** Set only for a student saved from a file, once files are kept. */
-  inputBatchId: uuid().references((): AnyPgColumn => studentBatches.id),
-  deletedAt: timestamp({ withTimezone: true }),
-  deletedBy: uuid().references((): AnyPgColumn => accounts.id),
-});
+export const students = pgTable(
+  "students",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    nim: text().notNull().unique(),
+    name: text().notNull(),
+    studyProgramId: integer()
+      .notNull()
+      .references(() => studyPrograms.id),
+    entryPath: entryPath().notNull(),
+    sex: sex().notNull(),
+    /** Empty only for a student saved before Agama was asked. */
+    religion: religion(),
+    /** Empty only for a student saved before Tanggal lahir was asked. */
+    birthDate: date(),
+    /** Empty only for a student saved before Tempat lahir was asked. */
+    birthPlace: text(),
+    cohortYear: smallint().notNull(),
+    className: text(),
+    province: text(),
+    originAgency: text(),
+    isAffirmation: boolean().notNull().default(false),
+    isSeedling: boolean().notNull().default(false),
+    isInternational: boolean().notNull().default(false),
+    isBlended: boolean().notNull().default(false),
+    status: studentStatus().notNull().default("active"),
+    /** The Semester the student is in now, 1 to 12. */
+    semester: smallint().notNull().default(1),
+    /**
+     * The Tahapan the student is in now: 1 for Penanaman to 4 for
+     * Pematangan.
+     */
+    stage: smallint().notNull().default(1),
+    /** 1 or 2: whether `semester` is the first or the second in `stage`. */
+    semesterInStage: smallint().notNull().default(1),
+    /**
+     * The campus day the three above were last set or moved on. Each
+     * period that begins after it, and has not moved the students on yet,
+     * moves an Aktif student on by one semester.
+     */
+    semesterSetOn: date()
+      .notNull()
+      .default(sql`(now() at time zone 'Asia/Jakarta')::date`),
+    /**
+     * Goes up with every change made on Pengguna mahasiswa, so a change
+     * made from an older one is caught.
+     */
+    version: integer().notNull().default(1),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Set only for a student put in through Pengguna mahasiswa. */
+    inputAt: timestamp({ withTimezone: true }),
+    inputBy: uuid().references((): AnyPgColumn => accounts.id),
+    inputSource: text().$type<StudentInputSource>(),
+    /** Set only for a student saved from a file, once files are kept. */
+    inputBatchId: uuid().references((): AnyPgColumn => studentBatches.id),
+    deletedAt: timestamp({ withTimezone: true }),
+    deletedBy: uuid().references((): AnyPgColumn => accounts.id),
+  },
+  (table) => [
+    check("students_semester_1_to_12", sql`${table.semester} between 1 and 12`),
+    check("students_stage_1_to_4", sql`${table.stage} between 1 and 4`),
+    check(
+      "students_semester_in_stage_1_or_2",
+      sql`${table.semesterInStage} in (1, 2)`,
+    ),
+  ],
+);
 
 /** One save of a student file: the students it added point here. */
 export const studentBatches = pgTable("student_batches", {
@@ -804,10 +937,12 @@ export const proofFileKeeping = pgTable(
 );
 
 /**
- * Every press of "Hapus berkas lama" that removed files: who, when, the
- * days that were set then, and how many files of each kind went. It
- * names no student. Rows here cannot be changed or deleted; the
- * database refuses it.
+ * Every press that removed proof files: who, when, and how many files of
+ * each kind went. A press of "Hapus berkas lama" keeps the days that
+ * were set then; a removal from the screen that checks the files, such
+ * as "Hapus foto" in Verifikasi presensi, keeps none. It names no
+ * student. Rows here cannot be changed or deleted; the database refuses
+ * it.
  */
 export const proofFileRemovals = pgTable("proof_file_removals", {
   id: uuid().primaryKey().defaultRandom(),
@@ -815,13 +950,15 @@ export const proofFileRemovals = pgTable("proof_file_removals", {
     .notNull()
     .references(() => accounts.id),
   removedAt: timestamp({ withTimezone: true }).notNull(),
-  keepDays: smallint().notNull(),
+  keepDays: smallint(),
   attendancePhotos: integer().notNull(),
   sikuPhotos: integer().notNull(),
   returnPhotos: integer().notNull(),
   activityClarificationFiles: integer().notNull(),
   dormClarificationFiles: integer().notNull(),
   appealProofs: integer().notNull(),
+  cleaningPhotos: integer().notNull().default(0),
+  damagePhotos: integer().notNull().default(0),
 });
 
 /**
@@ -899,6 +1036,12 @@ export const academicPeriods = pgTable(
     term: academicTerm().notNull(),
     startsOn: date().notNull(),
     endsOn: date().notNull(),
+    /**
+     * When the Aktif students were moved on one semester for this period,
+     * once it began. Empty until then. Set once, so a period never moves
+     * anyone twice, even when its days are changed afterwards.
+     */
+    studentsMovedOnAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique("academic_periods_year_and_term").on(table.startYear, table.term),
@@ -1048,12 +1191,15 @@ export const dormResidentChoiceChanges = pgTable(
  * One dorm activity, repeating (rutin) or one-off (non rutin). What it
  * holds is in its versions. A removed one keeps its row, marked with who
  * removed it, when, and the first day it no longer takes place: the days
- * before that one still show it.
+ * before that one still show it. `bamCode` is the kode_kegiatan of BAM
+ * vercel, by which a schedule file finds it again; empty for one made by
+ * form.
  */
 export const dormActivities = pgTable(
   "dorm_activities",
   {
     id: uuid().primaryKey().defaultRandom(),
+    bamCode: text().unique("dorm_activities_bam_code"),
     changedAt: timestamp({ withTimezone: true }).notNull(),
     changedBy: uuid()
       .notNull()
@@ -1066,6 +1212,39 @@ export const dormActivities = pgTable(
     check(
       "dorm_activities_removal_mark_is_whole",
       sql`(${table.deletedAt} is null) = (${table.deletedBy} is null) and (${table.deletedAt} is null) = (${table.removedFrom} is null)`,
+    ),
+  ],
+);
+
+/**
+ * One schedule file of BAM vercel, saved at once by Pengelola Asrama,
+ * BAM - BPHK or BAM - Kabid Sisfo, with how many activities it added and
+ * changed. The key is made by the screen that showed the file, so a file
+ * sent twice is kept once. The file itself is never kept: only its name
+ * as shown and a SHA-256 fingerprint of its bytes.
+ */
+export const dormScheduleUploads = pgTable(
+  "dorm_schedule_uploads",
+  {
+    id: uuid().primaryKey(),
+    fileName: text().notNull(),
+    fingerprint: text().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+    added: integer().notNull(),
+    changed: integer().notNull(),
+  },
+  (table) => [
+    index("dorm_schedule_uploads_entered").on(table.enteredAt),
+    check(
+      "dorm_schedule_uploads_saved_something",
+      sql`${table.added} >= 0 and ${table.changed} >= 0 and ${table.added} + ${table.changed} > 0`,
+    ),
+    check(
+      "dorm_schedule_uploads_fingerprint_is_sha256",
+      sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,
     ),
   ],
 );
@@ -1103,6 +1282,12 @@ export const dormActivityVersions = pgTable(
     endsOn: date(),
     startTime: time().notNull(),
     endTime: time().notNull(),
+    /**
+     * "Jam lain pada hari tertentu": the days of a daily or weekly
+     * activity that take other hours than `startTime` and `endTime`.
+     * Empty for every other activity.
+     */
+    otherHours: jsonb().$type<OtherHours[]>().notNull().default(sql`'[]'`),
     organiser: dormActivityOrganiser().notNull(),
     /** Empty when no name was given. */
     organiserName: text().notNull(),
@@ -1116,10 +1301,21 @@ export const dormActivityVersions = pgTable(
     studyProgramIds: integer().array().notNull().default(sql`'{}'`),
     isRequired: boolean().notNull(),
     /**
-     * "Presensi oleh komandan lantai": the floor commanders count who is
-     * present, in place of BAM, on the days this version is shown for.
+     * "Presensi oleh komandan lantai": who is present is counted by floor,
+     * in place of BAM's count, on the days this version is shown for: by
+     * BAM - Kerohanian for Kategori Ibadah, else by the floor commanders.
      */
     byFloorCommanders: boolean().notNull().default(false),
+    /** "Boleh Haid": who fills the floor may mark a Cipta Bakti resident Haid. */
+    allowsMenstruation: boolean().notNull().default(false),
+    /** "Boleh Mandi wajib": a commander may mark a Dana Rakca resident Mandi wajib. */
+    allowsGhusl: boolean().notNull().default(false),
+    /**
+     * "Pelanggaran bila telat" and "Pelanggaran bila tidak hadir": the
+     * types proposed for a resident marked so; empty for "Tidak ada".
+     */
+    lateTypeId: uuid().references(() => dormViolationTypes.id),
+    absentTypeId: uuid().references(() => dormViolationTypes.id),
     rundown: jsonb().$type<RundownLine[]>().notNull(),
   },
   (table) => [
@@ -1164,6 +1360,10 @@ export const dormActivityVersions = pgTable(
       sql`array_position(${table.studyProgramIds}, null) is null`,
     ),
     check(
+      "dorm_activity_versions_other_hours_daily_or_weekly",
+      sql`jsonb_typeof(${table.otherHours}) = 'array' and (${table.pattern} in ('daily', 'weekly') or ${table.otherHours} = '[]'::jsonb)`,
+    ),
+    check(
       "dorm_activity_versions_month_day_in_range",
       sql`${table.monthDay} between 1 and ${sql.raw(String(LAST_MONTH_DAY))}`,
     ),
@@ -1183,6 +1383,54 @@ export const dormActivityDaysOff = pgTable(
     day: date().notNull(),
   },
   (table) => [primaryKey({ columns: [table.activityId, table.day] })],
+);
+
+/**
+ * The schedule message sent for one date ("Tempel jarkom"): its text as
+ * last sent, and who sent it. Sending again replaces it.
+ */
+export const dormDaySchedules = pgTable("dorm_day_schedules", {
+  day: date().primaryKey(),
+  message: text().notNull(),
+  sentBy: uuid()
+    .notNull()
+    .references(() => accounts.id),
+  sentAt: timestamp({ withTimezone: true }).notNull(),
+});
+
+/**
+ * What the schedule message of a date changes about one activity on that
+ * date only: its hours, or that it does not take place ("Ditiadakan"),
+ * with what the message says about it. `isAdded` marks an activity the
+ * message made for the date.
+ */
+export const dormDayActivities = pgTable(
+  "dorm_day_activities",
+  {
+    day: date()
+      .notNull()
+      .references(() => dormDaySchedules.day, { onDelete: "cascade" }),
+    activityId: uuid()
+      .notNull()
+      .references(() => dormActivities.id),
+    startTime: time(),
+    endTime: time(),
+    isCancelled: boolean().notNull().default(false),
+    isAdded: boolean().notNull().default(false),
+    parts: jsonb().$type<DayPart[]>().notNull().default(sql`'[]'`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.activityId, table.day] }),
+    index("dorm_day_activities_day").on(table.day),
+    check(
+      "dorm_day_activities_hours_unless_cancelled",
+      sql`${table.isCancelled} = (${table.startTime} is null) and ${table.isCancelled} = (${table.endTime} is null)`,
+    ),
+    check(
+      "dorm_day_activities_end_time_after_start",
+      sql`${table.endTime} > ${table.startTime}`,
+    ),
+  ],
 );
 
 /**
@@ -1261,10 +1509,19 @@ export const dormAttendanceMarks = pgTable(
     isAbsent: boolean().notNull(),
     /** Empty when no note was written. */
     note: text().notNull(),
+    /**
+     * Telat, Haid or Mandi wajib, as a floor commander marked it; empty
+     * for none. Telat counts as Hadir, Haid and Mandi wajib as Izin.
+     */
+    reason: dormMarkReason(),
   },
   (table) => [
     primaryKey({ columns: [table.countId, table.studentId] }),
     index("dorm_attendance_marks_student").on(table.studentId),
+    check(
+      "dorm_attendance_marks_reason_not_absent",
+      sql`${table.reason} is null or not ${table.isAbsent}`,
+    ),
     check(
       "dorm_attendance_marks_note_length",
       sql`char_length(${table.note}) <= ${sql.raw(String(NOTE_MAX_LENGTH))}`,
@@ -1296,10 +1553,10 @@ export const dormAttendanceChanges = pgTable(
 );
 
 /**
- * One floor of a dorm filled in a count by its floor commanders, for an
- * activity with "Presensi oleh komandan lantai": who saved it last, and
- * when. The marks of the floor's residents are those of the count. A
- * floor is filled once at most in a count.
+ * One floor of a dorm filled in a count, for an activity with "Presensi
+ * oleh komandan lantai": who saved it last, and when. The marks of the
+ * floor's residents are those of the count. A floor is kept once at most
+ * in a count, also when several fill it, each for some religions.
  */
 export const dormFloorAttendances = pgTable(
   "dorm_floor_attendances",
@@ -1362,6 +1619,95 @@ export const dormFloorCommanderChoices = pgTable(
 );
 
 /**
+ * Each change of the switch that opens the floor attendance of a floor in
+ * MEDALI, with who made it and when; the newest of a floor counts. None is
+ * changed or removed, and a floor never changed is off.
+ */
+export const dormFloorAttendanceSwitches = pgTable(
+  "dorm_floor_attendance_switches",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    dorm: dorm().notNull(),
+    floor: smallint().notNull(),
+    /** The first day the floor is open; null for a change that turns it off. */
+    opensOn: date(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("dorm_floor_attendance_switches_floor_changed").on(
+      table.dorm,
+      table.floor,
+      table.changedAt,
+    ),
+    check(
+      "dorm_floor_attendance_switches_dorm_has_commanders",
+      sql`${table.dorm} in ('dana_rakca', 'cipta_bakti')`,
+    ),
+    check(
+      "dorm_floor_attendance_switches_floor_in_range",
+      sql`${table.floor} between 2 and 8`,
+    ),
+  ],
+);
+
+export const worshipGroup = pgEnum("worship_group", WORSHIP_GROUPS);
+
+/**
+ * The daily officers of each group of Kerohanian. One taken off keeps the
+ * row, with who and when; put on again is a new row.
+ */
+export const dormWorshipStaff = pgTable(
+  "dorm_worship_staff",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    group: worshipGroup().notNull(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_worship_staff_one_active")
+      .on(table.group, table.studentId)
+      .where(sql`${table.removedAt} is null`),
+  ],
+);
+
+/**
+ * The dates each officer is on duty, kept the same way.
+ */
+export const dormWorshipDuties = pgTable(
+  "dorm_worship_duties",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    group: worshipGroup().notNull(),
+    day: date().notNull(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_worship_duties_one_active")
+      .on(table.group, table.day, table.studentId)
+      .where(sql`${table.removedAt} is null`),
+  ],
+);
+
+/**
  * A resident's request for dorm leave, from its start up to its end. The
  * key is made by the form that sent it, so a form sent twice is kept once.
  * Tujuan and Kontak are empty for ITMK, and may be empty for the others.
@@ -1420,6 +1766,16 @@ export const dormLeaves = pgTable(
     fileContentType: text(),
     /** In bytes. */
     fileSize: integer(),
+    /**
+     * When the picture was removed once the leave was decided or
+     * cancelled; from then on it is never served.
+     */
+    fileRemovedAt: timestamp({ withTimezone: true }),
+    /**
+     * When the photos of leaving and of the return were removed after an
+     * on-time return; from then on they are never served.
+     */
+    photosRemovedAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     index("dorm_leaves_student").on(table.studentId, table.startsAt),
@@ -1504,6 +1860,67 @@ export const dormLeaves = pgTable(
     check(
       "dorm_leaves_attachment_is_whole",
       sql`(${table.fileName} is null) = (${table.fileContentType} is null) and (${table.fileName} is null) = (${table.fileSize} is null) and (${table.fileKey} is null or ${table.fileName} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * A recommendation of a leave request that waits, by BAM - KI, or by
+ * BAM - Kesehatan for sick leave, before Pengelola Asrama decides. Each
+ * of them recommends a request at most once, and never withdraws it.
+ */
+export const dormLeaveRecommendations = pgTable(
+  "dorm_leave_recommendations",
+  {
+    leaveId: uuid()
+      .notNull()
+      .references(() => dormLeaves.id),
+    reviewer: dormLeaveReviewer().notNull(),
+    recommendedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    recommendedAt: timestamp({ withTimezone: true }).notNull(),
+    /** What the reviewer noted; empty when nothing was noted. */
+    note: text().notNull().default(""),
+  },
+  (table) => [
+    primaryKey({ columns: [table.leaveId, table.reviewer] }),
+    check(
+      "dorm_leave_recommendations_note_length",
+      sql`char_length(${table.note}) <= ${sql.raw(String(DECISION_NOTE_MAX_LENGTH))}`,
+    ),
+  ],
+);
+
+/**
+ * One "Perpanjang jam kembali" of approved leave: the return time before
+ * and the new one, with who, when and why. The leave itself holds the
+ * latest return time. Lines are only added, never changed or removed.
+ */
+export const dormLeaveExtensions = pgTable(
+  "dorm_leave_extensions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    leaveId: uuid()
+      .notNull()
+      .references(() => dormLeaves.id),
+    previousEndsAt: timestamp({ withTimezone: true }).notNull(),
+    newEndsAt: timestamp({ withTimezone: true }).notNull(),
+    reason: text().notNull(),
+    extendedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    extendedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("dorm_leave_extensions_leave").on(table.leaveId, table.newEndsAt),
+    check(
+      "dorm_leave_extensions_only_later",
+      sql`${table.newEndsAt} > ${table.previousEndsAt}`,
+    ),
+    check(
+      "dorm_leave_extensions_reason_length",
+      sql`char_length(${table.reason}) between ${sql.raw(String(EXTENSION_REASON_MIN_LENGTH))} and ${sql.raw(String(EXTENSION_REASON_MAX_LENGTH))}`,
     ),
   ],
 );
@@ -1839,6 +2256,279 @@ export const dormCleaningChanges = pgTable(
 );
 
 /**
+ * A type of "Jenis pelanggaran", the list a dorm violation is chosen
+ * from: its Kode, name, level, points and follow-up. The list starts as
+ * the BAM list, added to every database by its table change, and BAM - KI
+ * and BAM - Kabid Sisfo add, change and switch off types. A type is never
+ * deleted: one switched off is no longer offered, and the violations
+ * recorded with it keep it. The list is shown by level, then in the
+ * order the types were added. `changedAt` is the version of the row.
+ */
+export const dormViolationTypes = pgTable(
+  "dorm_violation_types",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** Kode: the code BAM vercel gives the type, by which a violation file names it. */
+    code: text().notNull().unique(),
+    name: text().notNull().unique(),
+    level: dormViolationLevel().notNull(),
+    points: integer().notNull(),
+    followUp: dormViolationFollowUp().notNull(),
+    position: integer().notNull().generatedAlwaysAsIdentity(),
+    active: boolean().notNull().default(true),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "dorm_violation_types_code_shape",
+      sql`${table.code} ~ ${sql.raw(`'${TYPE_CODE_PATTERN}'`)}`,
+    ),
+    check(
+      "dorm_violation_types_name_length",
+      sql`char_length(${table.name}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violation_types_points_in_range",
+      sql`${table.points} between ${sql.raw(String(TYPE_POINTS_MIN))} and ${sql.raw(String(TYPE_POINTS_MAX))}`,
+    ),
+  ],
+);
+
+/**
+ * A photo a resident sent as proof of a cleaning duty of their room: the
+ * place before, then the cleaned place after. The key is made by the form that
+ * sent it, so a photo sent twice is kept once. A duty has at most one of
+ * each; one sent again before the duty is judged replaces the earlier.
+ * The time is the server's. Its file may be removed as old proof once
+ * the duty is validated, marked with when.
+ */
+export const dormCleaningPhotos = pgTable(
+  "dorm_cleaning_photos",
+  {
+    id: uuid().primaryKey(),
+    dutyId: uuid()
+      .notNull()
+      .references(() => dormCleaningDuties.id, { onDelete: "cascade" }),
+    side: dormCleaningPhotoSide().notNull(),
+    sentBy: uuid()
+      .notNull()
+      .references(() => students.id),
+    /** Where the photo is in the file storage. Empty once removed as old proof. */
+    photoKey: text().unique(),
+    /** When the photo was removed as old proof; from then on it is never served. */
+    fileRemovedAt: timestamp({ withTimezone: true }),
+    /** When the photo arrived, by the server's clock. */
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("dorm_cleaning_photos_one_per_side").on(
+      table.dutyId,
+      table.side,
+    ),
+  ],
+);
+
+/** The residents ticked on a photo after cleaning as having taken part. */
+export const dormCleaningPhotoTicks = pgTable(
+  "dorm_cleaning_photo_ticks",
+  {
+    photoId: uuid()
+      .notNull()
+      .references(() => dormCleaningPhotos.id, { onDelete: "cascade" }),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+  },
+  (table) => [primaryKey({ columns: [table.photoId, table.studentId] })],
+);
+
+/**
+ * A resident's report of a damaged dorm asset. The key is made by the
+ * form that sent it, so a report sent twice is kept once. The database
+ * keeps one open report per asset and place; `placeKey` and `assetKey`
+ * are the names without case and extra spaces. A cancelled report keeps
+ * its row. `floor` is empty for a place outside the building.
+ */
+export const dormDamageReports = pgTable(
+  "dorm_damage_reports",
+  {
+    id: uuid().primaryKey(),
+    dorm: dorm().notNull(),
+    floor: smallint(),
+    placeKind: dormDamagePlaceKind().notNull(),
+    placeName: text().notNull(),
+    placeKey: text().notNull(),
+    asset: text().notNull(),
+    assetKey: text().notNull(),
+    level: dormDamageLevel().notNull(),
+    note: text().notNull().default(""),
+    status: dormDamageStatus().notNull().default("open"),
+    reportedBy: uuid()
+      .notNull()
+      .references(() => students.id),
+    /** The asset staff the reporter picked for an outside place. */
+    receiverId: uuid().references(() => students.id),
+    /** When the report arrived, by the server's clock. */
+    reportedAt: timestamp({ withTimezone: true }).notNull(),
+    /** Who cancelled it as a mistake, and when; empty unless cancelled. */
+    cancelledBy: uuid().references(() => accounts.id),
+    cancelledAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_damage_reports_one_open")
+      .on(
+        table.dorm,
+        sql`coalesce(${table.floor}, 0)`,
+        table.placeKind,
+        table.placeKey,
+        table.assetKey,
+      )
+      .where(sql`${table.status} = 'open'`),
+    index("dorm_damage_reports_dorm").on(table.dorm, table.reportedAt),
+    check(
+      "dorm_damage_reports_floor_in_range",
+      sql`${table.floor} between 1 and 8`,
+    ),
+    check(
+      "dorm_damage_reports_receiver_when_outside",
+      sql`(${table.placeKind} = 'outside') = (${table.receiverId} is not null)`,
+    ),
+    check(
+      "dorm_damage_reports_outside_without_floor",
+      sql`(${table.placeKind} = 'outside') = (${table.floor} is null)`,
+    ),
+  ],
+);
+
+/**
+ * The photo of a damage and the photo of its repair, one of each at
+ * most. A file may be removed as old proof once the report is repaired
+ * or cancelled, marked with when.
+ */
+export const dormDamagePhotos = pgTable(
+  "dorm_damage_photos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    reportId: uuid()
+      .notNull()
+      .references(() => dormDamageReports.id, { onDelete: "cascade" }),
+    side: dormDamagePhotoSide().notNull(),
+    sentBy: uuid()
+      .notNull()
+      .references(() => students.id),
+    /** Where the photo is in the file storage. Empty once removed as old proof. */
+    photoKey: text().unique(),
+    /** When the photo was removed as old proof; from then on it is never served. */
+    fileRemovedAt: timestamp({ withTimezone: true }),
+    /** When the photo arrived, by the server's clock. */
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("dorm_damage_photos_one_per_side").on(
+      table.reportId,
+      table.side,
+    ),
+  ],
+);
+
+/**
+ * "Jam kirim bukti" of a dorm from a day on: when proof of a cleaning
+ * duty may be sent, from `opensAt` up to and with `closesAt`, and up to
+ * which time a photo after is on time. Set by BAM for the next day, so a
+ * day's duties keep the hours they started with; a day takes the row with
+ * the latest `startsOn` on or before it. Saved again for the same day, it
+ * replaces that row. A dorm without a row keeps 05.00, 06.00 and 09.00.
+ */
+export const dormCleaningProofHours = pgTable(
+  "dorm_cleaning_proof_hours",
+  {
+    dorm: dorm().notNull(),
+    startsOn: date().notNull(),
+    opensAt: time().notNull(),
+    onTimeUntil: time().notNull(),
+    closesAt: time().notNull(),
+    setBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dorm, table.startsOn] }),
+    check(
+      "dorm_cleaning_proof_hours_in_order",
+      sql`${table.opensAt} < ${table.onTimeUntil} and ${table.onTimeUntil} <= ${table.closesAt}`,
+    ),
+  ],
+);
+
+/**
+ * Every adding, change, switching off and switching on of a type of
+ * "Jenis pelanggaran": who, when, and the type before and after. Adding
+ * has nothing before. The starting list came with the table change and
+ * has no line. Rows here cannot be changed or deleted; the database
+ * refuses it.
+ */
+export const dormViolationTypeChanges = pgTable(
+  "dorm_violation_type_changes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    typeId: uuid()
+      .notNull()
+      .references(() => dormViolationTypes.id),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    action: dormViolationTypeChangeAction().notNull(),
+    before: jsonb().$type<LoggedViolationType>(),
+    after: jsonb().$type<LoggedViolationType>().notNull(),
+  },
+  (table) => [index("dorm_violation_type_changes_type").on(table.typeId)],
+);
+
+/**
+ * One violation file of BAM vercel, saved at once by BAM - KI or BAM -
+ * Kabid Sisfo. Its rows are the violations that name it. The key is made
+ * by the screen that showed the file, so a file sent twice is kept once.
+ * The file itself is never kept: only its name as shown and a SHA-256
+ * fingerprint of its bytes. "Batalkan" within 7 days marks it with
+ * Alasan, who and when, and takes each of its rows out as "Hapus (salah
+ * input)" does, or cancels one not announced yet; each row's log keeps
+ * that.
+ */
+export const dormViolationUploads = pgTable(
+  "dorm_violation_uploads",
+  {
+    id: uuid().primaryKey(),
+    fileName: text().notNull(),
+    fingerprint: text().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+    cancelledBy: uuid().references(() => accounts.id),
+    cancelledAt: timestamp({ withTimezone: true }),
+    /** Alasan of "Batalkan"; empty unless the upload is cancelled. */
+    cancelReason: text().notNull().default(""),
+  },
+  (table) => [
+    index("dorm_violation_uploads_entered").on(table.enteredAt),
+    check(
+      "dorm_violation_uploads_cancel_is_whole",
+      sql`(${table.cancelledBy} is null) = (${table.cancelledAt} is null) and (${table.cancelledAt} is null) = (${table.cancelReason} = '')`,
+    ),
+    check(
+      "dorm_violation_uploads_cancel_reason_length",
+      sql`${table.cancelReason} = '' or char_length(${table.cancelReason}) between ${sql.raw(String(REMOVAL_REASON_MIN_LENGTH))} and ${sql.raw(String(REMOVAL_REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violation_uploads_fingerprint_is_sha256",
+      sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/**
  * A violation of the dorm rules BAM recorded for a resident, with its
  * reason, its punishment and the moment it is announced. Rows saved by
  * one press of "Simpan dan jadwalkan publikasi" share the key its form
@@ -1848,7 +2538,14 @@ export const dormCleaningChanges = pgTable(
  * announcement keeps its row, with who and when, and is never shown.
  * One Pengelola Asrama reduced after it went up to them keeps its row
  * too, marked with the reason, who and when, and no longer counts; an
- * undone reduction takes the mark away, and the log keeps both.
+ * undone reduction takes the mark away, and the log keeps both. One
+ * removed as a wrong entry after its announcement keeps its row too,
+ * marked with the reason, who and when, and is never shown or counted
+ * again. One scheduled from "Usulan otomatis" names the count of the
+ * activity it came from: a resident has one not cancelled at most for a
+ * count, and it stays when that count is erased. The reason of
+ * Klarifikasi ke BAM holds the whole note of BAM - KI, so it may be
+ * longer than one BAM types.
  */
 export const dormViolations = pgTable(
   "dorm_violations",
@@ -1861,10 +2558,25 @@ export const dormViolations = pgTable(
     dorm: dorm().notNull(),
     /** Tanggal pelanggaran. */
     day: date().notNull(),
+    /**
+     * Alasan pelanggaran: the name of its type when it was recorded, or
+     * the words typed for one recorded before the list existed.
+     */
     reason: text().notNull(),
+    /** Its type of "Jenis pelanggaran"; none for one recorded before the list, "Belum berjenis". */
+    typeId: uuid().references(() => dormViolationTypes.id),
+    /** The points of its type when it was recorded or typed, or those of the violation file it came from; 0 while it has no type. */
+    points: integer().notNull().default(0),
     punishment: dormViolationPunishment().notNull(),
     /** What Hukuman lainnya is; empty for every other punishment. */
     otherPunishment: text().notNull().default(""),
+    /**
+     * The count of the activity whose Telat or Tidak hadir proposed it;
+     * none for one recorded by hand, and once that count is erased.
+     */
+    attendanceCountId: uuid().references(() => dormAttendanceCounts.id, {
+      onDelete: "set null",
+    }),
     announcedAt: timestamp({ withTimezone: true }).notNull(),
     enteredBy: uuid()
       .notNull()
@@ -1876,9 +2588,35 @@ export const dormViolations = pgTable(
     reducedAt: timestamp({ withTimezone: true }),
     /** Dasar pengurangan; empty unless the violation is reduced. */
     reductionReason: text().notNull().default(""),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+    /** Alasan of "Hapus (salah input)"; empty unless the violation is removed. */
+    removalReason: text().notNull().default(""),
+    /** The violation file it came from; null for the form. */
+    uploadId: uuid().references(() => dormViolationUploads.id),
+    /**
+     * id_bam: BAM vercel's own id of a violation from a file; null for
+     * the form. Two violations in force never share one.
+     */
+    bamId: text(),
   },
   (table) => [
     index("dorm_violations_batch").on(table.batchId),
+    uniqueIndex("dorm_violations_one_per_attendance")
+      .on(table.attendanceCountId, table.studentId)
+      .where(sql`${table.cancelledAt} is null`),
+    index("dorm_violations_upload").on(table.uploadId),
+    uniqueIndex("dorm_violations_bam_id_in_force")
+      .on(table.bamId)
+      .where(sql`${table.removedAt} is null and ${table.cancelledAt} is null`),
+    check(
+      "dorm_violations_bam_id_only_from_file",
+      sql`(${table.uploadId} is null) = (${table.bamId} is null)`,
+    ),
+    check(
+      "dorm_violations_bam_id_length",
+      sql`${table.bamId} is null or char_length(${table.bamId}) between 1 and ${sql.raw(String(ID_BAM_MAX_LENGTH))}`,
+    ),
     index("dorm_violations_reduced")
       .on(table.reducedAt)
       .where(sql`${table.reducedAt} is not null`),
@@ -1888,8 +2626,12 @@ export const dormViolations = pgTable(
       .on(table.announcedAt)
       .where(sql`${table.cancelledAt} is null`),
     check(
+      "dorm_violations_points_of_type",
+      sql`(${table.typeId} is null and ${table.points} = 0) or (${table.typeId} is not null and ${table.points} between ${sql.raw(String(TYPE_POINTS_MIN))} and ${sql.raw(String(TYPE_POINTS_MAX))})`,
+    ),
+    check(
       "dorm_violations_reason_length",
-      sql`char_length(${table.reason}) between ${sql.raw(String(REASON_MIN_LENGTH))} and ${sql.raw(String(REASON_MAX_LENGTH))}`,
+      sql`char_length(${table.reason}) between ${sql.raw(String(REASON_MIN_LENGTH))} and (case when ${table.punishment}::text = ${sql.raw(`'${BAM_CLARIFICATION}'`)} then ${sql.raw(String(CLARIFICATION_REASON_MAX_LENGTH))} else ${sql.raw(String(REASON_MAX_LENGTH))} end)`,
     ),
     check(
       "dorm_violations_other_punishment_only_for_other",
@@ -1927,12 +2669,24 @@ export const dormViolations = pgTable(
       "dorm_violations_reduced_once_announced_and_not_cancelled",
       sql`${table.reducedAt} is null or (${table.reducedAt} >= ${table.announcedAt} and ${table.cancelledAt} is null)`,
     ),
+    check(
+      "dorm_violations_removal_is_whole",
+      sql`(${table.removedBy} is null) = (${table.removedAt} is null) and (${table.removedAt} is null) = (${table.removalReason} = '')`,
+    ),
+    check(
+      "dorm_violations_removal_reason_length",
+      sql`${table.removalReason} = '' or char_length(${table.removalReason}) between ${sql.raw(String(REMOVAL_REASON_MIN_LENGTH))} and ${sql.raw(String(REMOVAL_REASON_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_violations_removed_announced_not_cancelled_or_reduced",
+      sql`${table.removedAt} is null or (${table.removedAt} >= ${table.announcedAt} and ${table.cancelledAt} is null and ${table.reducedAt} is null)`,
+    ),
   ],
 );
 
 /**
- * Every entry, cancel, appeal, decision, reduction and undone reduction
- * of a dorm violation: who and when. A violation cannot be changed
+ * Every entry, cancel, appeal, decision, reduction, undone reduction and
+ * removal of a dorm violation: who and when. A violation cannot be changed
  * otherwise, so what it was before and after is the action, with the
  * reason of the reduction a reduction or its undoing concerns, which an
  * undoing takes off the violation. Rows here cannot be changed or
@@ -1953,8 +2707,61 @@ export const dormViolationChanges = pgTable(
     action: dormViolationChangeAction().notNull(),
     /** Dasar pengurangan of a reduction or its undoing; empty for every other line. */
     reductionReason: text().notNull().default(""),
+    /** The type picked, with its points, on a line that types an old violation; none on every other line. */
+    typeId: uuid().references(() => dormViolationTypes.id),
+    points: integer(),
   },
-  (table) => [index("dorm_violation_changes_violation").on(table.violationId)],
+  (table) => [
+    index("dorm_violation_changes_violation").on(table.violationId),
+    check(
+      "dorm_violation_changes_type_only_when_typed",
+      sql`(${table.action}::text = 'typed') = (${table.typeId} is not null) and (${table.typeId} is null) = (${table.points} is null)`,
+    ),
+  ],
+);
+
+/**
+ * The mark of a violation whose Binsik or TKS was not carried out, from
+ * the weekly file of BAM vercel: the day it was held, and who uploaded
+ * it and when. It is closed once, by "Sudah dilaksanakan", with who and
+ * when. A violation has one at most. The mark changes nothing of the
+ * violation, and its making and closing each have their line in the log
+ * of violations.
+ */
+export const dormFollowUpMarks = pgTable(
+  "dorm_follow_up_marks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    violationId: uuid()
+      .notNull()
+      .unique()
+      .references(() => dormViolations.id),
+    /** Tanggal laksana: the day the follow-up was held. */
+    heldDay: date().notNull(),
+    enteredBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    enteredAt: timestamp({ withTimezone: true }).notNull(),
+    closedBy: uuid().references(() => accounts.id),
+    closedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    index("dorm_follow_up_marks_open")
+      .on(table.heldDay)
+      .where(sql`${table.closedAt} is null`),
+    check(
+      "dorm_follow_up_marks_close_is_whole",
+      sql`(${table.closedBy} is null) = (${table.closedAt} is null)`,
+    ),
+    check(
+      "dorm_follow_up_marks_entered_from_its_day",
+      sql`(${table.enteredAt} at time zone 'Asia/Jakarta')::date >= ${table.heldDay}`,
+    ),
+    check(
+      "dorm_follow_up_marks_closed_after_entered",
+      sql`${table.closedAt} is null or ${table.closedAt} >= ${table.enteredAt}`,
+    ),
+  ],
 );
 
 /**
@@ -2019,12 +2826,12 @@ export const dormViolationAppeals = pgTable(
 /**
  * The call (panggilan klarifikasi) of a resident to explain, and the
  * warning letter (Surat Peringatan) Pengelola Asrama issues after it: SP
- * 1, or SP 2 with a proposal of a discipline punishment to Kepala Unit,
- * in a semester. A resident has one of each level per semester at most.
+ * 1, SP 2, or SP 3 with a proposal of a discipline punishment to Kepala
+ * Unit, in a semester. A resident has one of each level per semester at most.
  * The schedule is set by "Kirim panggilan" and may change until the SP
  * is issued; an SP may be issued without a call. Once issued, with who,
  * when and Hasil klarifikasi, the row cannot change, except that Kepala
- * Unit sets the handling of the proposal of an SP 2 once; the database
+ * Unit sets the handling of its proposal once; the database
  * refuses anything else. Every schedule, issue and handling has its
  * line in the log.
  */
@@ -2045,15 +2852,20 @@ export const dormWarningLetters = pgTable(
     /** Hasil klarifikasi; empty until the SP is issued. */
     result: text().notNull().default(""),
     /**
-     * Catatan pengajuan hukuman disiplin ke Kepala UPK, of an issued SP 2;
-     * empty when nothing was noted, and for SP 1.
+     * Whether a proposal of a discipline punishment went to Kepala Unit
+     * with it: every issued SP 3, and an SP 2 issued before there was one.
+     */
+    hasProposal: boolean().notNull().default(false),
+    /**
+     * Catatan pengajuan hukuman disiplin ke Kepala UPK; empty when nothing
+     * was noted, and for an SP without a proposal.
      */
     proposalNote: text().notNull().default(""),
     issuedBy: uuid().references(() => accounts.id),
     issuedAt: timestamp({ withTimezone: true }),
     /**
      * Catatan tindak lanjut of Kepala Unit, who and when, set together
-     * once on an issued SP 2: the proposal is Diproses then, and
+     * once on an SP with a proposal: it is Diproses then, and
      * Diajukan while they are empty.
      */
     handlingNote: text(),
@@ -2067,7 +2879,10 @@ export const dormWarningLetters = pgTable(
       table.level,
     ),
     index("dorm_warning_letters_period").on(table.periodId),
-    check("dorm_warning_letters_level_1_or_2", sql`${table.level} in (1, 2)`),
+    check(
+      "dorm_warning_letters_level_1_to_3",
+      sql`${table.level} in (1, 2, 3)`,
+    ),
     check(
       "dorm_warning_letters_call_is_whole",
       sql`(${table.callDay} is null) = (${table.callTime} is null) and (${table.callDay} is null) = (${table.callPlace} is null)`,
@@ -2085,8 +2900,16 @@ export const dormWarningLetters = pgTable(
       sql`${table.result} = '' or char_length(${table.result}) between ${sql.raw(String(RESULT_MIN_LENGTH))} and ${sql.raw(String(RESULT_MAX_LENGTH))}`,
     ),
     check(
-      "dorm_warning_letters_proposal_only_on_issued_sp2",
-      sql`${table.proposalNote} = '' or (${table.level} = 2 and ${table.issuedAt} is not null)`,
+      "dorm_warning_letters_proposal_only_on_issued_sp2_or_sp3",
+      sql`not ${table.hasProposal} or (${table.level} in (2, 3) and ${table.issuedAt} is not null)`,
+    ),
+    check(
+      "dorm_warning_letters_proposal_on_every_issued_sp3",
+      sql`${table.level} <> 3 or ${table.issuedAt} is null or ${table.hasProposal}`,
+    ),
+    check(
+      "dorm_warning_letters_proposal_note_only_with_proposal",
+      sql`${table.proposalNote} = '' or ${table.hasProposal}`,
     ),
     check(
       "dorm_warning_letters_proposal_note_length",
@@ -2097,8 +2920,8 @@ export const dormWarningLetters = pgTable(
       sql`(${table.handledAt} is null) = (${table.handledBy} is null) and (${table.handledAt} is null) = (${table.handlingNote} is null)`,
     ),
     check(
-      "dorm_warning_letters_handling_only_on_issued_sp2",
-      sql`${table.handledAt} is null or (${table.level} = 2 and ${table.issuedAt} is not null)`,
+      "dorm_warning_letters_handling_only_with_proposal",
+      sql`${table.handledAt} is null or ${table.hasProposal}`,
     ),
     check(
       "dorm_warning_letters_handling_note_length",
@@ -2135,10 +2958,12 @@ export const dormWarningLetterChanges = pgTable(
 );
 
 /**
- * A kelompok pengasuhan: students of one program studi, angkatan and
- * jalur, formed when they enter. A group is never erased: one whose
- * penetapan was cancelled is ended, with who and when. Its number is used
- * once among the groups of those three that are not ended.
+ * A kelompok pengasuhan: students of one Tahapan, program studi and
+ * jalur, of any angkatan. A group is never erased: one whose penetapan
+ * was cancelled is ended, with who and when, and so is one whose members
+ * a regrouping moved to new groups, a "Kelompok lama", whose mentor goes
+ * on with its attendance lists. Its number is used once among the groups
+ * of those three that are not ended.
  */
 export const mentorGroups = pgTable(
   "mentor_groups",
@@ -2147,27 +2972,46 @@ export const mentorGroups = pgTable(
     studyProgramId: integer()
       .notNull()
       .references(() => studyPrograms.id),
-    cohortYear: smallint().notNull(),
+    /**
+     * The angkatan of a group formed before groups went by Tahapan.
+     * Empty for any other: its members may be of any angkatan.
+     */
+    cohortYear: smallint(),
     entryPath: entryPath().notNull(),
+    /**
+     * The Tahapan its members are in: 1 for Penanaman to 4 for
+     * Pematangan.
+     */
+    stage: smallint().notNull(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
     startsOn: date().notNull(),
     endedAt: timestamp({ withTimezone: true }),
+    /**
+     * Who ended it. Empty for a group the app ended itself, when its last
+     * member moved on to another Tahapan at the start of a period.
+     */
     endedBy: uuid().references(() => accounts.id),
+    /**
+     * The regrouping that formed the group. It stays when that one is
+     * cancelled. Empty for a group of a penetapan.
+     */
+    formedIn: uuid().references(() => cohortAssignments.id),
   },
   (table) => [
-    uniqueIndex("mentor_groups_number_in_cohort")
-      .on(table.studyProgramId, table.cohortYear, table.entryPath, table.number)
+    uniqueIndex("mentor_groups_number_in_stage")
+      .on(table.studyProgramId, table.stage, table.entryPath, table.number)
       .where(sql`${table.endedAt} is null`),
     check("mentor_groups_number_from_1", sql`${table.number} >= 1`),
+    check("mentor_groups_stage_1_to_4", sql`${table.stage} between 1 and 4`),
     check(
       "mentor_groups_name_length",
       sql`char_length(${table.name}) between 1 and 40`,
     ),
     check(
-      "mentor_groups_ended_with_who_and_when",
-      sql`(${table.endedAt} is null) = (${table.endedBy} is null)`,
+      "mentor_groups_ended_with_when",
+      sql`${table.endedBy} is null or ${table.endedAt} is not null`,
     ),
   ],
 );
@@ -2202,8 +3046,16 @@ export const mentorGroupPastMembers = pgTable(
     studentId: uuid()
       .notNull()
       .references(() => students.id),
+    /**
+     * The regrouping that moved the student out: who the group held then.
+     * Empty for a student who left in any other way.
+     */
+    regroupedIn: uuid().references(() => cohortAssignments.id),
   },
-  (table) => [primaryKey({ columns: [table.groupId, table.studentId] })],
+  (table) => [
+    primaryKey({ columns: [table.groupId, table.studentId] }),
+    index("mentor_group_past_members_student").on(table.studentId),
+  ],
 );
 
 /**
@@ -2221,9 +3073,11 @@ export const mentorGroupMemberChanges = pgTable(
       .references(() => students.id),
     groupBefore: uuid().references(() => mentorGroups.id),
     groupAfter: uuid().references(() => mentorGroups.id),
-    changedBy: uuid()
-      .notNull()
-      .references(() => accounts.id),
+    /**
+     * Empty for a student the app took out itself, when they moved on to
+     * another Tahapan at the start of a period.
+     */
+    changedBy: uuid().references(() => accounts.id),
     changedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -2271,15 +3125,28 @@ export const mentorGroupMentors = pgTable(
 );
 
 /**
- * The penetapan of one angkatan: the groups being prepared for its new
- * students, until Kepala Unit fixes them. An angkatan has one at most. A
- * fixed one carries its decree number and the day its groups start.
+ * The penetapan of one Tahapan in one academic period: the groups being
+ * prepared for its Aktif students who have no kelompok, until Kepala
+ * Unit fixes them. A Tahapan has one at most in each period, and after it
+ * any number of regroupings, which form some of the groups in force anew
+ * and are prepared, fixed and cancelled in the same way. A fixed one
+ * carries its decree number and the day its groups start. One made
+ * before penetapan went by Tahapan names an angkatan instead, and is
+ * kept but no longer shown.
  */
 export const cohortAssignments = pgTable(
   "cohort_assignments",
   {
     id: uuid().primaryKey().defaultRandom(),
-    cohortYear: smallint().notNull(),
+    /** Set only on a penetapan made by angkatan, before Tahapan. */
+    cohortYear: smallint(),
+    /** The Tahapan: 1 for Penanaman to 4 for Pematangan. */
+    stage: smallint(),
+    periodId: uuid().references(() => academicPeriods.id),
+    /** 0 for the penetapan, and from 1 for each regrouping after it. */
+    round: smallint().notNull().default(0),
+    /** "Alasan perombakan". Only a regrouping has one. */
+    reason: text(),
     status: cohortAssignmentStatus().notNull().default("draft"),
     targetSize: smallint().notNull(),
     method: cohortAssignmentMethod().notNull(),
@@ -2295,6 +3162,24 @@ export const cohortAssignments = pgTable(
   },
   (table) => [
     unique("cohort_assignments_one_per_cohort").on(table.cohortYear),
+    unique("cohort_assignments_one_per_round").on(
+      table.stage,
+      table.periodId,
+      table.round,
+    ),
+    check("cohort_assignments_round_from_0", sql`${table.round} >= 0`),
+    check(
+      "cohort_assignments_regrouping_fixed_with_reason",
+      sql`${table.status} <> 'fixed' or ${table.round} = 0 or ${table.reason} is not null`,
+    ),
+    check(
+      "cohort_assignments_by_cohort_or_by_stage",
+      sql`(${table.cohortYear} is null) = (${table.stage} is not null) and (${table.stage} is null) = (${table.periodId} is null)`,
+    ),
+    check(
+      "cohort_assignments_stage_1_to_4",
+      sql`${table.stage} between 1 and 4`,
+    ),
     check(
       "cohort_assignments_target_size_from_one",
       sql`${table.targetSize} >= 1`,
@@ -2307,9 +3192,37 @@ export const cohortAssignments = pgTable(
 );
 
 /**
+ * The groups in force that a regrouping forms anew, each with "Pertemuan
+ * terakhir dengan pengasuh lama": the meetings of the period up to that
+ * number stay with its mentor, 0 for none. Once the regrouping is fixed
+ * the group is a "Kelompok lama".
+ */
+export const cohortAssignmentOldGroups = pgTable(
+  "cohort_assignment_old_groups",
+  {
+    assignmentId: uuid()
+      .notNull()
+      .references(() => cohortAssignments.id),
+    groupId: uuid()
+      .notNull()
+      .references(() => mentorGroups.id),
+    lastMeeting: smallint().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.assignmentId, table.groupId] }),
+    index("cohort_assignment_old_groups_group").on(table.groupId),
+    check(
+      "cohort_assignment_old_groups_last_meeting_in_range",
+      sql`${table.lastMeeting} between 0 and ${sql.raw(String(MEETINGS_PER_PERIOD))}`,
+    ),
+  ],
+);
+
+/**
  * A group of a penetapan while it is prepared, with the mentor chosen for
  * it. Its number is used once among the groups of its penetapan, program
- * studi and jalur. While fixed it names the kelompok pengasuhan it became.
+ * studi and jalur. While fixed it names the kelompok pengasuhan it
+ * became.
  */
 export const cohortAssignmentGroups = pgTable(
   "cohort_assignment_groups",
@@ -2322,6 +3235,11 @@ export const cohortAssignmentGroups = pgTable(
       .notNull()
       .references(() => studyPrograms.id),
     entryPath: entryPath().notNull(),
+    /**
+     * The angkatan of a group prepared before groups went by Tahapan.
+     * Empty for any other.
+     */
+    cohortYear: smallint(),
     number: smallint().notNull(),
     /** The name staff gave the group. Without one it is shown by its code. */
     name: text(),
@@ -2505,6 +3423,10 @@ export const mentorReplacements = pgTable(
     setAt: timestamp({ withTimezone: true }).notNull(),
     /** When the group got its new mentor. Empty while it waits for its day. */
     carriedOutAt: timestamp({ withTimezone: true }),
+    /**
+     * Empty for a replacement the app cancelled itself, with the group it
+     * ended.
+     */
     cancelledBy: uuid().references(() => accounts.id),
     cancelledAt: timestamp({ withTimezone: true }),
   },
@@ -2521,8 +3443,8 @@ export const mentorReplacements = pgTable(
       ),
     index("mentor_replacements_old_mentor").on(table.oldMentorId),
     check(
-      "mentor_replacements_cancelled_with_who_and_when",
-      sql`(${table.cancelledAt} is null) = (${table.cancelledBy} is null)`,
+      "mentor_replacements_cancelled_with_when",
+      sql`${table.cancelledBy} is null or ${table.cancelledAt} is not null`,
     ),
     check(
       "mentor_replacements_not_carried_out_and_cancelled",
@@ -3076,8 +3998,13 @@ export const activityAttendances = pgTable(
     status: activityAttendanceStatus().notNull(),
     /** Where the photo is in the file storage. Empty when none is kept. */
     photoKey: text().unique(),
-    /** When the photo was removed as old proof; from then on it is never served. */
+    /**
+     * When the photo was removed, as old proof or once it was no longer
+     * needed; from then on it is never served.
+     */
     fileRemovedAt: timestamp({ withTimezone: true }),
+    /** Why it was removed once no longer needed; empty for old proof. */
+    fileRemovedFor: activityFileRemoval(),
     sentAt: timestamp({ withTimezone: true }),
     /** What the history shows as Keterangan. Empty when nothing was noted. */
     note: text().notNull(),
@@ -3153,8 +4080,13 @@ export const activityClarifications = pgTable(
      * where no file storage is set.
      */
     fileKey: text().unique(),
-    /** When the file was removed as old proof; from then on it is never served. */
+    /**
+     * When the file was removed, as old proof or once the clarification
+     * was decided; from then on it is never served.
+     */
     fileRemovedAt: timestamp({ withTimezone: true }),
+    /** Why it was removed once decided; empty for old proof. */
+    fileRemovedFor: activityFileRemoval(),
     fileName: text().notNull(),
     fileContentType: text().notNull(),
     /** In bytes. */
@@ -3832,6 +4764,49 @@ export const fixedCharacterGrades = pgTable(
 );
 
 /**
+ * Whether a student's counselling is Open or Closed, and who changed it
+ * last and when. A student with none is Open. Never deleted: its log
+ * lines hold it.
+ */
+export const counsellingCases = pgTable(
+  "counselling_cases",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    status: counsellingCaseStatus().notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [unique("counselling_cases_one_per_student").on(table.studentId)],
+);
+
+/**
+ * Every change of a counselling status: who, when, and the status before
+ * and after. Rows here cannot be changed or deleted; the database refuses
+ * it.
+ */
+export const counsellingCaseChanges = pgTable(
+  "counselling_case_changes",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    caseId: uuid()
+      .notNull()
+      .references(() => counsellingCases.id),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+    statusBefore: counsellingCaseStatus().notNull(),
+    statusAfter: counsellingCaseStatus().notNull(),
+  },
+  (table) => [index("counselling_case_changes_case").on(table.caseId)],
+);
+
+/**
  * A student's one current consent to counselling: Menunggu, Disetujui,
  * Ditolak or Dicabut, with how a Disetujui was given, and who changed it
  * last and when. A student with none has not been asked. A new request
@@ -3922,6 +4897,19 @@ export const counsellingSchedules = pgTable(
     way: counsellingWay(),
     /** "Ceritakan singkat": read by Konselor only. */
     story: text(),
+    /**
+     * "Nomor WhatsApp" of a voluntary request, digits only from 62. None
+     * for an assignment, and for a request sent before it was asked.
+     */
+    whatsappNumber: text(),
+    /**
+     * The answers of "Skrining Kondisimu (SRQ-20)", one letter for each
+     * question in order: Y for Ya, N for Tidak. Read by Konselor only.
+     * None for an assignment, and for a request sent before it was asked.
+     */
+    srqAnswers: text(),
+    /** "Keterangan lebih lanjut yang ingin disampaikan" of the screening. */
+    srqNote: text(),
     /** "Pesan untuk mahasiswa" of the last time Konselor proposed. */
     counsellorMessage: text(),
     /** "Alasan" of the last time the student asked for another time. */
@@ -3940,6 +4928,13 @@ export const counsellingSchedules = pgTable(
      */
     penaltyId: uuid().references(() => disciplinePenalties.id),
     counsellorId: uuid().references(() => accounts.id),
+    /**
+     * The Konselor the student picked when registering, who alone may
+     * approve or propose a time while they hold the role. None for
+     * "Siapa saja yang tersedia", for an assignment, and for a request
+     * sent before the student could pick.
+     */
+    chosenCounsellorId: uuid().references(() => accounts.id),
     createdAt: timestamp({ withTimezone: true }).notNull(),
     changedBy: uuid()
       .notNull()
@@ -3955,12 +4950,32 @@ export const counsellingSchedules = pgTable(
     index("counselling_schedules_status").on(table.status, table.day),
     uniqueIndex("counselling_schedules_one_per_penalty").on(table.penaltyId),
     check(
+      "counselling_schedules_chosen_counsellor_of_voluntary",
+      sql`${table.chosenCounsellorId} is null or ${table.kind} = 'voluntary'`,
+    ),
+    check(
       "counselling_schedules_penalty_of_assignment",
       sql`${table.penaltyId} is null or ${table.kind} = 'assigned'`,
     ),
     check(
       "counselling_schedules_story_length",
       sql`char_length(${table.story}) <= ${sql.raw(String(COUNSELLING_STORY_MAX))}`,
+    ),
+    check(
+      "counselling_schedules_whatsapp_number",
+      sql`${table.whatsappNumber} ~ ${sql.raw(`'^62[0-9]{${WHATSAPP_DIGITS_MIN - 2},${WHATSAPP_DIGITS_MAX - 2}}$'`)}`,
+    ),
+    check(
+      "counselling_schedules_srq_answers",
+      sql`${table.srqAnswers} ~ ${sql.raw(`'^[${SRQ_YES}${SRQ_NO}]{${SRQ_COUNT}}$'`)}`,
+    ),
+    check(
+      "counselling_schedules_srq_with_note",
+      sql`(${table.srqAnswers} is null) = (${table.srqNote} is null)`,
+    ),
+    check(
+      "counselling_schedules_srq_note_length",
+      sql`char_length(${table.srqNote}) <= ${sql.raw(String(SRQ_NOTE_CHARS_MAX))}`,
     ),
     check(
       "counselling_schedules_message_length",
@@ -4061,6 +5076,12 @@ export const counsellingSessions = pgTable(
     notes: text().notNull(),
     followUp: counsellingFollowUp().notNull(),
     nextDay: date({ mode: "string" }),
+    /**
+     * Whether the student is asked for "Evaluasi Penyelenggaraan
+     * Konseling" of it: every session written from when it was asked
+     * on, and none written before.
+     */
+    asksEvaluation: boolean().notNull().default(false),
     writtenBy: uuid()
       .notNull()
       .references(() => accounts.id),
@@ -4115,6 +5136,69 @@ export const counsellingSessionChanges = pgTable(
     index("counselling_session_changes_session").on(
       table.sessionId,
       table.changedAt,
+    ),
+  ],
+);
+
+/**
+ * "Konselor yang bertugas": the weekdays each Konselor is on duty, 1 for
+ * Senin to 5 for Jumat, set by Kepala Unit. A Konselor with no row, or
+ * with no day, is not on duty. The row stays when the account loses the
+ * role Konselor, so its days come back with the role. Only the last
+ * change is kept.
+ */
+export const counsellorDuties = pgTable(
+  "counsellor_duties",
+  {
+    accountId: uuid()
+      .primaryKey()
+      .references(() => accounts.id),
+    days: smallint().array().notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    check(
+      "counsellor_duties_senin_to_jumat",
+      sql`${table.days} <@ array[${sql.raw(DUTY_DAYS.join(", "))}]::smallint[]`,
+    ),
+  ],
+);
+
+/**
+ * "Evaluasi Penyelenggaraan Konseling" the student of a session sent: a
+ * score for each statement and "Saran/Masukan". One per session at most,
+ * and never changed once sent. Read only as a recap per semester, never
+ * per student or per Konselor.
+ */
+export const counsellingEvaluations = pgTable(
+  "counselling_evaluations",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    sessionId: uuid()
+      .notNull()
+      .references(() => counsellingSessions.id),
+    /** The score of each statement, in the order of the statements. */
+    scores: smallint().array().notNull(),
+    /** "Saran/Masukan". */
+    suggestion: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("counselling_evaluations_one_per_session").on(table.sessionId),
+    check(
+      "counselling_evaluations_a_score_for_each_statement",
+      sql`cardinality(${table.scores}) = ${sql.raw(String(EVALUATION_STATEMENTS.length))}
+        and array_position(${table.scores}, null) is null
+        and ${sql.raw(String(EVALUATION_LOWEST))} <= all(${table.scores})
+        and ${sql.raw(String(EVALUATION_HIGHEST))} >= all(${table.scores})`,
+    ),
+    check(
+      "counselling_evaluations_suggestion_length",
+      sql`btrim(${table.suggestion}) <> ''
+        and char_length(${table.suggestion}) <= ${sql.raw(String(EVALUATION_SUGGESTION_CHARS_MAX))}`,
     ),
   ],
 );
@@ -5007,13 +6091,51 @@ export const dormHealthStatus = pgEnum(
   DORM_HEALTH_STATUSES,
 );
 
+export const dormCareRoomKind = pgEnum("dorm_care_room_kind", CARE_ROOM_KINDS);
+
+/**
+ * "Ruang perawatan" on Asrama > Kesehatan: the isolation and difabel
+ * rooms staff may give a resident in Isolasi Asrama. A removed room is
+ * marked with who and when: it is no longer offered, and past stays keep
+ * its name. Two rooms on the list never share a name.
+ */
+export const dormCareRooms = pgTable(
+  "dorm_care_rooms",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: text().notNull(),
+    kind: dormCareRoomKind().notNull(),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_care_rooms_one_name")
+      .on(sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
+    check(
+      "dorm_care_rooms_name_length",
+      sql`char_length(${table.name}) between 1 and ${sql.raw(String(CARE_ROOM_NAME_MAX))}`,
+    ),
+    check(
+      "dorm_care_rooms_removal_is_whole",
+      sql`(${table.removedBy} is null) = (${table.removedAt} is null)`,
+    ),
+  ],
+);
+
 /**
  * Where a dorm resident is cared for now, "Status" on Asrama > Kesehatan,
  * as staff set it last, with who set it and when. A resident without a
  * row has none yet. It belongs to the resident, not to a health note.
  * Removed with the resident's notes, it is marked with who and when and
  * read as none, until a status is set again. Never deleted: every change,
- * a removal among them, is in its log.
+ * a removal among them, is in its log. The room is of Isolasi Asrama
+ * alone; who and when are of the status, so a move to another room keeps
+ * them and is told by the log.
  */
 export const dormHealthStatuses = pgTable(
   "dorm_health_statuses",
@@ -5022,6 +6144,7 @@ export const dormHealthStatuses = pgTable(
       .primaryKey()
       .references(() => students.id),
     status: dormHealthStatus().notNull(),
+    roomId: uuid().references(() => dormCareRooms.id),
     changedBy: uuid()
       .notNull()
       .references(() => accounts.id),
@@ -5034,12 +6157,16 @@ export const dormHealthStatuses = pgTable(
       "dorm_health_statuses_removal_is_whole",
       sql`(${table.removedBy} is null) = (${table.removedAt} is null)`,
     ),
+    check(
+      "dorm_health_statuses_room_is_of_isolation",
+      sql`${table.roomId} is null or ${table.status} = 'dorm_isolation'`,
+    ),
   ],
 );
 
 /**
- * Every change of a dorm health status: who, when, and the status before
- * and after; a resident's first change, or the first after a removal,
+ * Every change of a dorm health status or of its room: who, when, and
+ * the status and the room before and after; a resident's first change, or the first after a removal,
  * has none before it, and a removal has none after it. Rows here cannot
  * be changed or deleted; the database refuses it.
  */
@@ -5052,6 +6179,8 @@ export const dormHealthStatusChanges = pgTable(
       .references(() => students.id),
     statusBefore: dormHealthStatus(),
     statusAfter: dormHealthStatus(),
+    roomBefore: uuid().references(() => dormCareRooms.id),
+    roomAfter: uuid().references(() => dormCareRooms.id),
     changedBy: uuid()
       .notNull()
       .references(() => accounts.id),
@@ -5064,7 +6193,65 @@ export const dormHealthStatusChanges = pgTable(
     ),
     check(
       "dorm_health_status_changes_differs",
-      sql`${table.statusBefore} is distinct from ${table.statusAfter}`,
+      sql`(${table.statusBefore}, ${table.roomBefore}) is distinct from (${table.statusAfter}, ${table.roomAfter})`,
+    ),
+    check(
+      "dorm_health_status_changes_rooms_are_of_isolation",
+      sql`(${table.roomBefore} is null or ${table.statusBefore} is not distinct from 'dorm_isolation') and (${table.roomAfter} is null or ${table.statusAfter} is not distinct from 'dorm_isolation')`,
+    ),
+  ],
+);
+
+export const announcementCategory = pgEnum(
+  "announcement_category",
+  POSTER_CATEGORIES,
+);
+
+/**
+ * The posters of Pengumuman. Each runs on Profil saya of the students it
+ * is for, from its first day to its last, both included. Where its picture is in
+ * the file storage is empty for a sample poster until the sample
+ * pictures are added. A removed poster is deleted, with its picture.
+ */
+export const announcementPosters = pgTable(
+  "announcement_posters",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    title: text().notNull(),
+    category: announcementCategory().notNull(),
+    description: text(),
+    startsOn: date().notNull(),
+    endsOn: date().notNull(),
+    /** The angkatan it is for; empty for every angkatan. */
+    cohortYears: smallint().array().notNull().default(sql`'{}'`),
+    /**
+     * The study programs it is for; empty for every one. Each is checked
+     * to exist when the poster is saved.
+     */
+    studyProgramIds: integer().array().notNull().default(sql`'{}'`),
+    pictureKey: text().unique(),
+    addedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    addedAt: timestamp({ withTimezone: true }).notNull(),
+    changedBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    changedAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("announcement_posters_days").on(table.startsOn, table.endsOn),
+    check(
+      "announcement_posters_days_in_order",
+      sql`${table.startsOn} <= ${table.endsOn}`,
+    ),
+    check(
+      "announcement_posters_cohort_years_without_empty",
+      sql`array_position(${table.cohortYears}, null) is null`,
+    ),
+    check(
+      "announcement_posters_study_programs_without_empty",
+      sql`array_position(${table.studyProgramIds}, null) is null`,
     ),
   ],
 );

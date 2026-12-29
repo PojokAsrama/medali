@@ -3,9 +3,9 @@ import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { dormRoomPlaces, students } from "@/db/schema";
-import { readDormCohorts } from "@/dorms/dorm-cohorts";
+import { readDormDay } from "@/dorms/dorm-day";
 import { DORM_NAMES, type DormId } from "@/dorms/dorms";
-import { takesRoomIn } from "@/dorms/resident-condition";
+import { type DormDay, takesRoomIn } from "@/dorms/resident-condition";
 import {
   type RoomInDorm,
   readCompanionRoom,
@@ -60,7 +60,7 @@ export interface SentPlace {
 
 async function place(
   tx: Database,
-  dormCohorts: number[],
+  dormDay: DormDay,
   roomId: string,
   studentId: string,
 ): Promise<Parsed<string>> {
@@ -69,7 +69,7 @@ async function place(
   const [resident] = await tx
     .select({ name: students.name })
     .from(students)
-    .where(and(eq(students.id, studentId), takesRoomIn(room.dorm, dormCohorts)))
+    .where(and(eq(students.id, studentId), takesRoomIn(room.dorm, dormDay)))
     // Enough to keep the other saves that give this student a room out,
     // without making a save that only points at the student wait.
     .for("no key update");
@@ -77,7 +77,7 @@ async function place(
   // Only once the student is held, as placing a kakak pendamping does: a
   // place this student left behind may be in this very room, and deleting
   // it first would make two placings of the student wait for each other.
-  await freeStalePlaces(tx, dormCohorts, room.id, [studentId]);
+  await freeStalePlaces(tx, dormDay, room.id, [studentId]);
   const companionRoom = await readCompanionRoom(tx, studentId);
   if (companionRoom) return placedAsCompanion(companionRoom);
   if ((await countTaken(tx, room.id)) >= room.capacity) return ROOM_FULL;
@@ -114,9 +114,9 @@ export async function placeResident(
   if (!roomId.ok) return roomId;
   const studentId = parseId(sent.studentId);
   if (!studentId.ok) return studentId;
-  const dormCohorts = await readDormCohorts(db, day);
-  if (dormCohorts === null) return NO_PERIOD;
+  const dormDay = await readDormDay(db, day);
+  if (dormDay === null) return NO_PERIOD;
   return db.transaction((tx) =>
-    place(tx, dormCohorts, roomId.value, studentId.value),
+    place(tx, dormDay, roomId.value, studentId.value),
   );
 }

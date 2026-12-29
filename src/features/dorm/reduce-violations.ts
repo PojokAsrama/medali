@@ -27,6 +27,7 @@ import {
 } from "./reduction-rules";
 import type { CallAfter } from "./reduction-words";
 import { APPEAL_OF_VIOLATION } from "./violation-announcement";
+import { FROM_FILE, NOT_REMOVED } from "./violation-conditions";
 import { REDUCTIONS_PER_SEND_MAX } from "./violation-ids";
 import { readStandingOf, readWarningSemester } from "./warning-standing";
 
@@ -106,10 +107,12 @@ function lockPicked(tx: Database, picked: CheckedReduction, visible: SQL) {
     .select({
       id: dormViolations.id,
       day: dormViolations.day,
+      punishment: dormViolations.punishment,
       announcedAt: dormViolations.announcedAt,
       cancelledAt: dormViolations.cancelledAt,
       reducedAt: dormViolations.reducedAt,
       appeal: dormViolationAppeals.status,
+      fromFile: FROM_FILE,
     })
     .from(dormViolations)
     .innerJoin(students, eq(students.id, dormViolations.studentId))
@@ -118,6 +121,7 @@ function lockPicked(tx: Database, picked: CheckedReduction, visible: SQL) {
       and(
         inArray(dormViolations.id, picked.violationIds),
         eq(dormViolations.studentId, picked.studentId),
+        NOT_REMOVED,
         visible,
       ),
     )
@@ -168,7 +172,7 @@ async function standingAfter(
   if (semester === null) return null;
   const found = await readStandingOf(db, semester, visible, studentId, now);
   if (found === null) return null;
-  return { counted: found.counted, level: found.level };
+  return { counted: found.counted, points: found.points, level: found.level };
 }
 
 /**

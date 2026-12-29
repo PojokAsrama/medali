@@ -1,5 +1,7 @@
 import type { CampusMoment } from "@/academic-periods/campus-clock";
 import type { DormId } from "@/dorms/dorms";
+import type { CommanderDorm } from "@/dorms/floor-commanders";
+import { heldOn } from "./activity-days";
 import type { ActivityRow } from "./activity-row";
 import { activityState, type Held } from "./activity-state";
 import type { CountMark, CountMarks } from "./count-ids";
@@ -41,13 +43,23 @@ export const NOT_COUNTED_YET = 0;
 /** "Penghitungan kehadiran" for the activity chosen among the day's. */
 export type CountPanelView =
   | { kind: "not_started"; activity: ActivityRow }
-  /** One whose attendance the floor commanders fill, not BAM. */
+  /** One whose attendance is filled by floor, and not by this account. */
   | { kind: "by_commanders"; activity: ActivityRow }
   /**
-   * One whose attendance the floor commanders fill, for staff who may
-   * fill any floor: the floor picked, or null before one is.
+   * One whose attendance is filled by floor, for an account that may
+   * fill floors: the dorms whose floors they may fill, and the floor
+   * picked, or null before one of those is.
    */
-  | { kind: "floors"; activity: ActivityRow; floor: FloorPanelView | null }
+  | {
+      kind: "floors";
+      activity: ActivityRow;
+      dorms: readonly CommanderDorm[];
+      floor: FloorPanelView | null;
+      /** Whether the account may make the report of the floor picked. */
+      mayReport: boolean;
+      /** Whether "Laporan akumulasi" is offered for the activity. */
+      mayRecap: boolean;
+    }
   | {
       kind: "open";
       activity: ActivityRow;
@@ -98,7 +110,7 @@ export function chosenActivity(
   const wanted = activities.find((activity) => activity.id === wantedId);
   if (wanted) return wanted;
   const started = activities.filter((activity) =>
-    hasStarted({ ...activity, day }, now),
+    hasStarted({ ...heldOn(activity, day), day }, now),
   );
   return started.at(-1) ?? activities[0] ?? null;
 }

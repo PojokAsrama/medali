@@ -5,26 +5,32 @@ import type { AttendanceGroup } from "./attendance-groups";
 /** A group as "Kelompok pengasuhan" offers it. */
 export interface GroupChoice {
   id: string;
-  /** Such as "KP 24-D3PJK-01". */
+  /** Such as "KP T3-D3PJK-01". */
   code: string;
   /** The mentor of today with the gelar, or a dash for a group without one. */
   mentor: string;
+  /** Whether it is a "Kelompok lama". */
+  isOld?: boolean;
 }
 
 const NO_MENTOR = "-";
 
 /** A group an account may read, as "Kelompok pengasuhan" offers it. */
-export function groupChoiceOf(group: AttendanceGroup): GroupChoice {
-  return {
+export function groupChoiceOf(
+  group: AttendanceGroup & { old?: unknown },
+): GroupChoice {
+  const choice = {
     id: group.id,
     code: groupName(group),
     mentor: group.mentor ? mentorLabel(group.mentor) : NO_MENTOR,
   };
+  return group.old ? { ...choice, isOld: true } : choice;
 }
 
 /** A group as the choice names it: its code, then its mentor of today. */
 export function choiceWords(group: GroupChoice): string {
-  return `${group.code} · ${group.mentor}`;
+  const words = `${group.code} · ${group.mentor}`;
+  return group.isOld ? `${words} · Kelompok lama` : words;
 }
 
 /**

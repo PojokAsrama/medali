@@ -1,77 +1,64 @@
 import Link from "next/link";
+import { stageName } from "@/academic-periods/stages";
 import shared from "@/ui/data-screen.module.css";
 import { PressableRow } from "@/ui/pressable-row";
 import pressable from "@/ui/pressable-row.module.css";
-import { cohortAddress } from "./assignment-address";
+import { stageAddress } from "./assignment-address";
 import { NOT_FORMED_TITLE, STATUS_TITLES } from "./assignment-steps";
 import styles from "./cohort-assignments.module.css";
-import type { ListedCohort } from "./cohort-rows";
+import type { ListedStage } from "./cohort-rows";
 
-function CohortRow({
-  cohort,
-  isChosen,
-}: {
-  cohort: ListedCohort;
-  isChosen: boolean;
-}) {
-  const address = cohortAddress(cohort.cohortYear);
+function StageRow({ row, isChosen }: { row: ListedStage; isChosen: boolean }) {
+  const address = stageAddress(row.stage);
   return (
     <PressableRow address={address} opens="page">
-      <td data-title="Angkatan">
+      <td data-title="Tahapan">
         <Link
           href={address}
           className={pressable.open}
           aria-current={isChosen ? "true" : undefined}
         >
-          <b>{cohort.cohortYear}</b>
-        </Link>{" "}
-        {cohort.isNewest && <span className={shared.badge}>terbaru</span>}
+          <b>{stageName(row.stage)}</b>
+        </Link>
       </td>
       <td data-title="Mahasiswa aktif">
-        {cohort.students.toLocaleString("id-ID")}
+        {row.students.toLocaleString("id-ID")}
       </td>
       <td data-title="Status penetapan">
-        {cohort.status === null ? (
+        {row.status === null ? (
           <span className={styles.sub}>{NOT_FORMED_TITLE}</span>
         ) : (
-          <span className={shared.badge}>{STATUS_TITLES[cohort.status]}</span>
+          <span className={shared.badge}>{STATUS_TITLES[row.status]}</span>
         )}
       </td>
     </PressableRow>
   );
 }
 
-/** The "Angkatan" list. Pressing a row chooses that angkatan. */
-export function CohortTable({
-  cohorts,
-  chosenYear,
+/** The "Tahapan" list. Pressing a row chooses that Tahapan. */
+export function StageTable({
+  rows,
+  chosenStage,
 }: {
-  cohorts: ListedCohort[];
-  chosenYear: number | null;
+  rows: ListedStage[];
+  chosenStage: number | null;
 }) {
-  if (cohorts.length === 0) {
-    return (
-      <p className={shared.empty}>
-        Tidak ada angkatan yang menunggu penetapan.
-      </p>
-    );
-  }
   return (
     <div className={shared.tableWrap}>
       <table className={`${shared.table} ${shared.stacked} ${styles.cohorts}`}>
         <thead>
           <tr>
-            <th>Angkatan</th>
+            <th>Tahapan</th>
             <th>Mahasiswa aktif</th>
             <th>Status penetapan</th>
           </tr>
         </thead>
         <tbody>
-          {cohorts.map((cohort) => (
-            <CohortRow
-              key={cohort.cohortYear}
-              cohort={cohort}
-              isChosen={cohort.cohortYear === chosenYear}
+          {rows.map((row) => (
+            <StageRow
+              key={row.stage}
+              row={row}
+              isChosen={row.stage === chosenStage}
             />
           ))}
         </tbody>

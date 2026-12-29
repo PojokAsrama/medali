@@ -1,0 +1,49 @@
+/*
+ * The colours of the menu Asrama, taken from the BAM profile web. They
+ * replace those of `tokens.css` while a page inside `data-look="dorm"`
+ * shows, for the side menu too. The colours of a status and of the zones
+ * of violation points are not here, as they carry a meaning.
+ */
+:root:has([data-look="dorm"]) {
+  --navy: #0a1f44;
+  --navy2: #0f2a5c;
+  --navy3: #1f50bb;
+  --gold: #6fa8ff;
+  --gold2: #8db4ff;
+  --goldsoft: #dce7fb;
+  --gold-ink: #1f50bb;
+  --bg: #eef3fa;
+  --surface2: #f6f9fd;
+  --line: #dde5f1;
+  --line2: #e8eef7;
+  --ink: #0a1f44;
+  --muted: #56657d;
+  --side: #0a1f44;
+  --sideink: #dce7fb;
+  --sidemuted: #c5d3ea;
+  --sideactive: rgba(111, 168, 255, 0.2);
+  --shadow:
+    0 1px 2px rgba(10, 31, 68, 0.06), 0 12px 32px -12px rgba(10, 31, 68, 0.18);
+}
+
+/* The BAM profile web has no dark mode: these are of the Sisfo dashboard. */
+@media (prefers-color-scheme: dark) {
+  :root:has([data-look="dorm"]) {
+    --navy: #cfdffc;
+    --navy2: #8fb4fa;
+    --navy3: #5b91f5;
+    --gold: #6fa8ff;
+    --gold2: #8fb4fa;
+    --goldsoft: #15294a;
+    --gold-ink: #8fb4fa;
+    --bg: #08121f;
+    --surface: #0f1d31;
+    --surface2: #13253e;
+    --line: #20344f;
+    --line2: #1a2c47;
+    --ink: #e7eefb;
+    --muted: #93a4c0;
+    --side: #06101e;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}

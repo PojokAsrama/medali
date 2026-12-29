@@ -17,10 +17,10 @@ export const NOTES_ALREADY_REMOVED = {
 
 /** The question asked before a resident's notes are removed. */
 export function removeNotesQuestion(name: string): string {
-  return `Hapus semua catatan kesehatan dan status ${name}? Catatan tidak akan tampil lagi.`;
+  return `Hapus semua catatan kesehatan, status, dan riwayat perawatan ${name}? Semuanya tidak akan tampil lagi.`;
 }
 
 /** What a removal says: whose notes and status are gone. */
 export function notesRemovedMessage(name: string): string {
-  return `Catatan kesehatan dan status ${name} dihapus.`;
+  return `Catatan kesehatan, status, dan riwayat perawatan ${name} dihapus.`;
 }

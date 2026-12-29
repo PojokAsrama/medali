@@ -15,10 +15,12 @@ function hoursLater(hours: number): Date {
 }
 
 const GONE_UP = {
+  punishment: "warning" as const,
   announcedAt: ANNOUNCED,
   cancelledAt: null,
   reducedAt: null,
   appeal: null,
+  fromFile: false,
 };
 
 describe("reductionReasonFault", () => {
@@ -50,12 +52,29 @@ describe("reductionStanding", () => {
     expect(reductionStanding(GONE_UP, hoursLater(2))).toBe("not_escalated");
   });
 
+  it("lets one from a violation file be reduced from its announcement, never before", () => {
+    const fromFile = { ...GONE_UP, fromFile: true };
+
+    expect(reductionStanding(fromFile, ANNOUNCED)).toBe("reducible");
+    expect(reductionStanding(fromFile, hoursLater(-1))).toBe("not_escalated");
+  });
+
   it("refuses one whose appeal waits or was accepted", () => {
     for (const appeal of ["waiting", "accepted"] as const) {
       expect(reductionStanding({ ...GONE_UP, appeal }, hoursLater(30))).toBe(
         "not_escalated",
       );
     }
+  });
+
+  it("refuses Klarifikasi ke BAM, as it never goes up", () => {
+    const clarification = {
+      ...GONE_UP,
+      punishment: "bam_clarification" as const,
+    };
+    expect(reductionStanding(clarification, hoursLater(30))).toBe(
+      "not_escalated",
+    );
   });
 
   it("refuses one cancelled, and one reduced already", () => {

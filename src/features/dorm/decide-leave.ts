@@ -5,6 +5,7 @@ import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormLeaves } from "@/db/schema";
 import { WRITTEN_NOW } from "@/db/written-now";
+import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
 import { lettersIn } from "@/ui/letters-in";
 import { DECISION_NOTE_MAX_LENGTH, type LeaveStatus } from "./leave-ids";
@@ -15,6 +16,7 @@ import {
   REJECTION_NEEDS_NOTE,
   tooLateToDecide,
 } from "./leave-messages";
+import { removeLeaveAttachments } from "./remove-leave-pictures";
 
 /** What "Setujui" and "Tolak" make a request. */
 const DECISIONS: Record<string, LeaveStatus> = {
@@ -54,10 +56,11 @@ function checked(
  * not decide, BAM - BPHK among them, and for a request that no longer
  * waits. The database changes it only while it waits, so a decision and
  * a cancel at the same moment never both win: the second waits for the
- * first, then is refused.
+ * first, then is refused. A decided request loses its picture at once.
  */
 export async function decideLeave(
   db: Database,
+  store: FileStore | null,
   actor: Pick<Account, "id" | "roles">,
   id: string,
   decision: string,
@@ -78,7 +81,10 @@ export async function decideLeave(
     })
     .where(and(eq(dormLeaves.id, id), eq(dormLeaves.status, "submitted")))
     .returning({ id: dormLeaves.id });
-  if (decided.length > 0) return { ok: true, value: status };
+  if (decided.length > 0) {
+    await removeLeaveAttachments(db, store, eq(dormLeaves.id, id));
+    return { ok: true, value: status };
+  }
   const [kept] = await db
     .select({ status: dormLeaves.status })
     .from(dormLeaves)

@@ -22,6 +22,7 @@ import {
   readPenaltyAssignmentOf,
   readPenaltyAssignments,
 } from "./penalty-assignments";
+import { closeTestCase, testCaseStatus } from "./test-cases";
 import { addTestActor, addTestPeople } from "./test-consents";
 
 const inTestDatabase = withTestDatabase();
@@ -100,6 +101,17 @@ describe("Tugaskan konseling from a discipline penalty", () => {
         createdAt: NOW,
       });
       expect(JSON.stringify(assignment)).not.toContain("Uraian rahasia");
+    });
+  });
+
+  it("opens the student's Closed counselling again", async () => {
+    await inTestDatabase(async (db) => {
+      const { punished, pembina, penaltyId } = await addRecords(db);
+      await closeTestCase(db, punished, pembina.id);
+
+      await assignFromPenalty(db, pembina, penaltyId, "", NOW);
+
+      expect(await testCaseStatus(db, punished)).toBe("open");
     });
   });
 

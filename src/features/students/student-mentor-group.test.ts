@@ -20,7 +20,7 @@ const inTestDatabase = withTestDatabase();
 const GROUP = {
   id: "00000000-0000-4000-8000-000000000001",
   studyProgramId: 7,
-  cohortYear: 2026,
+  stage: 1,
   entryPath: "regular",
   number: 1,
   programCode: "D3PJK",
@@ -146,7 +146,7 @@ describe("readStudentMentorGroup", () => {
       expect(await readStudentMentorGroup(db, studentId)).toEqual({
         id: groupId,
         studyProgramId: program,
-        cohortYear: 2026,
+        stage: 1,
         entryPath: "regular",
         number: 3,
         programCode: "UJIKP",

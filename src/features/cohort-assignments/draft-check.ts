@@ -19,7 +19,7 @@ export interface DraftCheck {
   withoutMentor: number;
   /** How many groups hold no student. */
   withoutMembers: number;
-  /** How many waiting students of the angkatan are in no group. */
+  /** How many students the draft needs are in no group. */
   studentsOutside: number;
   /** How many members changed program studi or jalur after they were placed. */
   membersInWrongGroup: number;
@@ -31,8 +31,8 @@ export interface DraftCheck {
  * Checks the groups of a penetapan. It may be submitted and fixed only
  * when it has groups, every group has a mentor and at least one member,
  * one mentor may hold several groups, every waiting student of the
- * angkatan is in a group, and no member changed program studi or jalur
- * after they were placed. A group of any size holds nothing back.
+ * Tahapan is in a group, no member changed program studi or jalur after
+ * they were placed. A group of any size holds nothing back.
  */
 export function checkDraft(
   groups: GroupToCheck[],
@@ -58,18 +58,19 @@ interface StoredGroup extends PlacedGroup {
 
 /**
  * The check of the groups of a draft as they are saved, against the
- * students of the angkatan who wait for a group today.
+ * students it may hold and those it needs today.
  */
 export function checkOfGroups(
   groups: StoredGroup[],
-  waiting: PlacedStudent[],
+  allowed: PlacedStudent[],
+  needed: PlacedStudent[] = allowed,
 ): DraftCheck {
   return checkDraft(
     groups.map((group) => ({
       mentorId: group.mentor?.id ?? null,
       members: group.members.length,
     })),
-    countDraftStudents(groups, waiting),
+    countDraftStudents(groups, allowed, needed),
   );
 }
 
@@ -90,12 +91,12 @@ function heldBackWords(check: DraftCheck): string[] {
   }
   if (check.studentsOutside > 0) {
     words.push(
-      `${check.studentsOutside} mahasiswa angkatan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau unggah berkas kelompok lagi.`,
+      `${check.studentsOutside} mahasiswa tahapan ini belum masuk kelompok mana pun pada draf. Tambahkan lewat "Tambah anggota", atau bentuk kelompok lagi.`,
     );
   }
   if (check.membersInWrongGroup > 0) {
     words.push(
-      `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau unggah berkas kelompok lagi.`,
+      `${check.membersInWrongGroup} mahasiswa pada draf sudah berganti program studi atau jalur. Pindahkan ke kelompok yang sesuai, atau bentuk kelompok lagi.`,
     );
   }
   return words;
