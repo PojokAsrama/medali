@@ -55,4 +55,4 @@ None.
 
 - [x] 1. The requests and sessions that wait are read, for Konselor only.
 - [x] 2. The tab "Tugas Saya" with its numbers, requests and sessions.
-- [ ] 3. The dorm referrals not yet followed up, with their links.
+- [x] 3. The dorm referrals not yet followed up, with their links.

@@ -56,6 +56,15 @@ const ACTIVE_SCHEDULE = sql<ScheduleStatus | null>`(
   limit 1
 )`;
 
+/** The student row was never asked for consent and has no active request. */
+const NOT_FOLLOWED_UP = and(
+  sql`not exists (
+    select 1 from ${counsellingConsents}
+    where ${counsellingConsents.studentId} = ${students.id}
+  )`,
+  sql`${ACTIVE_SCHEDULE} is null`,
+);
+
 interface ReadRow extends Omit<ReferralRow, "dorm" | "room"> {
   dorm: DormId | null;
   floor: number | null;
@@ -80,21 +89,25 @@ function referralRow(row: ReadRow): ReferralRow {
  * dirujuk ke konselor", the newest mark first. Each row holds only what
  * the list shows, including the student's consent and active request.
  * Null, with nothing read, for an account without the right to read
- * dorm referrals. `today` is today on campus.
+ * dorm referrals. `today` is today on campus. `only` narrows it to the
+ * referrals not followed up yet, and to fewer rows a page.
  */
 export async function readDormReferrals(
   db: Database,
   actor: AccountForAccess,
   page: number,
   today: string,
+  only: { notFollowedUp?: boolean; pageSize?: number } = {},
 ): Promise<ReferralList | null> {
   const reach = referralReachOf(actor);
   if (reach === null) return null;
+  const pageSize = only.pageSize ?? REFERRALS_PAGE_SIZE;
   const dorm = dormInSql(await readDormDay(db, today));
   const where = and(
     reach,
     eq(mentalHealthMarks.category, "refer"),
     sql`${dorm} is not null`,
+    only.notFollowedUp ? NOT_FOLLOWED_UP : undefined,
   );
   const [found] = await db
     .select({ matching: count() })
@@ -102,7 +115,7 @@ export async function readDormReferrals(
     .innerJoin(students, eq(students.id, mentalHealthMarks.studentId))
     .where(where);
   const matching = found?.matching ?? 0;
-  const shown = pageWithin(page, matching, REFERRALS_PAGE_SIZE);
+  const shown = pageWithin(page, matching, pageSize);
   const rows: ReadRow[] = await db
     .select({
       studentId: students.id,
@@ -133,7 +146,7 @@ export async function readDormReferrals(
     )
     .where(where)
     .orderBy(desc(mentalHealthMarks.changedAt), asc(students.id))
-    .limit(REFERRALS_PAGE_SIZE)
-    .offset((shown - 1) * REFERRALS_PAGE_SIZE);
+    .limit(pageSize)
+    .offset((shown - 1) * pageSize);
   return { rows: rows.map(referralRow), matching, page: shown };
 }

@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { roomWords } from "@/health-notes/health-words";
 import shared from "@/ui/data-screen.module.css";
+import { DAY } from "@/ui/day";
 import { NumberCard, NumberCards } from "@/ui/number-cards";
 import { TaskPanel, TaskStudent, TaskTable } from "./counselling-task-part";
 import type {
@@ -9,12 +11,16 @@ import type {
 } from "./counselling-tasks-view";
 import { markAddress, SCHEDULES_PLACE } from "./month-calendar-address";
 import { monthOfDay } from "./month-grid";
+import { studentPickAddress } from "./pick-address";
+import { referralAddress } from "./referral-address";
+import type { ReferralList, ReferralRow } from "./referral-view";
 import { scheduleListAddress } from "./schedule-address";
 import { KindBadge, ScheduleBadge } from "./schedule-card-parts";
 import { NO_TIME_YET, timeWords } from "./schedule-words";
 
 const TO_SCHEDULE = "Pengajuan perlu dijadwalkan";
 const TO_CLOSE = "Sesi perlu diselesaikan";
+const REFERRALS = "Rujukan asrama belum ditindaklanjuti";
 const UPCOMING = "Sesi saya 7 hari ke depan";
 
 const ALL_TO_SCHEDULE = {
@@ -80,15 +86,53 @@ function ScheduleTaskPanel({
   );
 }
 
+function ReferralTaskRow({ row }: { row: ReferralRow }) {
+  return (
+    <tr>
+      <TaskStudent name={row.name} nim={row.nim} />
+      <td data-title="Kamar">{roomWords(row.dorm, row.room)}</td>
+      <td data-title="Ditandai">{DAY.format(row.markedAt)}</td>
+      <td className={shared.rowActions}>
+        <Link href={studentPickAddress(row.studentId)} className={shared.quiet}>
+          Tindak lanjuti
+        </Link>
+      </td>
+    </tr>
+  );
+}
+
+function ReferralTaskPanel({ list }: { list: ReferralList }) {
+  return (
+    <TaskPanel
+      title={REFERRALS}
+      matching={list.matching}
+      empty="Tidak ada rujukan asrama yang belum ditindaklanjuti."
+      all={{ href: referralAddress(1), words: "Lihat semua rujukan" }}
+    >
+      <TaskTable
+        columns={["Mahasiswa", "Kamar", "Ditandai"]}
+        action="Tindak lanjuti"
+      >
+        {list.rows.map((row) => (
+          <ReferralTaskRow key={row.studentId} row={row} />
+        ))}
+      </TaskTable>
+    </TaskPanel>
+  );
+}
+
 /**
  * What "Tugas Saya" shows: a number for each part, then the parts, those
  * that wait first and the reminder of coming sessions last. "Buka" opens
- * the request alone on the tab "Kalender".
+ * the request alone on the tab "Kalender"; "Tindak lanjuti" opens "Daftar
+ * Mahasiswa" with the student picked.
  */
 export function CounsellingTasksPanels({
   schedules,
+  referrals,
 }: {
   schedules: ScheduleTasks;
+  referrals: ReferralList;
 }) {
   const { toSchedule, toClose, upcoming } = schedules;
   return (
@@ -96,6 +140,7 @@ export function CounsellingTasksPanels({
       <NumberCards>
         <NumberCard label={TO_SCHEDULE} amount={toSchedule.matching} />
         <NumberCard label={TO_CLOSE} amount={toClose.matching} />
+        <NumberCard label={REFERRALS} amount={referrals.matching} />
         <NumberCard label={UPCOMING} amount={upcoming.matching} />
       </NumberCards>
       <ScheduleTaskPanel
@@ -110,6 +155,7 @@ export function CounsellingTasksPanels({
         empty="Tidak ada sesi yang perlu diselesaikan."
         all={ALL_SCHEDULED}
       />
+      <ReferralTaskPanel list={referrals} />
       <ScheduleTaskPanel
         title={UPCOMING}
         part={upcoming}

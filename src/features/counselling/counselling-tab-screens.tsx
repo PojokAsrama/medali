@@ -65,13 +65,18 @@ function EmergencyNotice() {
 export function TasksTab({
   tabs,
   schedules,
+  referrals,
 }: {
   tabs: TabLinksProps;
   schedules: ScheduleTasks | null;
+  /** The dorm referrals not followed up yet. */
+  referrals: ReferralList | null;
 }) {
   return (
     <CounsellingTab tabs={tabs} lede={TAB_LEDES.tasks}>
-      {schedules && <CounsellingTasksPanels schedules={schedules} />}
+      {schedules && referrals && (
+        <CounsellingTasksPanels schedules={schedules} referrals={referrals} />
+      )}
     </CounsellingTab>
   );
 }
