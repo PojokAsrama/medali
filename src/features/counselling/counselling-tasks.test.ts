@@ -3,12 +3,18 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ROLE_IDS } from "@/auth/role-ids";
 import type { Database } from "@/db/connect";
-import { accountRoles, counsellingSchedules } from "@/db/schema";
+import {
+  accountRoles,
+  counsellingSchedules,
+  mentalHealthMarks,
+} from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
-import { readScheduleTasks } from "./counselling-tasks";
+import { addTestProgram, addTestStudent } from "@/dorms/test-records";
+import { countCounsellingTasks, readScheduleTasks } from "./counselling-tasks";
 import { type ScheduleTask, TASKS_SHOWN } from "./counselling-tasks-view";
 import { addTestActor, addTestPeople } from "./test-consents";
 import { addTestAssignment, addTestSchedule } from "./test-schedules";
+import { setTestConsent } from "./test-screenings";
 
 const inTestDatabase = withTestDatabase();
 
@@ -170,6 +176,78 @@ describe("the sessions of the reader on Tugas Saya", () => {
         .where(eq(counsellingSchedules.id, yesterday));
       const after = await readScheduleTasks(db, me, NOW);
       expect(idsOf(after?.toClose)).toEqual([begunToday]);
+    });
+  });
+});
+
+/** A resident whom BAM - Kesehatan referred and nobody followed up. */
+async function addReferral(db: Database, by: string) {
+  const programId = await addTestProgram(db, "Prodi Uji Angka Menu");
+  const studentId = await addTestStudent(db, programId, {
+    nim: "9986989990",
+    name: "Penghuni Uji Angka",
+    isSeedling: true,
+  });
+  await db.insert(mentalHealthMarks).values({
+    studentId,
+    category: "refer",
+    observation: "Pengamatan uji.",
+    changedBy: by,
+    changedAt: NOW,
+  });
+  return studentId;
+}
+
+describe("the number beside Konseling in the menu", () => {
+  it("adds the requests, the sessions to finish and the referrals, not the coming sessions or what is for a colleague", async () => {
+    await inTestDatabase(async (db) => {
+      const { me, other, student } = await setUp(db, 5);
+      await db.delete(mentalHealthMarks);
+      expect(await countCounsellingTasks(db, me, NOW)).toBe(0);
+
+      await addTestSchedule(db, student(0));
+      const theirs = await addTestSchedule(db, student(1));
+      await db
+        .update(counsellingSchedules)
+        .set({ chosenCounsellorId: other.id })
+        .where(eq(counsellingSchedules.id, theirs));
+      const session = { status: "scheduled", counsellorId: me.id } as const;
+      await addTestSchedule(db, {
+        ...student(2),
+        ...session,
+        day: "2026-10-19",
+      });
+      await addTestSchedule(db, {
+        ...student(3),
+        ...session,
+        day: "2026-10-21",
+      });
+      await addTestSchedule(db, {
+        ...student(4),
+        ...session,
+        counsellorId: other.id,
+        day: "2026-10-19",
+      });
+      expect(await countCounsellingTasks(db, me, NOW)).toBe(2);
+      expect(await countCounsellingTasks(db, other, NOW)).toBe(3);
+
+      const referred = await addReferral(db, other.id);
+      expect(await countCounsellingTasks(db, me, NOW)).toBe(3);
+
+      await setTestConsent(db, referred, me.id, "waiting");
+      expect(await countCounsellingTasks(db, me, NOW)).toBe(2);
+    });
+  });
+
+  it("counts nothing for every role but Konselor", async () => {
+    await inTestDatabase(async (db) => {
+      const { me, student } = await setUp(db, 1);
+      await addTestSchedule(db, student(0));
+      await addReferral(db, me.id);
+      for (const role of ROLE_IDS.filter((each) => each !== "counsellor")) {
+        const account = { ...me, roles: [role] };
+        expect(await countCounsellingTasks(db, account, NOW), role).toBe(0);
+      }
     });
   });
 });

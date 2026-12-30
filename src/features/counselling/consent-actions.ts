@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { forbidden } from "next/navigation";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
@@ -45,18 +46,29 @@ export async function lookUpConsentAction(
   return lookUpConsent(database(), actor, studentId);
 }
 
+/**
+ * Every page is drawn again unless the press was refused, so the number
+ * beside Konseling in the menu and "Daftar mahasiswa" follow the consent.
+ */
+function drawnAgain(outcome: ConsentOutcome): ConsentOutcome {
+  if (outcome.kind !== "refused") revalidatePath("/", "layout");
+  return outcome;
+}
+
 /** "Kirim permintaan persetujuan". `version` is the consent the panel showed. */
 export async function askConsentAction(
   studentId: string,
   version: string,
 ): Promise<ConsentOutcome> {
   const actor = await counsellor();
-  return changeConsentAsCounsellor(
-    database(),
-    actor,
-    studentId,
-    "ask",
-    version,
+  return drawnAgain(
+    await changeConsentAsCounsellor(
+      database(),
+      actor,
+      studentId,
+      "ask",
+      version,
+    ),
   );
 }
 
@@ -66,11 +78,13 @@ export async function recordPaperConsentAction(
   version: string,
 ): Promise<ConsentOutcome> {
   const actor = await counsellor();
-  return changeConsentAsCounsellor(
-    database(),
-    actor,
-    studentId,
-    "record_paper",
-    version,
+  return drawnAgain(
+    await changeConsentAsCounsellor(
+      database(),
+      actor,
+      studentId,
+      "record_paper",
+      version,
+    ),
   );
 }

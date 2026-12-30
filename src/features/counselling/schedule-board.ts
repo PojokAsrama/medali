@@ -287,5 +287,11 @@ export async function readScheduleBoard(
     )
     .limit(SCHEDULES_PAGE_SIZE)
     .offset((page - 1) * SCHEDULES_PAGE_SIZE);
-  return { counts, cards: await cardsOf(db, rows, actor.id), matching, page };
+  return {
+    counts,
+    cards: await cardsOf(db, rows, actor.id),
+    matching,
+    page,
+    askedPage: params.page,
+  };
 }

@@ -83,6 +83,42 @@ function referralRow(row: ReadRow): ReferralRow {
   return { ...rest, dorm, room };
 }
 
+/** The referrals within reach, of residents of `dorm`. */
+function referred(reach: SQL, dorm: SQL): SQL | undefined {
+  return and(
+    reach,
+    eq(mentalHealthMarks.category, "refer"),
+    sql`${dorm} is not null`,
+  );
+}
+
+async function countReferrals(
+  db: Database,
+  condition: SQL | undefined,
+): Promise<number> {
+  const [found] = await db
+    .select({ matching: count() })
+    .from(mentalHealthMarks)
+    .innerJoin(students, eq(students.id, mentalHealthMarks.studentId))
+    .where(condition);
+  return found?.matching ?? 0;
+}
+
+/**
+ * How many referrals nobody followed up yet; 0, with nothing read, for
+ * an account without the right. `today` is today on campus.
+ */
+export async function countReferralsToFollowUp(
+  db: Database,
+  actor: AccountForAccess,
+  today: string,
+): Promise<number> {
+  const reach = referralReachOf(actor);
+  if (reach === null) return 0;
+  const dorm = dormInSql(await readDormDay(db, today));
+  return countReferrals(db, and(referred(reach, dorm), NOT_FOLLOWED_UP));
+}
+
 /**
  * One page of "Rujukan potensi kesehatan mental dari asrama": each
  * resident who lives in a dorm today and whose current mark is "perlu
@@ -104,17 +140,10 @@ export async function readDormReferrals(
   const pageSize = only.pageSize ?? REFERRALS_PAGE_SIZE;
   const dorm = dormInSql(await readDormDay(db, today));
   const where = and(
-    reach,
-    eq(mentalHealthMarks.category, "refer"),
-    sql`${dorm} is not null`,
+    referred(reach, dorm),
     only.notFollowedUp ? NOT_FOLLOWED_UP : undefined,
   );
-  const [found] = await db
-    .select({ matching: count() })
-    .from(mentalHealthMarks)
-    .innerJoin(students, eq(students.id, mentalHealthMarks.studentId))
-    .where(where);
-  const matching = found?.matching ?? 0;
+  const matching = await countReferrals(db, where);
   const shown = pageWithin(page, matching, pageSize);
   const rows: ReadRow[] = await db
     .select({

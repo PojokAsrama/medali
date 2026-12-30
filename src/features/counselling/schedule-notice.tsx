@@ -1,8 +1,16 @@
 "use client";
 
-import { createContext, type ReactNode, use, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ScheduleSession } from "@/mental-health/session-view";
 import { FormMessage, type FormState } from "@/ui/form-message";
+import styles from "./counselling.module.css";
 
 type Announce = (message: FormState | null) => void;
 
@@ -55,10 +63,27 @@ export function ScheduleNotice({
   );
 }
 
-/** Says what `ScheduleNotice` holds, above the cards. */
-export function ScheduleNoticeMessage() {
+/**
+ * Says what `ScheduleNotice` holds, above the cards. With
+ * `bringsIntoView` the page moves to it when the press was further down.
+ */
+export function ScheduleNoticeMessage({
+  bringsIntoView = false,
+}: {
+  bringsIntoView?: boolean;
+}) {
   const { announced } = use(NoticeContext);
-  return announced === null ? null : <FormMessage state={announced} />;
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!bringsIntoView || announced === null) return;
+    place.current?.scrollIntoView({ block: "nearest" });
+  }, [announced, bringsIntoView]);
+  if (announced === null) return null;
+  return (
+    <div ref={place} className={styles.notice}>
+      <FormMessage state={announced} />
+    </div>
+  );
 }
 
 /** Tells `ScheduleNotice` what to say, or null to say nothing. */

@@ -39,6 +39,7 @@ const CARD: CounsellorScheduleCard = {
 
 function boardOf(cards: CounsellorScheduleCard[], matching = cards.length) {
   const board: ScheduleBoard = {
+    askedPage: 1,
     counts: {
       toSchedule: 3,
       scheduledSoon: 2,
