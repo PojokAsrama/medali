@@ -1,3 +1,5 @@
+// Sample NIMs of this file: 9986989800 to 9986989899. None is added to
+// the database.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TAB_LEDES, TasksTab } from "./counselling-tab-screens";
@@ -16,7 +18,7 @@ const EMPTY: ScheduleTasks = {
 const TASK: ScheduleTask = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "Mahasiswa Uji",
-  nim: "9986992001",
+  nim: "9986989801",
   kind: "voluntary",
   status: "submitted",
   day: "2027-01-05",
@@ -58,7 +60,7 @@ describe("the tab Tugas Saya", () => {
     });
     for (const words of [
       "Mahasiswa Uji",
-      "9986992001",
+      "9986989801",
       "Sukarela",
       "Diajukan",
       "5 Jan 2027 pukul 10:00",
@@ -104,7 +106,7 @@ describe("the tab Tugas Saya", () => {
         {
           studentId: TASK.id,
           name: "Penghuni Uji",
-          nim: "9986992002",
+          nim: "9986989802",
           program: "Prodi Uji",
           dorm: "wismantara_putri",
           room: null,

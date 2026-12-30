@@ -1,4 +1,4 @@
-// Sample NIMs of this file: 9986992000 to 9986992099.
+// Sample NIMs of this file: 9986989900 to 9986989999.
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { ROLE_IDS } from "@/auth/role-ids";
@@ -21,7 +21,7 @@ async function setUp(db: Database, amount: number) {
   await db.delete(counsellingSchedules);
   const nims = Array.from(
     { length: amount },
-    (_, place) => `99869920${10 + place}`,
+    (_, place) => `99869899${10 + place}`,
   );
   const people = await addTestPeople(db, "Prodi Uji Tugas Konselor", nims);
   const other = await addTestActor(db, "Konselor Uji Lain", ["counsellor"]);
@@ -81,7 +81,7 @@ describe("the requests that wait on Tugas Saya", () => {
       expect(tasks?.toSchedule.rows[2]).toEqual({
         id: submitted,
         name: "Mahasiswa Uji Konseling 1",
-        nim: "9986992010",
+        nim: "9986989910",
         kind: "voluntary",
         status: "submitted",
         day: "2026-10-21",
