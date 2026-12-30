@@ -85,6 +85,13 @@ describe("may", () => {
     expect(readers).toEqual(["student"]);
   });
 
+  it("lets Mahasiswa only turn notifications on for their phone", () => {
+    const receivers = ROLE_IDS.filter((role) =>
+      may([role], "receive_own_notifications"),
+    );
+    expect(receivers).toEqual(["student"]);
+  });
+
   const studentInputRoles: RoleId[] = [
     "head_of_unit",
     "upk_staff",
@@ -4450,6 +4457,7 @@ describe("may", () => {
   it("gives Mahasiswa no right that changes a student record", () => {
     expect(ROLES.student.actions).toEqual([
       "view_own_profile",
+      "receive_own_notifications",
       "view_dorm_damage",
       "report_dorm_damage",
       "view_own_character_achievement",

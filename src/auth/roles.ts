@@ -112,6 +112,7 @@ export const ACTIONS = [
   "prepare_cohort_assignments",
   "fix_cohort_assignments",
   "view_own_profile",
+  "receive_own_notifications",
   "view_own_character_achievement",
   "view_own_character_grade",
   "view_own_discipline_penalties",
@@ -349,6 +350,8 @@ export const ACTION_TITLES: Record<Action, string> = {
     "Menyiapkan dan mengajukan penetapan angkatan baru",
   fix_cohort_assignments: "Menetapkan dan membatalkan penetapan angkatan baru",
   view_own_profile: "Melihat data diri sendiri",
+  receive_own_notifications:
+    "Menyalakan dan mematikan notifikasi di HP sendiri",
   view_own_character_achievement: "Melihat capaian karakter sendiri",
   view_own_character_grade: "Melihat nilai karakter sendiri",
   view_own_discipline_penalties: "Melihat hukuman disiplin sendiri",
@@ -861,6 +864,7 @@ export const ROLES: Record<RoleId, Role> = {
     },
     actions: [
       "view_own_profile",
+      "receive_own_notifications",
       "view_dorm_damage",
       "report_dorm_damage",
       "view_own_character_achievement",
