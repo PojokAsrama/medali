@@ -5,6 +5,7 @@ import { TasksTab } from "@/features/counselling/counselling-tab-screens";
 import { readScheduleTasks } from "@/features/counselling/counselling-tasks";
 import { TASKS_SHOWN } from "@/features/counselling/counselling-tasks-view";
 import { readDormReferrals } from "@/features/counselling/dorm-referrals";
+import { ReadTasksAgain } from "@/features/counselling/read-tasks-again";
 
 /**
  * The tab Tugas Saya of Konselor: the requests, sessions and dorm
@@ -21,5 +22,10 @@ export default async function CounsellingTasksPage() {
       pageSize: TASKS_SHOWN,
     }),
   ]);
-  return <TasksTab tabs={tabs} schedules={schedules} referrals={referrals} />;
+  return (
+    <>
+      <ReadTasksAgain readAt={now.toISOString()} />
+      <TasksTab tabs={tabs} schedules={schedules} referrals={referrals} />
+    </>
+  );
 }
