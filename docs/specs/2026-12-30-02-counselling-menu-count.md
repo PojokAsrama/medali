@@ -48,5 +48,5 @@ None.
 ## Steps
 
 - [x] 1. What waits for Konselor is counted, by the rules of "Tugas Saya".
-- [ ] 2. The number beside Konseling in the menu.
+- [x] 2. The number beside Konseling in the menu.
 - [ ] 3. The number follows at once after a press of Konselor.
