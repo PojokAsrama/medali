@@ -163,8 +163,8 @@ describe("makeDailyCleaningDuties", () => {
 
       expect(await dutiesOn(db, TUESDAY)).toEqual([
         "UH202 Tangga",
-        `UH203 ${OWN_ROOM}`,
         "UH203 Lorong",
+        `UH203 ${OWN_ROOM}`,
       ]);
       expect(await dutiesOn(db, WEDNESDAY)).toEqual(WEEK_1);
     });
