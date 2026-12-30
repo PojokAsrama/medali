@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { isShownAgain } from "./read-tasks-again";
+import { rememberShown, wasShown } from "./read-tasks-again";
 
 vi.mock("next/navigation", () => ({ useRouter: vi.fn() }));
 
+const FIRST = "2026-10-20T03:30:00.000Z";
+const SECOND = "2026-10-20T03:31:00.000Z";
+
 describe("coming back to Tugas Saya", () => {
-  it("asks for a new reading only when the same one is shown again", () => {
-    expect(isShownAgain("2026-10-20T03:30:00.000Z")).toBe(false);
-    expect(isShownAgain("2026-10-20T03:30:00.000Z")).toBe(true);
-    expect(isShownAgain("2026-10-20T03:31:00.000Z")).toBe(false);
+  it("knows a reading shown before, also the one that came from reading again", () => {
+    expect(wasShown(FIRST)).toBe(false);
+    rememberShown(FIRST);
+    expect(wasShown(FIRST)).toBe(true);
+    rememberShown(SECOND);
+    expect(wasShown(SECOND)).toBe(true);
   });
 });
