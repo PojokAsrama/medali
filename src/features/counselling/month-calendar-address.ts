@@ -28,13 +28,13 @@ export function readCalendarMonth(params: SearchParams): string | null {
 
 /**
  * The tab Kalender with the month of a mark kept, and "Jadwal konseling"
- * showing only its request, scrolled into view.
+ * showing only its request, scrolled into view. The running month for
+ * a request without a day.
  */
-export function markAddress(month: string, scheduleId: string): string {
-  const search = new URLSearchParams({
-    [MONTH_PARAM]: month,
-    [SCHEDULE_PARAM]: scheduleId,
-  });
+export function markAddress(month: string | null, scheduleId: string): string {
+  const search = new URLSearchParams();
+  if (month !== null) search.set(MONTH_PARAM, month);
+  search.set(SCHEDULE_PARAM, scheduleId);
   return `${CALENDAR_ADDRESS}?${search}#${SCHEDULES_PLACE}`;
 }
 

@@ -2246,7 +2246,10 @@ describe("may", () => {
   });
 
   it("opens every tab of Konseling to Konselor, only Evaluasi and Pengaturan to Kepala Unit, and none to Mahasiswa or any other role", () => {
+    expect(tabsFor(["counsellor"], "counselling")[0]?.id).toBe("tasks");
+    expect(tabsFor(["head_of_unit"], "counselling")[0]?.id).toBe("evaluation");
     const tabs = [
+      "tasks",
       "calendar",
       "students",
       "published",
