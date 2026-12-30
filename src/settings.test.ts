@@ -44,6 +44,8 @@ describe("the example settings file", () => {
       { name: "FILE_STORAGE_ACCESS_KEY", value: "" },
       { name: "FILE_STORAGE_SECRET_KEY", value: "" },
       { name: "BAM_READ_KEY", value: "" },
+      { name: "NOTIFICATION_PUBLIC_KEY", value: "" },
+      { name: "NOTIFICATION_PRIVATE_KEY", value: "" },
     ]);
   });
 

@@ -1,3 +1,5 @@
+import { isKeyPair, type PushKeys } from "@/notifications/push-keys";
+
 /** The settings that come from outside the repo. `.env.example` lists them. */
 export const SETTING_NAMES = [
   "DATABASE_URL",
@@ -11,6 +13,8 @@ export const SETTING_NAMES = [
   "CAMPUS_EMAIL_ENDING",
   "CAMPUS_COUNSELLING_CONTACT",
   "BAM_READ_KEY",
+  "NOTIFICATION_PUBLIC_KEY",
+  "NOTIFICATION_PRIVATE_KEY",
 ] as const;
 
 export type SettingName = (typeof SETTING_NAMES)[number];
@@ -132,6 +136,22 @@ export function readBamReadKey(): string | null {
   return bamReadKeyOf(process.env);
 }
 
+/**
+ * The keys of the notifications on phones, or null while there are none
+ * or the two do not belong together, which turns the notifications off.
+ */
+export function notificationKeysOf(env: SettingsEnv): PushKeys | null {
+  const keys = {
+    publicKey: (env.NOTIFICATION_PUBLIC_KEY ?? "").trim(),
+    privateKey: (env.NOTIFICATION_PRIVATE_KEY ?? "").trim(),
+  };
+  return isKeyPair(keys) ? keys : null;
+}
+
+export function readNotificationKeys(): PushKeys | null {
+  return notificationKeysOf(process.env);
+}
+
 /** What sign-in with Google needs: the two Google keys and the ending. */
 export interface GoogleSignInSettings {
   clientId: string;
@@ -207,6 +227,17 @@ export function stageOf(env: StageEnv): Stage {
 
 export function currentStage(): Stage {
   return stageOf(process.env);
+}
+
+/**
+ * Whether this is the app's own server, answering people, and not a build
+ * or a copy without the database. Next.js says which.
+ */
+export function isServingApp(): boolean {
+  return (
+    process.env.NEXT_RUNTIME === "nodejs" &&
+    process.env.NEXT_PHASE !== "phase-production-build"
+  );
 }
 
 /** The branch a Vercel build was made from, when Vercel says so. */
