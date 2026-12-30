@@ -7,7 +7,6 @@ import type { Account } from "@/auth/accounts";
 import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
 import { type CaseOutcome, changeCase } from "./change-case";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
 
 /**
  * The signed-in account when it may close and reopen a counselling. Any
@@ -20,11 +19,12 @@ async function closer(): Promise<Account> {
 }
 
 /**
- * Konseling is drawn again also after a refusal, as the status or the
- * schedule may have changed since the list was shown.
+ * Every page is drawn again, so the number beside Konseling in the menu
+ * follows, also after a refusal, as the status or the schedule may have
+ * changed since the list was shown.
  */
 function drawnAgain(outcome: CaseOutcome): CaseOutcome {
-  revalidatePath(COUNSELLING_ADDRESS, "layout");
+  revalidatePath("/", "layout");
   return outcome;
 }
 

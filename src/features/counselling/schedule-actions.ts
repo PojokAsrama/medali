@@ -16,7 +16,6 @@ import {
   type CounsellorMoveOutcome,
   proposeSchedule,
 } from "./move-schedule";
-import { COUNSELLING_ADDRESS } from "./schedule-address";
 import type { SentProposal } from "./schedule-rules";
 import { setScheduleTime } from "./set-schedule-time";
 
@@ -32,13 +31,23 @@ async function scheduler(): Promise<Account> {
   return account;
 }
 
+/**
+ * Every page is drawn again after a move or a mark that reached a
+ * request, so a card leaves a filter it no longer matches, and the
+ * numbers above the cards and beside Konseling in the menu follow.
+ */
+function drawnAgain(outcome: CounsellorMoveOutcome): CounsellorMoveOutcome {
+  revalidatePath("/", "layout");
+  return outcome;
+}
+
 /** "Setujui waktu ini". `version` is the request the card showed. */
 export async function approveScheduleAction(
   id: string,
   version: string,
 ): Promise<CounsellorMoveOutcome> {
   const actor = await scheduler();
-  return approveSchedule(database(), actor, id, version);
+  return drawnAgain(await approveSchedule(database(), actor, id, version));
 }
 
 /** "Kirim usulan ke mahasiswa" of "Usulkan waktu lain". */
@@ -48,17 +57,9 @@ export async function proposeScheduleAction(
   sent: SentProposal,
 ): Promise<CounsellorMoveOutcome> {
   const actor = await scheduler();
-  return proposeSchedule(database(), actor, id, version, sent);
-}
-
-/**
- * Konseling is drawn again after a move or a mark that reached a
- * session, so a card leaves a filter it no longer matches and the
- * numbers above the cards follow.
- */
-function drawnAgain(outcome: CounsellorMoveOutcome): CounsellorMoveOutcome {
-  revalidatePath(COUNSELLING_ADDRESS, "layout");
-  return outcome;
+  return drawnAgain(
+    await proposeSchedule(database(), actor, id, version, sent),
+  );
 }
 
 /** "Simpan jadwal" of "Ubah jadwal". */
