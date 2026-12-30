@@ -177,6 +177,17 @@ describe("turnsOfWeek", () => {
     expect(fewer.map((each) => each.number)).toContain(after[1]);
   });
 
+  it("keeps a place in its room this week when its new start is next Senin, then starts it there", () => {
+    const moved = [
+      place("a", "804", daysAfter(MONDAY, 14)),
+      place("b", "801", daysAfter(MONDAY, 14)),
+    ];
+    const kept = new Map([["a", "r803"]]);
+
+    expect(roomsIn(moved, 1, ROOMS, kept)).toEqual(["803", undefined]);
+    expect(roomsIn(moved, 2)).toEqual(["804", "801"]);
+  });
+
   it("gives nothing in a dorm without rooms with students", () => {
     expect(turnsOfWeek(FULL, [], MONDAY).size).toBe(0);
   });

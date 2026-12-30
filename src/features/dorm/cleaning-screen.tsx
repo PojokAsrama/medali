@@ -196,10 +196,7 @@ export async function CleaningScreen({
               rooms: schedule.rooms,
               mayChange: mayChange && schedule.dayOff === null,
               dayOff: schedule.dayOff,
-              rights: {
-                ...rights,
-                judge: rights.judge && schedule.dayOff === null,
-              },
+              rights,
               ownRoom,
               proofs: view.proofs,
               proofHours: schedule.proofHours,

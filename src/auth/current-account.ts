@@ -18,6 +18,18 @@ import { type SignedIn, whoIsSignedIn } from "./who-is-signed-in";
 export const ACCOUNT_COOKIE = "medali-account";
 
 /**
+ * Makes the cleaning duties of today. Should that fail, the person still
+ * gets in, and the next request tries again.
+ */
+async function makeDutiesOfToday(): Promise<void> {
+  try {
+    await makeDailyCleaningDuties(database());
+  } catch (error) {
+    console.error("The cleaning duties of today were not made.", error);
+  }
+}
+
+/**
  * Who is using the app: see `whoIsSignedIn`, which decides. This only
  * gathers what it decides from. A Google session ends when the person
  * signs out, stays away for 8 hours, or the account is removed.
@@ -60,7 +72,7 @@ export const currentSignIn = cache(async (): Promise<SignedIn | null> => {
       carryOutDueReplacements(database()),
       moveStudentsOn(database()),
     ]);
-    await makeDailyCleaningDuties(database());
+    await makeDutiesOfToday();
   }
   return signedIn;
 });

@@ -44,15 +44,26 @@ function byStart(one: StartedPlace, other: StartedPlace): number {
 
 type StartedPlace = TurnPlace & { start: NonNullable<TurnPlace["start"]> };
 
-/** The places of a floor whose week 1 has come, in the order they choose. */
-function startedPlaces(
+/**
+ * The places of a floor that take part, in the order they choose: those
+ * whose week 1 has come, and those still in a room of it this week, whose
+ * new start is yet to come.
+ */
+function placesInTurn(
   places: readonly TurnPlace[],
   floor: number,
+  rooms: readonly RoomWithStudents[],
   monday: string,
+  kept: KeptRooms,
 ): StartedPlace[] {
   return places
     .filter((place): place is StartedPlace => place.start !== null)
-    .filter(({ start }) => start.floor === floor && start.startsOn <= monday)
+    .filter(({ start }) => start.floor === floor)
+    .filter(
+      ({ id, start }) =>
+        start.startsOn <= monday ||
+        rooms.some((room) => room.id === kept.get(id)),
+    )
     .sort(byStart);
 }
 
@@ -113,7 +124,8 @@ function turnsOfFloor(
  * A place whose first room has no students now, or whose room another
  * place has, goes to a room without a place, so no place is left out; only
  * with more places than rooms does a room hold two. A place in `kept`
- * stays in that room while it has students.
+ * stays in that room while it has students, also when staff gave it a new
+ * start that is yet to come.
  */
 export function turnsOfWeek(
   places: readonly TurnPlace[],
@@ -124,9 +136,10 @@ export function turnsOfWeek(
   const floors = new Set(rooms.map((room) => room.floor));
   const turns: Turns = new Map();
   for (const floor of floors) {
+    const roomsHere = rooms.filter((room) => room.floor === floor);
     const onFloor = turnsOfFloor(
-      startedPlaces(places, floor, monday),
-      rooms.filter((room) => room.floor === floor),
+      placesInTurn(places, floor, roomsHere, monday, kept),
+      roomsHere,
       monday,
       kept,
     );

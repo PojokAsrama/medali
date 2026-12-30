@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { daysAfter } from "@/academic-periods/days-after";
 import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
@@ -36,6 +37,18 @@ function floorChoices(groups: PasteDorm[]): FloorChoice[] {
       floor,
     })),
   );
+}
+
+/**
+ * The Senin week 1 starts unless staff pick another: this week's, and next
+ * week's on a floor already running, whose places stay in their rooms
+ * until Minggu.
+ */
+function firstMonday(choice: FloorChoice | undefined, monday: string): string {
+  const isRunning = choice?.group.places.some(
+    ({ start }) => start?.floor === choice.floor && start.startsOn <= monday,
+  );
+  return isRunning ? daysAfter(monday, 7) : monday;
 }
 
 /** What each line changes, what cannot be saved, and what is left out. */
@@ -129,7 +142,10 @@ export function CleaningPasteBox({
             className={shared.input}
             value={picked}
             onChange={(event) => {
-              setPicked(event.currentTarget.value);
+              const key = event.currentTarget.value;
+              const next = choices.find((each) => each.key === key);
+              setPicked(key);
+              setStartsOn(firstMonday(next, monday));
               setState(START);
             }}
           >

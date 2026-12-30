@@ -145,9 +145,9 @@ export function placeAdded(name: string): string {
   return `Tempat ${name} ditambahkan.`;
 }
 
-/** What "Simpan daftar" answers: the duties of today stay as they were. */
+/** What "Simpan daftar" answers. */
 export function placesPasted(saved: { floor: number; places: number }): string {
-  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan, berlaku mulai besok.`;
+  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan. Tempat baru mulai pada Senin yang dipilih, atau besok kalau Senin itu sudah lewat. Tempat yang sudah berjalan tetap di kamarnya sampai Minggu.`;
 }
 
 export const PLACE_CHANGED = "Tempat diperbarui.";

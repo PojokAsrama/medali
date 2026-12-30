@@ -15,7 +15,7 @@ import {
   cancelDutyAction,
 } from "./cleaning-actions";
 import { type CleaningParams, cleaningAddress } from "./cleaning-address";
-import { type DutyRights, offersOf } from "./cleaning-assessment";
+import { type DutyRights, offersOf, rightsOnDay } from "./cleaning-assessment";
 import {
   AssessmentCell,
   CleaningStatusBadge,
@@ -173,7 +173,7 @@ function DutyRow({
     duty,
     scope.params.day,
     scope.today,
-    scope.rights,
+    rightsOnDay(duty, scope.dayOff !== null, scope.rights),
     isOwn,
   );
   return (

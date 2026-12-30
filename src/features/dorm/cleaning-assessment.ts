@@ -172,6 +172,22 @@ export function isNeverJudged(duty: DutyStanding): boolean {
 }
 
 /**
+ * What an account may do with a duty on a date cleaning is off, or not: a
+ * duty never judged is not judged on a day off, but one whose judgement
+ * was sent back still is.
+ */
+export function rightsOnDay(
+  duty: DutyStanding,
+  isDayOff: boolean,
+  rights: DutyRights,
+): DutyRights {
+  return {
+    ...rights,
+    judge: rights.judge && !(isDayOff && isNeverJudged(duty)),
+  };
+}
+
+/**
  * What a duty of `day` offers on `today`, the day on campus: judging a
  * duty that is Terjadwal, from its date on; validating or sending back
  * one that is Dinilai BAM; and cancelling one of today or later that was

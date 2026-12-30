@@ -30,7 +30,7 @@ import { judgeDuty } from "./judge-cleaning";
 import { sendCleaningPhoto } from "./send-cleaning-photo";
 import { testCleaningPhoto } from "./test-cleaning-proofs";
 import { addTestActor, type TestActor } from "./test-records";
-import { validateDuty } from "./validate-cleaning";
+import { sendBackDuty, validateDuty } from "./validate-cleaning";
 
 const inTestDatabase = withTestDatabase();
 
@@ -276,6 +276,23 @@ describe("a day cleaning is off", () => {
       expect(await db.select().from(dormCleaningPhotos)).toEqual([]);
       const [kept] = await db.select().from(dormCleaningDuties);
       expect(kept?.status).toBe("scheduled");
+    });
+  });
+
+  it("still lets BAM judge again a duty whose judgement was sent back", async () => {
+    await inTestDatabase(async (db) => {
+      const { manager } = await setUp(db);
+      const judge = await addTestActor(db, "Penilai Uji Libur", [
+        "bam_household",
+      ]);
+      const dutyId = await dutyOn(db, TODAY);
+      const judgement = { dutyId, result: "not_met", note: "Masih kotor." };
+      await judgeDuty(db, judge, judgement, TODAY);
+      await addBreak(db, manager, TODAY, TODAY);
+      const reason = "Fotonya belum dilihat.";
+      expect((await sendBackDuty(db, manager, dutyId, reason)).ok).toBe(true);
+
+      expect((await judgeDuty(db, judge, judgement, TODAY)).ok).toBe(true);
     });
   });
 
