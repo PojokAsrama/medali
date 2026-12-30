@@ -275,3 +275,8 @@
   gap: var(--space-xs) var(--space-md);
   align-items: center;
 }
+
+/* Stays clear of the bar at the top when the page moves to it. */
+.notice {
+  scroll-margin-block: 6rem;
+}

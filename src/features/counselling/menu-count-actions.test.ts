@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccountForAccess } from "@/auth/access";
-import { closeCaseAction, reopenCaseAction } from "./case-actions";
 import { askConsentAction, recordPaperConsentAction } from "./consent-actions";
 import {
   approveScheduleAction,
@@ -32,7 +31,6 @@ vi.mock("@/auth/current-account", () => ({
   currentAccount: async () => COUNSELLOR,
 }));
 vi.mock("@/db/database", () => ({ database: () => null }));
-vi.mock("./change-case", () => ({ changeCase: async () => answered.outcome }));
 vi.mock("./change-consent", () => ({
   changeConsentAsCounsellor: async () => answered.outcome,
 }));
@@ -49,21 +47,15 @@ vi.mock("./set-schedule-time", () => ({
   setScheduleTime: async () => answered.outcome,
 }));
 
-const CONSENT_PRESSES = {
+const PRESSES = {
   "Kirim permintaan persetujuan": () => askConsentAction("id", "version"),
   "Catat form tertulis": () => recordPaperConsentAction("id", "version"),
-};
-
-const PRESSES = {
-  ...CONSENT_PRESSES,
   "Setujui waktu ini": () => approveScheduleAction("id", "version"),
   "Usulkan waktu lain": () => proposeScheduleAction("id", "version", SENT),
   "Tetapkan jadwal": () => setScheduleTimeAction("id", "version", SENT),
   "Ubah jadwal": () => rescheduleScheduleAction("id", "version", SENT),
   "Tandai selesai": () => markScheduleDoneAction("id", "version"),
   "Tidak hadir": () => markScheduleMissedAction("id", "version"),
-  "Tutup sesi": () => closeCaseAction("id"),
-  "Buka kembali": () => reopenCaseAction("id"),
 };
 
 beforeEach(() => {
@@ -80,7 +72,7 @@ describe("the number beside Konseling after a press of Konselor", () => {
     },
   );
 
-  it.each(Object.entries(CONSENT_PRESSES))(
+  it.each(Object.entries(PRESSES))(
     "stays when %s is refused",
     async (_words, press) => {
       answered.outcome = { kind: "refused" };

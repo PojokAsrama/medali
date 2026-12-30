@@ -127,4 +127,6 @@ export interface ScheduleBoard {
   matching: number;
   /** The page shown: the one asked for, or the last one there is. */
   page: number;
+  /** The page the address asked for, which stays when the list shrinks. */
+  askedPage: number;
 }

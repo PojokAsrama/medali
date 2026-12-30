@@ -34,10 +34,11 @@ async function scheduler(): Promise<Account> {
 /**
  * Every page is drawn again after a move or a mark that reached a
  * request, so a card leaves a filter it no longer matches, and the
- * numbers above the cards and beside Konseling in the menu follow.
+ * numbers above the cards and beside Konseling in the menu follow. A
+ * refused press changed nothing, and its card keeps what was typed.
  */
 function drawnAgain(outcome: CounsellorMoveOutcome): CounsellorMoveOutcome {
-  revalidatePath("/", "layout");
+  if (outcome.kind !== "refused") revalidatePath("/", "layout");
   return outcome;
 }
 
