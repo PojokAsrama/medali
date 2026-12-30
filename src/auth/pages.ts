@@ -67,6 +67,7 @@ export const PAGES = [
     path: "konseling",
     title: "Konseling",
     tabs: [
+      { id: "tasks", path: "tugas", title: "Tugas Saya" },
       { id: "calendar", path: "kalender", title: "Kalender" },
       { id: "students", path: "mahasiswa", title: "Daftar Mahasiswa" },
       {
