@@ -289,6 +289,52 @@ the app `medali`, under "Environment", and on the campus server in the
 settings file of the package. `docs/BAM-READING.md` says how to make it,
 when it may be set, and what is read.
 
+## Notifications on phones
+
+A student who lives in a dorm can turn on notifications on their phone.
+The app itself looks every minute whether one is to be sent, so nothing
+else has to be set up and it costs nothing. It works where the app runs
+all the time: at Render and on the campus server. At Vercel it is off.
+
+### The two keys
+
+`NOTIFICATION_PUBLIC_KEY` and `NOTIFICATION_PRIVATE_KEY` prove to the
+notification services of the browsers that a message is from MEDALI. Both
+are empty at the start: while either is empty, or they were not made
+together, the card on Profil saya does not show and nothing is sent. The
+app's log says so when they do not belong together.
+
+1. On your own computer, in a copy of the repo, run
+   `pnpm notifications:keys`. It shows a new pair and writes it nowhere.
+2. Fill both in by hand: at Render on the page of the app, under
+   "Environment", and on the campus server in the settings file of the
+   package.
+3. Keep a copy of the pair of `medali.site` somewhere safe. Never put the
+   private key in the repo, in a PR or in a chat.
+
+`medali.site` and `medali-preview` each have a pair of their own.
+
+Do not make a new pair for `medali.site` without need: a phone is tied to
+the pair it was turned on with, so everyone would have to press "Matikan"
+and "Nyalakan" again. On a move to the campus server the same pair goes
+along. If the address changes from `medali.site`, everyone turns their
+notifications on again there anyway.
+
+Emptying both keys stops all notifications at once.
+
+### On the preview at Render
+
+The preview sleeps when nobody visits, and what is to be sent at 21.00 is
+sent only while it is awake. "Kirim contoh" on Profil saya shows a
+notification at any time. Each deploy of another commit starts the
+database over, and with it the phones that were turned on.
+
+### What the app reaches
+
+The app sends to the services of Google, Apple, Mozilla and Microsoft over
+HTTPS, so the campus server must be able to reach the internet. Nothing
+from outside has to reach the app for it.
+
 ## Render
 
 The app also runs at Render, in Singapore, at `medali.site`. It is the
@@ -327,7 +373,8 @@ and gives them to the app. No key or password is written in the repo.
    repo `PojokAsrama/medali`.
 3. Render asks for the settings marked to fill in by hand:
    `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `CAMPUS_EMAIL_ENDING`,
-   `CAMPUS_COUNSELLING_CONTACT` and `BAM_READ_KEY`. Leave each one empty
+   `CAMPUS_COUNSELLING_CONTACT`, `BAM_READ_KEY` and the two notification
+   keys, also those of the preview. Leave each one empty
    while it is not known yet, and `BAM_READ_KEY` until it may be set, as
    in "The reading by the BAM web" above. If Render does not accept an
    empty one, remove that setting from the form; it can be added later on

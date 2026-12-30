@@ -36,6 +36,12 @@ describe("Kebijakan privasi", () => {
     expect(page).toContain("tidak menjual atau membagikan");
   });
 
+  it("tells what the notifications on a phone keep, and who carries them", () => {
+    expect(page).toContain("Notifikasi di HP");
+    expect(page).toContain("dihapus setelah 30 hari");
+    expect(page).toContain("hanya HP Anda yang dapat membacanya");
+  });
+
   it("says where the data is kept", () => {
     expect(page).toContain(
       "Data disimpan di server penyedia hosting yang dipakai MEDALI untuk sementara, sampai MEDALI pindah ke server kampus.",
@@ -44,6 +50,6 @@ describe("Kebijakan privasi", () => {
 
   it("gives the address for questions, and the date it was last updated", () => {
     expect(page).toContain('href="mailto:asramaupk@gmail.com"');
-    expect(page).toContain("Terakhir diperbarui: 3 November 2026");
+    expect(page).toContain("Terakhir diperbarui: 30 Desember 2026");
   });
 });

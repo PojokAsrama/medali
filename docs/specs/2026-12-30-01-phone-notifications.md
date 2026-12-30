@@ -62,4 +62,4 @@ None.
 - [x] 3. The sender that looks every minute, with tomorrow's activities.
 - [x] 4. The card on Profil saya, and what the phone does with a message.
 - [x] 5. Opening the right page, and stopping on "Keluar" or another sign-in.
-- [ ] 6. Hosting settings, their guide, and "Kebijakan privasi".
+- [x] 6. Hosting settings, their guide, and "Kebijakan privasi".

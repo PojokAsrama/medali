@@ -39,6 +39,21 @@ export function PrivacyScreen() {
           email.
         </p>
 
+        <h2 className={shared.heading}>Notifikasi di HP</h2>
+        <p>
+          Notifikasi hanya dikirim ke HP yang Anda nyalakan sendiri di Profil
+          saya, dan berhenti saat Anda menekan Matikan atau Keluar. Untuk itu
+          MEDALI menyimpan alamat HP Anda di layanan notifikasi browser, jenis
+          yang Anda matikan, dan catatan bahwa notifikasi hari itu sudah
+          diproses. Catatan itu tidak memuat isi pesan dan dihapus setelah 30
+          hari.
+        </p>
+        <p>
+          Pesan dikirim lewat layanan notifikasi browser Anda, seperti milik
+          Google atau Apple. Isinya dikunci sehingga hanya HP Anda yang dapat
+          membacanya.
+        </p>
+
         <h2 className={shared.heading}>Penyimpanan</h2>
         <p>
           Data disimpan di server penyedia hosting yang dipakai MEDALI untuk
@@ -58,7 +73,7 @@ export function PrivacyScreen() {
           .
         </p>
 
-        <p className={styles.updated}>Terakhir diperbarui: 3 November 2026</p>
+        <p className={styles.updated}>Terakhir diperbarui: 30 Desember 2026</p>
       </article>
     </BareScreen>
   );
