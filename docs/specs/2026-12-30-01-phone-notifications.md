@@ -58,7 +58,7 @@ None.
 ## Steps
 
 - [x] 1. The keys, their command, and a message locked for one phone.
-- [ ] 2. Phones that are turned on, what each person ticks, and what was sent.
+- [x] 2. Phones that are turned on, what each person ticks, and what was sent.
 - [ ] 3. The sender that looks every minute, with tomorrow's activities.
 - [ ] 4. The card on Profil saya, and what the phone does with a message.
 - [ ] 5. Opening the right page, and stopping on "Keluar" or another sign-in.

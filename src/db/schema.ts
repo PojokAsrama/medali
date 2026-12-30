@@ -297,6 +297,7 @@ import {
   SUGGESTION_MAX,
   SURVEY_STATEMENTS,
 } from "@/mentoring/survey-statements";
+import { NOTIFICATION_KINDS } from "@/notifications/kind-ids";
 import { RELIGIONS } from "@/religions";
 import type { ValueKey } from "@/ui/medali-values";
 
@@ -6406,5 +6407,61 @@ export const announcementPosters = pgTable(
       "announcement_posters_study_programs_without_empty",
       sql`array_position(${table.studyProgramIds}, null) is null`,
     ),
+  ],
+);
+
+/**
+ * The phones with notifications turned on. A phone holds a random text in
+ * a cookie, of which only the hash is kept, so that "Keluar" and the
+ * sign-in of another person can stop the notifications of that phone.
+ */
+export const notificationPhones = pgTable(
+  "notification_phones",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    tokenHash: text().notNull().unique(),
+    /** The address of the phone at the service of its browser. */
+    endpoint: text().notNull().unique(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    turnedOnAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("notification_phones_account").on(table.accountId, table.turnedOnAt),
+  ],
+);
+
+export const notificationKind = pgEnum("notification_kind", NOTIFICATION_KINDS);
+
+/** The kinds a person turned off, on all their phones. No row means on. */
+export const notificationKindsOff = pgTable(
+  "notification_kinds_off",
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    kind: notificationKind().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.kind] })],
+);
+
+/**
+ * Who a kind was handled for on a day, written before it is sent, so that
+ * nobody gets it twice. It holds no text, and is cleared after 30 days.
+ */
+export const notificationSends = pgTable(
+  "notification_sends",
+  {
+    kind: notificationKind().notNull(),
+    day: date().notNull(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.kind, table.day, table.accountId] }),
   ],
 );
