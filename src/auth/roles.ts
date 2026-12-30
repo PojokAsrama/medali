@@ -211,7 +211,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   view_dorm_companions: "Melihat kakak pendamping",
   manage_dorm_companions: "Mengelola kakak pendamping",
   view_dorm_cleaning: "Melihat pembersihan asrama",
-  manage_dorm_cleaning: "Mengelola tempat dan jadwal pembersihan asrama",
+  manage_dorm_cleaning:
+    "Mengelola tempat, jadwal, dan libur pembersihan asrama",
   view_own_dorm_cleaning: "Melihat jadwal pembersihan kamar sendiri",
   judge_dorm_cleaning: "Menilai pembersihan asrama",
   validate_dorm_cleaning: "Memvalidasi penilaian pembersihan asrama",

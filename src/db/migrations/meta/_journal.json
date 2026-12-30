@@ -1058,6 +1058,13 @@
       "when": 1798521118209,
       "tag": "0150_meal-officers",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1798540546918,
+      "tag": "0151_cleaning-sectors",
+      "breakpoints": true
     }
   ]
 }

@@ -88,7 +88,38 @@ describe("the cleaning places", () => {
     });
   });
 
-  it.each(["Ab", "A".repeat(61)])("refuse the name %s", async (name) => {
+  it("take a floor with the Senin it starts, and lose only the room once it is removed", async () => {
+    await inTestDatabase(async (db) => {
+      const firstRoomId = await addRoom(db, "UB110");
+      const start = { floor: 1, firstRoomId, startsOn: DAY };
+      const placeId = await addPlace(db, { ...PLACE, ...start });
+
+      await db.delete(dormRooms).where(eq(dormRooms.id, firstRoomId));
+
+      const [kept] = await db
+        .select()
+        .from(dormCleaningPlaces)
+        .where(eq(dormCleaningPlaces.id, placeId));
+      expect(kept).toMatchObject({
+        floor: 1,
+        firstRoomId: null,
+        startsOn: DAY,
+      });
+    });
+  });
+
+  it.each([
+    ["a floor without a Senin", { floor: 1 }],
+    ["a Senin without a floor", { startsOn: DAY }],
+    ["a start that is no Senin", { floor: 1, startsOn: "2026-10-13" }],
+    ["a floor above 8", { floor: 9, startsOn: DAY }],
+  ])("refuse %s", async (_name, start) => {
+    await inTestDatabase(async (db) => {
+      await expect(addPlace(db, { ...PLACE, ...start })).rejects.toThrow();
+    });
+  });
+
+  it.each(["Ab", "A".repeat(151)])("refuse the name %s", async (name) => {
     await inTestDatabase(async (db) => {
       await expect(addPlace(db, { ...PLACE, name })).rejects.toThrow();
     });

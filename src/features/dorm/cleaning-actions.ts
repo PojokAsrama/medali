@@ -14,15 +14,19 @@ import type { FormState } from "@/ui/form-message";
 import { CLEANING_ADDRESS } from "./cleaning-address";
 import { assignOwnRooms, assignPlaceDuty, cancelDuty } from "./cleaning-duties";
 import {
-  PLACE_RENAMED,
+  PLACE_CHANGED,
   placeAdded,
   placeRemoved,
   placeRestored,
+  placesJoined,
+  placesPasted,
 } from "./cleaning-messages";
+import { type SentPaste, savePastedPlaces } from "./cleaning-paste-store";
+import { joinCleaningPlaces } from "./cleaning-place-join";
 import {
   addCleaningPlace,
+  changeCleaningPlace,
   removeCleaningPlace,
-  renameCleaningPlace,
   restoreCleaningPlace,
 } from "./cleaning-places";
 
@@ -38,9 +42,9 @@ async function cleaningManager(): Promise<Account> {
 }
 
 /** What a form or a button is told after a change: the refusal, or what was done. */
-function answer(
-  changed: Parsed<string>,
-  done: (value: string) => string,
+function answer<Value>(
+  changed: Parsed<Value>,
+  done: (value: Value) => string,
 ): FormState {
   if (!changed.ok) return { error: changed.error, done: null };
   revalidatePath(CLEANING_ADDRESS);
@@ -55,20 +59,51 @@ export async function addCleaningPlaceAction(
   const added = await addCleaningPlace(database(), manager, {
     name: text(form, "name"),
     dorm: text(form, "dorm"),
+    roomId: text(form, "roomId"),
+    startsOn: text(form, "startsOn"),
   });
   return answer(added, placeAdded);
 }
 
-export async function renameCleaningPlaceAction(
+export async function savePastedPlacesAction(
+  sent: SentPaste,
+): Promise<FormState> {
+  const manager = await cleaningManager();
+  const saved = await savePastedPlaces(database(), manager, {
+    dorm: asText(sent?.dorm),
+    floor: asText(sent?.floor),
+    startsOn: asText(sent?.startsOn),
+    list: asText(sent?.list),
+  });
+  return answer(saved, placesPasted);
+}
+
+export async function changeCleaningPlaceAction(
   placeId: string,
+  form: FormData,
+): Promise<FormState> {
+  const manager = await cleaningManager();
+  const changed = await changeCleaningPlace(database(), manager, {
+    placeId: asText(placeId),
+    name: text(form, "name"),
+    roomId: text(form, "roomId"),
+    startsOn: text(form, "startsOn"),
+  });
+  return answer(changed, () => PLACE_CHANGED);
+}
+
+export async function joinCleaningPlacesAction(
+  placeId: string,
+  otherId: string,
   name: string,
 ): Promise<FormState> {
   const manager = await cleaningManager();
-  const renamed = await renameCleaningPlace(database(), manager, {
+  const joined = await joinCleaningPlaces(database(), manager, {
     placeId: asText(placeId),
+    otherId: asText(otherId),
     name: asText(name),
   });
-  return answer(renamed, () => PLACE_RENAMED);
+  return answer(joined, placesJoined);
 }
 
 export async function removeCleaningPlaceAction(

@@ -28,7 +28,10 @@ const NOTES: Record<string, Record<string, "note" | "warningNote">> = {
     ".warnNote": "warningNote",
   },
   "src/features/dorm/clarifications.module.css": { ".flow": "note" },
-  "src/features/dorm/cleaning.module.css": { ".note": "note" },
+  "src/features/dorm/cleaning.module.css": {
+    ".note": "note",
+    ".warning": "warningNote",
+  },
   "src/features/dorm/dorm-health.module.css": { ".readOnly": "note" },
   "src/features/dorm/leave.module.css": {
     ".note": "note",

@@ -1,5 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import type { ReactNode } from "react";
+import { mondayOf } from "@/academic-periods/weekdays";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
 import type { TabLinksProps } from "@/ui/tab-links";
@@ -8,6 +9,7 @@ import { dayWords } from "./activity-words";
 import styles from "./cleaning.module.css";
 import { type CleaningParams, shownDorms } from "./cleaning-address";
 import type { DutyRights } from "./cleaning-assessment";
+import { CleaningBreaksPanel } from "./cleaning-breaks-panel";
 import { CleaningDaySwitch } from "./cleaning-day-switch";
 import { CleaningPlacesBoard, type DormPlaces } from "./cleaning-places-board";
 import { ProofHoursPanel } from "./cleaning-proof-hours-panel";
@@ -114,7 +116,7 @@ export async function CleaningScreen({
   const groups: DormPlaces[] = view.schedules.map((schedule) => ({
     dorm: schedule.dorm,
     places: view.places.filter((place) => place.dorm === schedule.dorm),
-    rooms: schedule.rooms.length,
+    rooms: view.studentRooms.get(schedule.dorm) ?? [],
   }));
   const mayChange = mayManage && isChangeable(params.day, today);
   return (
@@ -135,6 +137,13 @@ export async function CleaningScreen({
       <CleaningSwitch params={params} today={today} />
       <CleaningNumbers view={view} day={params.day} />
       {proofHours !== null && <ProofHoursPanel dorms={proofHours} />}
+      {mayManage && (
+        <CleaningBreaksPanel
+          breaks={view.breaks}
+          dorms={shownDorms(params)}
+          today={today}
+        />
+      )}
       <p className={styles.note}>
         Satu tugas pembersihan dikerjakan oleh satu kelompok, yaitu seluruh
         penghuni satu kamar. BAM menilai <b>Memenuhi</b> atau{" "}
@@ -146,13 +155,19 @@ export async function CleaningScreen({
       <section className={shared.panel}>
         <h2 className={shared.heading}>Tempat pembersihan</h2>
         <p className={styles.sub}>
-          Daftar tempat yang dibersihkan bergiliran. Selain tempat ini, setiap
-          kamar penghuni dapat ditugaskan membersihkan kamarnya sendiri.
+          Tempat yang dibersihkan bergiliran, per lantai. Tiap tempat mulai dari
+          kamar minggu ke-1, lalu setiap Senin pindah 7 kamar di lantai yang
+          sama, atau 5 kamar kalau jumlah kamarnya kelipatan 7. Kamar kosong dan
+          kamar yang hanya berisi kakak pendamping tidak ikut dihitung.
+          Perubahan tempat berlaku untuk tugas mulai besok; tempat yang sudah
+          berjalan minggu ini tetap di kamarnya sampai hari Minggu.
         </p>
         <CleaningPlacesBoard
           groups={groups}
           mayManage={mayManage}
           formDorm={params.dorm ?? "dana_rakca"}
+          monday={mondayOf(today)}
+          turns={view.turns}
         />
       </section>
       <section className={shared.panel}>
@@ -163,7 +178,9 @@ export async function CleaningScreen({
             </h2>
             {mayManage && (
               <p className={styles.sub}>
-                Pilih tanggal, lalu tugaskan kamar untuk setiap tempat.
+                Tugas dibuat otomatis setiap hari mulai pukul 00.00: tempat yang
+                sedang gilirannya, atau kamar sendiri bagi kamar tanpa tempat.
+                Pilih tanggal untuk mengubah tugas pada tanggal itu saja.
               </p>
             )}
           </div>
@@ -177,11 +194,13 @@ export async function CleaningScreen({
               params,
               today,
               rooms: schedule.rooms,
-              mayChange,
+              mayChange: mayChange && schedule.dayOff === null,
+              dayOff: schedule.dayOff,
               rights,
               ownRoom,
               proofs: view.proofs,
               proofHours: schedule.proofHours,
+              turns: view.turnsOnDay,
             }}
             rows={placeRows(schedule.places, view.placeDuties)}
             ownRooms={schedule.ownRooms}

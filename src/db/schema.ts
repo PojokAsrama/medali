@@ -92,6 +92,8 @@ import {
   DORM_CLARIFICATION_STATUSES,
 } from "@/features/dorm/clarification-ids";
 import {
+  BREAK_REASON_MAX_LETTERS,
+  BREAK_REASON_MIN_LETTERS,
   CLEANING_NOTE_MAX_LENGTH,
   CLEANING_PHOTO_SIDES,
   CLEANING_RESULTS,
@@ -2194,6 +2196,12 @@ export const dormClarificationChanges = pgTable(
  * removed, whatever its capitals. A removed one keeps its row, marked with
  * who removed it, when, and the first day it no longer shows: its duties
  * before that day still show, and "Urungkan" takes the mark away.
+ *
+ * Places move from room to room on one floor, week by week. `floor` is
+ * that floor, `firstRoomId` the room that holds the place in week 1, and
+ * `startsOn` the Senin week 1 starts. A place without a floor takes no
+ * part in that order until staff give it one. One whose first room was
+ * removed since keeps its floor, and goes to a room without a place.
  */
 export const dormCleaningPlaces = pgTable(
   "dorm_cleaning_places",
@@ -2201,6 +2209,11 @@ export const dormCleaningPlaces = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     dorm: dorm().notNull(),
     name: text().notNull(),
+    floor: smallint(),
+    firstRoomId: uuid().references(() => dormRooms.id, {
+      onDelete: "set null",
+    }),
+    startsOn: date(),
     removedFrom: date(),
     deletedAt: timestamp({ withTimezone: true }),
     deletedBy: uuid().references(() => accounts.id),
@@ -2212,6 +2225,18 @@ export const dormCleaningPlaces = pgTable(
     check(
       "dorm_cleaning_places_name_length",
       sql`char_length(${table.name}) between ${sql.raw(String(PLACE_NAME_MIN_LENGTH))} and ${sql.raw(String(PLACE_NAME_MAX_LENGTH))}`,
+    ),
+    check(
+      "dorm_cleaning_places_floor_in_range",
+      sql`${table.floor} between 1 and 8`,
+    ),
+    check(
+      "dorm_cleaning_places_start_is_whole",
+      sql`(${table.floor} is null) = (${table.startsOn} is null) and (${table.firstRoomId} is null or ${table.floor} is not null)`,
+    ),
+    check(
+      "dorm_cleaning_places_starts_on_monday",
+      sql`extract(isodow from ${table.startsOn}) = 1`,
     ),
     check(
       "dorm_cleaning_places_removal_mark_is_whole",
@@ -2230,7 +2255,8 @@ const CLEANING_NOTE_MAX = sql.raw(String(CLEANING_NOTE_MAX_LENGTH));
  * it, then Pengelola Asrama validates the judgement or sends it back,
  * which makes it Terjadwal again with the reason kept. A duty made again
  * after a validated Tidak memenuhi names the duty it repeats; a duty has
- * at most one repeat.
+ * at most one repeat. `createdBy` is who gave the duty by hand or
+ * validated the one it repeats, and null for a duty the app made itself.
  */
 export const dormCleaningDuties = pgTable(
   "dorm_cleaning_duties",
@@ -2241,9 +2267,7 @@ export const dormCleaningDuties = pgTable(
     placeId: uuid().references(() => dormCleaningPlaces.id),
     roomId: uuid().references(() => dormRooms.id, { onDelete: "set null" }),
     roomNumber: text().notNull(),
-    createdBy: uuid()
-      .notNull()
-      .references(() => accounts.id),
+    createdBy: uuid().references(() => accounts.id),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     repeatOf: uuid().references((): AnyPgColumn => dormCleaningDuties.id),
     status: dormCleaningStatus().notNull().default("scheduled"),
@@ -2413,6 +2437,62 @@ export const dormCleaningPhotoTicks = pgTable(
       .references(() => students.id),
   },
   (table) => [primaryKey({ columns: [table.photoId, table.studentId] })],
+);
+
+const BREAK_REASON_MIN = sql.raw(String(BREAK_REASON_MIN_LETTERS));
+const BREAK_REASON_MAX = sql.raw(String(BREAK_REASON_MAX_LETTERS));
+
+/**
+ * "Libur pembersihan": days without cleaning in a dorm, from `startsOn` up
+ * to and with `endsOn`, with the reason its residents see. One that staff
+ * end keeps who did so and when, and no longer counts from `removedFrom`
+ * on, so the days of it gone by stay off.
+ */
+export const dormCleaningBreaks = pgTable(
+  "dorm_cleaning_breaks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    dorm: dorm().notNull(),
+    startsOn: date().notNull(),
+    endsOn: date().notNull(),
+    reason: text().notNull(),
+    setBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedFrom: date(),
+    deletedAt: timestamp({ withTimezone: true }),
+    deletedBy: uuid().references(() => accounts.id),
+  },
+  (table) => [
+    index("dorm_cleaning_breaks_dorm_days").on(table.dorm, table.endsOn),
+    check(
+      "dorm_cleaning_breaks_days_in_order",
+      sql`${table.startsOn} <= ${table.endsOn}`,
+    ),
+    check(
+      "dorm_cleaning_breaks_reason_length",
+      sql`char_length(${table.reason}) between ${BREAK_REASON_MIN} and ${BREAK_REASON_MAX}`,
+    ),
+    check(
+      "dorm_cleaning_breaks_removal_mark_is_whole",
+      sql`(${table.deletedAt} is null) = (${table.deletedBy} is null) and (${table.deletedAt} is null) = (${table.removedFrom} is null)`,
+    ),
+  ],
+);
+
+/**
+ * A day whose cleaning duties the app made in a dorm. Duties are made once
+ * a day, so one that staff cancel afterwards is not made again.
+ */
+export const dormCleaningDays = pgTable(
+  "dorm_cleaning_days",
+  {
+    dorm: dorm().notNull(),
+    day: date().notNull(),
+    madeAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.day, table.dorm] })],
 );
 
 /**

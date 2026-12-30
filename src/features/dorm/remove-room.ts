@@ -3,7 +3,7 @@ import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
-import { dormRooms } from "@/db/schema";
+import { dormCleaningPlaces, dormRooms } from "@/db/schema";
 import { readDormDay } from "@/dorms/dorm-day";
 import type { DormDay } from "@/dorms/resident-condition";
 import type { FileStore } from "@/files/file-store";
@@ -23,12 +23,27 @@ function stillLivedIn(number: string) {
   } as const;
 }
 
+/**
+ * Holds the cleaning places that start at a room, before the room: its
+ * removal empties their week-1 room, and every change to a place holds the
+ * place first, so the two never wait for each other.
+ */
+async function lockPlacesStartingAt(tx: Database, roomId: string) {
+  await tx
+    .select({ id: dormCleaningPlaces.id })
+    .from(dormCleaningPlaces)
+    .where(eq(dormCleaningPlaces.firstRoomId, roomId))
+    .orderBy(dormCleaningPlaces.id)
+    .for("update");
+}
+
 async function removeEmpty(
   tx: Database,
   dormDay: DormDay,
   roomId: string,
   day: string,
 ): Promise<Parsed<{ number: string; photoKeys: string[] }>> {
+  await lockPlacesStartingAt(tx, roomId);
   const room = await lockRoom(tx, roomId);
   if (!room) return NOT_FOUND;
   await freeStalePlacesIn(tx, dormDay, room.id);

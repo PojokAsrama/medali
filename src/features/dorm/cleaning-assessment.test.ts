@@ -8,6 +8,7 @@ import {
   rankNumber,
   resultsOffered,
   resultWithPoints,
+  rightsOnDay,
   scoreOf,
   scoreWords,
   shownResult,
@@ -155,6 +156,18 @@ describe("resultsOffered", () => {
 
   it("offers only Tidak memenuhi while there is no photo after", () => {
     expect(resultsOffered(false)).toEqual(["not_met"]);
+  });
+});
+
+describe("rightsOnDay", () => {
+  it("takes judging away on a day off, but not for a judgement sent back", () => {
+    const rights = { ...NONE, judge: true };
+    const sentBack = { ...SCHEDULED, sentBackReason: "Belum dilihat." };
+
+    expect(rightsOnDay(SCHEDULED, false, rights).judge).toBe(true);
+    expect(rightsOnDay(SCHEDULED, true, rights).judge).toBe(false);
+    expect(rightsOnDay(sentBack, true, rights).judge).toBe(true);
+    expect(rightsOnDay(sentBack, true, NONE).judge).toBe(false);
   });
 });
 

@@ -7,24 +7,26 @@ import { isUuid } from "@/db/is-uuid";
 import { dormCleaningPlaces } from "@/db/schema";
 import { brokeUniqueRule } from "@/db/unique-violation";
 import type { Parsed } from "@/parsed";
+import { lockPlace } from "./cleaning-duties";
 import {
   CLEANING_NOT_ALLOWED,
   NAME_TAKEN,
   PLACE_NOT_FOUND,
 } from "./cleaning-messages";
 import { parseDorm, parsePlaceName } from "./cleaning-place-input";
+import { checkStart, type SentStart } from "./cleaning-place-start";
 
 /** The rule the database keeps: a name is used once in a dorm. */
 const NAME_RULE = "dorm_cleaning_places_name_in_dorm";
 
 type Actor = Pick<Account, "id" | "roles">;
 
-export interface SentPlace {
+export interface SentPlace extends SentStart {
   name: string;
   dorm: string;
 }
 
-export interface SentName {
+export interface SentChange extends SentStart {
   placeId: string;
   name: string;
 }
@@ -37,7 +39,7 @@ function mayManage(actor: Pick<Account, "roles">): boolean {
  * Writes a change in a step of its own, which alone is undone when the
  * database refuses the name: another place of the dorm holds it.
  */
-async function writeNamed(
+export async function writeNamed(
   db: Database,
   write: (step: Database) => Promise<{ name: string }[]>,
 ): Promise<Parsed<string>> {
@@ -52,14 +54,17 @@ async function writeNamed(
 }
 
 /**
- * "Tambah tempat": adds a place to a dorm, and gives back its name. A name
- * already used there is refused by the database, so two people adding it
- * at once cannot both succeed.
+ * "Tambah tempat": adds a place to a dorm with the room that holds it in
+ * week 1, whose floor becomes its floor, and the Senin week 1 starts, and
+ * gives back its name. A name already used there is refused by the
+ * database, so two people adding it at once cannot both succeed. `today`
+ * is the day on campus.
  */
 export async function addCleaningPlace(
   db: Database,
   actor: Pick<Account, "roles">,
   sent: SentPlace,
+  today = campusDay(),
 ): Promise<Parsed<string>> {
   if (!mayManage(actor)) return CLEANING_NOT_ALLOWED;
   const name = parsePlaceName(sent.name);
@@ -67,38 +72,55 @@ export async function addCleaningPlace(
   const dorm = parseDorm(sent.dorm);
   if (!dorm.ok) return dorm;
 
-  const [added] = await db
-    .insert(dormCleaningPlaces)
-    .values({ dorm: dorm.value, name: name.value })
-    .onConflictDoNothing()
-    .returning({ name: dormCleaningPlaces.name });
-  if (!added) return NAME_TAKEN;
-  return { ok: true, value: added.name };
+  return db.transaction(async (tx) => {
+    const start = await checkStart(tx, dorm.value, sent, null, today);
+    if (!start.ok) return start;
+    const [added] = await tx
+      .insert(dormCleaningPlaces)
+      .values({ dorm: dorm.value, name: name.value, ...start.value })
+      .onConflictDoNothing()
+      .returning({ name: dormCleaningPlaces.name });
+    if (!added) return NAME_TAKEN;
+    return { ok: true, value: added.name };
+  });
 }
 
-/** "Ubah": gives a place that is not removed a new name. */
-export async function renameCleaningPlace(
+async function changeIn(
+  tx: Database,
+  sent: SentChange,
+  name: string,
+  today: string,
+): Promise<Parsed<string>> {
+  const place = await lockPlace(tx, sent.placeId);
+  if (!place) return PLACE_NOT_FOUND;
+  const { id, dorm, firstRoomId } = place;
+  const start = await checkStart(tx, dorm, sent, firstRoomId, today);
+  if (!start.ok) return start;
+  return writeNamed(tx, (step) =>
+    step
+      .update(dormCleaningPlaces)
+      .set({ name, ...start.value })
+      .where(eq(dormCleaningPlaces.id, id))
+      .returning({ name: dormCleaningPlaces.name }),
+  );
+}
+
+/**
+ * "Ubah": gives a place that is not removed its name, the room that holds
+ * it in week 1 with its floor, and the Senin week 1 starts. `today` is the
+ * day on campus.
+ */
+export async function changeCleaningPlace(
   db: Database,
   actor: Pick<Account, "roles">,
-  sent: SentName,
+  sent: SentChange,
+  today = campusDay(),
 ): Promise<Parsed<string>> {
   if (!mayManage(actor)) return CLEANING_NOT_ALLOWED;
   if (!isUuid(sent.placeId)) return PLACE_NOT_FOUND;
   const name = parsePlaceName(sent.name);
   if (!name.ok) return name;
-
-  return writeNamed(db, (step) =>
-    step
-      .update(dormCleaningPlaces)
-      .set({ name: name.value })
-      .where(
-        and(
-          eq(dormCleaningPlaces.id, sent.placeId),
-          isNull(dormCleaningPlaces.deletedAt),
-        ),
-      )
-      .returning({ name: dormCleaningPlaces.name }),
-  );
+  return db.transaction((tx) => changeIn(tx, sent, name.value, today));
 }
 
 /**

@@ -1,30 +1,15 @@
 import { daysAfter } from "@/academic-periods/days-after";
-import type { DormId } from "@/dorms/dorms";
 import type {
   CleaningResult,
   CleaningStatus,
 } from "@/features/dorm/cleaning-ids";
 import { repeatDay } from "@/features/dorm/cleaning-repeat-day";
 
-/** The cleaning places every dorm starts with, as the prototype has them. */
-export const SAMPLE_CLEANING_PLACES = [
-  "Lapangan Apel",
-  "Ruang Komunal",
-  "Ruang Mesin Cuci",
-  "Kamar Mandi",
-] as const;
+/** How many days before the day the sample duties reach. */
+const DAYS_BEFORE = 3;
 
-/**
- * The dorms whose sample rooms get cleaning duties. Wismantara takes no
- * part in cleaning until its rooms are plotted for it.
- */
-export const SAMPLE_DUTY_DORMS = [
-  "dana_rakca",
-  "cipta_bakti",
-] as const satisfies readonly DormId[];
-
-/** How many days before and after the day the sample duties reach. */
-const DAYS_AROUND = 3;
+/** How many duties of each sample day are judged, the first ones. */
+const JUDGED_PER_DAY = 4;
 
 /** Every this many duties in turn, one is judged Tidak memenuhi. */
 const NOT_MET_EVERY = 5;
@@ -32,9 +17,15 @@ const NOT_MET_EVERY = 5;
 /** The Catatan of a sample Tidak memenuhi, as the prototype has it. */
 export const SAMPLE_NOT_MET_NOTE = "Masih ada sampah dan lantai belum dipel.";
 
+/** A place with the number of the room whose turn it is on a day. */
+export interface SampleTurn {
+  place: string;
+  roomNumber: string;
+}
+
 export interface SampleDuty {
   day: string;
-  place: (typeof SAMPLE_CLEANING_PLACES)[number];
+  place: string;
   roomNumber: string;
   status: CleaningStatus;
   result: CleaningResult | null;
@@ -43,17 +34,18 @@ export interface SampleDuty {
 }
 
 /**
- * Where a sample duty stands: one of a past day is validated, but the
- * first of yesterday, which waits for Pengelola Asrama; every fifth in
- * turn of those is judged Tidak memenuhi.
+ * Where a sample duty stands, by its place in the list of its day: the
+ * first few are validated, but the first of yesterday, which waits for
+ * Pengelola Asrama, and the others were not judged; every fifth judged one
+ * in turn is Tidak memenuhi.
  */
 function outcomeOf(
-  offset: number,
-  turn: number,
-  isFirstOfDay: boolean,
+  daysBefore: number,
+  at: number,
 ): Pick<SampleDuty, "status" | "result"> {
-  if (offset >= 0) return { status: "scheduled", result: null };
-  if (offset === -1 && isFirstOfDay) return { status: "judged", result: "met" };
+  if (at >= JUDGED_PER_DAY) return { status: "scheduled", result: null };
+  if (daysBefore === 1 && at === 0) return { status: "judged", result: "met" };
+  const turn = (DAYS_BEFORE - daysBefore) * JUDGED_PER_DAY + at;
   const result = turn % NOT_MET_EVERY === 2 ? "not_met" : "met";
   return { status: "validated", result };
 }
@@ -82,27 +74,20 @@ function repeatsOf(duties: readonly SampleDuty[]): SampleDuty[] {
 }
 
 /**
- * One duty for each sample place of a dorm on each day from three days
- * before `today` to three days after, given to its rooms with residents
- * in turn, with the judgements of the past days and the repeats of those
- * that were not met. No rooms give no duties.
+ * One duty for each turn of each of the three days before `today`, as the
+ * app makes them, with the judgements of the first few of each day and
+ * the repeats of those that were not met. No turns give no duties.
  */
 export function sampleCleaningDuties(
   today: string,
-  roomNumbers: readonly string[],
+  turnsOn: (day: string) => readonly SampleTurn[],
 ): SampleDuty[] {
-  if (roomNumbers.length === 0) return [];
   const duties: SampleDuty[] = [];
-  let turn = 0;
-  for (let offset = -DAYS_AROUND; offset <= DAYS_AROUND; offset += 1) {
-    const day = daysAfter(today, offset);
-    for (const place of SAMPLE_CLEANING_PLACES) {
-      const roomNumber = roomNumbers[turn % roomNumbers.length] ?? "";
-      const isFirstOfDay = place === SAMPLE_CLEANING_PLACES[0];
-      const outcome = outcomeOf(offset, turn, isFirstOfDay);
-      duties.push({ day, place, roomNumber, ...outcome, repeatOf: null });
-      turn += 1;
-    }
+  for (let before = DAYS_BEFORE; before > 0; before -= 1) {
+    const day = daysAfter(today, -before);
+    turnsOn(day).forEach((turn, at) => {
+      duties.push({ day, ...turn, ...outcomeOf(before, at), repeatOf: null });
+    });
   }
   return [...duties, ...repeatsOf(duties)];
 }

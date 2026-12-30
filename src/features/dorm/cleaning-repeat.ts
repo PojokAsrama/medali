@@ -2,6 +2,7 @@ import { and, eq, gt, isNull, type SQL } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormCleaningDuties } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
+import { readDaysOffAfter } from "./cleaning-breaks";
 import { lockPlace } from "./cleaning-duties";
 import { repeatDay } from "./cleaning-repeat-day";
 import { lockRoom } from "./room-lock";
@@ -53,9 +54,9 @@ async function placeIsKept(tx: Database, duty: FailedDuty): Promise<boolean> {
 /**
  * Gives the room of a duty validated Tidak memenuhi the same place, or its
  * own room, again: "Pembersihan ulang", the day after `today`, or the
- * first later day that place or own room is free. Gives back that day, or
- * null when the room or the place has been removed since, and nothing is
- * given. The room and the place are held until the change ends, as
+ * first later day that place or own room is free and cleaning is not off
+ * in the dorm. Gives back that day, or null when the room or the place has
+ * been removed since, and nothing is given. The room and the place are held until the change ends, as
  * "Tugaskan" holds them, so no other duty takes that day meanwhile.
  * `createdBy` is who validated it.
  */
@@ -73,7 +74,8 @@ export async function scheduleRepeat(
   if (!room) return null;
 
   const taken = await takenDaysAfter(tx, duty, room.id, today);
-  const day = repeatDay(today, taken);
+  const daysOff = await readDaysOffAfter(tx, duty.dorm, today);
+  const day = repeatDay(today, [...taken, ...daysOff]);
   await tx.insert(dormCleaningDuties).values({
     day,
     dorm: duty.dorm,

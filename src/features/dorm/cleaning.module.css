@@ -23,6 +23,12 @@
   composes: quietLine from "./rooms.module.css";
 }
 
+/* The place of a resident's room: a long name folds. */
+.sector {
+  margin: 0 0 var(--space-xs);
+  overflow-wrap: anywhere;
+}
+
 /* One box per dorm, side by side, and one column on a phone. */
 .boxes {
   composes: cards from "./rooms.module.css";
@@ -48,10 +54,41 @@
   align-items: baseline;
 }
 
-.renameForm {
-  composes: roomForm from "./rooms.module.css";
+/* A form of a place in its box: every field as wide as the box on a phone. */
+.placeForm {
+  composes: form from "../../ui/data-screen.module.css";
   flex: 1 1 100%;
+  min-width: 0;
   margin-top: 0;
+}
+
+.placeForm select,
+.placeForm input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* "Tempel daftar tempat": the list and what is read of it, as wide as the form. */
+.pasteList {
+  flex: 1 1 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pasteList textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.pasted {
+  composes: list from "./schedule-message.module.css";
+  margin-bottom: var(--space-sm);
+}
+
+/* What staff still have to set right about the places of a dorm. */
+.warning {
+  composes: warningNote from "../../ui/data-screen.module.css";
+  margin: 0 0 var(--space-sm);
 }
 
 .quiet {

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { moveStudentsOn } from "@/academic-periods/move-students-on";
 import { database } from "@/db/database";
+import { makeDailyCleaningDuties } from "@/features/dorm/daily-cleaning";
 import { carryOutDueReplacements } from "@/mentoring/due-replacements";
 import { currentStage } from "@/settings";
 import { accountSwitcherOn } from "./account-switcher";
@@ -15,6 +16,18 @@ import { sessionAccount } from "./sessions";
 import { type SignedIn, whoIsSignedIn } from "./who-is-signed-in";
 
 export const ACCOUNT_COOKIE = "medali-account";
+
+/**
+ * Makes the cleaning duties of today. Should that fail, the person still
+ * gets in, and the next request tries again.
+ */
+async function makeDutiesOfToday(): Promise<void> {
+  try {
+    await makeDailyCleaningDuties(database());
+  } catch (error) {
+    console.error("The cleaning duties of today were not made.", error);
+  }
+}
 
 /**
  * Who is using the app: see `whoIsSignedIn`, which decides. This only
@@ -52,11 +65,14 @@ export const currentSignIn = cache(async (): Promise<SignedIn | null> => {
   // Every screen and every action asks here first, so a replacement whose
   // start date has come gives its group the new mentor, and the students
   // move on in a period that has begun, before anything is shown or saved.
+  // The cleaning duties of the day come after the students, whose Tahapan
+  // decides who lives in the dorm.
   if (signedIn) {
     await Promise.all([
       carryOutDueReplacements(database()),
       moveStudentsOn(database()),
     ]);
+    await makeDutiesOfToday();
   }
   return signedIn;
 });

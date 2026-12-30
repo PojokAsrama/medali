@@ -1,11 +1,25 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { DORM_IDS, type DormId } from "@/dorms/dorms";
+import { mondayOf } from "@/academic-periods/weekdays";
+import type { DormId } from "@/dorms/dorms";
+import {
+  type ListedPlace,
+  readCleaningPlaces,
+} from "@/features/dorm/cleaning-place-list";
+import { turnsOfWeek } from "@/features/dorm/cleaning-turns";
+import type { RoomWithStudents } from "@/features/dorm/rooms-with-students";
 import type { Database } from "./connect";
 import {
-  SAMPLE_CLEANING_PLACES,
   SAMPLE_DUTY_DORMS,
+  SAMPLE_PLACES_TO_SET,
+  SAMPLE_SECTORS,
+  SAMPLE_UNSET_DORMS,
+  type SampleDutyDorm,
+  sampleTurnsStart,
+} from "./sample-cleaning-sectors";
+import {
   SAMPLE_NOT_MET_NOTE,
   type SampleDuty,
+  type SampleTurn,
   sampleCleaningDuties,
 } from "./sample-dorm-cleaning";
 import {
@@ -19,14 +33,9 @@ import {
 } from "./schema";
 import { sampleAccount } from "./seed-dorm-leaves";
 
-interface SampleRoom {
-  id: string;
-  number: string;
-}
-
-/** Who gives, judges and validates the sample duties. */
+/** Who judges and validates the sample duties. */
 interface SampleStaff {
-  /** Pengelola Asrama, who gives the duties and validates them. */
+  /** Pengelola Asrama, who validates them. */
   manager: string;
   /** BAM - Kerumahtanggaan, who judges them. */
   judge: string;
@@ -39,9 +48,13 @@ type ChangeRow = typeof dormCleaningChanges.$inferInsert;
 async function roomsWithResidents(
   db: Database,
   dorm: DormId,
-): Promise<SampleRoom[]> {
+): Promise<RoomWithStudents[]> {
   return db
-    .selectDistinct({ id: dormRooms.id, number: dormRooms.number })
+    .selectDistinct({
+      id: dormRooms.id,
+      floor: dormRooms.floor,
+      number: dormRooms.number,
+    })
     .from(dormRooms)
     .innerJoin(dormRoomPlaces, eq(dormRoomPlaces.roomId, dormRooms.id))
     .where(eq(dormRooms.dorm, dorm))
@@ -134,15 +147,51 @@ async function addProofsOf(
   if (ticks.length > 0) await db.insert(dormCleaningPhotoTicks).values(ticks);
 }
 
-/** The id of each sample place of every dorm, by dorm and name. */
-async function addSamplePlaces(db: Database): Promise<Map<string, string>> {
-  const places = DORM_IDS.flatMap((dorm) =>
-    SAMPLE_CLEANING_PLACES.map((name) => ({ dorm, name })),
+type PlaceRow = typeof dormCleaningPlaces.$inferInsert;
+
+/** The sample places of a dorm that start at its rooms with residents. */
+async function sectorRows(
+  db: Database,
+  dorm: SampleDutyDorm,
+  startsOn: string,
+): Promise<PlaceRow[]> {
+  const rooms = await roomsWithResidents(db, dorm);
+  return SAMPLE_SECTORS[dorm].flatMap((sector) => {
+    const room = rooms.find((each) => each.number === sector.room);
+    if (!room) return [];
+    const { floor, id: firstRoomId } = room;
+    return [{ dorm, name: sector.name, floor, firstRoomId, startsOn }];
+  });
+}
+
+/** Adds the sample places of every dorm. */
+async function addSamplePlaces(db: Database, today: string): Promise<void> {
+  const places: PlaceRow[] = SAMPLE_UNSET_DORMS.flatMap((dorm) =>
+    SAMPLE_PLACES_TO_SET.map((name) => ({ dorm, name })),
   );
-  const added = await db.insert(dormCleaningPlaces).values(places).returning();
-  return new Map(
-    added.map((place) => [`${place.dorm} ${place.name}`, place.id]),
-  );
+  const startsOn = sampleTurnsStart(today);
+  for (const dorm of SAMPLE_DUTY_DORMS) {
+    places.push(...(await sectorRows(db, dorm, startsOn)));
+  }
+  await db.insert(dormCleaningPlaces).values(places);
+}
+
+/**
+ * The sample places of a dorm with the room whose turn each is on a day,
+ * in the order of the list of BAM.
+ */
+function turnsOn(
+  dorm: SampleDutyDorm,
+  places: ListedPlace[],
+  rooms: RoomWithStudents[],
+  day: string,
+): SampleTurn[] {
+  const turns = turnsOfWeek(places, rooms, mondayOf(day));
+  return SAMPLE_SECTORS[dorm].flatMap(({ name }) => {
+    const place = places.find((each) => each.name === name);
+    const room = place && turns.get(place.id);
+    return room ? [{ place: name, roomNumber: room.number }] : [];
+  });
 }
 
 /** A moment of a sample day on campus, such as 10.00. */
@@ -198,7 +247,7 @@ function rowsOf(
   staff: SampleStaff,
 ): DutyRow[] {
   return duties.map((duty) => {
-    const placeId = ids.places.get(`${dorm} ${duty.place}`);
+    const placeId = ids.places.get(duty.place);
     const roomId = ids.rooms.get(duty.roomNumber);
     if (!placeId || !roomId) {
       throw new Error("A sample cleaning duty names no place or no room.");
@@ -210,7 +259,8 @@ function rowsOf(
       placeId,
       roomId,
       roomNumber,
-      createdBy: staff.manager,
+      // Who validated the duty a repeat is of; the app made the others.
+      createdBy: duty.repeatOf === null ? null : staff.manager,
       ...assessmentOf(duty, staff),
     };
   });
@@ -237,18 +287,21 @@ function idOf(added: Map<string, string>, key: string): string {
  */
 async function addDutiesOf(
   db: Database,
-  dorm: DormId,
+  dorm: SampleDutyDorm,
   today: string,
-  places: Map<string, string>,
   staff: SampleStaff,
 ): Promise<void> {
   const rooms = await roomsWithResidents(db, dorm);
-  const roomIds = new Map(rooms.map((room) => [room.number, room.id]));
-  const numbers = rooms.map((room) => room.number);
-  const duties = sampleCleaningDuties(today, numbers);
+  const places = await readCleaningPlaces(db, [dorm]);
+  const duties = sampleCleaningDuties(today, (day) =>
+    turnsOn(dorm, places, rooms, day),
+  );
   const first = duties.filter((duty) => duty.repeatOf === null);
   if (first.length === 0) return;
-  const ids = { places, rooms: roomIds };
+  const ids = {
+    places: new Map(places.map((place) => [place.name, place.id])),
+    rooms: new Map(rooms.map((room) => [room.number, room.id])),
+  };
   const firstRows = rowsOf(dorm, first, ids, staff);
   const inserted = await db
     .insert(dormCleaningDuties)
@@ -280,13 +333,15 @@ async function addDutiesOf(
 }
 
 /**
- * Adds the sample cleaning places to every dorm and, in Dana Rakca and
- * Cipta Bakti, a week of their duties around today given by the sample
- * Pengelola Asrama to the rooms with residents in turn: those of the past
- * days judged by the sample BAM - Kerumahtanggaan and validated, but one
- * that waits, with the repeat of each one not met, and the photos before
- * and photos after of each one met. Run after the sample
- * rooms are filled. `today` is today on campus.
+ * Adds the sample cleaning places to every dorm, those of Dana Rakca and
+ * Cipta Bakti each with its floor and the room that holds it in week 1,
+ * and in these two the duties of the three days before today as the app
+ * makes them: the first few of each day judged by the sample BAM -
+ * Kerumahtanggaan and validated, but one that waits, with the repeat of
+ * each one not met, and the photos before and photos after of each one
+ * met. The duties of today are left to the app, which makes them once
+ * someone signs in. Run after the sample rooms are filled. `today` is
+ * today on campus.
  */
 export async function addSampleDormCleaning(
   db: Database,
@@ -296,8 +351,8 @@ export async function addSampleDormCleaning(
     manager: await sampleAccount(db, "dorm_manager"),
     judge: await sampleAccount(db, "bam_household"),
   };
-  const places = await addSamplePlaces(db);
+  await addSamplePlaces(db, today);
   for (const dorm of SAMPLE_DUTY_DORMS) {
-    await addDutiesOf(db, dorm, today, places, staff);
+    await addDutiesOf(db, dorm, today, staff);
   }
 }

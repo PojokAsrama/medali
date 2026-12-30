@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
+import { dormCleaningDays } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { DORM_IDS } from "@/dorms/dorms";
+import { makeDailyCleaningDuties } from "@/features/dorm/daily-cleaning";
 import {
   addTestGroupToReplace,
   addTestReplacement,
@@ -35,6 +39,14 @@ vi.mock("@/db/database", () => ({
   },
 }));
 
+vi.mock("@/features/dorm/daily-cleaning", async (importOriginal) => {
+  const real =
+    await importOriginal<typeof import("@/features/dorm/daily-cleaning")>();
+  return {
+    makeDailyCleaningDuties: vi.fn(real.makeDailyCleaningDuties),
+  };
+});
+
 const inTestDatabase = withTestDatabase();
 const COOKIE = sessionCookieName(currentStage());
 /** A start date that has come on whatever day the check runs. */
@@ -46,6 +58,46 @@ beforeEach(() => {
 });
 
 describe("currentAccount", () => {
+  it("makes the cleaning duties of today in every dorm before it answers", async () => {
+    await inTestDatabase(async (db) => {
+      request.db = db;
+      const accountId = await addTestAccount(db, {
+        email: "sari@kampus.example",
+      });
+      request.sent.set(COOKIE, await startSession(db, accountId, new Date()));
+
+      await currentAccount();
+
+      const made = await db
+        .select({ dorm: dormCleaningDays.dorm, day: dormCleaningDays.day })
+        .from(dormCleaningDays);
+      expect(made.map((each) => each.dorm).sort()).toEqual(
+        [...DORM_IDS].sort(),
+      );
+      expect(new Set(made.map((each) => each.day))).toEqual(
+        new Set([campusDay()]),
+      );
+    });
+  });
+
+  it("still lets the person in when the cleaning duties cannot be made, and says so in the log", async () => {
+    await inTestDatabase(async (db) => {
+      request.db = db;
+      const accountId = await addTestAccount(db, {
+        email: "sari@kampus.example",
+      });
+      request.sent.set(COOKIE, await startSession(db, accountId, new Date()));
+      vi.mocked(makeDailyCleaningDuties).mockRejectedValueOnce(
+        new Error("no duties"),
+      );
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      expect((await currentAccount())?.id).toBe(accountId);
+      expect(log).toHaveBeenCalledOnce();
+      log.mockRestore();
+    });
+  });
+
   it("gives a group its new mentor before it answers, once the start date of a Terjadwal replacement has come", async () => {
     await inTestDatabase(async (db) => {
       request.db = db;

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { isWeekday, weekdayFrom } from "./weekdays";
+import { isWeekday, mondayOf, weekdayFrom } from "./weekdays";
+
+describe("mondayOf", () => {
+  it("is the same Senin from Senin to Minggu", () => {
+    for (const day of ["2026-11-30", "2026-12-03", "2026-12-06"]) {
+      expect(mondayOf(day)).toBe("2026-11-30");
+    }
+    expect(mondayOf("2026-12-07")).toBe("2026-12-07");
+  });
+});
 
 describe("isWeekday", () => {
   it("is true for Senin to Jumat", () => {

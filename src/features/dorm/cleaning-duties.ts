@@ -10,6 +10,7 @@ import { readDormDay } from "@/dorms/dorm-day";
 import type { DormId } from "@/dorms/dorms";
 import type { FileStore } from "@/files/file-store";
 import type { Parsed } from "@/parsed";
+import { readDayOff } from "./cleaning-breaks";
 import {
   ALL_SCHEDULED,
   ASSIGN_NOT_FOUND,
@@ -19,6 +20,7 @@ import {
   DUTY_ASSIGNED,
   DUTY_CANCELLED,
   DUTY_NOT_FOUND,
+  dayOffRefusal,
   JUDGED_NOT_CANCELLED,
   NOT_PLOTTED,
   ownRoomsAssigned,
@@ -59,7 +61,11 @@ function parseDutyDay(sent: string, today: string): Parsed<string> {
 /** The place, held until the change ends, while it is not removed. */
 export async function lockPlace(tx: Database, placeId: string) {
   const [place] = await tx
-    .select({ id: dormCleaningPlaces.id, dorm: dormCleaningPlaces.dorm })
+    .select({
+      id: dormCleaningPlaces.id,
+      dorm: dormCleaningPlaces.dorm,
+      firstRoomId: dormCleaningPlaces.firstRoomId,
+    })
     .from(dormCleaningPlaces)
     .where(
       and(
@@ -98,6 +104,8 @@ async function savePlaceDuty(
   const room = await lockRoom(tx, sent.roomId);
   if (!place || !room || room.dorm !== place.dorm) return ASSIGN_NOT_FOUND;
   if (!(await isOccupied(tx, room.dorm, room.id, today))) return ROOM_EMPTY;
+  const dayOff = await readDayOff(tx, room.dorm, sent.day);
+  if (dayOff !== null) return dayOffRefusal(dayOff);
 
   const [saved] = await tx
     .insert(dormCleaningDuties)
@@ -118,8 +126,8 @@ async function savePlaceDuty(
 /**
  * "Tugaskan": gives a place of a dorm to one of its rooms with residents
  * on a date, today or later. A place has one room a date: the database
- * keeps that, so two people giving it at once cannot both succeed.
- * `today` is the day on campus.
+ * keeps that, so two people giving it at once cannot both succeed. No
+ * duty is given on a day cleaning is off. `today` is the day on campus.
  */
 export async function assignPlaceDuty(
   db: Database,
@@ -158,6 +166,8 @@ async function saveOwnRooms(
   day: string,
   today: string,
 ): Promise<Parsed<string>> {
+  const dayOff = await readDayOff(tx, dorm, day);
+  if (dayOff !== null) return dayOffRefusal(dayOff);
   const dormDay = await readDormDay(tx, today);
   const occupied = await readOccupiedRooms(tx, dorm, dormDay);
   if (occupied.length === 0) return NOT_PLOTTED_REFUSAL;

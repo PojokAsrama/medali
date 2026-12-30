@@ -4,16 +4,21 @@ import { describe, expect, it } from "vitest";
 import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import { daysAfter } from "@/academic-periods/days-after";
-import { DORM_IDS } from "@/dorms/dorms";
+import { readCleaningPlaces } from "@/features/dorm/cleaning-place-list";
 import type { Database } from "./connect";
-import { SAMPLE_CLEANING_PLACES } from "./sample-dorm-cleaning";
+import {
+  SAMPLE_DUTY_DORMS,
+  SAMPLE_PLACES_TO_SET,
+  SAMPLE_SECTORS,
+  SAMPLE_UNSET_DORMS,
+  sampleTurnsStart,
+} from "./sample-cleaning-sectors";
 import {
   accountRoles,
   dormCleaningChanges,
   dormCleaningDuties,
   dormCleaningPhotos,
   dormCleaningPhotoTicks,
-  dormCleaningPlaces,
   dormRoomPlaces,
 } from "./schema";
 import { fillWithSampleData } from "./seed";
@@ -24,24 +29,36 @@ const inTestDatabase = withTestDatabase();
 // Loading the whole sample set takes seconds when every check runs at
 // once, and it waits behind other checks that write the same tables.
 describe("the sample dorm cleaning", { timeout: 20_000 }, () => {
-  it("gives every dorm the four places of the prototype, none removed", async () => {
+  it("gives Dana Rakca and Cipta Bakti the places of the BAM list, each with its floor and room, and Wismantara places still to be set", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
 
-      const places = await db.select().from(dormCleaningPlaces);
-
-      expect(places).toHaveLength(DORM_IDS.length * 4);
-      for (const dorm of DORM_IDS) {
-        const names = places
-          .filter((place) => place.dorm === dorm)
-          .map((place) => place.name);
-        expect(names.sort()).toEqual([...SAMPLE_CLEANING_PLACES].sort());
+      for (const dorm of SAMPLE_DUTY_DORMS) {
+        const places = await readCleaningPlaces(db, [dorm]);
+        const kept = places.map(({ name, start }) => ({
+          room: start?.firstRoomNumber,
+          name,
+        }));
+        const byRoom = (one: { room?: string | null | undefined }) =>
+          one.room ?? "";
+        kept.sort((a, b) => byRoom(a).localeCompare(byRoom(b)));
+        expect(kept).toEqual(SAMPLE_SECTORS[dorm]);
+        for (const { start } of places) {
+          expect(String(start?.floor)).toBe(start?.firstRoomNumber?.charAt(0));
+          expect(start?.startsOn).toBe(sampleTurnsStart(campusDay()));
+        }
       }
-      expect(places.every((place) => place.deletedAt === null)).toBe(true);
+      for (const dorm of SAMPLE_UNSET_DORMS) {
+        const places = await readCleaningPlaces(db, [dorm]);
+        expect(places.map((place) => place.name).sort()).toEqual(
+          [...SAMPLE_PLACES_TO_SET].sort(),
+        );
+        expect(places.every((place) => place.start === null)).toBe(true);
+      }
     });
   });
 
-  it("gives a week of duties in Dana Rakca and Cipta Bakti to rooms with residents, by the sample Pengelola Asrama, with the judgements of the past days", async () => {
+  it("gives every sample room with residents of Dana Rakca and Cipta Bakti one duty on each of the three days before, with the judgements of some", async () => {
     await inTestDatabase(async (db) => {
       await fillWithSampleData(db);
       const today = campusDay();
@@ -55,23 +72,27 @@ describe("the sample dorm cleaning", { timeout: 20_000 }, () => {
         .from(accountRoles)
         .where(eq(accountRoles.role, "dorm_manager"));
 
-      const days = 7;
       const first = duties.filter((duty) => duty.repeatOf === null);
-      for (const dorm of ["dana_rakca", "cipta_bakti"] as const) {
-        const ofDorm = first.filter((duty) => duty.dorm === dorm);
-        expect(ofDorm).toHaveLength(days * SAMPLE_CLEANING_PLACES.length);
+      for (const dorm of SAMPLE_DUTY_DORMS) {
+        for (const before of [1, 2, 3]) {
+          const day = daysAfter(today, -before);
+          const rooms = first
+            .filter((duty) => duty.dorm === dorm && duty.day === day)
+            .map((duty) => duty.roomNumber);
+          expect(rooms.sort()).toEqual(
+            SAMPLE_SECTORS[dorm].map((sector) => sector.room).sort(),
+          );
+        }
       }
       const livedIn = lived.map((place) => place.roomId);
       for (const duty of duties) {
         expect(["dana_rakca", "cipta_bakti"]).toContain(duty.dorm);
         expect(livedIn).toContain(duty.roomId);
         expect(duty.placeId).not.toBeNull();
-        expect(duty.createdBy).toBe(manager?.id);
+        const isRepeat = duty.repeatOf !== null;
+        expect(duty.createdBy).toBe(isRepeat ? manager?.id : null);
       }
-      for (const duty of first) {
-        expect(duty.day >= daysAfter(today, -3)).toBe(true);
-        expect(duty.day <= daysAfter(today, 3)).toBe(true);
-      }
+      expect(first.every((duty) => duty.day < today)).toBe(true);
 
       // Read from the same sample set: loading it again for a check of its
       // own makes the whole run slower than its time allows.
@@ -115,7 +136,7 @@ async function expectSampleJudgements(
       roomId: duty.roomId,
       status: "scheduled",
     });
-    expect((repeat?.day ?? "") > today).toBe(true);
+    expect(repeat?.day).toBe(today);
   }
   expect(repeats).toHaveLength(notMet.length);
   expect(changes).toHaveLength(judged.length + validated.length);

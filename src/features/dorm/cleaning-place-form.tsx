@@ -1,18 +1,39 @@
 "use client";
 
-import { type FormEvent, startTransition, useRef } from "react";
-import { DORM_IDS, DORM_NAMES, type DormId } from "@/dorms/dorms";
+import { type FormEvent, startTransition, useRef, useState } from "react";
+import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { useSaveState } from "@/ui/use-save-state";
 import { addCleaningPlaceAction } from "./cleaning-actions";
-import { PLACE_NAME_MAX_LENGTH } from "./cleaning-ids";
+import { PlaceNameField, PlaceStartFields } from "./cleaning-place-fields";
+import type { RoomWithStudents } from "./rooms-with-students";
 
 const START: FormState = { error: null, done: null };
 
-/** The form "Tambah tempat": a name and the dorm it belongs to. */
-export function AddPlaceForm({ formDorm }: { formDorm: DormId }) {
+/** A dorm a place may be added to, with the rooms that may hold it. */
+export interface PlaceDorm {
+  dorm: DormId;
+  rooms: RoomWithStudents[];
+}
+
+/**
+ * The form "Tambah tempat": a name, the dorm it belongs to, and its floor
+ * with the room that holds it from the Senin week 1 starts.
+ */
+export function AddPlaceForm({
+  dorms,
+  formDorm,
+  monday,
+}: {
+  dorms: PlaceDorm[];
+  formDorm: DormId;
+  /** The Senin of this week. */
+  monday: string;
+}) {
   const fields = useRef<HTMLFormElement>(null);
+  const [dorm, setDorm] = useState<DormId>(formDorm);
+  const rooms = dorms.find((each) => each.dorm === dorm)?.rooms ?? [];
 
   async function add(before: FormState, form: FormData): Promise<FormState> {
     const after = await addCleaningPlaceAction(before, form);
@@ -32,31 +53,28 @@ export function AddPlaceForm({ formDorm }: { formDorm: DormId }) {
 
   return (
     <form ref={fields} onSubmit={send} className={shared.form} noValidate>
-      <label className={shared.field}>
-        Nama tempat baru
-        <input
-          name="name"
-          className={shared.input}
-          placeholder="Misalnya Musala atau Koridor lantai 2"
-          maxLength={PLACE_NAME_MAX_LENGTH}
-        />
-      </label>
+      <PlaceNameField label="Nama tempat baru" name="" />
       <label className={shared.field}>
         Asrama
         <select
-          // Made anew for each dorm picked above, so it starts on that one.
-          key={formDorm}
           name="dorm"
           className={shared.input}
-          defaultValue={formDorm}
+          value={dorm}
+          onChange={(event) => {
+            const sent = event.currentTarget.value;
+            const next = dorms.find((each) => each.dorm === sent);
+            if (next) setDorm(next.dorm);
+          }}
         >
-          {DORM_IDS.map((id) => (
-            <option key={id} value={id}>
-              {DORM_NAMES[id]}
+          {dorms.map((each) => (
+            <option key={each.dorm} value={each.dorm}>
+              {DORM_NAMES[each.dorm]}
             </option>
           ))}
         </select>
       </label>
+      {/* Made anew for each dorm picked, as each has rooms of its own. */}
+      <PlaceStartFields key={dorm} rooms={rooms} start={null} monday={monday} />
       <div className={shared.actions}>
         <button type="submit" className={shared.button} disabled={pending}>
           Tambah tempat

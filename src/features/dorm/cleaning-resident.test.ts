@@ -17,6 +17,7 @@ import {
   placeTestResident,
 } from "@/dorms/test-records";
 import { changeRoom } from "./change-room";
+import { setCleaningBreak } from "./cleaning-breaks";
 import { removeCleaningPlace } from "./cleaning-places";
 import { readOwnCleaning } from "./cleaning-resident";
 import { addTestActor, addTestCompanion, type TestActor } from "./test-records";
@@ -114,6 +115,8 @@ describe("readOwnCleaning", () => {
         kind: "shown",
         dorm: DORM,
         room: { number: "BR101", residents: 2 },
+        sectors: { thisWeek: [], nextWeek: [] },
+        dayOff: null,
         score: { plus: 0, minus: 0 },
         scheduled: 2,
         duties: [
@@ -278,6 +281,62 @@ describe("readOwnCleaning", () => {
         kind: "shown",
         room: { number: "BR102", residents: 1 },
         duties: [{ day: TODAY, place: null, roomNumber: "BR102" }],
+      });
+    });
+  });
+
+  it("shows the place the room has this week and the one it gets next Senin", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const program = await addTestProgram(db, "Prodi Uji Bersih Sektor");
+      const neighbour = await addTestStudent(db, program, {
+        nim: "9981030020",
+        name: "Tetangga Uji Bersih",
+        cohortYear: 3130,
+      });
+      await placeTestResident(db, setting.otherRoom, neighbour);
+      // TODAY is a Minggu, the last day of the week of this Senin.
+      const start = { floor: 1, startsOn: "3130-10-06" };
+      await db
+        .update(dormCleaningPlaces)
+        .set({ ...start, firstRoomId: setting.ownRoom })
+        .where(eq(dormCleaningPlaces.id, setting.placeId));
+
+      const own = await readOwnCleaning(db, studentOf(setting.resident), TODAY);
+      const next = await readOwnCleaning(db, studentOf(neighbour), TODAY);
+
+      const name = "Selasar Uji Penghuni";
+      expect(own).toMatchObject({
+        sectors: { thisWeek: [name], nextWeek: [] },
+      });
+      expect(next).toMatchObject({
+        sectors: { thisWeek: [], nextWeek: [name] },
+      });
+    });
+  });
+
+  it("says why cleaning is off today, and leaves out the duty of today", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      await addDuties(db, setting, [
+        { day: TODAY, roomId: setting.ownRoom, roomNumber: "BR101" },
+      ]);
+      const sent = {
+        dorm: DORM,
+        startsOn: TODAY,
+        endsOn: TODAY,
+        reason: "Libur Uji",
+      };
+      const set = await setCleaningBreak(db, setting.staff, sent, TODAY);
+      expect(set.ok).toBe(true);
+
+      const own = await readOwnCleaning(db, studentOf(setting.resident), TODAY);
+
+      expect(own).toMatchObject({
+        kind: "shown",
+        dayOff: "Libur Uji",
+        scheduled: 0,
+        duties: [],
       });
     });
   });

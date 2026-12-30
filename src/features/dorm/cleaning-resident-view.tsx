@@ -8,8 +8,9 @@ import {
   CleaningStatusBadge,
   RepeatBadge,
 } from "./cleaning-duty-parts";
+import { dayOffWords } from "./cleaning-messages";
 import type { OwnCleaning, ResidentDuty } from "./cleaning-resident";
-import { ownRoomWords, roomWords } from "./cleaning-rows";
+import { ownRoomWords, roomWords, sectorWords } from "./cleaning-rows";
 
 type ShownCleaning = Extract<OwnCleaning, { kind: "shown" }>;
 
@@ -47,6 +48,28 @@ function RoomNumbers({ own }: { own: ShownCleaning }) {
         <dd className={styles.numberNote}>hari ini dan seterusnya</dd>
       </div>
     </dl>
+  );
+}
+
+/** The place of the room this week and next week, and why cleaning is off. */
+function SectorPanel({ own }: { own: ShownCleaning }) {
+  const { sectors, dayOff } = own;
+  return (
+    <section className={shared.panel}>
+      <h2 className={shared.heading}>Sektor kamar Anda</h2>
+      {dayOff !== null && (
+        <p className={styles.warning}>{dayOffWords(dayOff)}</p>
+      )}
+      <p className={styles.sector}>
+        Sektor minggu ini: <b>{sectorWords(sectors.thisWeek)}</b>
+      </p>
+      <p className={styles.sector}>
+        Minggu depan: <b>{sectorWords(sectors.nextWeek)}</b>
+      </p>
+      <p className={styles.sub}>
+        Sektor berlaku Senin sampai Minggu, lalu pindah ke kamar lain.
+      </p>
+    </section>
   );
 }
 
@@ -103,8 +126,8 @@ function DutyTable({ duties }: { duties: ResidentDuty[] }) {
 
 /**
  * Pembersihan asrama for a resident: their room with its residents and
- * its score, how many duties it has from today on, and its last duties
- * with their results once validated.
+ * its score, how many duties it has from today on, its place this week and
+ * next week, and its last duties with their results once validated.
  */
 export function CleaningResidentView({
   own,
@@ -121,6 +144,7 @@ export function CleaningResidentView({
   return (
     <>
       <RoomNumbers own={own} />
+      <SectorPanel own={own} />
       <section className={shared.panel}>
         <h2 className={shared.heading}>
           Jadwal dan hasil pembersihan kamar Anda

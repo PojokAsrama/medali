@@ -1,5 +1,9 @@
+import { DORM_NAMES, type DormId } from "@/dorms/dorms";
 import { dayWords } from "./activity-words";
 import {
+  BREAK_MAX_DAYS,
+  BREAK_REASON_MAX_LETTERS,
+  BREAK_REASON_MIN_LETTERS,
   CLEANING_NOTE_MAX_LENGTH,
   type CleaningResult,
   PLACE_NAME_MAX_LENGTH,
@@ -40,6 +44,56 @@ export const DORM_REFUSED = { ok: false, error: "Pilih asrama." } as const;
 export const PLACE_NOT_FOUND = {
   ok: false,
   error: "Tempat tidak ditemukan. Muat ulang halaman.",
+} as const;
+
+export const FIRST_ROOM_MISSING = {
+  ok: false,
+  error: "Pilih lantai dan kamar minggu ke-1.",
+} as const;
+
+export const START_NOT_MONDAY = {
+  ok: false,
+  error: "Minggu ke-1 harus mulai hari Senin.",
+} as const;
+
+export const PASTE_FLOOR_REFUSED = {
+  ok: false,
+  error: "Pilih asrama dan lantai yang berisi mahasiswa.",
+} as const;
+
+export const PASTE_EMPTY = "Tempel daftar tempat lebih dulu.";
+
+export const PASTE_LINE_UNREAD =
+  "Tulis nama tempat, tanda hubung, lalu nomor kamar, misalnya Musala - 201.";
+
+export const PASTE_ROOM_TWICE =
+  "Kamar ini sudah dipakai di baris lain. Satu kamar satu tempat.";
+
+export const PASTE_NAME_TWICE = "Nama tempat ini sudah dipakai di baris lain.";
+
+export function pastedRoomUnknown(number: string, floor: number): string {
+  return `Kamar ${number} tidak ada di lantai ${floor} atau tidak berisi mahasiswa.`;
+}
+
+export function pastedNameElsewhere(floor: number): string {
+  return `Nama ini sudah dipakai tempat di lantai ${floor}.`;
+}
+
+/** What a pasted list answers for its first line that cannot be saved. */
+export function pasteRefused(fault: { line: number; reason: string }) {
+  const { line, reason } = fault;
+  const error = line === 0 ? reason : `Baris ${line}: ${reason}`;
+  return { ok: false, error } as const;
+}
+
+export const JOIN_MISSING = {
+  ok: false,
+  error: "Pilih tempat lain yang digabungkan.",
+} as const;
+
+export const JOIN_OTHER_FLOOR = {
+  ok: false,
+  error: "Hanya dua tempat di lantai yang sama yang dapat digabungkan.",
 } as const;
 
 export const DAY_REFUSED = { ok: false, error: "Pilih tanggal." } as const;
@@ -91,7 +145,93 @@ export function placeAdded(name: string): string {
   return `Tempat ${name} ditambahkan.`;
 }
 
-export const PLACE_RENAMED = "Nama tempat diperbarui.";
+/** What "Simpan daftar" answers. */
+export function placesPasted(saved: { floor: number; places: number }): string {
+  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan. Tempat baru mulai pada Senin yang dipilih, atau besok kalau Senin itu hari ini atau sudah lewat. Tempat yang sudah berjalan tetap di kamarnya sampai Minggu.`;
+}
+
+export const PLACE_CHANGED = "Tempat diperbarui.";
+
+export const BREAK_DAYS_REFUSED = {
+  ok: false,
+  error: "Isi tanggal mulai dan selesai libur.",
+} as const;
+
+export const BREAK_IN_THE_PAST = {
+  ok: false,
+  error: "Libur paling awal mulai hari ini.",
+} as const;
+
+export const BREAK_ENDS_BEFORE_START = {
+  ok: false,
+  error: "Tanggal selesai tidak boleh sebelum tanggal mulai.",
+} as const;
+
+export const BREAK_TOO_LONG = {
+  ok: false,
+  error: `Libur paling lama ${BREAK_MAX_DAYS} hari.`,
+} as const;
+
+export const BREAK_REASON_REFUSED = {
+  ok: false,
+  error: `Tulis alasan libur, ${BREAK_REASON_MIN_LETTERS} sampai ${BREAK_REASON_MAX_LETTERS} huruf.`,
+} as const;
+
+export const BREAK_NOT_FOUND = {
+  ok: false,
+  error: "Libur ini sudah berakhir. Muat ulang halaman.",
+} as const;
+
+export const BREAK_ENDED = "Libur diakhiri.";
+
+/** What the days of a "Libur" hold already when it is set. */
+export interface KeptOnBreak {
+  /** Duties BAM judged, which keep their judgement. */
+  judged: number;
+  /** Duties not judged whose rooms sent photos. */
+  withProof: number;
+}
+
+/**
+ * What "Liburkan" answers: the dorm with its days, and what was there
+ * already and is kept.
+ */
+export function breakSaved(
+  set: { dorm: DormId; startsOn: string; endsOn: string },
+  { judged, withProof }: KeptOnBreak,
+): string {
+  const { dorm, startsOn, endsOn } = set;
+  const last = startsOn === endsOn ? "" : ` sampai ${dayWords(endsOn)}`;
+  const said = [
+    `Pembersihan ${DORM_NAMES[dorm]} diliburkan ${dayWords(startsOn)}${last}.`,
+  ];
+  if (judged > 0) {
+    said.push(
+      `${judged.toLocaleString("id-ID")} tugas yang sudah dinilai tetap tersimpan dengan nilainya.`,
+    );
+  }
+  if (withProof > 0) {
+    said.push(
+      `Bukti ${withProof.toLocaleString("id-ID")} tugas tetap tersimpan, tetapi tidak dinilai.`,
+    );
+  }
+  return said.join(" ");
+}
+
+/** "Pembersihan libur: (alasan)", as staff and residents see it. */
+export function dayOffWords(reason: string): string {
+  return `Pembersihan libur: ${reason}`;
+}
+
+/** What a duty, a proof or a judgement on a day off answers. */
+export function dayOffRefusal(reason: string) {
+  return { ok: false, error: dayOffWords(reason) } as const;
+}
+
+/** What "Gabungkan" answers: the duties of today stay as they were. */
+export function placesJoined(name: string): string {
+  return `Kedua tempat digabung menjadi ${name}, berlaku mulai besok.`;
+}
 
 export function placeRemoved(name: string): string {
   return `Tempat ${name} dihapus.`;
