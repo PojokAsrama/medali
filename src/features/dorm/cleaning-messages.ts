@@ -147,7 +147,7 @@ export function placeAdded(name: string): string {
 
 /** What "Simpan daftar" answers. */
 export function placesPasted(saved: { floor: number; places: number }): string {
-  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan. Tempat baru mulai pada Senin yang dipilih, atau besok kalau Senin itu sudah lewat. Tempat yang sudah berjalan tetap di kamarnya sampai Minggu.`;
+  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan. Tempat baru mulai pada Senin yang dipilih, atau besok kalau Senin itu hari ini atau sudah lewat. Tempat yang sudah berjalan tetap di kamarnya sampai Minggu.`;
 }
 
 export const PLACE_CHANGED = "Tempat diperbarui.";

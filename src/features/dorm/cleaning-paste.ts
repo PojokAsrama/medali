@@ -1,3 +1,4 @@
+import { daysAfter } from "@/academic-periods/days-after";
 import {
   PASTE_EMPTY,
   PASTE_LINE_UNREAD,
@@ -41,6 +42,29 @@ interface PasteFloor {
   places: readonly ListedPlace[];
   /** The rooms with students of the dorm. */
   rooms: readonly RoomWithStudents[];
+}
+
+const DAYS_IN_WEEK = 7;
+
+/**
+ * The Senin week 1 of a pasted list starts unless staff pick another:
+ * `monday`, this week's, on a floor without places. The places of a floor
+ * already running stay in their rooms until Minggu, so there it is next
+ * week's, or the last start set when that is still to come.
+ */
+export function firstMonday(
+  places: readonly ListedPlace[],
+  floor: number | undefined,
+  monday: string,
+): string {
+  const starts = places
+    .flatMap(({ start }) =>
+      start && start.floor === floor ? [start.startsOn] : [],
+    )
+    .sort();
+  const last = starts.at(-1);
+  if (last === undefined) return monday;
+  return last > monday ? last : daysAfter(monday, DAYS_IN_WEEK);
 }
 
 /** Longer than any name with its room: such a line is not read. */

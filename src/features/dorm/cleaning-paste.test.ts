@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planPastedPlaces } from "./cleaning-paste";
+import { firstMonday, planPastedPlaces } from "./cleaning-paste";
 import type { ListedPlace } from "./cleaning-place-list";
 
 const room = (number: string) => ({
@@ -31,6 +31,25 @@ const readOf = (sent: string) =>
 
 const reasonsOf = (sent: string, places: ListedPlace[] = []) =>
   planOf(sent, places).faults.map(({ line, reason }) => [line, reason]);
+
+describe("firstMonday", () => {
+  const MONDAY = "2026-12-28";
+  const running = kept("a", "Musala", 2);
+
+  it("is this week's on a floor without places, next week's on one already running", () => {
+    expect(firstMonday([], 2, MONDAY)).toBe(MONDAY);
+    expect(firstMonday([running], 3, MONDAY)).toBe(MONDAY);
+    expect(firstMonday([kept("b", "Teras", null)], 2, MONDAY)).toBe(MONDAY);
+    expect(firstMonday([running], 2, MONDAY)).toBe("2027-01-04");
+  });
+
+  it("stays the start pasted before, while that is still to come", () => {
+    const pasted = kept("a", "Musala", 2);
+    if (pasted.start) pasted.start.startsOn = "2027-01-11";
+
+    expect(firstMonday([running, pasted], 2, MONDAY)).toBe("2027-01-11");
+  });
+});
 
 describe("planPastedPlaces", () => {
   it("reads a name and its room in each way staff write them", () => {
