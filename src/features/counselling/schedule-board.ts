@@ -60,7 +60,7 @@ const NONE: ScheduleCounts = {
  * jadwal lain and Dijadwalkan, then the ones that are over: Selesai,
  * Tidak hadir and Dibatalkan together.
  */
-const STATUS_ORDER = sql`case ${counsellingSchedules.status}
+export const STATUS_ORDER = sql`case ${counsellingSchedules.status}
   when 'reschedule_asked' then 0 when 'awaiting' then 1
   when 'submitted' then 2 when 'proposed' then 3 when 'scheduled' then 4
   else 5 end`;
