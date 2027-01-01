@@ -1,4 +1,4 @@
-// Sample Tahun akademik of this file: 2710 to 2710.
+// Sample Tahun akademik of this file: 8830 to 8830.
 import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import { withTestDatabase } from "@/db/test-database";
@@ -84,18 +84,18 @@ describe("tomorrowWords", () => {
 });
 
 describe("Kegiatan besok", () => {
-  const TODAY = "2710-10-12";
+  const TODAY = "8830-10-12";
 
   /** Two residents of Cipta Bakti, and one daily activity. */
   async function addHousehold(db: Database) {
-    const residents = await addTestResidents(db, 2710, "Prodi Uji Notifikasi", [
+    const residents = await addTestResidents(db, 8830, "Prodi Uji Notifikasi", [
       "9936710001",
       "9936710002",
     ]);
     const by = (await addTestActor(db, "Pengelola", ["dorm_manager"])).id;
     await addTestActivity(db, by, {
-      versions: [{ name: "Apel Pagi", startsOn: "2710-08-01" }],
-      daysOff: ["2710-10-20"],
+      versions: [{ name: "Apel Pagi", startsOn: "8830-08-01" }],
+      daysOff: ["8830-10-20"],
     });
     const receivers = residents.map(({ studentId }, place) => ({
       accountId: `akun-${place}`,
@@ -128,7 +128,7 @@ describe("Kegiatan besok", () => {
       const messages = await TOMORROW_NOTICE.messagesFor(
         db,
         receivers,
-        "2710-10-19",
+        "8830-10-19",
       );
       expect(messages.size).toBe(0);
     });
@@ -139,12 +139,12 @@ describe("Kegiatan besok", () => {
       const { by, receivers } = await addHousehold(db);
       const [whole, partly] = receivers;
       await addApprovedLeave(db, whole?.studentId ?? "", by, {
-        startsAt: "2710-10-12T17:00",
-        endsAt: "2710-10-14T17:00",
+        startsAt: "8830-10-12T17:00",
+        endsAt: "8830-10-14T17:00",
       });
       await addApprovedLeave(db, partly?.studentId ?? "", by, {
-        startsAt: "2710-10-13T09:00",
-        endsAt: "2710-10-14T17:00",
+        startsAt: "8830-10-13T09:00",
+        endsAt: "8830-10-14T17:00",
       });
       const messages = await TOMORROW_NOTICE.messagesFor(db, receivers, TODAY);
       expect([...messages.keys()]).toEqual(["akun-1"]);
