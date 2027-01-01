@@ -53,24 +53,20 @@ function proposalOf(form: FormData): SentProposal {
 type OpenForm = "propose" | "reschedule" | "set_time" | null;
 
 /**
- * What each time form sends with, what its send button says, and whether
- * the page is drawn again after it.
+ * What each time form sends with, and what its send button says.
  */
 const TIME_FORMS = {
   propose: {
     send: proposeScheduleAction,
     words: "Kirim usulan ke mahasiswa",
-    redraws: false,
   },
   reschedule: {
     send: rescheduleScheduleAction,
     words: "Simpan jadwal",
-    redraws: true,
   },
   set_time: {
     send: setScheduleTimeAction,
     words: "Simpan jadwal",
-    redraws: true,
   },
 };
 
@@ -103,19 +99,20 @@ export function CounsellorScheduleItem({
   const announce = useScheduleNotice();
   const [, showSession] = useScheduleSession();
 
-  function answered(outcome: CounsellorMoveOutcome, redraws: boolean) {
+  function answered(outcome: CounsellorMoveOutcome) {
     const said = messageOf(outcome);
-    const isKeptAway = redraws && outcome.kind !== "refused";
-    setMessage(isKeptAway ? NO_MESSAGE : said);
-    if (isKeptAway) announce(said);
-    if (outcome.kind === "refused") return;
+    if (outcome.kind === "refused") {
+      setMessage(said);
+      return;
+    }
+    setMessage(NO_MESSAGE);
+    announce(said);
     if (outcome.card) setCard(outcome.card);
     setOpenForm(null);
   }
 
   function press(
     action: (id: string, version: string) => Promise<CounsellorMoveOutcome>,
-    redraws: boolean,
     question?: string,
   ) {
     if (question && !window.confirm(question)) return;
@@ -124,7 +121,6 @@ export function CounsellorScheduleItem({
     startSending(async () => {
       answered(
         await sentOr(() => action(card.id, card.version), refusedOutcome),
-        redraws,
       );
     });
   }
@@ -138,7 +134,7 @@ export function CounsellorScheduleItem({
         () => markScheduleDoneAction(card.id, card.version),
         refusedOutcome,
       );
-      answered(outcome, true);
+      answered(outcome);
       if (outcome.kind !== "kept" || !mayKeepSessions) return;
       showSession(await scheduleSessionAction(card.id));
     });
@@ -146,7 +142,7 @@ export function CounsellorScheduleItem({
 
   function sendTime(form: FormData) {
     if (openForm === null) return;
-    const { send, redraws } = TIME_FORMS[openForm];
+    const { send } = TIME_FORMS[openForm];
     announce(null);
     showSession(NO_SESSION);
     startSending(async () => {
@@ -155,7 +151,6 @@ export function CounsellorScheduleItem({
           () => send(card.id, card.version, proposalOf(form)),
           refusedOutcome,
         ),
-        redraws,
       );
     });
   }
@@ -180,7 +175,7 @@ export function CounsellorScheduleItem({
               type="button"
               className={shared.button}
               disabled={pending}
-              onClick={() => press(approveScheduleAction, false)}
+              onClick={() => press(approveScheduleAction)}
             >
               Setujui waktu ini
             </button>
@@ -206,7 +201,7 @@ export function CounsellorScheduleItem({
             type="button"
             className={shared.button}
             disabled={pending}
-            onClick={() => press(approveScheduleAction, false)}
+            onClick={() => press(approveScheduleAction)}
           >
             Setujui waktu ini
           </button>
@@ -234,9 +229,7 @@ export function CounsellorScheduleItem({
             type="button"
             className={shared.quiet}
             disabled={pending}
-            onClick={() =>
-              press(markScheduleMissedAction, true, MISSED_QUESTION)
-            }
+            onClick={() => press(markScheduleMissedAction, MISSED_QUESTION)}
           >
             Tidak hadir
           </button>

@@ -84,9 +84,12 @@ export function SchedulePanel({
       </NumberCards>
       {/* One request alone answers to no filter. */}
       {alone === null && <ScheduleFilterRow filter={filter} kind={kind} />}
-      {/* A new filter or page starts with no message. */}
-      <ScheduleNotice clearOn={scheduleListAddress(filter, board.page, kind)}>
-        <ScheduleNoticeMessage />
+      {/* A new filter or page starts with no message; a page that ran out
+          of cards by the press itself keeps it. */}
+      <ScheduleNotice
+        clearOn={scheduleListAddress(filter, board.askedPage, kind)}
+      >
+        <ScheduleNoticeMessage bringsIntoView />
         <ScheduleSessionPart />
         {alone !== null && (
           <p className={calendarStyles.alone}>

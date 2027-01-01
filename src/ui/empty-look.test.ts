@@ -69,6 +69,7 @@ const LEFT_ALONE: Record<string, string[]> = {
 
 /** The table cells with no value, by file, which take the empty cell look. */
 const CELLS: Record<string, string[]> = {
+  "src/features/counselling/counselling-tasks-panels.tsx": ["NO_TIME_YET"],
   "src/features/counselling/published-panel.tsx": ["NOT_SCREENED"],
   "src/features/counselling/referral-panel.tsx": ["NO_ACTIVE_SCHEDULE"],
   "src/features/counselling/shared-table.tsx": ["NOT_SCREENED"],
