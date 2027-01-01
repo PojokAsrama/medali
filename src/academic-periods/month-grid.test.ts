@@ -7,7 +7,7 @@ import {
   monthsAfter,
   monthTitle,
   weeksOf,
-} from "./month-grid";
+} from "@/academic-periods/month-grid";
 
 describe("the month of Kalender konseling", () => {
   it("names a month in Bahasa Indonesia", () => {

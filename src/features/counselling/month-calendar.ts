@@ -1,5 +1,11 @@
 import { and, asc, between, inArray, isNotNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
+import {
+  firstDayOf,
+  isMonth,
+  lastDayOf,
+  monthOfDay,
+} from "@/academic-periods/month-grid";
 import { type AccountForAccess, may } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -10,7 +16,6 @@ import {
   type CalendarMonth,
   isCalendarStatus,
 } from "./month-calendar-view";
-import { firstDayOf, isMonth, lastDayOf, monthOfDay } from "./month-grid";
 import { OF_STUDENT, readScheduleCard, visible } from "./schedule-board";
 import type { CounsellorScheduleCard } from "./schedule-view";
 
