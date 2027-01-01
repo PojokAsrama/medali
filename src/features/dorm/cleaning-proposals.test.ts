@@ -202,6 +202,7 @@ describe("readCleaningProposals", () => {
       await db.update(dormLeaves).set({ startsAt: at("09:30") });
       expect(await proposed(db)).toHaveLength(2);
       await db.update(dormLeaves).set({
+        status: "completed",
         startsAt: at("02:00"),
         endsAt: at("07:00"),
         returnedAt: at("04:30"),
