@@ -19,7 +19,7 @@ const MISSED: ViolationProposal = {
   countId: DUTY,
   studentId: ANI,
   name: "Ani Uji Bersih",
-  nim: "9990096790",
+  nim: "9990096990",
   dorm: "cipta_bakti",
   day: "2026-12-30",
   activityName: "Ruang Makan · Kamar 201",
