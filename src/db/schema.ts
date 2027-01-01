@@ -2201,7 +2201,8 @@ export const dormClarificationChanges = pgTable(
  * Places move from room to room on one floor, as `dormCleaningRollings`
  * says. `floor` is that floor, `firstRoomId` the room that holds the place
  * first, and `startsOn` the day from which it does: the first day the
- * places move on or after it. A place without a floor takes no
+ * places move on or after it. Until that day it stays in `heldRoomId`, the
+ * room it was in when staff gave it the start. A place without a floor takes no
  * part in that order until staff give it one. One whose first room was
  * removed since keeps its floor, and goes to a room without a place.
  */
@@ -2216,6 +2217,9 @@ export const dormCleaningPlaces = pgTable(
       onDelete: "set null",
     }),
     startsOn: date(),
+    heldRoomId: uuid().references(() => dormRooms.id, {
+      onDelete: "set null",
+    }),
     removedFrom: date(),
     deletedAt: timestamp({ withTimezone: true }),
     deletedBy: uuid().references(() => accounts.id),

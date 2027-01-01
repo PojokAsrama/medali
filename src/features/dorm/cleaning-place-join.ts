@@ -15,6 +15,7 @@ import {
 } from "./cleaning-messages";
 import { parsePlaceName } from "./cleaning-place-input";
 import { writeNamed } from "./cleaning-places";
+import { readHeldRooms } from "./cleaning-round-rooms";
 
 /** What "Gabungkan" sends, not trusted. */
 export interface SentJoin {
@@ -52,6 +53,7 @@ async function joinIn(
   if (!place || !other) return PLACE_NOT_FOUND;
   const sameFloor = place.dorm === other.dorm && place.floor === other.floor;
   if (place.floor === null || !sameFloor) return JOIN_OTHER_FLOOR;
+  const held = await readHeldRooms(tx, place.dorm, today);
   return writeNamed(tx, async (step) => {
     await step
       .update(dormCleaningPlaces)
@@ -69,6 +71,7 @@ async function joinIn(
         floor: place.floor,
         firstRoomId: place.firstRoomId,
         startsOn: place.startsOn,
+        heldRoomId: held.get(place.id) ?? null,
       })
       .returning({ name: dormCleaningPlaces.name });
   });

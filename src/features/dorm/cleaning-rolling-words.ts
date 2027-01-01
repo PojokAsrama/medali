@@ -61,8 +61,9 @@ export interface RoomExample {
 const ROUNDS_SHOWN = 4;
 
 /**
- * What the first room of the lowest floor with places cleans in four
- * rounds from `day` on. Null in a dorm where no floor has a place.
+ * What the first room of a floor cleans in four rounds from `day` on: of
+ * the floors with places the one with the most rooms, where the way they
+ * move shows best. Null in a dorm where no floor has a place.
  */
 export function exampleOf(
   places: readonly (TurnPlace & { name: string })[],
@@ -71,7 +72,11 @@ export function exampleOf(
   day: string,
 ): RoomExample | null {
   const floors = new Set(places.map((place) => place.start?.floor));
-  const room = rooms.find((each) => floors.has(each.floor));
+  const roomsOn = (floor: number) =>
+    rooms.filter((each) => each.floor === floor).length;
+  const [room] = rooms
+    .filter((each) => floors.has(each.floor))
+    .sort((one, other) => roomsOn(other.floor) - roomsOn(one.floor));
   if (!room) return null;
   const rounds: RoomExample["rounds"] = [];
   let startsOn = roundStart(plan, day);

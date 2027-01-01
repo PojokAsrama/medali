@@ -15,6 +15,8 @@ import { type PastedPlace, planPastedPlaces } from "./cleaning-paste";
 import { parseDorm, parseStartsOn } from "./cleaning-place-input";
 import { readCleaningPlaces } from "./cleaning-place-list";
 import { writeNamed } from "./cleaning-places";
+import { readHeldRooms } from "./cleaning-round-rooms";
+import type { KeptRooms } from "./cleaning-turns";
 import { holdRoomsWithStudents } from "./rooms-with-students";
 
 /** What "Tempel daftar tempat" sends, not trusted. */
@@ -48,14 +50,19 @@ export async function holdPlacesOf(tx: Database, dorm: DormId) {
   return readCleaningPlaces(tx, [dorm]);
 }
 
-/** Keeps a place of a floor with its start: a new one, or one it has. */
+/**
+ * Keeps a place of a floor with its start: a new one, or one it has. Until
+ * then it stays in its room of `held`.
+ */
 export async function writePlace(
   step: Database,
   dorm: DormId,
-  startsOn: string,
+  { startsOn, held }: { startsOn: string; held: KeptRooms },
   { placeId, name, room }: PastedPlace,
 ): Promise<void> {
-  const kept = { name, floor: room.floor, firstRoomId: room.id, startsOn };
+  const heldRoomId = held.get(placeId ?? "") ?? null;
+  const start = { floor: room.floor, firstRoomId: room.id, startsOn };
+  const kept = { name, ...start, heldRoomId };
   if (placeId === null) {
     await step.insert(dormCleaningPlaces).values({ dorm, ...kept });
     return;
@@ -94,9 +101,11 @@ export async function savePastedPlaces(
     const plan = planPastedPlaces(sent.list, { floor, places, rooms });
     const [fault] = plan.faults;
     if (fault) return pasteRefused(fault);
+    const held = await readHeldRooms(tx, dorm.value, today);
+    const start = { startsOn: startsOn.value, held };
     const written = await writeNamed(tx, async (step) => {
       for (const place of plan.places) {
-        await writePlace(step, dorm.value, startsOn.value, place);
+        await writePlace(step, dorm.value, start, place);
       }
       return plan.places;
     });

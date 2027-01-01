@@ -15,6 +15,8 @@ CREATE TABLE "dorm_cleaning_rollings" (
 );
 --> statement-breakpoint
 ALTER TABLE "dorm_cleaning_places" DROP CONSTRAINT "dorm_cleaning_places_starts_on_monday";--> statement-breakpoint
+ALTER TABLE "dorm_cleaning_places" ADD COLUMN "held_room_id" uuid;--> statement-breakpoint
 ALTER TABLE "dorm_cleaning_rollings" ADD CONSTRAINT "dorm_cleaning_rollings_set_by_accounts_id_fk" FOREIGN KEY ("set_by") REFERENCES "public"."accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dorm_cleaning_rollings" ADD CONSTRAINT "dorm_cleaning_rollings_replaced_by_accounts_id_fk" FOREIGN KEY ("replaced_by") REFERENCES "public"."accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "dorm_cleaning_rollings_one_per_day" ON "dorm_cleaning_rollings" USING btree ("dorm","starts_on") WHERE "dorm_cleaning_rollings"."replaced_at" is null;
+CREATE UNIQUE INDEX "dorm_cleaning_rollings_one_per_day" ON "dorm_cleaning_rollings" USING btree ("dorm","starts_on") WHERE "dorm_cleaning_rollings"."replaced_at" is null;--> statement-breakpoint
+ALTER TABLE "dorm_cleaning_places" ADD CONSTRAINT "dorm_cleaning_places_held_room_id_dorm_rooms_id_fk" FOREIGN KEY ("held_room_id") REFERENCES "public"."dorm_rooms"("id") ON DELETE set null ON UPDATE no action;

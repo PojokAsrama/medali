@@ -72,7 +72,33 @@ interface Repeat {
   roomId: string | null;
 }
 
-/** Moves one repeat past a break, or says false when it cannot be cleaned. */
+/** Each id once, in one order, so two changes never wait for each other. */
+function inOrder(ids: (string | null)[]): string[] {
+  return [...new Set(ids.filter((id) => id !== null))].sort();
+}
+
+/**
+ * Holds the places and rooms of some repeats until the change ends: every
+ * place before any room, as every other change does. Gives back the
+ * repeats whose place and room are still there.
+ */
+async function holdSpots(tx: Database, repeats: Repeat[]): Promise<Repeat[]> {
+  const held = new Set<string>();
+  for (const id of inOrder(repeats.map((repeat) => repeat.placeId))) {
+    if (await lockPlace(tx, id)) held.add(id);
+  }
+  for (const id of inOrder(repeats.map((repeat) => repeat.roomId))) {
+    if (await lockRoom(tx, id)) held.add(id);
+  }
+  return repeats.filter(
+    ({ placeId, roomId }) =>
+      (placeId === null || held.has(placeId)) &&
+      roomId !== null &&
+      held.has(roomId),
+  );
+}
+
+/** Moves one repeat past a break, or says false when it was done meanwhile. */
 async function moveRepeat(
   tx: Database,
   { id, placeId, roomId }: Repeat,
@@ -80,9 +106,6 @@ async function moveRepeat(
   daysOff: readonly string[],
 ): Promise<boolean> {
   if (roomId === null) return false;
-  // The place is held before the room, in the order "Tugaskan" holds them.
-  if (placeId !== null && !(await lockPlace(tx, placeId))) return false;
-  if (!(await lockRoom(tx, roomId))) return false;
   const taken = await takenDaysAfter(tx, { placeId }, roomId, endsOn);
   const moved = await tx
     .update(dormCleaningDuties)
@@ -119,7 +142,7 @@ async function moveRepeats(
   if (repeats.length === 0) return 0;
   const daysOff = await readDaysOffAfter(tx, set.dorm, today);
   let moved = 0;
-  for (const repeat of repeats) {
+  for (const repeat of await holdSpots(tx, repeats)) {
     if (await moveRepeat(tx, repeat, set.endsOn, daysOff)) moved++;
   }
   return moved;

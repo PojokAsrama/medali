@@ -16,7 +16,10 @@ import {
   placeTestResident,
 } from "@/dorms/test-records";
 import { type SentFloor, saveFloorSectors } from "./cleaning-floor-store";
+import { floorSeen } from "./cleaning-floor-table";
+import { joinCleaningPlaces } from "./cleaning-place-join";
 import { readCleaningPlaces } from "./cleaning-place-list";
+import { removeCleaningPlace } from "./cleaning-places";
 import { readRollingPlan, setRolling } from "./cleaning-rolling-store";
 import { makeDailyCleaningDuties } from "./daily-cleaning";
 import { readRoomSectors } from "./room-sectors";
@@ -65,7 +68,14 @@ async function addRooms(db: Database): Promise<string[]> {
   return rooms;
 }
 
-function save(
+/** The floor as the screen shows it now. */
+async function seenIn(db: Database, rooms: string[]): Promise<string> {
+  const places = await readCleaningPlaces(db, [DORM]);
+  const lived = rooms.map((id) => ({ id, floor: 2, number: "" }));
+  return floorSeen({ floor: 2, places, rooms: lived });
+}
+
+async function save(
   db: Database,
   rooms: string[],
   names: string[],
@@ -80,7 +90,15 @@ function save(
     placeId: "",
     name: names[at] ?? "",
   }));
-  const floor = { dorm: DORM, floor: "2", startsOn: MONDAY, rows, ...sent };
+  const seen = sent.seen ?? (await seenIn(db, rooms));
+  const floor = {
+    dorm: DORM,
+    floor: "2",
+    startsOn: MONDAY,
+    rows,
+    ...sent,
+    seen,
+  };
   return saveFloorSectors(db, { roles: [role] }, floor, today);
 }
 
@@ -182,6 +200,80 @@ describe("saveFloorSectors", () => {
         "Dapur Uji Atur",
       ]);
       expect(await startsIn(db)).toHaveLength(3);
+    });
+  });
+});
+
+describe("saveFloorSectors while the floor changes", () => {
+  const manager = (db: Database) =>
+    addTestActor(db, "Pengelola Uji Atur", ["dorm_manager"]);
+
+  async function idOf(db: Database, name: string): Promise<string> {
+    const places = await readCleaningPlaces(db, [DORM]);
+    return places.find((place) => place.name === name)?.id ?? "";
+  }
+
+  it("refuses a table made before a place was removed, and renames nothing", async () => {
+    await inTestDatabase(async (db) => {
+      const rooms = await addRooms(db);
+      await save(db, rooms, NAMES);
+      const seen = await seenIn(db, rooms);
+      const actor = await manager(db);
+      await removeCleaningPlace(db, actor, await idOf(db, TANGGA), TUESDAY);
+
+      const saved = await save(db, rooms, NAMES, { seen });
+
+      expect(saved.ok).toBe(false);
+      expect((await startsIn(db)).map(([name]) => name)).toEqual([
+        LORONG,
+        TERAS,
+      ]);
+    });
+  });
+
+  it("leaves a joined place in the room of the first until the order set starts", async () => {
+    await inTestDatabase(async (db) => {
+      const rooms = await addRooms(db);
+      await save(db, rooms, NAMES);
+      await dutiesOn(db, TUESDAY);
+      const order = [TERAS, LORONG, TANGGA];
+      await save(db, rooms, order, { startsOn: NEXT_MONDAY });
+
+      const name = "Gabungan Uji Atur";
+      const placeId = await idOf(db, LORONG);
+      const otherId = await idOf(db, TANGGA);
+      const sent = { placeId, otherId, name };
+      const actor = await manager(db);
+      expect((await joinCleaningPlaces(db, actor, sent, TUESDAY)).ok).toBe(
+        true,
+      );
+
+      expect(await dutiesOn(db, WEDNESDAY)).toEqual([name, null, TERAS]);
+      expect(await dutiesOn(db, NEXT_MONDAY)).toEqual([TERAS, name, null]);
+    });
+  });
+
+  it("keeps a place whose duty of today staff gave by hand in its room until the order starts", async () => {
+    await inTestDatabase(async (db) => {
+      const rooms = await addRooms(db);
+      await save(db, rooms, NAMES);
+      const actor = await manager(db);
+      await db.insert(dormCleaningDuties).values({
+        day: TUESDAY,
+        dorm: DORM,
+        placeId: await idOf(db, LORONG),
+        roomId: rooms[1] ?? null,
+        roomNumber: "AS202",
+        createdBy: actor.id,
+      });
+      await dutiesOn(db, TUESDAY);
+
+      const order = [TERAS, LORONG, TANGGA];
+      const saved = await save(db, rooms, order, { startsOn: NEXT_MONDAY });
+
+      expect(saved.ok).toBe(true);
+      expect(await dutiesOn(db, WEDNESDAY)).toEqual(NAMES);
+      expect(await dutiesOn(db, NEXT_MONDAY)).toEqual(order);
     });
   });
 });

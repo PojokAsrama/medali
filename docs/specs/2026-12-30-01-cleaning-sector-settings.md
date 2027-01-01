@@ -25,7 +25,13 @@ Everyone else who sees the screen only sees it.
   no room, then it says so and "Simpan sektor" stays off.
 - When they save, then the new order starts at the next move, the date is
   shown, and today's duties stay as they are. On a floor without running
-  places it starts the next day.
+  places it starts the next day, or on the start staff set there before.
+- When a place gets a new name in the table, then the screen says that its
+  duties of today and before show the new name too.
+- When the places or rooms of the floor change while the table is open,
+  then the table is made anew, and an older one is refused.
+- When a place has a start that is still to come, then it stays in the
+  room it has now until then.
 - When they press "Acak", then the places go to other rooms by chance, no
   room gets the one it holds now (unless the floor has one room), and it
   can be pressed again. Nothing changes until "Simpan sektor".

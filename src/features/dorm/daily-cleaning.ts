@@ -70,6 +70,7 @@ async function holdPlaces(tx: Database, dorm: DormId): Promise<TurnPlace[]> {
       floor: dormCleaningPlaces.floor,
       firstRoomId: dormCleaningPlaces.firstRoomId,
       startsOn: dormCleaningPlaces.startsOn,
+      heldRoomId: dormCleaningPlaces.heldRoomId,
     })
     .from(dormCleaningPlaces)
     .where(
@@ -80,8 +81,9 @@ async function holdPlaces(tx: Database, dorm: DormId): Promise<TurnPlace[]> {
     )
     .orderBy(asc(dormCleaningPlaces.id))
     .for("key share");
-  return places.map(({ id, floor, firstRoomId, startsOn }) => ({
+  return places.map(({ id, floor, firstRoomId, startsOn, heldRoomId }) => ({
     id,
+    heldRoomId,
     start:
       floor === null || startsOn === null
         ? null

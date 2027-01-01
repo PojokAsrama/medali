@@ -51,6 +51,38 @@ function placesOn({ floor, places }: Floor): ListedPlace[] {
 }
 
 /**
+ * What a floor looks like to its table: its places with their starts, and
+ * its rooms. Another one means the table was made of an older floor, and a
+ * name in it could reach the wrong place.
+ */
+export function floorSeen(on: Floor): string {
+  const places = placesOn(on).map(({ id, name, start }) =>
+    [id, name, start?.firstRoomId, start?.startsOn].join(" "),
+  );
+  const rooms = on.rooms
+    .filter((room) => room.floor === on.floor)
+    .map((room) => room.id);
+  return [...places.sort(), ...rooms.sort()].join("\n");
+}
+
+/**
+ * The places a new name would rename, each with the name it has now: also
+ * their duties of today and before show the new one.
+ */
+export function renamedPlaces(
+  rows: readonly FloorRow[],
+  places: readonly ListedPlace[],
+): { from: string; to: string }[] {
+  return rows.flatMap(({ placeId, name }) => {
+    const from = places.find((place) => place.id === placeId)?.name;
+    const to = name.trim();
+    return from === undefined || to === "" || sameName(from, to)
+      ? []
+      : [{ from, to }];
+  });
+}
+
+/**
  * The last start set on a floor when that is still to come, or null.
  */
 export function startToCome(

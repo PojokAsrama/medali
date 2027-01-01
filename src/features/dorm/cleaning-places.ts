@@ -15,6 +15,7 @@ import {
 } from "./cleaning-messages";
 import { parseDorm, parsePlaceName } from "./cleaning-place-input";
 import { checkStart, type SentStart } from "./cleaning-place-start";
+import { readHeldRooms } from "./cleaning-round-rooms";
 
 /** The rule the database keeps: a name is used once in a dorm. */
 const NAME_RULE = "dorm_cleaning_places_name_in_dorm";
@@ -96,10 +97,12 @@ async function changeIn(
   const { id, dorm, firstRoomId } = place;
   const start = await checkStart(tx, dorm, sent, firstRoomId, today);
   if (!start.ok) return start;
+  const held = await readHeldRooms(tx, dorm, today);
+  const heldRoomId = held.get(id) ?? null;
   return writeNamed(tx, (step) =>
     step
       .update(dormCleaningPlaces)
-      .set({ name, ...start.value })
+      .set({ name, ...start.value, heldRoomId })
       .where(eq(dormCleaningPlaces.id, id))
       .returning({ name: dormCleaningPlaces.name }),
   );

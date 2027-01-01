@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   type FloorRow,
   floorRows,
+  floorSeen,
   floorStart,
   readFloorRows,
+  renamedPlaces,
   shuffledRows,
   startToCome,
 } from "./cleaning-floor-table";
@@ -177,6 +179,36 @@ describe("readFloorRows", () => {
       "musala",
       "tangga",
       null,
+    ]);
+  });
+});
+
+describe("floorSeen", () => {
+  it("changes with a place, its name, its start, or a room of the floor, and with no other floor", () => {
+    const seen = floorSeen(floorOf());
+    const [first, ...others] = PLACES;
+    if (!first) throw new Error("There is a first place.");
+
+    const changed = [
+      others,
+      [{ ...first, name: "Mushola" }, ...others],
+      [place("Musala", "201", NEXT_MONDAY), ...others],
+    ].map((places) => floorSeen(floorOf(places)));
+    for (const other of changed) expect(other).not.toBe(seen);
+    const fewer = { ...floorOf(), rooms: ROOMS.slice(1) };
+    expect(floorSeen(fewer)).not.toBe(seen);
+    expect(floorSeen(floorOf(PLACES.slice(0, 3)))).toBe(seen);
+    expect(floorSeen(floorOf([...PLACES].reverse()))).toBe(seen);
+  });
+});
+
+describe("renamedPlaces", () => {
+  it("names each place that gets another name, and not one that only moves", () => {
+    const rows = renamed(rowsOf(), ["Tangga", "Musala", "Lorong"]);
+    const { rows: read } = readFloorRows(rows, floorOf());
+
+    expect(renamedPlaces(read, PLACES)).toEqual([
+      { from: "Teras", to: "Lorong" },
     ]);
   });
 });

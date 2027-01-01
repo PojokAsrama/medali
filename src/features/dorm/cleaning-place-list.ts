@@ -23,6 +23,8 @@ export interface PlaceStart {
 /** A place of the list, with its start, or null until staff give it one. */
 export interface ListedPlace extends CleaningPlace {
   start: PlaceStart | null;
+  /** The room it stays in until its start, or null when it had none. */
+  heldRoomId?: string | null;
 }
 
 const LISTED = {
@@ -33,6 +35,7 @@ const LISTED = {
   firstRoomId: dormCleaningPlaces.firstRoomId,
   firstRoomNumber: dormRooms.number,
   startsOn: dormCleaningPlaces.startsOn,
+  heldRoomId: dormCleaningPlaces.heldRoomId,
 };
 
 type ListedRow = CleaningPlace & {
@@ -40,16 +43,17 @@ type ListedRow = CleaningPlace & {
   firstRoomId: string | null;
   firstRoomNumber: string | null;
   startsOn: string | null;
+  heldRoomId: string | null;
 };
 
 function listedPlace(row: ListedRow): ListedPlace {
   const { id, dorm, name, floor, startsOn } = row;
-  const { firstRoomId, firstRoomNumber } = row;
+  const { firstRoomId, firstRoomNumber, heldRoomId } = row;
   if (floor === null || startsOn === null) {
     return { id, dorm, name, start: null };
   }
   const start = { floor, firstRoomId, firstRoomNumber, startsOn };
-  return { id, dorm, name, start };
+  return { id, dorm, name, start, heldRoomId };
 }
 
 /** The places of some dorms that are not removed, by dorm and by name. */

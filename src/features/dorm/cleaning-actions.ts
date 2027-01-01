@@ -90,6 +90,7 @@ export async function saveFloorSectorsAction(
     dorm: asText(sent?.dorm),
     floor: asText(sent?.floor),
     startsOn: asText(sent?.startsOn),
+    seen: asText(sent?.seen),
     rows: rows.map((row) => ({
       roomId: asText(row?.roomId),
       placeId: asText(row?.placeId),

@@ -209,6 +209,15 @@ describe("turnsOfRound", () => {
     expect(roomsIn([first], 2)).toEqual(["801"]);
   });
 
+  it("keeps a place in the room it was in until its start comes, also without a duty this round", () => {
+    const waiting = [
+      { ...place("a", "801", daysAfter(MONDAY, 7)), heldRoomId: "r804" },
+    ];
+
+    expect(roomsIn(waiting, 0)).toEqual(["804"]);
+    expect(roomsIn(waiting, 1)).toEqual(["801"]);
+  });
+
   it("gives nothing in a dorm without rooms with students", () => {
     expect(turnsOfRound(FULL, [], MONDAY).size).toBe(0);
   });

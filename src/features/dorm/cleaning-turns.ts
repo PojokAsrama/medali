@@ -12,6 +12,8 @@ export interface TurnPlace {
   id: string;
   /** Null for a place without a floor, which takes no part. */
   start: Pick<PlaceStart, "floor" | "firstRoomId" | "startsOn"> | null;
+  /** The room it stays in until its start. */
+  heldRoomId?: string | null;
 }
 
 /** The room each place is in for a round, by the place. */
@@ -44,6 +46,23 @@ function byStart(one: StartedPlace, other: StartedPlace): number {
 
 type StartedPlace = TurnPlace & { start: NonNullable<TurnPlace["start"]> };
 
+function hasStarted({ start }: StartedPlace, round: Round): boolean {
+  return roundFrom(round.plan, start.startsOn) <= round.start;
+}
+
+/**
+ * The room a place stays in: the one it had earlier this round, or, while
+ * its start is yet to come, the one it was in when it got that start.
+ */
+function stayingIn(
+  place: StartedPlace,
+  round: Round,
+  kept: KeptRooms,
+): string | undefined {
+  const held = hasStarted(place, round) ? null : place.heldRoomId;
+  return kept.get(place.id) ?? held ?? undefined;
+}
+
 /**
  * The places of a floor that take part, in the order they choose: those
  * whose start has come, and those still in a room of it this round, whose
@@ -60,9 +79,9 @@ function placesInTurn(
     .filter((place): place is StartedPlace => place.start !== null)
     .filter(({ start }) => start.floor === floor)
     .filter(
-      ({ id, start }) =>
-        roundFrom(round.plan, start.startsOn) <= round.start ||
-        rooms.some((room) => room.id === kept.get(id)),
+      (place) =>
+        hasStarted(place, round) ||
+        rooms.some((room) => room.id === stayingIn(place, round, kept)),
     )
     .sort(byStart);
 }
@@ -94,7 +113,9 @@ function turnsOfFloor(
     turns.set(place.id, room);
     free.delete(room.id);
   };
-  for (const place of places) giveIfFree(place, kept.get(place.id));
+  for (const place of places) {
+    giveIfFree(place, stayingIn(place, round, kept));
+  }
   for (const place of places) {
     giveIfFree(place, roomInTurn(place, rooms, round));
   }

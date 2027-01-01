@@ -100,13 +100,15 @@ export function CleaningPasteBox({
   today: string;
 }) {
   const [picked, setPicked] = useState("");
-  const [startsOn, setStartsOn] = useState(today);
+  /** The day staff picked, or null for the one that fits the floor. */
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [list, setList] = useState("");
   const [state, setState] = useState(START);
   const [pending, startSaving] = useTransition();
 
   const choices = floorChoices(groups);
   const choice = choices.find((each) => each.key === picked);
+  const startsOn = pickedDay ?? (choice ? pasteStart(choice, today) : today);
   const plan =
     choice && list.trim() !== ""
       ? planPastedPlaces(list, { ...choice.group, floor: choice.floor })
@@ -137,10 +139,8 @@ export function CleaningPasteBox({
             className={shared.input}
             value={picked}
             onChange={(event) => {
-              const key = event.currentTarget.value;
-              const next = choices.find((each) => each.key === key);
-              setPicked(key);
-              setStartsOn(next ? pasteStart(next, today) : today);
+              setPicked(event.currentTarget.value);
+              setPickedDay(null);
               setState(START);
             }}
           >
@@ -158,7 +158,7 @@ export function CleaningPasteBox({
             type="date"
             className={shared.input}
             value={startsOn}
-            onChange={(event) => setStartsOn(event.currentTarget.value)}
+            onChange={(event) => setPickedDay(event.currentTarget.value)}
           />
         </label>
         <label className={`${shared.field} ${styles.pasteList}`}>

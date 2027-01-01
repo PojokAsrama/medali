@@ -1,9 +1,13 @@
 import { and, desc, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Database } from "@/db/connect";
 import { dormCleaningDuties } from "@/db/schema";
+import { readDormDay } from "@/dorms/dorm-day";
+import type { DormId } from "@/dorms/dorms";
+import { readCleaningPlaces } from "./cleaning-place-list";
 import { roundStart } from "./cleaning-rolling";
-import type { RollingPlans } from "./cleaning-rolling-store";
-import type { KeptRooms } from "./cleaning-turns";
+import { type RollingPlans, readRollingPlan } from "./cleaning-rolling-store";
+import { type KeptRooms, turnsOfRound } from "./cleaning-turns";
+import { readRoomsWithStudents } from "./rooms-with-students";
 
 /**
  * The room each place of the dorms of `plans` has had this round, by the
@@ -45,4 +49,23 @@ export async function readRoundRooms(
     if (placeId !== null && roomId !== null) rooms.set(placeId, roomId);
   }
   return rooms;
+}
+
+/**
+ * The room each place of a dorm is in on `today`, by the place. A place
+ * given a start that is yet to come keeps it until then, also one without
+ * a duty of the app this round, such as one staff gave by hand.
+ */
+export async function readHeldRooms(
+  db: Database,
+  dorm: DormId,
+  today: string,
+): Promise<KeptRooms> {
+  const plan = await readRollingPlan(db, dorm);
+  const kept = await readRoundRooms(db, new Map([[dorm, plan]]), today);
+  const places = await readCleaningPlaces(db, [dorm]);
+  const dormDay = await readDormDay(db, today);
+  const rooms = await readRoomsWithStudents(db, dorm, dormDay);
+  const turns = turnsOfRound(places, rooms, today, { plan, kept });
+  return new Map([...turns].map(([placeId, room]) => [placeId, room.id]));
 }

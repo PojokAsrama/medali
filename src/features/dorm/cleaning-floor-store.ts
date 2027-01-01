@@ -6,6 +6,7 @@ import type { DormId } from "@/dorms/dorms";
 import type { Parsed } from "@/parsed";
 import {
   type FloorRow,
+  floorSeen,
   floorStart,
   readFloorRows,
 } from "./cleaning-floor-table";
@@ -20,7 +21,7 @@ import { parseDorm } from "./cleaning-place-input";
 import { writeNamed } from "./cleaning-places";
 import { nextRound } from "./cleaning-rolling";
 import { lockRolling, readRollingPlan } from "./cleaning-rolling-store";
-import { readRoundRooms } from "./cleaning-round-rooms";
+import { readHeldRooms, readRoundRooms } from "./cleaning-round-rooms";
 import { holdRoomsWithStudents } from "./rooms-with-students";
 
 /** What "Atur sektor" sends, not trusted. */
@@ -29,6 +30,8 @@ export interface SentFloor {
   floor: string;
   /** The day the screen said the new order starts. */
   startsOn: string;
+  /** The floor the table was made of, as `floorSeen` writes it. */
+  seen: string;
   rows: SentRow[];
 }
 
@@ -56,10 +59,10 @@ async function holdFloor(
   const places = await holdPlacesOf(tx, dorm);
   const rooms = await holdRoomsWithStudents(tx, dorm, today);
   const plan = await readRollingPlan(tx, dorm);
-  const held = await readRoundRooms(tx, new Map([[dorm, plan]]), today);
+  const kept = await readRoundRooms(tx, new Map([[dorm, plan]]), today);
   const floor = Number(sentFloor);
   const on = { floor, places, rooms };
-  const startsOn = floorStart(on, new Set(held.keys()), {
+  const startsOn = floorStart(on, new Set(kept.keys()), {
     plan,
     today,
     next: nextRound(plan, today),
@@ -106,15 +109,17 @@ export async function saveFloorSectors(
   return db.transaction(async (tx) => {
     const { on, startsOn } = await holdFloor(tx, dorm.value, sent.floor, today);
     const rows = rowsOfRooms(sent.rows, on);
-    if (rows === null || sent.startsOn !== startsOn) return FLOOR_CHANGED;
+    const isSame = sent.startsOn === startsOn && sent.seen === floorSeen(on);
+    if (rows === null || !isSame) return FLOOR_CHANGED;
     const reading = readFloorRows(rows, on);
     const faulty = reading.rows.find((row) => row.fault !== null);
     if (faulty) return sectorRefused(faulty.room.number, faulty.fault ?? "");
     if (!reading.maySave) return floorHasMorePlaces(reading.left);
+    const held = await readHeldRooms(tx, dorm.value, today);
     const written = await writeNamed(tx, async (step) => {
       for (const { room, placeId, name } of reading.rows) {
         const place = { room, placeId, name: name.trim() };
-        await writePlace(step, dorm.value, startsOn, place);
+        await writePlace(step, dorm.value, { startsOn, held }, place);
       }
       return reading.rows;
     });

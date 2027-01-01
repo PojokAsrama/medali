@@ -39,12 +39,18 @@ describe("exampleOf", () => {
     start: { floor: 2, firstRoomId: `r${number}`, startsOn: MONDAY },
   }));
 
-  it("follows the first room of the lowest floor with places for four rounds", () => {
+  it("follows the first room of the floor with the most rooms for four rounds", () => {
     const plan = [
       { weekday: null, backward: false, jump: 1, startsOn: "2026-12-31" },
     ];
 
-    const example = exampleOf(places, ROOMS, plan, "2026-12-31");
+    const lower = {
+      id: "101",
+      name: "Sektor 101",
+      start: { floor: 1, firstRoomId: "r101", startsOn: MONDAY },
+    };
+    const all = [lower, ...places];
+    const example = exampleOf(all, ROOMS, plan, "2026-12-31");
 
     expect(example?.room.number).toBe("201");
     expect(example?.rounds).toEqual([

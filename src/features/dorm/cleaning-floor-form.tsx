@@ -8,9 +8,11 @@ import styles from "./cleaning.module.css";
 import { saveFloorSectorsAction } from "./cleaning-actions";
 import {
   floorRows,
+  floorSeen,
   floorStart,
   type ReadRow,
   readFloorRows,
+  renamedPlaces,
   shuffledRows,
 } from "./cleaning-floor-table";
 import { PLACE_NAME_MAX_LENGTH } from "./cleaning-ids";
@@ -61,20 +63,7 @@ function SectorField({
   );
 }
 
-/**
- * "Atur sektor" of one floor: a row for every room with students, each
- * with the name of the place it gets from the next round on. "Acak" gives
- * the places to other rooms by chance, to be seen before it is kept, and
- * "Simpan sektor" works once every room has one place of its own.
- */
-export function CleaningFloorForm({
-  group,
-  floor,
-  today,
-  turns,
-  onClose,
-  onDone,
-}: {
+interface FloorFormProps {
   group: DormPlaces;
   floor: number;
   today: string;
@@ -82,19 +71,62 @@ export function CleaningFloorForm({
   turns: Record<string, string>;
   onClose: () => void;
   onDone: (text: string) => void;
-}) {
-  const { dorm, plan } = group;
-  const on = { floor, places: group.places, rooms: group.rooms };
+}
+
+/**
+ * "Atur sektor" of one floor, made anew when the places, the rooms or the
+ * start of the floor change while it is open.
+ */
+export function CleaningFloorForm(props: FloorFormProps) {
+  const { group, floor, today } = props;
+  const { plan, places, rooms } = group;
+  const on = { floor, places, rooms };
   const startsOn = floorStart(on, new Set(group.running), {
     plan,
     today,
     next: nextRound(plan, today),
   });
+  const seen = floorSeen(on);
+  return (
+    <FloorTable
+      key={`${startsOn} ${seen}`}
+      {...props}
+      startsOn={startsOn}
+      seen={seen}
+    />
+  );
+}
+
+/**
+ * The table of "Atur sektor": a row for every room with students, each
+ * with the name of the place it gets from the next round on. "Acak" gives
+ * the places to other rooms by chance, to be seen before it is kept, and
+ * "Simpan sektor" works once every room has one place of its own.
+ */
+function FloorTable({
+  group,
+  floor,
+  today,
+  turns,
+  onClose,
+  onDone,
+  startsOn,
+  seen,
+}: FloorFormProps & {
+  /** The day the new order starts. */
+  startsOn: string;
+  seen: string;
+}) {
+  const { dorm, plan } = group;
+  const on = { floor, places: group.places, rooms: group.rooms };
   const [rows, setRows] = useState(() => floorRows(on, startsOn, plan));
   const [error, setError] = useState<string | null>(null);
   const [pending, startSaving] = useTransition();
   const { rows: read, filled, left, maySave } = readFloorRows(rows, on);
   const now = heldNow(group, turns);
+  const renamed = renamedPlaces(read, group.places);
+  // While a box is still wrong, that is what is to be set right first.
+  const hasMorePlaces = left.length > 0 && read.every((row) => !row.fault);
 
   function rename(at: number, name: string) {
     setRows(rows.map((row, index) => (index === at ? { ...row, name } : row)));
@@ -108,6 +140,7 @@ export function CleaningFloorForm({
       dorm,
       floor: String(floor),
       startsOn,
+      seen,
       rows: rows.map(({ room, placeId, name }) => ({
         roomId: room.id,
         placeId: placeId ?? "",
@@ -135,8 +168,14 @@ export function CleaningFloorForm({
         </b>{" "}
         {sectorsStart(startsOn < today ? today : startsOn)}
       </p>
-      {left.length > 0 && (
+      {hasMorePlaces && (
         <p className={styles.warning}>{morePlacesWords(left)}</p>
+      )}
+      {renamed.length > 0 && (
+        <p className={styles.note}>
+          Nama baru langsung dipakai, juga di tugas hari ini dan riwayatnya:{" "}
+          {renamed.map(({ from, to }) => `${from} menjadi ${to}`).join("; ")}.
+        </p>
       )}
       <ul className={styles.sectorRows}>
         {read.map((row, at) => (

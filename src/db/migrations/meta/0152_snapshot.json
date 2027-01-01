@@ -1,5 +1,5 @@
 {
-  "id": "a6336276-02cb-4eda-9169-1d71f65c1ef5",
+  "id": "7375c33f-c482-4472-94d6-864e528ec837",
   "prevId": "6fe9c01e-b004-408f-b7a5-e8d9e74457b3",
   "version": "7",
   "dialect": "postgresql",
@@ -7045,6 +7045,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "held_room_id": {
+          "name": "held_room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "removed_from": {
           "name": "removed_from",
           "type": "date",
@@ -7095,6 +7101,19 @@
           "tableTo": "dorm_rooms",
           "columnsFrom": [
             "first_room_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "dorm_cleaning_places_held_room_id_dorm_rooms_id_fk": {
+          "name": "dorm_cleaning_places_held_room_id_dorm_rooms_id_fk",
+          "tableFrom": "dorm_cleaning_places",
+          "tableTo": "dorm_rooms",
+          "columnsFrom": [
+            "held_room_id"
           ],
           "columnsTo": [
             "id"
