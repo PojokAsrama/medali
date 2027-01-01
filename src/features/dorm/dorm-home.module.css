@@ -1,3 +1,8 @@
+.inCharge {
+  margin: 0 0 var(--space-lg);
+  overflow-wrap: anywhere;
+}
+
 /* Four beside each other, and two by two on a phone. */
 .parts {
   display: grid;
