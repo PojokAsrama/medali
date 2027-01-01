@@ -218,6 +218,32 @@ describe("turnsOfRound", () => {
     expect(roomsIn(waiting, 1)).toEqual(["801"]);
   });
 
+  it("takes the held room when the one of today emptied, and a free room when both did", () => {
+    const later = daysAfter(MONDAY, 7);
+    const waiting = [
+      place("a", "803"),
+      { ...place("b", "801", later), heldRoomId: "r804" },
+    ];
+    const kept = new Map([["b", "r805"]]);
+    const without = (...numbers: string[]) =>
+      ROOMS.filter((each) => !numbers.includes(each.number));
+
+    expect(roomsIn(waiting, 0, without("805"), kept)).toEqual(["803", "804"]);
+    expect(roomsIn(waiting, 0, without("804", "805"), kept)).toEqual([
+      "803",
+      "801",
+    ]);
+  });
+
+  it("gives a place moved from another floor a free room until its start", () => {
+    const moved = [
+      place("a", "801"),
+      { ...place("b", "803", daysAfter(MONDAY, 7)), heldRoomId: "r701" },
+    ];
+
+    expect(roomsIn(moved, 0)).toEqual(["801", "803"]);
+  });
+
   it("gives nothing in a dorm without rooms with students", () => {
     expect(turnsOfRound(FULL, [], MONDAY).size).toBe(0);
   });

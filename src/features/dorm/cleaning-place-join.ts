@@ -71,7 +71,7 @@ async function joinIn(
         floor: place.floor,
         firstRoomId: place.firstRoomId,
         startsOn: place.startsOn,
-        heldRoomId: held.get(place.id) ?? null,
+        heldRoomId: held.get(place.id) ?? held.get(other.id) ?? null,
       })
       .returning({ name: dormCleaningPlaces.name });
   });

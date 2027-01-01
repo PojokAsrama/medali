@@ -46,32 +46,39 @@ function byStart(one: StartedPlace, other: StartedPlace): number {
 
 type StartedPlace = TurnPlace & { start: NonNullable<TurnPlace["start"]> };
 
+/**
+ * Whether the first move on or after the start of a place has come. A
+ * round starts on a move, so that is so when the start is not after it.
+ */
 function hasStarted({ start }: StartedPlace, round: Round): boolean {
-  return roundFrom(round.plan, start.startsOn) <= round.start;
+  return start.startsOn <= round.start;
 }
 
 /**
- * The room a place stays in: the one it had earlier this round, or, while
- * its start is yet to come, the one it was in when it got that start.
+ * The rooms a place stays in, the first of them that still has students:
+ * the one it had earlier this round, then, while its start is yet to come,
+ * the one it was in when it got that start.
  */
 function stayingIn(
   place: StartedPlace,
   round: Round,
   kept: KeptRooms,
-): string | undefined {
+): string[] {
   const held = hasStarted(place, round) ? null : place.heldRoomId;
-  return kept.get(place.id) ?? held ?? undefined;
+  return [kept.get(place.id), held].filter(
+    (roomId): roomId is string => typeof roomId === "string",
+  );
 }
 
 /**
  * The places of a floor that take part, in the order they choose: those
- * whose start has come, and those still in a room of it this round, whose
- * new start is yet to come.
+ * whose start has come, and those that had a room before their new start,
+ * which is yet to come. When that room has no students now, or is on
+ * another floor, they go to a free room, so no place is left out.
  */
 function placesInTurn(
   places: readonly TurnPlace[],
   floor: number,
-  rooms: readonly RoomWithStudents[],
   round: Round,
   kept: KeptRooms,
 ): StartedPlace[] {
@@ -80,8 +87,7 @@ function placesInTurn(
     .filter(({ start }) => start.floor === floor)
     .filter(
       (place) =>
-        hasStarted(place, round) ||
-        rooms.some((room) => room.id === stayingIn(place, round, kept)),
+        hasStarted(place, round) || stayingIn(place, round, kept).length > 0,
     )
     .sort(byStart);
 }
@@ -114,7 +120,9 @@ function turnsOfFloor(
     free.delete(room.id);
   };
   for (const place of places) {
-    giveIfFree(place, stayingIn(place, round, kept));
+    for (const roomId of stayingIn(place, round, kept)) {
+      giveIfFree(place, roomId);
+    }
   }
   for (const place of places) {
     giveIfFree(place, roomInTurn(place, rooms, round));
@@ -160,7 +168,7 @@ export function turnsOfRound(
   for (const floor of floors) {
     const roomsHere = rooms.filter((room) => room.floor === floor);
     const onFloor = turnsOfFloor(
-      placesInTurn(places, floor, roomsHere, round, kept),
+      placesInTurn(places, floor, round, kept),
       roomsHere,
       round,
       kept,

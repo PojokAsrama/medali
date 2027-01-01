@@ -31,7 +31,8 @@ Everyone else who sees the screen only sees it.
 - When the places or rooms of the floor change while the table is open,
   then the table is made anew, and an older one is refused.
 - When a place has a start that is still to come, then it stays in the
-  room it has now until then.
+  room it has now until then, or in a free one when that room empties or
+  the place goes to another floor.
 - When they press "Acak", then the places go to other rooms by chance, no
   room gets the one it holds now (unless the floor has one room), and it
   can be pressed again. Nothing changes until "Simpan sektor".

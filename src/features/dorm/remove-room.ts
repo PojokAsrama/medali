@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
@@ -24,15 +24,20 @@ function stillLivedIn(number: string) {
 }
 
 /**
- * Holds the cleaning places that start at a room, before the room: its
- * removal empties their week-1 room, and every change to a place holds the
- * place first, so the two never wait for each other.
+ * Holds the cleaning places that start at a room or stay in it until their
+ * start, before the room: its removal empties both, and every change to a
+ * place holds the place first, so the two never wait for each other.
  */
-async function lockPlacesStartingAt(tx: Database, roomId: string) {
+async function lockPlacesOf(tx: Database, roomId: string) {
   await tx
     .select({ id: dormCleaningPlaces.id })
     .from(dormCleaningPlaces)
-    .where(eq(dormCleaningPlaces.firstRoomId, roomId))
+    .where(
+      or(
+        eq(dormCleaningPlaces.firstRoomId, roomId),
+        eq(dormCleaningPlaces.heldRoomId, roomId),
+      ),
+    )
     .orderBy(dormCleaningPlaces.id)
     .for("update");
 }
@@ -43,7 +48,7 @@ async function removeEmpty(
   roomId: string,
   day: string,
 ): Promise<Parsed<{ number: string; photoKeys: string[] }>> {
-  await lockPlacesStartingAt(tx, roomId);
+  await lockPlacesOf(tx, roomId);
   const room = await lockRoom(tx, roomId);
   if (!room) return NOT_FOUND;
   await freeStalePlacesIn(tx, dormDay, room.id);

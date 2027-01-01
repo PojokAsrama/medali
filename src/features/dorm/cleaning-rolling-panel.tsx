@@ -42,9 +42,10 @@ function RollingExample({
   const after = withRolling(group.plan, rolling, today);
   const startsOn = after.at(-1)?.startsOn ?? today;
   const plans = { before: group.plan, after };
-  const places = group.places.map(({ id, name, start }) => ({
+  const places = group.places.map(({ id, name, start, heldRoomId }) => ({
     id,
     name,
+    heldRoomId: heldRoomId ?? null,
     start: start && {
       ...start,
       startsOn: startAfterChange(start.startsOn, plans, today),
