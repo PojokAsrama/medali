@@ -1,5 +1,4 @@
 import { and, count, desc, eq, gte, sql } from "drizzle-orm";
-import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import {
@@ -21,6 +20,7 @@ import {
   ROOM_OF_DUTY,
 } from "./cleaning-schedule";
 import { readRoomScore } from "./cleaning-scores";
+import { mayOnOwnFloor } from "./floor-switches";
 import { type RoomSectors, readRoomSectors } from "./room-sectors";
 import { readStudentDorm } from "./student-dorm";
 
@@ -157,7 +157,8 @@ async function readLastDuties(
  * it is, its score and its duties, with a result only once it is
  * validated, and no name of who judged it. Only the signed-in student's
  * own room is read, so no other room can be asked for. Refused for an
- * account without the right, and for a student who lives in no dorm.
+ * account without the right, and for a student who lives in no dorm or,
+ * while this is paused, on a floor that is switched off.
  * `today` is the day on campus.
  */
 export async function readOwnCleaning(
@@ -165,7 +166,10 @@ export async function readOwnCleaning(
   account: Pick<Account, "roles" | "studentId">,
   today: string,
 ): Promise<OwnCleaning> {
-  if (!may(account.roles, "view_own_dorm_cleaning")) return { kind: "refused" };
+  const action = "view_own_dorm_cleaning";
+  if (!(await mayOnOwnFloor(db, account, action, today))) {
+    return { kind: "refused" };
+  }
   if (account.studentId === null) return { kind: "refused" };
   const dorm = await readStudentDorm(db, account.studentId, today);
   if (dorm === null) return { kind: "refused" };

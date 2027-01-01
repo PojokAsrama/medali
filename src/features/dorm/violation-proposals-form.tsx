@@ -13,9 +13,15 @@ import {
   PROPOSAL_ANNOUNCEMENT_TIME,
   type ViolationProposal,
 } from "./violation-proposal";
-import { scheduleViolationProposalsAction } from "./violation-proposal-actions";
+import {
+  scheduleCleaningProposalsAction,
+  scheduleViolationProposalsAction,
+} from "./violation-proposal-actions";
 import { proposalKey, withTicks } from "./violation-proposal-input";
-import { ViolationProposalsTable } from "./violation-proposals-table";
+import {
+  type ProposalsFrom,
+  ViolationProposalsTable,
+} from "./violation-proposals-table";
 import styles from "./violations.module.css";
 
 const START: FormState = { error: null, done: null };
@@ -23,12 +29,27 @@ const START: FormState = { error: null, done: null };
 export const NOTHING_PROPOSED =
   "Tidak ada usulan pelanggaran. Usulan muncul 60 menit setelah kegiatan mulai, dari presensi lantai yang sudah diisi.";
 
+export const NO_CLEANING_PROPOSED =
+  "Tidak ada usulan dari pembersihan. Usulan muncul setelah jam kirim bukti ditutup, di lantai yang saklarnya menyala.";
+
+const NOTHING: Record<ProposalsFrom, string> = {
+  attendance: NOTHING_PROPOSED,
+  cleaning: NO_CLEANING_PROPOSED,
+};
+
+/** Sends "Jadwalkan" of the list it belongs to. */
+function send(from: ProposalsFrom, before: FormState, sent: FormData) {
+  return from === "cleaning"
+    ? scheduleCleaningProposalsAction(before, sent)
+    : scheduleViolationProposalsAction(before, sent);
+}
+
 const HOUR = clockWords(PROPOSAL_ANNOUNCEMENT_TIME);
 
 export const ANNOUNCED_WHEN = `Yang dijadwalkan sampai pukul ${HOUR} diumumkan hari itu juga pukul ${HOUR}; setelah itu, diumumkan esok harinya pukul ${HOUR}.`;
 
 /**
- * The ticks of "Usulan otomatis", "Pilih semua" for the page, Jenis
+ * The ticks of "Usulan otomatis" or "Usulan pembersihan", "Pilih semua" for the page, Jenis
  * hukuman of the ticked ones and "Jadwalkan". Nothing is ticked at
  * first. The scheduled rows leave the list as the page is drawn again,
  * and the answer stays.
@@ -36,10 +57,12 @@ export const ANNOUNCED_WHEN = `Yang dijadwalkan sampai pukul ${HOUR} diumumkan h
 export function ViolationProposalsForm({
   newListId,
   rows,
+  from = "attendance",
   ownStudentId,
 }: {
   newListId: string;
   rows: ViolationProposal[];
+  from?: ProposalsFrom;
   /** The student the account belongs to, whose mark has no tick, or null. */
   ownStudentId: string | null;
 }) {
@@ -54,7 +77,7 @@ export function ViolationProposalsForm({
     before: FormState,
     sent: FormData,
   ): Promise<FormState> {
-    const after = await scheduleViolationProposalsAction(before, sent);
+    const after = await send(from, before, sent);
     if (after.done) {
       setTicked(new Set());
       setOtherPunishment("");
@@ -69,7 +92,7 @@ export function ViolationProposalsForm({
     return (
       <>
         <FormMessage state={state} />
-        <p className={shared.empty}>{NOTHING_PROPOSED}</p>
+        <p className={shared.empty}>{NOTHING[from]}</p>
       </>
     );
   }
@@ -98,6 +121,7 @@ export function ViolationProposalsForm({
       )}
       <ViolationProposalsTable
         rows={rows}
+        from={from}
         ticked={ticked}
         onTick={(key, isTicked) => tick([key], isTicked)}
         ownStudentId={ownStudentId}

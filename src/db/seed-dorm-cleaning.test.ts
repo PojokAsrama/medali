@@ -5,6 +5,8 @@ import { campusTime } from "@/academic-periods/campus-clock";
 import { campusDay } from "@/academic-periods/campus-day";
 import { daysAfter } from "@/academic-periods/days-after";
 import { readCleaningPlaces } from "@/features/dorm/cleaning-place-list";
+import { readCleaningProposals } from "@/features/dorm/cleaning-proposals";
+import { EVERYONE } from "@/features/dorm/test-records";
 import type { Database } from "./connect";
 import {
   SAMPLE_DUTY_DORMS,
@@ -97,6 +99,18 @@ describe("the sample dorm cleaning", { timeout: 20_000 }, () => {
       // Read from the same sample set: loading it again for a check of its
       // own makes the whole run slower than its time allows.
       await expectSampleJudgements(db, duties, today);
+    });
+  });
+
+  it("has a floor switched on in both dorms, whose duties give proposals", async () => {
+    await inTestDatabase(async (db) => {
+      await fillWithSampleData(db);
+
+      const read = await readCleaningProposals(db, EVERYONE, new Date(), 1);
+      expect(read.matching).toBeGreaterThan(0);
+      expect(new Set(read.rows.map((row) => row.dorm))).toEqual(
+        new Set(SAMPLE_DUTY_DORMS),
+      );
     });
   });
 });

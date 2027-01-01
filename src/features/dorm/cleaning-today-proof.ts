@@ -1,5 +1,4 @@
 import { and, asc, eq, sql } from "drizzle-orm";
-import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { dormCleaningDuties, dormCleaningPlaces, dormRooms } from "@/db/schema";
@@ -19,6 +18,7 @@ import {
   PLACE_OF_DUTY,
   ROOM_OF_DUTY,
 } from "./cleaning-schedule";
+import { mayOnOwnFloor } from "./floor-switches";
 import { readStudentDorm } from "./student-dorm";
 
 /** A duty of the resident's room today, with what was sent for it. */
@@ -75,7 +75,8 @@ export async function readTodayProofs(
   account: Pick<Account, "roles" | "studentId">,
   today: string,
 ): Promise<TodayProofs | null> {
-  if (!may(account.roles, "send_dorm_cleaning_proof")) return null;
+  const action = "send_dorm_cleaning_proof";
+  if (!(await mayOnOwnFloor(db, account, action, today))) return null;
   if (account.studentId === null) return null;
   const dorm = await readStudentDorm(db, account.studentId, today);
   if (dorm === null) return null;

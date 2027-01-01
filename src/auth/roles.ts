@@ -28,6 +28,7 @@ export const ACTIONS = [
   "judge_dorm_cleaning",
   "validate_dorm_cleaning",
   "send_dorm_cleaning_proof",
+  "send_switched_cleaning_proof",
   "view_dorm_cleaning_photos",
   "manage_cleaning_proof_hours",
   "view_dorm_activities",
@@ -217,6 +218,8 @@ export const ACTION_TITLES: Record<Action, string> = {
   judge_dorm_cleaning: "Menilai pembersihan asrama",
   validate_dorm_cleaning: "Memvalidasi penilaian pembersihan asrama",
   send_dorm_cleaning_proof: "Mengirim bukti pembersihan kamar sendiri",
+  send_switched_cleaning_proof:
+    "Mengirim bukti pembersihan kamar sendiri, bila lantainya sudah dinyalakan di MEDALI",
   view_dorm_cleaning_photos: "Melihat foto bukti pembersihan asrama",
   manage_cleaning_proof_hours: "Mengatur jam kirim bukti pembersihan asrama",
   view_dorm_activities: "Melihat jadwal kegiatan asrama",
@@ -506,6 +509,8 @@ export interface Role {
   floorSwitchActions?: readonly Action[];
   /** Those of its tabs closed while its actions are paused. */
   pausedTabs?: RoleTabs;
+  /** Those of its paused tabs a floor switched on opens to those who live on it. */
+  floorSwitchTabs?: RoleTabs;
   rows: RowRule;
 }
 
@@ -884,6 +889,7 @@ export const ROLES: Record<RoleId, Role> = {
       "ask_dorm_clarification",
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
+      "send_switched_cleaning_proof",
       "view_own_dorm_violations",
       "appeal_own_dorm_violation",
       "view_own_siku",
@@ -907,8 +913,14 @@ export const ROLES: Record<RoleId, Role> = {
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
     ],
-    floorSwitchActions: ["view_own_dorm_attendance", "fill_floor_attendance"],
+    floorSwitchActions: [
+      "view_own_dorm_attendance",
+      "fill_floor_attendance",
+      "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
+    ],
     pausedTabs: { dorm: ["cleaning"] },
+    floorSwitchTabs: { dorm: ["cleaning"] },
     rows: "self",
   },
   dorm_manager: {

@@ -39,5 +39,5 @@ export async function changeFloorSwitchAction(
   const saved = await changeFloorSwitch(database(), account, parsed.value);
   if (!saved.ok) return { error: saved.error, done: null };
   revalidatePath(ACTIVITIES_ADDRESS);
-  return { error: null, done: "Saklar presensi lantai disimpan." };
+  return { error: null, done: "Saklar lantai disimpan." };
 }

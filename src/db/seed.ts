@@ -55,6 +55,7 @@ import { addSampleDormViolations } from "./seed-dorm-violations";
 import { addSampleDormWarnings } from "./seed-dorm-warnings";
 import { addSampleDorms } from "./seed-dorms";
 import { addSampleFitnessScores } from "./seed-fitness-scores";
+import { addSampleFloorSwitches } from "./seed-floor-switches";
 import {
   addSampleDormHealthNotes,
   addSampleHealthNotes,
@@ -330,6 +331,7 @@ export async function fillWithSampleData(db: Database): Promise<void> {
     await addSampleFloorCounts(tx, dormActivities, today);
     await addSampleDormLeaves(tx, today);
     await addSampleDormCleaning(tx, today);
+    await addSampleFloorSwitches(tx, today);
     await addSampleDormViolations(tx);
     await addSampleDormWarnings(tx, running);
     await addSampleDormFollowUps(tx);

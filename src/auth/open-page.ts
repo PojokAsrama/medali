@@ -1,8 +1,11 @@
 import { forbidden, notFound, redirect } from "next/navigation";
+import { campusDay } from "@/academic-periods/campus-day";
+import { database } from "@/db/database";
 import { currentDorm } from "@/features/dorm/current-dorm";
+import { livesOnOpenFloor } from "@/features/dorm/floor-switches";
 import {
+  hasFloorSwitchTabs,
   mayOpenPage,
-  mayOpenTab,
   needsDormResident,
   opensOnOwnScreen,
   tabsFor,
@@ -11,6 +14,14 @@ import type { Account } from "./accounts";
 import { askToSignIn } from "./ask-to-sign-in";
 import { currentAccount } from "./current-account";
 import { type Page, pageAt, type TabDefinition } from "./pages";
+
+/** The tabs of a page for an account, with those the switch of its floor opens. */
+async function tabsOf(account: Account, page: Page): Promise<TabDefinition[]> {
+  const isFloorOpen =
+    hasFloorSwitchTabs(account.roles, page.id) &&
+    (await livesOnOpenFloor(database(), account.studentId, campusDay()));
+  return tabsFor(account.roles, page.id, isFloorOpen);
+}
 
 export interface OpenedPage {
   account: Account;
@@ -41,7 +52,7 @@ export async function openPage(
     if ((await currentDorm(account.studentId)) === null) forbidden();
   }
 
-  const tabs = tabsFor(account.roles, page.id);
+  const tabs = await tabsOf(account, page);
   if (tabPath === undefined) {
     const first = tabs[0];
     const staysHere = opensOnOwnScreen(account.roles, page.id);
@@ -51,6 +62,6 @@ export async function openPage(
   const pageTabs: readonly TabDefinition[] = "tabs" in page ? page.tabs : [];
   const tab = pageTabs.find((candidate) => candidate.path === tabPath);
   if (!tab) notFound();
-  if (!mayOpenTab(account.roles, page.id, tab.id)) forbidden();
+  if (!tabs.some((open) => open.id === tab.id)) forbidden();
   return { account, page, tab, tabs };
 }
