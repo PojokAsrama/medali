@@ -1,6 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import { may, mayWhereFloorIsOpen } from "@/auth/access";
-import type { Account } from "@/auth/accounts";
+import { type AccountForAccess, may, mayWhereFloorIsOpen } from "@/auth/access";
 import type { Action } from "@/auth/roles";
 import type { Database } from "@/db/connect";
 import { accounts, dormFloorAttendanceSwitches } from "@/db/schema";
@@ -11,7 +10,7 @@ import {
 import type { FloorSwitch } from "./floor-switch-words";
 import { readLivedInRoom } from "./own-room";
 
-type Actor = Pick<Account, "roles" | "studentId">;
+type Actor = Pick<AccountForAccess, "roles" | "studentId">;
 
 const switches = dormFloorAttendanceSwitches;
 
@@ -53,10 +52,59 @@ export async function mayOnOwnFloor(
 ): Promise<boolean> {
   if (may(actor.roles, action)) return true;
   if (!mayWhereFloorIsOpen(actor.roles, action)) return false;
-  const room = await readLivedInRoom(db, actor.studentId, day);
-  if (room === null) return false;
+  return livesOnOpenFloor(db, actor.studentId, day);
+}
+
+/** Whether a student lives on a floor that is open on `day`. */
+export async function livesOnOpenFloor(
+  db: Database,
+  studentId: string | null,
+  day: string,
+): Promise<boolean> {
+  const room = await readLivedInRoom(db, studentId, day);
   const floor = commanderFloorOf(room);
   return floor !== null && isFloorOpen(db, floor, day);
+}
+
+/** A change of the switch of a floor, as kept. */
+export interface SwitchChange {
+  dorm: string;
+  floor: number;
+  opensOn: string | null;
+  changedAt: Date;
+}
+
+/** Every change of every switch, the newest first. */
+export async function readSwitchChanges(db: Database): Promise<SwitchChange[]> {
+  return db
+    .select({
+      dorm: switches.dorm,
+      floor: switches.floor,
+      opensOn: switches.opensOn,
+      changedAt: switches.changedAt,
+    })
+    .from(switches)
+    .orderBy(desc(switches.changedAt));
+}
+
+/**
+ * Whether a floor was open at a moment of `day`, by the newest change made
+ * up to then. `changes` has the newest first.
+ */
+export function wasFloorOpen(
+  changes: readonly SwitchChange[],
+  floor: { dorm: string; floor: number },
+  day: string,
+  moment: Date,
+): boolean {
+  const last = changes.find(
+    (each) =>
+      each.dorm === floor.dorm &&
+      each.floor === floor.floor &&
+      each.changedAt <= moment,
+  );
+  const opensOn = last?.opensOn ?? null;
+  return opensOn !== null && opensOn <= day;
 }
 
 /** The newest change of the switch of each floor that was ever changed. */

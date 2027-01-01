@@ -170,29 +170,52 @@ export function pagesForAccount(
 
 type TabsByPage = Partial<Record<PageId, readonly string[]>>;
 
-/** Whether a role of an account has a tab; its paused tabs are closed when its paused actions are. */
+/** Whether the switch of a floor gives an account back a tab of a page. */
+export function hasFloorSwitchTabs(
+  roles: readonly RoleId[],
+  page: PageId,
+): boolean {
+  if (!hasPausedActions(roles)) return false;
+  return roles.some((role) => {
+    const tabs: TabsByPage = ROLES[role].floorSwitchTabs ?? {};
+    return (tabs[page]?.length ?? 0) > 0;
+  });
+}
+
+/**
+ * Whether a role of an account has a tab. Its paused tabs are closed when
+ * its paused actions are, but for those the switch of a floor opens, when
+ * the account lives on a floor that is on.
+ */
 function roleHasTab(
   role: RoleId,
   page: PageId,
   tab: string,
   roles: readonly RoleId[],
+  isFloorOpen: boolean,
 ): boolean {
   const tabs: TabsByPage = ROLES[role].tabs;
+  const switched: TabsByPage = ROLES[role].floorSwitchTabs ?? {};
   const pausedTabs: TabsByPage = ROLES[role].pausedTabs ?? {};
   const isPaused = pausedTabs[page]?.includes(tab) ?? false;
-  if (isPaused && hasPausedActions(roles)) return false;
+  const isGivenBack = isFloorOpen && (switched[page]?.includes(tab) ?? false);
+  if (isPaused && !isGivenBack && hasPausedActions(roles)) return false;
   return tabs[page]?.includes(tab) ?? false;
 }
 
-/** The tabs of one page an account may open, in the page's order. */
+/**
+ * The tabs of one page an account may open, in the page's order.
+ * `isFloorOpen` says whether it lives on a floor switched on.
+ */
 export function tabsFor(
   roles: readonly RoleId[],
   pageId: PageId,
+  isFloorOpen = false,
 ): TabDefinition[] {
   const page = PAGES.find((candidate) => candidate.id === pageId);
   if (!page || !("tabs" in page)) return [];
   return page.tabs.filter((tab) =>
-    roles.some((role) => roleHasTab(role, pageId, tab.id, roles)),
+    roles.some((role) => roleHasTab(role, pageId, tab.id, roles, isFloorOpen)),
   );
 }
 
@@ -202,7 +225,7 @@ export function mayOpenTab(
   tab: string,
 ): boolean {
   if (!mayOpenPage(roles, page)) return false;
-  return roles.some((role) => roleHasTab(role, page, tab, roles));
+  return roles.some((role) => roleHasTab(role, page, tab, roles, false));
 }
 
 /** The limits of these roles of an account together. */

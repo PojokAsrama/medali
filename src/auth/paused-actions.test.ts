@@ -92,7 +92,24 @@ describe("the server with the pause as it is set", () => {
 });
 
 describe("what a floor switched on gives back", () => {
-  it("is filling the floor and seeing one's own attendance to a student, nothing else paused", async () => {
+  it("is the tab Pembersihan asrama, only to a student who lives on it", async () => {
+    vi.doUnmock("@/auth/roles");
+    vi.resetModules();
+    const { hasFloorSwitchTabs, tabsFor } = await import("./access");
+    const { ACTIONS_PAUSED } = await import("./roles");
+    const opens = (isFloorOpen: boolean) =>
+      tabsFor(["student"], "dorm", isFloorOpen).some(
+        (tab) => tab.id === "cleaning",
+      );
+
+    expect(opens(true)).toBe(true);
+    expect(opens(false)).toBe(!ACTIONS_PAUSED);
+    expect(hasFloorSwitchTabs(["student"], "dorm")).toBe(ACTIONS_PAUSED);
+    expect(hasFloorSwitchTabs(["student"], "tasks")).toBe(false);
+    expect(hasFloorSwitchTabs(["dorm_manager"], "dorm")).toBe(false);
+  });
+
+  it("is the attendance and the cleaning of the floor to a student, nothing else paused", async () => {
     vi.doUnmock("@/auth/roles");
     vi.resetModules();
     const { may, mayWhereFloorIsOpen } = await import("./access");
@@ -101,6 +118,8 @@ describe("what a floor switched on gives back", () => {
     expect(set.student.floorSwitchActions).toEqual([
       "view_own_dorm_attendance",
       "fill_floor_attendance",
+      "view_own_dorm_cleaning",
+      "send_dorm_cleaning_proof",
     ]);
     expect(mayWhereFloorIsOpen(["student"], "fill_floor_attendance")).toBe(
       true,

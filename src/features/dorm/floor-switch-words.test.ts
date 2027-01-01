@@ -17,7 +17,7 @@ const STATE: FloorSwitch = {
 describe("what a floor's switch says", () => {
   it("is mati for a floor never changed", () => {
     expect(floorSwitchWords(undefined, "2026-12-28")).toBe(
-      "Presensi di MEDALI: mati",
+      "Presensi dan pembersihan di MEDALI: mati",
     );
     expect(isSwitchedOn(undefined)).toBe(false);
   });
@@ -33,7 +33,9 @@ describe("what a floor's switch says", () => {
     const off = { ...STATE, opensOn: null };
     const words = floorSwitchWords(off, "2026-12-28");
 
-    expect(words).toContain("Presensi di MEDALI: mati. Diubah Pengelola Uji");
+    expect(words).toContain(
+      "Presensi dan pembersihan di MEDALI: mati. Diubah Pengelola Uji",
+    );
     expect(isSwitchedOn(off)).toBe(false);
   });
 });
