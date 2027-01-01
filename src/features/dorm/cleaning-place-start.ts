@@ -14,9 +14,9 @@ import { readRoomsWithStudents } from "./rooms-with-students";
 
 /** Where a place starts, as a form sends it, not trusted. */
 export interface SentStart {
-  /** The room that holds the place in week 1: its floor is the place's. */
+  /** The room that holds the place first: its floor is the place's. */
   roomId: string;
-  /** The Senin week 1 starts. */
+  /** The day it starts there. */
   startsOn: string;
 }
 
@@ -29,7 +29,7 @@ export interface KeptStart {
 
 /**
  * Checks where a place of `dorm` starts: a room of that dorm with
- * students on `today`, which gives the floor too, and a Senin. The room
+ * students on `today`, which gives the floor too, and a real day. The room
  * the place starts at already, `keptRoomId`, is taken also once nobody
  * lives there. The room is held until the change ends.
  */

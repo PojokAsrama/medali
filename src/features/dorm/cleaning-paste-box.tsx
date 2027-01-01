@@ -1,38 +1,28 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { DORM_NAMES, type DormId } from "@/dorms/dorms";
+import { DORM_NAMES } from "@/dorms/dorms";
 import shared from "@/ui/data-screen.module.css";
 import { FormMessage, type FormState } from "@/ui/form-message";
 import { refusedSave, sentOr } from "@/ui/save-not-sent";
 import styles from "./cleaning.module.css";
 import { savePastedPlacesAction } from "./cleaning-actions";
-import {
-  firstMonday,
-  type PastePlan,
-  planPastedPlaces,
-} from "./cleaning-paste";
-import type { ListedPlace } from "./cleaning-place-list";
+import { startToCome } from "./cleaning-floor-table";
+import { type PastePlan, planPastedPlaces } from "./cleaning-paste";
+import type { DormPlaces } from "./cleaning-places-board";
+import { nextRound, startAtOnce } from "./cleaning-rolling";
 import { roomWords } from "./cleaning-rows";
-import type { RoomWithStudents } from "./rooms-with-students";
 
 const START: FormState = { error: null, done: null };
 
-/** A dorm whose places may be pasted, with what it has now. */
-interface PasteDorm {
-  dorm: DormId;
-  places: ListedPlace[];
-  rooms: RoomWithStudents[];
-}
-
 interface FloorChoice {
   key: string;
-  group: PasteDorm;
+  group: DormPlaces;
   floor: number;
 }
 
 /** The floors with students of each dorm shown. */
-function floorChoices(groups: PasteDorm[]): FloorChoice[] {
+function floorChoices(groups: DormPlaces[]): FloorChoice[] {
   return groups.flatMap((group) =>
     [...new Set(group.rooms.map((room) => room.floor))].map((floor) => ({
       key: `${group.dorm} ${floor}`,
@@ -40,6 +30,21 @@ function floorChoices(groups: PasteDorm[]): FloorChoice[] {
       floor,
     })),
   );
+}
+
+/**
+ * The day a pasted list starts unless staff pick another: the last start
+ * set on the floor when that is still to come, the next round while its
+ * places hold rooms, else at once.
+ */
+function pasteStart({ group, floor }: FloorChoice, today: string): string {
+  const { places, rooms, plan, running } = group;
+  const coming = startToCome({ floor, places, rooms }, plan, today);
+  if (coming !== null) return coming;
+  const isRunning = places.some(
+    ({ id, start }) => start?.floor === floor && running.includes(id),
+  );
+  return isRunning ? nextRound(plan, today) : startAtOnce(plan, today);
 }
 
 /** What each line changes, what cannot be saved, and what is left out. */
@@ -89,14 +94,13 @@ function PasteReading({ plan }: { plan: PastePlan }) {
  */
 export function CleaningPasteBox({
   groups,
-  monday,
+  today,
 }: {
-  groups: PasteDorm[];
-  /** The Senin of this week. */
-  monday: string;
+  groups: DormPlaces[];
+  today: string;
 }) {
   const [picked, setPicked] = useState("");
-  const [startsOn, setStartsOn] = useState(monday);
+  const [startsOn, setStartsOn] = useState(today);
   const [list, setList] = useState("");
   const [state, setState] = useState(START);
   const [pending, startSaving] = useTransition();
@@ -136,9 +140,7 @@ export function CleaningPasteBox({
               const key = event.currentTarget.value;
               const next = choices.find((each) => each.key === key);
               setPicked(key);
-              setStartsOn(
-                firstMonday(next?.group.places ?? [], next?.floor, monday),
-              );
+              setStartsOn(next ? pasteStart(next, today) : today);
               setState(START);
             }}
           >
@@ -151,7 +153,7 @@ export function CleaningPasteBox({
           </select>
         </label>
         <label className={shared.field}>
-          Minggu ke-1 mulai Senin
+          Mulai giliran
           <input
             type="date"
             className={shared.input}
@@ -160,7 +162,7 @@ export function CleaningPasteBox({
           />
         </label>
         <label className={`${shared.field} ${styles.pasteList}`}>
-          Satu baris satu tempat, dengan kamar minggu ke-1 di belakangnya
+          Satu baris satu tempat, dengan kamar awalnya di belakang
           <textarea
             className={shared.input}
             rows={8}

@@ -10,13 +10,13 @@ export interface CleaningPlace {
   name: string;
 }
 
-/** Where a place starts in the weekly order of its floor. */
+/** Where a place starts in the order of its floor. */
 export interface PlaceStart {
   floor: number;
-  /** The room that holds it in week 1; null once that room is removed. */
+  /** The room that holds it first; null once that room is removed. */
   firstRoomId: string | null;
   firstRoomNumber: string | null;
-  /** The Senin week 1 starts. */
+  /** The day it starts there: the first on or after it the places move. */
   startsOn: string;
 }
 

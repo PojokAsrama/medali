@@ -13,7 +13,9 @@ import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { CLEANING_ADDRESS } from "./cleaning-address";
 import { assignOwnRooms, assignPlaceDuty, cancelDuty } from "./cleaning-duties";
+import { type SentFloor, saveFloorSectors } from "./cleaning-floor-store";
 import {
+  floorSaved,
   PLACE_CHANGED,
   placeAdded,
   placeRemoved,
@@ -76,6 +78,25 @@ export async function savePastedPlacesAction(
     list: asText(sent?.list),
   });
   return answer(saved, placesPasted);
+}
+
+/** "Simpan sektor" of one floor. */
+export async function saveFloorSectorsAction(
+  sent: SentFloor,
+): Promise<FormState> {
+  const manager = await cleaningManager();
+  const rows = Array.isArray(sent?.rows) ? sent.rows : [];
+  const saved = await saveFloorSectors(database(), manager, {
+    dorm: asText(sent?.dorm),
+    floor: asText(sent?.floor),
+    startsOn: asText(sent?.startsOn),
+    rows: rows.map((row) => ({
+      roomId: asText(row?.roomId),
+      placeId: asText(row?.placeId),
+      name: asText(row?.name),
+    })),
+  });
+  return answer(saved, floorSaved);
 }
 
 export async function changeCleaningPlaceAction(

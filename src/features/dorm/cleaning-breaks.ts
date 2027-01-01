@@ -1,45 +1,29 @@
 import {
   and,
   asc,
-  between,
-  count,
   eq,
   gt,
   gte,
   inArray,
   isNull,
   lte,
-  not,
   or,
   type SQL,
-  sql,
 } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
-import {
-  dormCleaningBreaks,
-  dormCleaningDuties,
-  dormCleaningPhotos,
-} from "@/db/schema";
+import { dormCleaningBreaks } from "@/db/schema";
 import type { DormId } from "@/dorms/dorms";
 import type { Parsed } from "@/parsed";
-import {
-  breakDaysAfter,
-  type CleaningBreak,
-  parseBreak,
-  type SentBreak,
-} from "./cleaning-break-input";
+import { breakDaysAfter, type CleaningBreak } from "./cleaning-break-input";
 import {
   BREAK_ENDED,
   BREAK_NOT_FOUND,
-  breakSaved,
   CLEANING_NOT_ALLOWED,
-  type KeptOnBreak,
 } from "./cleaning-messages";
-import { NEVER_JUDGED } from "./cleaning-schedule";
 
 /** A "Libur" of the list, with the id it is ended by. */
 export interface KeptBreak extends CleaningBreak {
@@ -124,65 +108,6 @@ export async function readDaysOffAfter(
 ): Promise<string[]> {
   const breaks = await readBreaksFrom(db, [dorm], today);
   return breaks.flatMap((each) => breakDaysAfter(each, today));
-}
-
-const HAS_PHOTO: SQL = sql`exists (select 1 from ${dormCleaningPhotos} where ${dormCleaningPhotos.dutyId} = ${dormCleaningDuties.id})`;
-
-/** How many duties on the days of a break meet a condition. */
-async function countOnBreak(
-  db: Database,
-  { dorm, startsOn, endsOn }: CleaningBreak,
-  condition: SQL | undefined,
-): Promise<number> {
-  const [counted] = await db
-    .select({ duties: count() })
-    .from(dormCleaningDuties)
-    .where(
-      and(
-        eq(dormCleaningDuties.dorm, dorm),
-        between(dormCleaningDuties.day, startsOn, endsOn),
-        condition,
-      ),
-    );
-  return counted?.duties ?? 0;
-}
-
-/**
- * What the days of a break hold already, and keep: the duties BAM judged,
- * and those with photos that will not be judged.
- */
-async function countKept(
-  db: Database,
-  set: CleaningBreak,
-): Promise<KeptOnBreak> {
-  return {
-    judged: await countOnBreak(db, set, not(NEVER_JUDGED)),
-    withProof: await countOnBreak(db, set, and(NEVER_JUDGED, HAS_PHOTO)),
-  };
-}
-
-/**
- * "Liburkan": turns cleaning off in a dorm from a first to a last day,
- * today or later, with a reason. Those days get no duty, take no proof
- * and no judgement. Nothing is erased: a duty made already is hidden
- * while the break holds, with its photos kept, and one BAM judged before
- * stays with its judgement, which the answer says. `today` is the day on
- * campus.
- */
-export async function setCleaningBreak(
-  db: Database,
-  actor: Pick<Account, "id" | "roles">,
-  sent: SentBreak,
-  today = campusDay(),
-): Promise<Parsed<string>> {
-  if (!may(actor.roles, "manage_dorm_cleaning")) return CLEANING_NOT_ALLOWED;
-  const parsed = parseBreak(sent, today);
-  if (!parsed.ok) return parsed;
-  await db
-    .insert(dormCleaningBreaks)
-    .values({ ...parsed.value, setBy: actor.id });
-  const kept = await countKept(db, parsed.value);
-  return { ok: true, value: breakSaved(parsed.value, kept) };
 }
 
 /**

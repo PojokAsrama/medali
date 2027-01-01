@@ -16,11 +16,11 @@ import {
 } from "@/dorms/test-records";
 import { memoryStore } from "@/files/memory-store";
 import { dayWords } from "./activity-words";
+import { setCleaningBreak } from "./cleaning-break-set";
 import {
   endCleaningBreak,
   readBreaksFrom,
   readDayOff,
-  setCleaningBreak,
 } from "./cleaning-breaks";
 import { assignOwnRooms } from "./cleaning-duties";
 import { validatedNotMet } from "./cleaning-messages";
@@ -215,6 +215,36 @@ describe("setCleaningBreak", () => {
       const [kept] = await readBreaksFrom(db, [DORM], TODAY);
       await endCleaningBreak(db, manager, kept?.id ?? "", TODAY);
       expect(await shownOn(db, TODAY)).toBe(1);
+    });
+  });
+
+  it("moves a Pembersihan ulang nobody did yet to the first day after it, and says so", async () => {
+    await inTestDatabase(async (db) => {
+      const { manager } = await setUp(db);
+      const judge = await addTestActor(db, "Penilai Uji Libur", [
+        "bam_household",
+      ]);
+      const dutyId = await dutyOn(db, TODAY);
+      const judgement = { dutyId, result: "not_met", note: "Masih kotor." };
+      await judgeDuty(db, judge, judgement, TODAY);
+      await validateDuty(db, manager, dutyId, TODAY);
+
+      const saved = await setCleaningBreak(
+        db,
+        manager,
+        sentBreak(TOMORROW, LAST_DAY),
+        TODAY,
+      );
+
+      expect(saved).toEqual({
+        ok: true,
+        value: `Pembersihan Asrama Wismantara Putri diliburkan ${dayWords(TOMORROW)} sampai ${dayWords(LAST_DAY)}. 1 pembersihan ulang dipindah ke hari pertama sesudah libur.`,
+      });
+      const repeats = await db
+        .select({ day: dormCleaningDuties.day })
+        .from(dormCleaningDuties)
+        .where(eq(dormCleaningDuties.repeatOf, dutyId));
+      expect(repeats).toEqual([{ day: DAY_AFTER }]);
     });
   });
 

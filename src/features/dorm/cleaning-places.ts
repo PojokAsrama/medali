@@ -55,7 +55,7 @@ export async function writeNamed(
 
 /**
  * "Tambah tempat": adds a place to a dorm with the room that holds it in
- * week 1, whose floor becomes its floor, and the Senin week 1 starts, and
+ * first, whose floor becomes its floor, and the day it starts there, and
  * gives back its name. A name already used there is refused by the
  * database, so two people adding it at once cannot both succeed. `today`
  * is the day on campus.
@@ -107,7 +107,7 @@ async function changeIn(
 
 /**
  * "Ubah": gives a place that is not removed its name, the room that holds
- * it in week 1 with its floor, and the Senin week 1 starts. `today` is the
+ * it first with its floor, and the day it starts there. `today` is the
  * day on campus.
  */
 export async function changeCleaningPlace(

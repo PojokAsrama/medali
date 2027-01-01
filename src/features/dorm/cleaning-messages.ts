@@ -6,6 +6,7 @@ import {
   BREAK_REASON_MIN_LETTERS,
   CLEANING_NOTE_MAX_LENGTH,
   type CleaningResult,
+  JUMP_MAX,
   PLACE_NAME_MAX_LENGTH,
   PLACE_NAME_MIN_LENGTH,
   SEND_BACK_MIN_LETTERS,
@@ -48,13 +49,72 @@ export const PLACE_NOT_FOUND = {
 
 export const FIRST_ROOM_MISSING = {
   ok: false,
-  error: "Pilih lantai dan kamar minggu ke-1.",
+  error: "Pilih lantai dan kamar awal.",
 } as const;
 
-export const START_NOT_MONDAY = {
+export const START_REFUSED = {
   ok: false,
-  error: "Minggu ke-1 harus mulai hari Senin.",
+  error: "Isi tanggal mulai giliran.",
 } as const;
+
+export const ROLLING_DAY_REFUSED = {
+  ok: false,
+  error: "Pilih kapan sektor pindah.",
+} as const;
+
+export const ROLLING_WAY_REFUSED = {
+  ok: false,
+  error: "Pilih arah perpindahan.",
+} as const;
+
+export const JUMP_REFUSED = {
+  ok: false,
+  error: `Pilih lompatan 1 sampai ${JUMP_MAX} kamar.`,
+} as const;
+
+/** What "Simpan perpindahan" answers: the day it starts. */
+export function rollingSaved(startsOn: string): string {
+  return `Berlaku mulai ${dayWords(startsOn)}. Sampai hari itu sektor pindah dengan cara yang lama.`;
+}
+
+export const SECTOR_MISSING = "Isi nama sektor kamar ini.";
+
+export const SECTOR_NAME_TWICE = "Nama sektor ini sudah dipakai kamar lain.";
+
+export function sectorRefused(number: string, reason: string) {
+  return { ok: false, error: `Kamar ${number}: ${reason}` } as const;
+}
+
+/** Said when the rooms or the places changed since the table was opened. */
+export const FLOOR_CHANGED = {
+  ok: false,
+  error:
+    "Kamar, sektor, atau tanggal mulai lantai ini sudah berubah. Muat ulang halaman.",
+} as const;
+
+/** What a floor with more places than rooms is told. */
+export function morePlacesWords(left: readonly { name: string }[]): string {
+  const names = left.map((place) => place.name).join("; ");
+  return `Belum kebagian kamar: ${names}. Gabungkan atau hapus dulu supaya satu kamar satu sektor.`;
+}
+
+export function floorHasMorePlaces(left: readonly { name: string }[]) {
+  return { ok: false, error: morePlacesWords(left) } as const;
+}
+
+/** What "Simpan sektor" answers. */
+export function floorSaved(saved: {
+  floor: number;
+  places: number;
+  startsOn: string;
+}): string {
+  return `${saved.places.toLocaleString("id-ID")} sektor lantai ${saved.floor} disimpan. ${sectorsStart(saved.startsOn)}`;
+}
+
+/** When a new order of a floor starts. */
+export function sectorsStart(startsOn: string): string {
+  return `Berlaku mulai ${dayWords(startsOn)}. Tugas hari ini tidak berubah.`;
+}
 
 export const PASTE_FLOOR_REFUSED = {
   ok: false,
@@ -75,7 +135,7 @@ export function pastedRoomUnknown(number: string, floor: number): string {
   return `Kamar ${number} tidak ada di lantai ${floor} atau tidak berisi mahasiswa.`;
 }
 
-export function pastedNameElsewhere(floor: number): string {
+export function nameElsewhere(floor: number): string {
   return `Nama ini sudah dipakai tempat di lantai ${floor}.`;
 }
 
@@ -147,7 +207,7 @@ export function placeAdded(name: string): string {
 
 /** What "Simpan daftar" answers. */
 export function placesPasted(saved: { floor: number; places: number }): string {
-  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan. Tempat baru mulai pada Senin yang dipilih, atau besok kalau Senin itu hari ini atau sudah lewat. Tempat yang sudah berjalan tetap di kamarnya sampai Minggu.`;
+  return `${saved.places.toLocaleString("id-ID")} tempat lantai ${saved.floor} disimpan. Tempat baru mulai pada tanggal yang dipilih, atau besok kalau tanggal itu hari ini atau sudah lewat. Tempat yang sudah berjalan tetap di kamarnya sampai hari pindah berikutnya.`;
 }
 
 export const PLACE_CHANGED = "Tempat diperbarui.";
@@ -185,20 +245,22 @@ export const BREAK_NOT_FOUND = {
 export const BREAK_ENDED = "Libur diakhiri.";
 
 /** What the days of a "Libur" hold already when it is set. */
-export interface KeptOnBreak {
+export interface FoundOnBreak {
   /** Duties BAM judged, which keep their judgement. */
   judged: number;
   /** Duties not judged whose rooms sent photos. */
   withProof: number;
+  /** Repeats nobody did yet, which moved to a day after it. */
+  moved: number;
 }
 
 /**
- * What "Liburkan" answers: the dorm with its days, and what was there
- * already and is kept.
+ * What "Liburkan" answers: the dorm with its days, what was there already
+ * and is kept, and what moved.
  */
 export function breakSaved(
   set: { dorm: DormId; startsOn: string; endsOn: string },
-  { judged, withProof }: KeptOnBreak,
+  { judged, withProof, moved }: FoundOnBreak,
 ): string {
   const { dorm, startsOn, endsOn } = set;
   const last = startsOn === endsOn ? "" : ` sampai ${dayWords(endsOn)}`;
@@ -213,6 +275,11 @@ export function breakSaved(
   if (withProof > 0) {
     said.push(
       `Bukti ${withProof.toLocaleString("id-ID")} tugas tetap tersimpan, tetapi tidak dinilai.`,
+    );
+  }
+  if (moved > 0) {
+    said.push(
+      `${moved.toLocaleString("id-ID")} pembersihan ulang dipindah ke hari pertama sesudah libur.`,
     );
   }
   return said.join(" ");

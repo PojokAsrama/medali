@@ -15,7 +15,7 @@ interface FloorOptions {
 }
 
 /**
- * The rooms offered as the week-1 room, by floor: those with students, and
+ * The rooms offered as the first room, by floor: those with students, and
  * the one the place starts at already, also once nobody lives there.
  */
 export function firstRoomOptions(
@@ -62,22 +62,22 @@ export function PlaceNameField({
 }
 
 /**
- * Where a place starts: its floor with the room that holds it in week 1,
- * picked as one, and the Senin week 1 starts, `monday` unless it has one.
+ * Where a place starts: its floor with the room that holds it first,
+ * picked as one, and the day it starts, `startsOn` unless it has one.
  */
 export function PlaceStartFields({
   rooms,
   start,
-  monday,
+  startsOn,
 }: {
   rooms: readonly RoomWithStudents[];
   start: PlaceStart | null;
-  monday: string;
+  startsOn: string;
 }) {
   return (
     <>
       <label className={shared.field}>
-        Lantai dan kamar minggu ke-1
+        Lantai dan kamar awal
         <select
           name="roomId"
           className={shared.input}
@@ -96,12 +96,12 @@ export function PlaceStartFields({
         </select>
       </label>
       <label className={shared.field}>
-        Minggu ke-1 mulai Senin
+        Mulai giliran
         <input
           name="startsOn"
           type="date"
           className={shared.input}
-          defaultValue={start?.startsOn ?? monday}
+          defaultValue={start?.startsOn ?? startsOn}
         />
       </label>
     </>

@@ -1,6 +1,5 @@
 import type { SQL } from "drizzle-orm";
 import type { ReactNode } from "react";
-import { mondayOf } from "@/academic-periods/weekdays";
 import { database } from "@/db/database";
 import shared from "@/ui/data-screen.module.css";
 import type { TabLinksProps } from "@/ui/tab-links";
@@ -15,6 +14,7 @@ import { CleaningPlacesBoard, type DormPlaces } from "./cleaning-places-board";
 import { ProofHoursPanel } from "./cleaning-proof-hours-panel";
 import { readDormProofHours } from "./cleaning-proof-hours-store";
 import { CleaningRanking } from "./cleaning-ranking";
+import { CleaningRollingPanel } from "./cleaning-rolling-panel";
 import { isChangeable, placeRows } from "./cleaning-rows";
 import { CleaningScheduleBoard } from "./cleaning-schedule-board";
 import { CleaningSwitch } from "./cleaning-switch";
@@ -117,6 +117,8 @@ export async function CleaningScreen({
     dorm: schedule.dorm,
     places: view.places.filter((place) => place.dorm === schedule.dorm),
     rooms: view.studentRooms.get(schedule.dorm) ?? [],
+    plan: view.plans.get(schedule.dorm) ?? [],
+    running: view.running,
   }));
   const mayChange = mayManage && isChangeable(params.day, today);
   return (
@@ -144,6 +146,7 @@ export async function CleaningScreen({
           today={today}
         />
       )}
+      {mayManage && <CleaningRollingPanel groups={groups} today={today} />}
       <p className={styles.note}>
         Satu tugas pembersihan dikerjakan oleh satu kelompok, yaitu seluruh
         penghuni satu kamar. BAM menilai <b>Memenuhi</b> atau{" "}
@@ -155,18 +158,18 @@ export async function CleaningScreen({
       <section className={shared.panel}>
         <h2 className={shared.heading}>Tempat pembersihan</h2>
         <p className={styles.sub}>
-          Tempat yang dibersihkan bergiliran, per lantai. Tiap tempat mulai dari
-          kamar minggu ke-1, lalu setiap Senin pindah 7 kamar di lantai yang
-          sama, atau 5 kamar kalau jumlah kamarnya kelipatan 7. Kamar kosong dan
-          kamar yang hanya berisi kakak pendamping tidak ikut dihitung.
-          Perubahan tempat berlaku untuk tugas mulai besok; tempat yang sudah
-          berjalan minggu ini tetap di kamarnya sampai hari Minggu.
+          Tempat yang dibersihkan bergiliran, per lantai: satu kamar satu
+          sektor. Tiap tempat mulai dari kamar awalnya, lalu pindah ke kamar
+          lain di lantai yang sama. Kamar kosong dan kamar yang hanya berisi
+          kakak pendamping tidak ikut dihitung. Perubahan tempat berlaku untuk
+          tugas mulai besok; tempat yang sudah berjalan tetap di kamarnya sampai
+          hari pindah berikutnya.
         </p>
         <CleaningPlacesBoard
           groups={groups}
           mayManage={mayManage}
           formDorm={params.dorm ?? "dana_rakca"}
-          monday={mondayOf(today)}
+          today={today}
           turns={view.turns}
         />
       </section>

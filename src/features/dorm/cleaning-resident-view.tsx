@@ -51,7 +51,7 @@ function RoomNumbers({ own }: { own: ShownCleaning }) {
   );
 }
 
-/** The place of the room this week and next week, and why cleaning is off. */
+/** The place of the room now and after the next move, and why cleaning is off. */
 function SectorPanel({ own }: { own: ShownCleaning }) {
   const { sectors, dayOff } = own;
   return (
@@ -61,13 +61,13 @@ function SectorPanel({ own }: { own: ShownCleaning }) {
         <p className={styles.warning}>{dayOffWords(dayOff)}</p>
       )}
       <p className={styles.sector}>
-        Sektor minggu ini: <b>{sectorWords(sectors.thisWeek)}</b>
+        Sektor sekarang: <b>{sectorWords(sectors.now)}</b>
       </p>
       <p className={styles.sector}>
-        Minggu depan: <b>{sectorWords(sectors.nextWeek)}</b>
+        Mulai {dayWords(sectors.nextOn)}: <b>{sectorWords(sectors.next)}</b>
       </p>
       <p className={styles.sub}>
-        Sektor berlaku Senin sampai Minggu, lalu pindah ke kamar lain.
+        Setelah itu sektor pindah lagi ke kamar lain.
       </p>
     </section>
   );
@@ -126,8 +126,8 @@ function DutyTable({ duties }: { duties: ResidentDuty[] }) {
 
 /**
  * Pembersihan asrama for a resident: their room with its residents and
- * its score, how many duties it has from today on, its place this week and
- * next week, and its last duties with their results once validated.
+ * its score, how many duties it has from today on, its place now and
+ * after the next move, and its last duties with their results once validated.
  */
 export function CleaningResidentView({
   own,

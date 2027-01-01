@@ -39,16 +39,16 @@ describe("parsePlaceName", () => {
 });
 
 describe("parseStartsOn", () => {
-  it("takes a Senin, past or to come", () => {
-    for (const day of ["2026-11-23", "2027-01-04"]) {
+  it("takes any day, past or to come", () => {
+    for (const day of ["2026-11-24", "2027-01-04"]) {
       expect(parseStartsOn(day)).toEqual({ ok: true, value: day });
     }
   });
 
-  it.each(["", "2026-11-24", "2026-02-30", "senin"])("refuses %j", (sent) => {
+  it.each(["", "2026-02-30", "senin"])("refuses %j", (sent) => {
     expect(parseStartsOn(sent)).toEqual({
       ok: false,
-      error: "Minggu ke-1 harus mulai hari Senin.",
+      error: "Isi tanggal mulai giliran.",
     });
   });
 });

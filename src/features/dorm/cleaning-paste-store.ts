@@ -21,7 +21,7 @@ import { holdRoomsWithStudents } from "./rooms-with-students";
 export interface SentPaste {
   dorm: string;
   floor: string;
-  /** The Senin week 1 starts, for every line. */
+  /** The day the places start, for every line. */
   startsOn: string;
   list: string;
 }
@@ -33,7 +33,7 @@ export interface SavedPaste {
 }
 
 /** The places of a dorm, held until the change ends. */
-async function holdPlacesOf(tx: Database, dorm: DormId) {
+export async function holdPlacesOf(tx: Database, dorm: DormId) {
   await tx
     .select({ id: dormCleaningPlaces.id })
     .from(dormCleaningPlaces)
@@ -48,7 +48,8 @@ async function holdPlacesOf(tx: Database, dorm: DormId) {
   return readCleaningPlaces(tx, [dorm]);
 }
 
-async function writePlace(
+/** Keeps a place of a floor with its start: a new one, or one it has. */
+export async function writePlace(
   step: Database,
   dorm: DormId,
   startsOn: string,
