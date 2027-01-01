@@ -116,6 +116,7 @@ import {
 } from "@/features/dorm/damage-words";
 import type { DayPart } from "@/features/dorm/day-change";
 import { DORM_HEALTH_STATUSES } from "@/features/dorm/dorm-health-status-ids";
+import { KAPING_GROUPS } from "@/features/dorm/kaping-pattern";
 import {
   CONTACT_MAX_LENGTH,
   DECISION_NOTE_MAX_LENGTH,
@@ -1141,6 +1142,69 @@ export const dormCompanions = pgTable(
       "dorm_companions_room_only_while_active",
       sql`${table.isActive} or ${table.roomId} is null`,
     ),
+  ],
+);
+
+export const kapingGroup = pgEnum("kaping_group", KAPING_GROUPS);
+
+/**
+ * The team of a kakak pendamping (Kaping) from a day on, until the next
+ * one of them starts; no group for none, and the days of the week for KI.
+ * One replaced keeps the row, with who and when. The app writes it itself,
+ * with no account, when the duty of a kakak pendamping ends.
+ */
+export const dormKapingMemberships = pgTable(
+  "dorm_kaping_memberships",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    studentId: uuid()
+      .notNull()
+      .references(() => students.id),
+    startsOn: date().notNull(),
+    group: kapingGroup(),
+    weekdays: smallint().array(),
+    setBy: uuid().references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    replacedBy: uuid().references(() => accounts.id),
+    replacedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_kaping_memberships_one_per_day")
+      .on(table.studentId, table.startsOn)
+      .where(sql`${table.replacedAt} is null`),
+    check(
+      "dorm_kaping_memberships_weekdays_only_for_ki",
+      sql`(${table.group} is not distinct from 'ki') = (${table.weekdays} is not null)`,
+    ),
+    check(
+      "dorm_kaping_memberships_weekdays_real",
+      sql`cardinality(${table.weekdays}) > 0 and ${table.weekdays} <@ '{0,1,2,3,4,5,6}'::smallint[]`,
+    ),
+  ],
+);
+
+/**
+ * The team staff gave to one day in place of that of the pattern. One
+ * replaced or put back keeps the row, with who and when.
+ */
+export const dormKapingDayTeams = pgTable(
+  "dorm_kaping_day_teams",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    day: date().notNull(),
+    team: kapingGroup().notNull(),
+    setBy: uuid()
+      .notNull()
+      .references(() => accounts.id),
+    setAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    removedBy: uuid().references(() => accounts.id),
+    removedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("dorm_kaping_day_teams_one_per_day")
+      .on(table.day)
+      .where(sql`${table.removedAt} is null`),
+    check("dorm_kaping_day_teams_is_a_team", sql`${table.team} <> 'ki'`),
   ],
 );
 

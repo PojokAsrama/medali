@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { monthOfDay } from "@/academic-periods/month-grid";
 import { roomWords } from "@/health-notes/health-words";
 import shared from "@/ui/data-screen.module.css";
 import { DAY } from "@/ui/day";
@@ -10,7 +11,6 @@ import type {
   TaskPart,
 } from "./counselling-tasks-view";
 import { markAddress, SCHEDULES_PLACE } from "./month-calendar-address";
-import { monthOfDay } from "./month-grid";
 import { studentPickAddress } from "./pick-address";
 import { referralAddress } from "./referral-address";
 import type { ReferralList, ReferralRow } from "./referral-view";

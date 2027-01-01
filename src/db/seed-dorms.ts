@@ -1,4 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
+import { campusDay } from "@/academic-periods/campus-day";
+import { mondayOf } from "@/academic-periods/weekdays";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS, type CommanderDorm } from "@/dorms/floor-commanders";
 import { dormOf } from "@/dorms/resident-rule";
@@ -12,7 +14,13 @@ import {
   samplePlaces,
   sampleRoomKey,
 } from "./sample-dorms";
-import { dormCompanions, dormRoomPlaces, dormRooms, students } from "./schema";
+import {
+  dormCompanions,
+  dormKapingMemberships,
+  dormRoomPlaces,
+  dormRooms,
+  students,
+} from "./schema";
 
 type NewPlace = typeof dormRoomPlaces.$inferInsert;
 
@@ -123,6 +131,25 @@ async function addSampleCompanions(db: Database): Promise<void> {
     return { ...companion, studentId };
   });
   await db.insert(dormCompanions).values(companions);
+  const groups = [
+    { group: "a", weekdays: null },
+    { group: "ki", weekdays: [1, 2, 3, 4, 5, 6, 0] },
+  ] as const;
+  const active = companions.filter(({ isActive }) => isActive);
+  await db.insert(dormKapingMemberships).values(
+    groups.flatMap(({ group, weekdays }, at) => {
+      const studentId = active[at]?.studentId;
+      if (studentId === undefined) return [];
+      return [
+        {
+          studentId,
+          startsOn: mondayOf(campusDay()),
+          group,
+          weekdays: weekdays && [...weekdays],
+        },
+      ];
+    }),
+  );
 }
 
 /**

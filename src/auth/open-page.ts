@@ -3,8 +3,10 @@ import { campusDay } from "@/academic-periods/campus-day";
 import { database } from "@/db/database";
 import { currentDorm } from "@/features/dorm/current-dorm";
 import { livesOnOpenFloor } from "@/features/dorm/floor-switches";
+import { isActiveKaping } from "@/features/dorm/kaping-duty";
 import {
   hasFloorSwitchTabs,
+  hasKapingTabs,
   mayOpenPage,
   needsDormResident,
   opensOnOwnScreen,
@@ -15,12 +17,15 @@ import { askToSignIn } from "./ask-to-sign-in";
 import { currentAccount } from "./current-account";
 import { type Page, pageAt, type TabDefinition } from "./pages";
 
-/** The tabs of a page for an account, with those the switch of its floor opens. */
+/** The tabs of a page for an account, with those its student's standing opens. */
 async function tabsOf(account: Account, page: Page): Promise<TabDefinition[]> {
-  const isFloorOpen =
-    hasFloorSwitchTabs(account.roles, page.id) &&
-    (await livesOnOpenFloor(database(), account.studentId, campusDay()));
-  return tabsFor(account.roles, page.id, isFloorOpen);
+  const { roles, studentId } = account;
+  const [isFloorOpen, isKaping] = await Promise.all([
+    hasFloorSwitchTabs(roles, page.id) &&
+      livesOnOpenFloor(database(), studentId, campusDay()),
+    hasKapingTabs(roles, page.id) && isActiveKaping(database(), studentId),
+  ]);
+  return tabsFor(roles, page.id, { isFloorOpen, isKaping });
 }
 
 export interface OpenedPage {

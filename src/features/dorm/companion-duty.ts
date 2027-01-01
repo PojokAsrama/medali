@@ -7,6 +7,7 @@ import {
   dutyBar,
   dutyStageOn,
   endCompanionDuty,
+  holdStudentKeys,
 } from "@/db/companion-duty";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -87,6 +88,8 @@ export interface SentStop {
 }
 
 async function stop(tx: Database, sent: SentStop): Promise<Parsed<string>> {
+  // The student first, as restarting does.
+  if (isUuid(sent.studentId)) await holdStudentKeys(tx, [sent.studentId]);
   const companion = await lockCompanion(tx, sent.studentId);
   if (!companion) return COMPANION_NOT_FOUND;
   if (!companion.isActive) return ALREADY_STOPPED;

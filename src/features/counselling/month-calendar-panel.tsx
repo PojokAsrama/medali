@@ -1,4 +1,10 @@
 import Link from "next/link";
+import {
+  COLUMN_WORDS,
+  monthsAfter,
+  monthTitle,
+  weeksOf,
+} from "@/academic-periods/month-grid";
 import shared from "@/ui/data-screen.module.css";
 import styles from "./month-calendar.module.css";
 import { calendarMonthAddress, markAddress } from "./month-calendar-address";
@@ -18,7 +24,6 @@ import {
   THIS_MONTH,
   WAITING_WORDS,
 } from "./month-calendar-words";
-import { COLUMN_WORDS, monthsAfter, monthTitle, weeksOf } from "./month-grid";
 
 /**
  * The look of a mark: the shared badge in the colour of Pengajuan while it

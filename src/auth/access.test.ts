@@ -4474,6 +4474,7 @@ describe("may", () => {
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",
+      "view_own_kaping_schedule",
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
       "send_switched_cleaning_proof",
@@ -5649,10 +5650,10 @@ describe("BAM - Kabid Sisfo", () => {
     }
   });
 
-  it("opens the same pages and tabs as BAM - BPHK, and sees every row", () => {
+  it("opens the pages and tabs of BAM - BPHK and two more, and sees every row", () => {
     expect(sisfo.pages).toEqual(ROLES.bam_bphk.pages);
     expect(sisfo.tabs).toEqual({
-      dorm: [...(ROLES.bam_bphk.tabs?.dorm ?? []), "damage"],
+      dorm: [...(ROLES.bam_bphk.tabs?.dorm ?? []), "damage", "kaping"],
     });
     expect(sisfo.rows).toBe("all");
   });

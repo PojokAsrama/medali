@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import { readRunningPeriod } from "@/academic-periods/stored-periods";
 import type { DormId } from "@/dorms/dorms";
@@ -8,12 +8,31 @@ import {
   hasCompanions,
 } from "@/features/dorm/companion-dorms";
 import type { Database } from "./connect";
+import { endKapingMemberships } from "./kaping-membership-end";
 import { dormCompanions, students } from "./schema";
 
 /*
  * Kept here because two areas end a duty: the dorm, and the student data
  * when a student changes so that they can no longer be kakak pendamping.
  */
+
+/**
+ * Holds students from being removed or named again until the transaction
+ * ends. Taken before the row of a kakak pendamping wherever a team of
+ * Kaping is then written, which needs the student too: what restarts a
+ * duty holds the student first, so no two wait for each other.
+ */
+export async function holdStudentKeys(
+  tx: Database,
+  studentIds: readonly string[],
+): Promise<void> {
+  await tx
+    .select({ id: students.id })
+    .from(students)
+    .where(inArray(students.id, [...studentIds]))
+    .orderBy(asc(students.id))
+    .for("key share");
+}
 
 /** What the rule needs to know of the student of a kakak pendamping. */
 export type DutyFacts = ResidentFacts & { deletedAt: Date | null };
@@ -98,13 +117,25 @@ async function readActiveDuties(db: Database, studentIds: readonly string[]) {
     );
 }
 
-/** Ends the duties of these kakak pendamping at once, as `endCompanionDuty`. */
+/**
+ * Ends the duties of these kakak pendamping at once, as
+ * `endCompanionDuty`, and takes them out of the teams of Kaping from the
+ * next day on.
+ */
 async function endCompanionDuties(
   db: Database,
   studentIds: readonly string[],
 ): Promise<void> {
   if (studentIds.length === 0) return;
+  // Held in one order, so two changes of many at once do not block each other.
+  await holdStudentKeys(db, studentIds);
   await db
+    .select({ studentId: dormCompanions.studentId })
+    .from(dormCompanions)
+    .where(inArray(dormCompanions.studentId, [...studentIds]))
+    .orderBy(asc(dormCompanions.studentId))
+    .for("update");
+  const ended = await db
     .update(dormCompanions)
     .set({ isActive: false, roomId: null })
     .where(
@@ -112,7 +143,13 @@ async function endCompanionDuties(
         inArray(dormCompanions.studentId, [...studentIds]),
         eq(dormCompanions.isActive, true),
       ),
-    );
+    )
+    .returning({ studentId: dormCompanions.studentId });
+  await endKapingMemberships(
+    db,
+    ended.map(({ studentId }) => studentId),
+    campusDay(),
+  );
 }
 
 /**
