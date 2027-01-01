@@ -10,7 +10,8 @@ import type { Parsed } from "@/parsed";
 import { text } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
 import { CLEANING_ADDRESS } from "./cleaning-address";
-import { endCleaningBreak, setCleaningBreak } from "./cleaning-breaks";
+import { setCleaningBreak } from "./cleaning-break-set";
+import { endCleaningBreak } from "./cleaning-breaks";
 import { makeDailyCleaningDuties } from "./daily-cleaning";
 
 async function breakSetter(): Promise<Account> {

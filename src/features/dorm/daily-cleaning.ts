@@ -1,6 +1,5 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
-import { mondayOf } from "@/academic-periods/weekdays";
 import type { Database } from "@/db/connect";
 import {
   dormCleaningDays,
@@ -9,9 +8,10 @@ import {
 } from "@/db/schema";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import { readDaysOff } from "./cleaning-breaks";
+import { readRollingPlan } from "./cleaning-rolling-store";
+import { readRoundRooms } from "./cleaning-round-rooms";
 import { DUTY_SHOWN, PLACE_OF_DUTY } from "./cleaning-schedule";
-import { type TurnPlace, turnsOfWeek } from "./cleaning-turns";
-import { readWeekRooms } from "./cleaning-week-rooms";
+import { type TurnPlace, turnsOfRound } from "./cleaning-turns";
 import {
   holdRoomsWithStudents,
   type RoomWithStudents,
@@ -70,6 +70,7 @@ async function holdPlaces(tx: Database, dorm: DormId): Promise<TurnPlace[]> {
       floor: dormCleaningPlaces.floor,
       firstRoomId: dormCleaningPlaces.firstRoomId,
       startsOn: dormCleaningPlaces.startsOn,
+      heldRoomId: dormCleaningPlaces.heldRoomId,
     })
     .from(dormCleaningPlaces)
     .where(
@@ -80,8 +81,9 @@ async function holdPlaces(tx: Database, dorm: DormId): Promise<TurnPlace[]> {
     )
     .orderBy(asc(dormCleaningPlaces.id))
     .for("key share");
-  return places.map(({ id, floor, firstRoomId, startsOn }) => ({
+  return places.map(({ id, floor, firstRoomId, startsOn, heldRoomId }) => ({
     id,
+    heldRoomId,
     start:
       floor === null || startsOn === null
         ? null
@@ -120,8 +122,9 @@ async function dutiesToMake(
   const places = await holdPlaces(tx, dorm);
   const rooms = await holdRoomsWithStudents(tx, dorm, day);
   const given = await readGiven(tx, dorm, day);
-  const weekRooms = await readWeekRooms(tx, [dorm], day);
-  const turns = turnsOfWeek(places, rooms, mondayOf(day), weekRooms);
+  const plan = await readRollingPlan(tx, dorm);
+  const kept = await readRoundRooms(tx, new Map([[dorm, plan]]), day);
+  const turns = turnsOfRound(places, rooms, day, { plan, kept });
   const shared = [...turns]
     .filter(([placeId]) => !given.some((duty) => duty.placeId === placeId))
     .map(([placeId, room]): DutyToMake => ({ placeId, room }));
@@ -159,7 +162,7 @@ async function makeDutiesOf(
 
 /**
  * Gives every room with students of every dorm its cleaning duty of a
- * day, the day on campus: its place for the week, or its own room when
+ * day, the day on campus: its place for the round, or its own room when
  * the floor has no place for it. Once a dorm is done it is marked for
  * that day, so its duties are made once, also by two requests at the same
  * moment, and what staff change or cancel afterwards stays as they left

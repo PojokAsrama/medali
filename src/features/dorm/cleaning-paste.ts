@@ -1,17 +1,16 @@
-import { daysAfter } from "@/academic-periods/days-after";
 import {
+  nameElsewhere,
   PASTE_EMPTY,
   PASTE_LINE_UNREAD,
   PASTE_NAME_TWICE,
   PASTE_ROOM_TWICE,
-  pastedNameElsewhere,
   pastedRoomUnknown,
 } from "./cleaning-messages";
 import { parsePlaceName } from "./cleaning-place-input";
 import type { ListedPlace } from "./cleaning-place-list";
 import type { RoomWithStudents } from "./rooms-with-students";
 
-/** A line of the list that gives a place of the floor its week-1 room. */
+/** A line of the list that gives a place of the floor its first room. */
 export interface PastedPlace {
   name: string;
   room: RoomWithStudents;
@@ -44,29 +43,6 @@ interface PasteFloor {
   rooms: readonly RoomWithStudents[];
 }
 
-const DAYS_IN_WEEK = 7;
-
-/**
- * The Senin week 1 of a pasted list starts unless staff pick another:
- * `monday`, this week's, on a floor without places. The places of a floor
- * already running stay in their rooms until Minggu, so there it is next
- * week's, or the last start set when that is still to come.
- */
-export function firstMonday(
-  places: readonly ListedPlace[],
-  floor: number | undefined,
-  monday: string,
-): string {
-  const starts = places
-    .flatMap(({ start }) =>
-      start && start.floor === floor ? [start.startsOn] : [],
-    )
-    .sort();
-  const last = starts.at(-1);
-  if (last === undefined) return monday;
-  return last > monday ? last : daysAfter(monday, DAYS_IN_WEEK);
-}
-
 /** Longer than any name with its room: such a line is not read. */
 const LINE_MAX_LENGTH = 300;
 
@@ -78,7 +54,7 @@ const LINE_MAX_LENGTH = 300;
 const PLACE_LINE =
   /^(.+?)\s*(?:[-–—:;|,=\t]\s*(?:kamar\s+)?(?:(?:cb|dr)-)?|\s(?:cb|dr)-)([a-z0-9]+)$/i;
 
-function sameName(one: string, other: string): boolean {
+export function sameName(one: string, other: string): boolean {
   return one.toLowerCase() === other.toLowerCase();
 }
 
@@ -104,7 +80,7 @@ function readLine(
   }
   const kept = places.find((place) => sameName(place.name, name.value));
   if (kept?.start && kept.start.floor !== floor) {
-    return pastedNameElsewhere(kept.start.floor);
+    return nameElsewhere(kept.start.floor);
   }
   return { name: name.value, room, placeId: kept?.id ?? null };
 }

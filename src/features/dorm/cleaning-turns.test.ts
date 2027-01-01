@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysAfter } from "@/academic-periods/days-after";
-import { roomsAWeek, type TurnPlace, turnsOfWeek } from "./cleaning-turns";
+import { type TurnPlace, turnsOfRound } from "./cleaning-turns";
 
 /** A Senin. */
 const MONDAY = "2026-11-30";
@@ -30,7 +30,7 @@ function roomsIn(
   kept = new Map<string, string>(),
 ): (string | undefined)[] {
   const monday = daysAfter(MONDAY, weeks * 7);
-  const turns = turnsOfWeek(places, rooms, monday, kept);
+  const turns = turnsOfRound(places, rooms, monday, { kept });
   return places.map((each) => turns.get(each.id)?.number);
 }
 
@@ -55,15 +55,7 @@ function floorOf(count: number): [TurnPlace, ...TurnPlace[]] {
   return [first, ...others];
 }
 
-describe("roomsAWeek", () => {
-  it("is 7, 5 for a multiple of 7, and never a step that leaves rooms out", () => {
-    expect([16, 17, 20].map(roomsAWeek)).toEqual([7, 7, 7]);
-    expect([7, 14, 21].map(roomsAWeek)).toEqual([5, 5, 5]);
-    expect(roomsAWeek(35)).toBe(3);
-  });
-});
-
-describe("turnsOfWeek", () => {
+describe("turnsOfRound", () => {
   it("starts each place at its first room, and moves it on every Senin, going round", () => {
     expect(roomsIn(FULL, 0)).toEqual(["801", "803", "804", "805"]);
     expect(roomsIn(FULL, 1)).toEqual(["805", "801", "803", "804"]);
@@ -188,7 +180,71 @@ describe("turnsOfWeek", () => {
     expect(roomsIn(moved, 2)).toEqual(["804", "801"]);
   });
 
+  it("goes on from the same rooms when staff change how the places move", () => {
+    const plan = [
+      {
+        weekday: null,
+        backward: true,
+        jump: 1,
+        startsOn: daysAfter(MONDAY, 9),
+      },
+    ];
+    const on = (days: number) => {
+      const day = daysAfter(MONDAY, days);
+      const turns = turnsOfRound(FULL, ROOMS, day, { plan });
+      return FULL.map((each) => turns.get(each.id)?.number);
+    };
+
+    expect(on(8)).toEqual(["805", "801", "803", "804"]);
+    expect(on(9)).toEqual(["804", "805", "801", "803"]);
+    expect(on(10)).toEqual(["803", "804", "805", "801"]);
+  });
+
+  it("starts a place whose day is not one the places move on at the next move", () => {
+    const [first] = [place("a", "803", daysAfter(MONDAY, 2))];
+    if (!first) throw new Error("There is one place.");
+
+    expect(roomsIn([first], 0)).toEqual([undefined]);
+    expect(roomsIn([first], 1)).toEqual(["803"]);
+    expect(roomsIn([first], 2)).toEqual(["801"]);
+  });
+
+  it("keeps a place in the room it was in until its start comes, also without a duty this round", () => {
+    const waiting = [
+      { ...place("a", "801", daysAfter(MONDAY, 7)), heldRoomId: "r804" },
+    ];
+
+    expect(roomsIn(waiting, 0)).toEqual(["804"]);
+    expect(roomsIn(waiting, 1)).toEqual(["801"]);
+  });
+
+  it("takes the held room when the one of today emptied, and a free room when both did", () => {
+    const later = daysAfter(MONDAY, 7);
+    const waiting = [
+      place("a", "803"),
+      { ...place("b", "801", later), heldRoomId: "r804" },
+    ];
+    const kept = new Map([["b", "r805"]]);
+    const without = (...numbers: string[]) =>
+      ROOMS.filter((each) => !numbers.includes(each.number));
+
+    expect(roomsIn(waiting, 0, without("805"), kept)).toEqual(["803", "804"]);
+    expect(roomsIn(waiting, 0, without("804", "805"), kept)).toEqual([
+      "803",
+      "801",
+    ]);
+  });
+
+  it("gives a place moved from another floor a free room until its start", () => {
+    const moved = [
+      place("a", "801"),
+      { ...place("b", "803", daysAfter(MONDAY, 7)), heldRoomId: "r701" },
+    ];
+
+    expect(roomsIn(moved, 0)).toEqual(["801", "803"]);
+  });
+
   it("gives nothing in a dorm without rooms with students", () => {
-    expect(turnsOfWeek(FULL, [], MONDAY).size).toBe(0);
+    expect(turnsOfRound(FULL, [], MONDAY).size).toBe(0);
   });
 });

@@ -1,11 +1,10 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { mondayOf } from "@/academic-periods/weekdays";
 import type { DormId } from "@/dorms/dorms";
 import {
   type ListedPlace,
   readCleaningPlaces,
 } from "@/features/dorm/cleaning-place-list";
-import { turnsOfWeek } from "@/features/dorm/cleaning-turns";
+import { turnsOfRound } from "@/features/dorm/cleaning-turns";
 import type { RoomWithStudents } from "@/features/dorm/rooms-with-students";
 import type { Database } from "./connect";
 import {
@@ -186,7 +185,7 @@ function turnsOn(
   rooms: RoomWithStudents[],
   day: string,
 ): SampleTurn[] {
-  const turns = turnsOfWeek(places, rooms, mondayOf(day));
+  const turns = turnsOfRound(places, rooms, day);
   return SAMPLE_SECTORS[dorm].flatMap(({ name }) => {
     const place = places.find((each) => each.name === name);
     const room = place && turns.get(place.id);
