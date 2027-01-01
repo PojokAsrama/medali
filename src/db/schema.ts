@@ -2775,6 +2775,13 @@ export const dormViolations = pgTable(
     attendanceCountId: uuid().references(() => dormAttendanceCounts.id, {
       onDelete: "set null",
     }),
+    /**
+     * The cleaning duty a late or missing proof of which proposed it; none
+     * for any other, and once that duty is removed.
+     */
+    cleaningDutyId: uuid().references(() => dormCleaningDuties.id, {
+      onDelete: "set null",
+    }),
     announcedAt: timestamp({ withTimezone: true }).notNull(),
     enteredBy: uuid()
       .notNull()
@@ -2802,6 +2809,9 @@ export const dormViolations = pgTable(
     index("dorm_violations_batch").on(table.batchId),
     uniqueIndex("dorm_violations_one_per_attendance")
       .on(table.attendanceCountId, table.studentId)
+      .where(sql`${table.cancelledAt} is null`),
+    uniqueIndex("dorm_violations_one_per_cleaning_duty")
+      .on(table.cleaningDutyId, table.studentId)
       .where(sql`${table.cancelledAt} is null`),
     index("dorm_violations_upload").on(table.uploadId),
     uniqueIndex("dorm_violations_bam_id_in_force")

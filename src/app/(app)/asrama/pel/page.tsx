@@ -7,6 +7,8 @@ import { visibleTo } from "@/auth/visible-students";
 import { database } from "@/db/database";
 import { readAppealInbox } from "@/features/dorm/appeal-inbox";
 import { AppealInboxPanel } from "@/features/dorm/appeal-inbox-panel";
+import { readCleaningProposals } from "@/features/dorm/cleaning-proposals";
+import { CleaningProposalsPanel } from "@/features/dorm/cleaning-proposals-panel";
 import { readDisciplineProposals } from "@/features/dorm/discipline-proposals";
 import {
   readOwnRecord,
@@ -85,7 +87,7 @@ async function ownRecordOf(
 }
 
 /**
- * "Usulan otomatis" for BAM - KI and BAM - Kabid Sisfo; null for any
+ * "Usulan otomatis" and "Usulan pembersihan" for BAM - KI and BAM - Kabid Sisfo; null for any
  * other account.
  */
 async function suggestionsOf(
@@ -94,19 +96,29 @@ async function suggestionsOf(
   now: Date,
 ) {
   if (!may(account.roles, "schedule_dorm_violation_proposals")) return null;
-  const proposals = await readViolationProposals(
-    database(),
-    visibleTo(rowLimitForAction(account, "schedule_dorm_violation_proposals")),
-    now,
-    params.attendancePage,
+  const db = database();
+  const visible = visibleTo(
+    rowLimitForAction(account, "schedule_dorm_violation_proposals"),
   );
+  const [attendance, cleaning] = await Promise.all([
+    readViolationProposals(db, visible, now, params.attendancePage),
+    readCleaningProposals(db, visible, now, params.cleaningPage),
+  ]);
   return (
-    <ViolationProposalsPanel
-      proposals={proposals}
-      params={params}
-      newListId={crypto.randomUUID()}
-      ownStudentId={account.studentId}
-    />
+    <>
+      <ViolationProposalsPanel
+        proposals={attendance}
+        params={params}
+        newListId={crypto.randomUUID()}
+        ownStudentId={account.studentId}
+      />
+      <CleaningProposalsPanel
+        proposals={cleaning}
+        params={params}
+        newListId={crypto.randomUUID()}
+        ownStudentId={account.studentId}
+      />
+    </>
   );
 }
 

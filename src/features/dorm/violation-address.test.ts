@@ -38,6 +38,7 @@ describe("readStaffViolationParams", () => {
       untypedPage: 1,
       removalPage: 1,
       attendancePage: 1,
+      cleaningPage: 1,
       uploadPage: 1,
     });
   });
@@ -63,6 +64,7 @@ describe("readStaffViolationParams", () => {
         jenis: "11",
         hapus: "11",
         usulan: "12",
+        bersih: "13",
         unggah: "12",
       }),
     ).toEqual({
@@ -84,6 +86,7 @@ describe("readStaffViolationParams", () => {
       untypedPage: 11,
       removalPage: 11,
       attendancePage: 12,
+      cleaningPage: 13,
       uploadPage: 12,
     });
   });
