@@ -6,6 +6,8 @@ import type { ConsentPick } from "./consent-picks";
 import styles from "./counselling.module.css";
 import type { CounsellorStudents } from "./counselling-list-panel";
 import { EMERGENCY_TEXT } from "./counselling-screen";
+import { CounsellingTasksPanels } from "./counselling-tasks-panels";
+import type { ScheduleTasks } from "./counselling-tasks-view";
 import { CounsellorFollowUp } from "./counsellor-follow-up";
 import { DutyPanel } from "./duty-panel";
 import type { DutyList } from "./duty-view";
@@ -24,6 +26,8 @@ import { WarnBox } from "./warn-box";
 
 /** What each tab of Konseling says under the row of tabs. */
 export const TAB_LEDES = {
+  tasks:
+    "Ringkasan pengajuan konseling dan hal-hal yang menunggu tindakan Anda.",
   calendar:
     "Rujukan dari asrama dan jadwal konseling yang perlu ditindaklanjuti.",
   students:
@@ -55,6 +59,26 @@ export function CounsellingTab({
 
 function EmergencyNotice() {
   return <WarnBox title="Keadaan darurat.">{EMERGENCY_TEXT}</WarnBox>;
+}
+
+/** The tab "Tugas Saya": the numbers, then each part that waits. */
+export function TasksTab({
+  tabs,
+  schedules,
+  referrals,
+}: {
+  tabs: TabLinksProps;
+  schedules: ScheduleTasks | null;
+  /** The dorm referrals not followed up yet. */
+  referrals: ReferralList | null;
+}) {
+  return (
+    <CounsellingTab tabs={tabs} lede={TAB_LEDES.tasks}>
+      {schedules && referrals && (
+        <CounsellingTasksPanels schedules={schedules} referrals={referrals} />
+      )}
+    </CounsellingTab>
+  );
 }
 
 /** "Jadwal konseling" of Konselor, with the Status and Jenis filters it shows. */

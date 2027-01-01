@@ -1193,6 +1193,7 @@ export const ROLES: Record<RoleId, Role> = {
     tabs: {
       assessment: ["mental_health"],
       counselling: [
+        "tasks",
         "calendar",
         "students",
         "published",

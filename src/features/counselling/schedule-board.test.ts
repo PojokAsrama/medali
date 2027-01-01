@@ -308,6 +308,8 @@ describe("Jadwal konseling of Konselor", () => {
       expect(first?.matching).toBe(21);
       expect(second?.cards).toHaveLength(1);
       expect(beyond?.page).toBe(2);
+      // The address keeps asking for page 9, so a message there stays.
+      expect(beyond?.askedPage).toBe(9);
     });
   });
 

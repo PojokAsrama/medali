@@ -140,6 +140,29 @@ describe("Rujukan potensi kesehatan mental dari asrama", () => {
     });
   });
 
+  it("keeps only those never asked for consent and without an active request when asked for what is not followed up", async () => {
+    await inTestDatabase(async (db) => {
+      const { counsellor, ids } = await addReferrals(db);
+      const only = { notFollowedUp: true, pageSize: 1 };
+      const read = () => readDormReferrals(db, counsellor, 1, TODAY, only);
+
+      const both = await read();
+      expect(both?.matching).toBe(2);
+      expect(both?.rows.map((row) => row.studentId)).toEqual([ids.budi]);
+
+      await setTestConsent(db, ids.budi, counsellor.id, "waiting");
+      const one = await read();
+      expect(one?.matching).toBe(1);
+      expect(one?.rows.map((row) => row.studentId)).toEqual([ids.ani]);
+
+      await addTestSchedule(db, {
+        studentId: ids.ani,
+        studentAccountId: counsellor.id,
+      });
+      expect(await read()).toEqual({ rows: [], matching: 0, page: 1 });
+    });
+  });
+
   it("is empty when nobody is referred", async () => {
     await inTestDatabase(async (db) => {
       const counsellor = await addTestActor(db, "Konselor Uji Kosong", [
