@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
-import { may } from "@/auth/access";
 import type { Account } from "@/auth/accounts";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
@@ -35,6 +34,7 @@ import {
   readRoomResidents,
 } from "./cleaning-proof-store";
 import { readResidentRoom } from "./cleaning-resident";
+import { mayOnOwnFloor } from "./floor-switches";
 import { dropReportPhoto, keepReportPhoto } from "./report-photo-store";
 import { NO_RETURN_PHOTO_STORAGE } from "./return-messages";
 import { RETURN_PHOTO_FAULTS, RETURN_PHOTO_RULE } from "./return-photo";
@@ -190,7 +190,10 @@ export async function sendCleaningPhoto(
   photo: SentFile,
   at: Date,
 ): Promise<Parsed<string>> {
-  if (!may(sender.roles, "send_dorm_cleaning_proof")) return PROOF_NOT_ALLOWED;
+  const action = "send_dorm_cleaning_proof";
+  if (!(await mayOnOwnFloor(db, sender, action, campusDay(at)))) {
+    return PROOF_NOT_ALLOWED;
+  }
   const { studentId } = sender;
   if (studentId === null) return PROOF_NOT_ALLOWED;
   const { side } = sent;

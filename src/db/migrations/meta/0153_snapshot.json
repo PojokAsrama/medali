@@ -1,5 +1,5 @@
 {
-  "id": "67d7279d-ca41-49e4-bb4d-ed2837039127",
+  "id": "6b2bd093-4bae-4610-aa91-e05ba4a6e083",
   "prevId": "7375c33f-c482-4472-94d6-864e528ec837",
   "version": "7",
   "dialect": "postgresql",
@@ -10961,6 +10961,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "cleaning_duty_id": {
+          "name": "cleaning_duty_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "announced_at": {
           "name": "announced_at",
           "type": "timestamp with time zone",
@@ -11063,6 +11069,28 @@
           "columns": [
             {
               "expression": "attendance_count_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "student_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"dorm_violations\".\"cancelled_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "dorm_violations_one_per_cleaning_duty": {
+          "name": "dorm_violations_one_per_cleaning_duty",
+          "columns": [
+            {
+              "expression": "cleaning_duty_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -11213,6 +11241,19 @@
           "tableTo": "dorm_attendance_counts",
           "columnsFrom": [
             "attendance_count_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "dorm_violations_cleaning_duty_id_dorm_cleaning_duties_id_fk": {
+          "name": "dorm_violations_cleaning_duty_id_dorm_cleaning_duties_id_fk",
+          "tableFrom": "dorm_violations",
+          "tableTo": "dorm_cleaning_duties",
+          "columnsFrom": [
+            "cleaning_duty_id"
           ],
           "columnsTo": [
             "id"
@@ -15348,216 +15389,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.notification_kinds_off": {
-      "name": "notification_kinds_off",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "notification_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "notification_kinds_off_account_id_accounts_id_fk": {
-          "name": "notification_kinds_off_account_id_accounts_id_fk",
-          "tableFrom": "notification_kinds_off",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "notification_kinds_off_account_id_kind_pk": {
-          "name": "notification_kinds_off_account_id_kind_pk",
-          "columns": [
-            "account_id",
-            "kind"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.notification_phones": {
-      "name": "notification_phones",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "endpoint": {
-          "name": "endpoint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "p256dh": {
-          "name": "p256dh",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "auth": {
-          "name": "auth",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "turned_on_at": {
-          "name": "turned_on_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "notification_phones_account": {
-          "name": "notification_phones_account",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "turned_on_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "notification_phones_account_id_accounts_id_fk": {
-          "name": "notification_phones_account_id_accounts_id_fk",
-          "tableFrom": "notification_phones",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "notification_phones_tokenHash_unique": {
-          "name": "notification_phones_tokenHash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        },
-        "notification_phones_endpoint_unique": {
-          "name": "notification_phones_endpoint_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "endpoint"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.notification_sends": {
-      "name": "notification_sends",
-      "schema": "",
-      "columns": {
-        "kind": {
-          "name": "kind",
-          "type": "notification_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "notification_sends_account_id_accounts_id_fk": {
-          "name": "notification_sends_account_id_accounts_id_fk",
-          "tableFrom": "notification_sends",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "notification_sends_kind_day_account_id_pk": {
-          "name": "notification_sends_kind_day_account_id_pk",
-          "columns": [
-            "kind",
-            "day",
-            "account_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.ppks_activities": {
       "name": "ppks_activities",
       "schema": "",
@@ -19516,13 +19347,6 @@
         "attendance_monitoring",
         "discipline_guidance",
         "parent_visit"
-      ]
-    },
-    "public.notification_kind": {
-      "name": "notification_kind",
-      "schema": "public",
-      "values": [
-        "tomorrow_activities"
       ]
     },
     "public.old_mentor_status": {

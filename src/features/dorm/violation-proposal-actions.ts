@@ -8,6 +8,7 @@ import { currentAccount } from "@/auth/current-account";
 import { database } from "@/db/database";
 import { text, texts } from "@/ui/form-data";
 import type { FormState } from "@/ui/form-message";
+import { scheduleCleaningProposals } from "./schedule-cleaning-proposals";
 import { scheduleViolationProposals } from "./schedule-violation-proposals";
 import { VIOLATIONS_ADDRESS } from "./violation-address";
 import { scheduledWords } from "./violation-words";
@@ -23,6 +24,23 @@ async function scheduler(): Promise<Account> {
   return account;
 }
 
+/** What "Jadwalkan" sends, and what it answers once it was scheduled or refused. */
+async function scheduleWith(
+  schedule: typeof scheduleViolationProposals,
+  actor: Account,
+  form: FormData,
+): Promise<FormState> {
+  const scheduled = await schedule(database(), actor, text(form, "id"), {
+    picks: texts(form, "proposal"),
+    punishment: text(form, "punishment"),
+    otherPunishment: text(form, "otherPunishment"),
+  });
+  revalidatePath(VIOLATIONS_ADDRESS);
+  if (!scheduled.ok) return { error: scheduled.error, done: null };
+  const { count, announcedAt } = scheduled.value;
+  return { error: null, done: scheduledWords(count, announcedAt) };
+}
+
 /**
  * "Jadwalkan" of "Usulan otomatis". Who scheduled is the signed-in
  * account, never a field. Pelanggaran is read again whatever the answer:
@@ -33,18 +51,14 @@ export async function scheduleViolationProposalsAction(
   form: FormData,
 ): Promise<FormState> {
   const actor = await scheduler();
-  const scheduled = await scheduleViolationProposals(
-    database(),
-    actor,
-    text(form, "id"),
-    {
-      picks: texts(form, "proposal"),
-      punishment: text(form, "punishment"),
-      otherPunishment: text(form, "otherPunishment"),
-    },
-  );
-  revalidatePath(VIOLATIONS_ADDRESS);
-  if (!scheduled.ok) return { error: scheduled.error, done: null };
-  const { count, announcedAt } = scheduled.value;
-  return { error: null, done: scheduledWords(count, announcedAt) };
+  return scheduleWith(scheduleViolationProposals, actor, form);
+}
+
+/** "Jadwalkan" of "Usulan pembersihan", with the same rules. */
+export async function scheduleCleaningProposalsAction(
+  _before: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const actor = await scheduler();
+  return scheduleWith(scheduleCleaningProposals, actor, form);
 }

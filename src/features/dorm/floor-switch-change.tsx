@@ -12,8 +12,8 @@ import { changeFloorSwitchAction } from "./floor-switch-actions";
 const START: FormState = { error: null, done: null };
 
 /**
- * "Nyalakan" or "Matikan" of one floor's presensi in MEDALI, with the
- * date it opens from.
+ * "Nyalakan" or "Matikan" of one floor's presensi and pembersihan in
+ * MEDALI, with the date it opens from.
  */
 export function FloorSwitchChange({
   floor,
@@ -34,7 +34,7 @@ export function FloorSwitchChange({
           type="button"
           className={shared.link}
           onClick={() => setOpen(true)}
-          aria-label={`${verb} presensi lantai ${floor.floor}`}
+          aria-label={`${verb} presensi dan pembersihan lantai ${floor.floor}`}
         >
           {verb}
         </button>

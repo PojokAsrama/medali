@@ -1,11 +1,12 @@
 import { and, eq, isNull, or, type SQL } from "drizzle-orm";
-import { type AccountForAccess, may } from "@/auth/access";
+import type { AccountForAccess } from "@/auth/access";
 import type { Database } from "@/db/connect";
 import { isUuid } from "@/db/is-uuid";
 import { dormCleaningDuties, dormCleaningPhotos, students } from "@/db/schema";
 import type { FileStore } from "@/files/file-store";
 import { CLEANING_PHOTO_FILE_NAMES } from "./cleaning-photo";
 import { readResidentRoom } from "./cleaning-resident";
+import { mayOnOwnFloor } from "./floor-switches";
 import { type OpenedReturnPhoto, openKeptPhoto } from "./open-return-photo";
 import { readStudentDorm } from "./student-dorm";
 
@@ -18,7 +19,8 @@ async function ownRoomOf(
   account: AccountForAccess,
   today: string,
 ): Promise<string | null> {
-  if (!may(account.roles, "send_dorm_cleaning_proof")) return null;
+  const action = "send_dorm_cleaning_proof";
+  if (!(await mayOnOwnFloor(db, account, action, today))) return null;
   if (account.studentId === null) return null;
   const dorm = await readStudentDorm(db, account.studentId, today);
   if (dorm === null) return null;

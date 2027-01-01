@@ -10,22 +10,34 @@ import type { ViolationProposal } from "./violation-proposal";
 import { proposalKey } from "./violation-proposal-input";
 import styles from "./violations.module.css";
 
+/** Which list of proposals it is: of the floor attendance or the cleaning. */
+export type ProposalsFrom = "attendance" | "cleaning";
+
+/** What the column of what was missed is called. */
+const COLUMNS: Record<ProposalsFrom, { missed: string }> = {
+  attendance: { missed: "Presensi" },
+  cleaning: { missed: "Bukti" },
+};
+
 /**
  * The proposals of a page, each with a tick "Jadwalkan" that is sent with
  * the form around it, but not on the account's own mark.
  */
 export function ViolationProposalsTable({
   rows,
+  from,
   ticked,
   onTick,
   ownStudentId,
 }: {
   rows: ViolationProposal[];
+  from: ProposalsFrom;
   /** The ticked rows, by `proposalKey`. */
   ticked: ReadonlySet<string>;
   onTick: (key: string, isTicked: boolean) => void;
   ownStudentId: string | null;
 }) {
+  const { missed } = COLUMNS[from];
   return (
     <div className={shared.tableWrap}>
       <table className={`${shared.table} ${shared.stacked}`}>
@@ -33,7 +45,7 @@ export function ViolationProposalsTable({
           <tr>
             <th>Mahasiswa</th>
             <th>Kegiatan</th>
-            <th>Presensi</th>
+            <th>{missed}</th>
             <th>Jenis pelanggaran</th>
             <th>Poin</th>
             <th>Jadwalkan</th>
@@ -54,7 +66,9 @@ export function ViolationProposalsTable({
                   <span className={shared.typed}>{row.activityName}</span>
                   <small className={shared.detail}>{shownDay(row.day)}</small>
                 </td>
-                <td data-title="Presensi">{FLOOR_CHOICE_WORDS[row.mark]}</td>
+                <td data-title={missed}>
+                  {row.markWords ?? FLOOR_CHOICE_WORDS[row.mark]}
+                </td>
                 <td data-title="Jenis pelanggaran">
                   <span className={shared.typed}>{row.typeName}</span>
                 </td>

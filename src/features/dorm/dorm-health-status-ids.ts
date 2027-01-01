@@ -19,6 +19,17 @@ export const DORM_HEALTH_STATUSES = [
 
 export type DormHealthStatus = (typeof DORM_HEALTH_STATUSES)[number];
 
+/**
+ * Those of a resident who is cared for away from their own room, in
+ * isolation or as an inpatient, and cannot clean with it.
+ */
+export const AWAY_FROM_ROOM_STATUSES = [
+  "dorm_isolation",
+  "clinic_isolation",
+  "health_centre_inpatient",
+  "hospital_inpatient",
+] as const satisfies readonly DormHealthStatus[];
+
 export const DORM_HEALTH_STATUS_WORDS: Record<DormHealthStatus, string> = {
   recovered: "Sembuh",
   self_care: "Rawat Mandiri",

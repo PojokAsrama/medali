@@ -15,9 +15,11 @@ import { CLEANING_PHOTO_FILE_NAMES } from "./cleaning-photo";
 import { sendCleaningPhoto } from "./send-cleaning-photo";
 import { sentCameraPhoto } from "./sent-camera-photo";
 
+/** Whether their floor is switched on is asked where the photo is kept. */
 async function proofSender(): Promise<Account> {
   const account = await currentAccount();
-  if (!account || !may(account.roles, "send_dorm_cleaning_proof")) forbidden();
+  if (!account || !may(account.roles, "send_switched_cleaning_proof"))
+    forbidden();
   return account;
 }
 

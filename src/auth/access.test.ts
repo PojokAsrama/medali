@@ -4484,6 +4484,7 @@ describe("may", () => {
       "ask_dorm_clarification",
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
+      "send_switched_cleaning_proof",
       "view_own_dorm_violations",
       "appeal_own_dorm_violation",
       "view_own_siku",

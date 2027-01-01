@@ -5,7 +5,7 @@ export const SWITCH_INCOMPLETE = {
 
 export const NOT_SWITCHER = {
   ok: false,
-  error: "Anda tidak dapat mengubah saklar presensi lantai.",
+  error: "Anda tidak dapat mengubah saklar lantai.",
 } as const;
 
 export const PAST_OPENING = {

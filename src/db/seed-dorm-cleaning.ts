@@ -260,6 +260,8 @@ function rowsOf(
       roomNumber,
       // Who validated the duty a repeat is of; the app made the others.
       createdBy: duty.repeatOf === null ? null : staff.manager,
+      // The app makes those of a day early that day, before sending opens.
+      ...(duty.repeatOf === null && { createdAt: momentOn(day, "00:05") }),
       ...assessmentOf(duty, staff),
     };
   });

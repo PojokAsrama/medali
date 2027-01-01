@@ -84,9 +84,9 @@ export function proposalsAnnouncedAt(now: Date): Date {
   return now <= tonight ? tonight : hourOn(daysAfter(today, 1));
 }
 
-/** A resident's mark that may be scheduled as a violation. */
+/** What a resident missed that may be scheduled as a violation. */
 export interface ViolationProposal {
-  /** The count that holds the mark: one activity on one day. */
+  /** The count that holds the mark, one activity on one day, or the cleaning duty missed. */
   countId: string;
   studentId: string;
   name: string;
@@ -96,6 +96,8 @@ export interface ViolationProposal {
   day: string;
   activityName: string;
   mark: ProposedMark;
+  /** How the list says what was missed, when not as the mark. */
+  markWords?: string;
   typeId: string;
   typeName: string;
   /** The points of the type now. */
