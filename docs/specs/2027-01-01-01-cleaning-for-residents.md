@@ -33,6 +33,9 @@ floor attendance.
   ticked on any, then a late photo.
 - When a resident had an approved leave during the hours of sending, then
   they get no proposal.
+- When a resident was in isolation or an inpatient during the hours of
+  sending, by "Status" on Kesehatan, then they get no proposal, and the
+  screen does not say so or why.
 - When one of the two types is already recorded for the resident on that
   day, by the form, a file or a proposal, then no proposal is offered.
 - When a floor was not on for the whole time of sending, when the day is

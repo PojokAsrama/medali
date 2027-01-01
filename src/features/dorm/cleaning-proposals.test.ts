@@ -10,6 +10,7 @@ import {
   dormCleaningPhotos,
   dormCleaningPhotoTicks,
   dormFloorAttendanceSwitches,
+  dormHealthStatusChanges,
   dormLeaves,
   dormRooms,
   dormViolations,
@@ -18,6 +19,7 @@ import {
 import { withTestDatabase } from "@/db/test-database";
 import { CLEANING_TYPE_CODES } from "./cleaning-proposal";
 import { readCleaningProposals } from "./cleaning-proposals";
+import type { DormHealthStatus } from "./dorm-health-status-ids";
 import { scheduleCleaningProposals } from "./schedule-cleaning-proposals";
 import { addTestDuty, judgedBy } from "./test-cleaning";
 import { addProofSetting, type ProofSetting } from "./test-cleaning-proofs";
@@ -208,6 +210,39 @@ describe("readCleaningProposals", () => {
         returnedAt: at("04:30"),
       });
       expect(await proposed(db)).toHaveLength(2);
+    });
+  });
+
+  it("leaves out who was in isolation or an inpatient during sending, and not one who is so only now, was cared for in their room, or had recovered", async () => {
+    await inTestDatabase(async (db) => {
+      const { ani, bea, manager } = await setUp(db);
+      const set = (
+        studentId: string,
+        statusBefore: DormHealthStatus | null,
+        statusAfter: DormHealthStatus,
+        changedAt: Date,
+      ) =>
+        db.insert(dormHealthStatusChanges).values({
+          studentId,
+          statusBefore,
+          statusAfter,
+          changedBy: manager.id,
+          changedAt,
+        });
+      const both = [
+        [ani.studentId, NOT_SENT, 5],
+        [bea.studentId, NOT_SENT, 5],
+      ];
+
+      await set(bea.studentId, null, "self_care", at("04:00"));
+      await set(bea.studentId, "self_care", "hospital_inpatient", at("09:30"));
+      expect(await proposed(db)).toEqual(both);
+
+      const before = "7643-10-12";
+      await set(ani.studentId, null, "dorm_isolation", at("12:00", before));
+      expect(await proposed(db)).toEqual([[bea.studentId, NOT_SENT, 5]]);
+      await set(ani.studentId, "dorm_isolation", "recovered", at("04:00"));
+      expect(await proposed(db)).toEqual(both);
     });
   });
 

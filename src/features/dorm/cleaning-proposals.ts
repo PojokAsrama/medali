@@ -19,6 +19,7 @@ import {
   dormCleaningPhotos,
   dormCleaningPhotoTicks,
   dormCleaningPlaces,
+  dormHealthStatusChanges,
   dormLeaves,
   dormRoomPlaces,
   dormRooms,
@@ -30,6 +31,7 @@ import type { DormId } from "@/dorms/dorms";
 import { COMMANDER_DORMS } from "@/dorms/floor-commanders";
 import { roomDormInSql } from "@/dorms/resident-condition";
 import { pageWithin } from "@/ui/list-pages";
+import { careStays } from "./care-stays";
 import type { ProofHours } from "./cleaning-proof-hours";
 import { readProofHoursOn } from "./cleaning-proof-hours-store";
 import {
@@ -47,6 +49,7 @@ import {
   PLACE_OF_DUTY,
   ROOM_OF_DUTY,
 } from "./cleaning-schedule";
+import { AWAY_FROM_ROOM_STATUSES } from "./dorm-health-status-ids";
 import {
   readSwitchChanges,
   type SwitchChange,
@@ -363,8 +366,43 @@ interface Candidate {
   span: LeaveSpan;
 }
 
+/** A time a resident could not take part: on leave, or cared for elsewhere. */
+interface Absence {
+  studentId: string;
+  from: Date;
+  /** Null while it lasts. */
+  until: Date | null;
+}
+
+/**
+ * When the students were in isolation or inpatients. The list never says
+ * that this is why someone is not on it: who schedules violations may not
+ * see it there.
+ */
+async function readCareAway(
+  db: Database,
+  studentIds: string[],
+): Promise<Absence[]> {
+  const stays = careStays(
+    db,
+    inArray(dormHealthStatusChanges.studentId, studentIds),
+  );
+  return db
+    .select({
+      studentId: stays.studentId,
+      from: stays.startedAt,
+      until: stays.endedAt,
+    })
+    .from(stays)
+    .where(inArray(stays.status, [...AWAY_FROM_ROOM_STATUSES]));
+}
+
 /** The approved leaves of the students that end after a moment. */
-async function readLeaves(db: Database, studentIds: string[], now: Date) {
+async function readLeaves(
+  db: Database,
+  studentIds: string[],
+  now: Date,
+): Promise<Absence[]> {
   const leaves = await db
     .select({
       studentId: dormLeaves.studentId,
@@ -385,8 +423,9 @@ async function readLeaves(db: Database, studentIds: string[], now: Date) {
       ),
     );
   // Excused up to the return, when that was before the end of the leave.
-  return leaves.map(({ returnedAt, endsAt, ...leave }) => ({
-    ...leave,
+  return leaves.map(({ studentId, startsAt, returnedAt, endsAt }) => ({
+    studentId,
+    from: startsAt,
     until: returnedAt !== null && returnedAt < endsAt ? returnedAt : endsAt,
   }));
 }
@@ -507,8 +546,9 @@ async function readCandidates(
 /**
  * Every proposal from cleaning at `now` of the students `which` holds,
  * the latest day first, those of a day by name: who sent late or took no
- * part, on a floor switched on, with a type that is on, no approved leave
- * during the hours of sending, and nothing recorded for it yet.
+ * part, on a floor switched on, with a type that is on, no approved leave,
+ * isolation or inpatient care during the hours of sending, and nothing
+ * recorded for it yet.
  */
 export async function readCleaningProposalsOf(
   db: Database,
@@ -524,16 +564,17 @@ export async function readCleaningProposalsOf(
   const studentIds = [
     ...new Set(candidates.map(({ proposal }) => proposal.studentId)),
   ];
-  const [leaves, recorded] = await Promise.all([
+  const [leaves, care, recorded] = await Promise.all([
     readLeaves(db, studentIds, now),
+    readCareAway(db, studentIds),
     readRecorded(db, studentIds, typeIds, now),
   ]);
   const isExcused = ({ proposal, span }: Candidate) =>
-    leaves.some(
-      (leave) =>
-        leave.studentId === proposal.studentId &&
-        leave.startsAt < span.end &&
-        leave.until > span.start,
+    [...leaves, ...care].some(
+      ({ studentId, from, until }) =>
+        studentId === proposal.studentId &&
+        from < span.end &&
+        (until === null || until > span.start),
     );
   return candidates
     .filter((each) => !isExcused(each))
