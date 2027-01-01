@@ -22,6 +22,9 @@ export const ACTIONS = [
   "cancel_any_dorm_damage",
   "view_dorm_companions",
   "manage_dorm_companions",
+  "view_kaping_schedule",
+  "view_own_kaping_schedule",
+  "manage_kaping_schedule",
   "view_dorm_cleaning",
   "manage_dorm_cleaning",
   "view_own_dorm_cleaning",
@@ -211,6 +214,10 @@ export const ACTION_TITLES: Record<Action, string> = {
   cancel_any_dorm_damage: "Membatalkan laporan kerusakan aset siapa pun",
   view_dorm_companions: "Melihat kakak pendamping",
   manage_dorm_companions: "Mengelola kakak pendamping",
+  view_kaping_schedule: "Melihat tim dan jadwal Kaping",
+  view_own_kaping_schedule:
+    "Melihat jadwal Kaping, bila mahasiswanya kakak pendamping aktif",
+  manage_kaping_schedule: "Mengatur tim dan jadwal Kaping",
   view_dorm_cleaning: "Melihat pembersihan asrama",
   manage_dorm_cleaning:
     "Mengelola tempat, jadwal, dan libur pembersihan asrama",
@@ -511,6 +518,8 @@ export interface Role {
   pausedTabs?: RoleTabs;
   /** Those of its paused tabs a floor switched on opens to those who live on it. */
   floorSwitchTabs?: RoleTabs;
+  /** The tabs it also has while its student is an active kakak pendamping (Kaping). */
+  kapingTabs?: RoleTabs;
   rows: RowRule;
 }
 
@@ -887,6 +896,7 @@ export const ROLES: Record<RoleId, Role> = {
       "ask_dorm_leave",
       "report_dorm_return",
       "ask_dorm_clarification",
+      "view_own_kaping_schedule",
       "view_own_dorm_cleaning",
       "send_dorm_cleaning_proof",
       "send_switched_cleaning_proof",
@@ -921,13 +931,17 @@ export const ROLES: Record<RoleId, Role> = {
     ],
     pausedTabs: { dorm: ["cleaning"] },
     floorSwitchTabs: { dorm: ["cleaning"] },
+    kapingTabs: { dorm: ["kaping"] },
     rows: "self",
   },
   dorm_manager: {
     title: "Pengelola Asrama",
     initials: "PA",
     pages: ["tasks", "dorm", "settings"],
-    tabs: { dorm: ALL_DORM, settings: ["new_students", "bam_roles"] },
+    tabs: {
+      dorm: [...ALL_DORM, "kaping"],
+      settings: ["new_students", "bam_roles"],
+    },
     actions: [
       "manage_bam_roles",
       "input_new_students",
@@ -938,6 +952,7 @@ export const ROLES: Record<RoleId, Role> = {
       "set_dorm_residents",
       "view_dorm_companions",
       "manage_dorm_companions",
+      "view_kaping_schedule",
       "view_dorm_cleaning",
       "view_dorm_cleaning_photos",
       "manage_dorm_cleaning",
@@ -995,9 +1010,11 @@ export const ROLES: Record<RoleId, Role> = {
     title: "BAM - Kabid Sisfo",
     initials: "BI",
     pages: ["dorm"],
-    tabs: { dorm: ALL_DORM },
+    tabs: { dorm: [...ALL_DORM, "kaping"] },
     actions: [
       ...BPHK_ACTIONS,
+      "view_kaping_schedule",
+      "manage_kaping_schedule",
       "view_dorm_damage",
       "view_all_dorm_damage",
       "cancel_any_dorm_damage",
@@ -1046,10 +1063,18 @@ export const ROLES: Record<RoleId, Role> = {
     initials: "BK",
     pages: ["dorm"],
     tabs: {
-      dorm: ["overview", "activities", "leave", "clarification", "violations"],
+      dorm: [
+        "overview",
+        "activities",
+        "leave",
+        "clarification",
+        "kaping",
+        "violations",
+      ],
     },
     actions: [
       ...BAM_DORM_ACTIVITY_ACTIONS,
+      "view_kaping_schedule",
       "review_dorm_leave",
       "extend_dorm_leave",
       "check_dorm_return",

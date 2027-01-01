@@ -104,6 +104,7 @@ export const PAGES = [
       },
       { id: "rooms", path: "kamar", title: "Ploting kamar" },
       { id: "companions", path: "kakak", title: "Kakak pendamping" },
+      { id: "kaping", path: "kaping", title: "Presensi Kaping" },
       { id: "cleaning", path: "bersih", title: "Pembersihan asrama" },
       { id: "violations", path: "pel", title: "Pelanggaran asrama" },
       { id: "health", path: "sehat", title: "Kesehatan" },

@@ -98,7 +98,7 @@ describe("what a floor switched on gives back", () => {
     const { hasFloorSwitchTabs, tabsFor } = await import("./access");
     const { ACTIONS_PAUSED } = await import("./roles");
     const opens = (isFloorOpen: boolean) =>
-      tabsFor(["student"], "dorm", isFloorOpen).some(
+      tabsFor(["student"], "dorm", { isFloorOpen }).some(
         (tab) => tab.id === "cleaning",
       );
 

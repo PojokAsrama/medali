@@ -182,6 +182,22 @@ export function hasFloorSwitchTabs(
   });
 }
 
+/** Whether an account gets a tab of a page more while its student is Kaping. */
+export function hasKapingTabs(roles: readonly RoleId[], page: PageId): boolean {
+  return roles.some((role) => {
+    const tabs: TabsByPage = ROLES[role].kapingTabs ?? {};
+    return (tabs[page]?.length ?? 0) > 0;
+  });
+}
+
+/** What of the student of an account opens tabs that its roles alone do not. */
+export interface StudentStanding {
+  /** Lives on a floor switched on. */
+  isFloorOpen?: boolean;
+  /** Is an active kakak pendamping. */
+  isKaping?: boolean;
+}
+
 /**
  * Whether a role of an account has a tab. Its paused tabs are closed when
  * its paused actions are, but for those the switch of a floor opens, when
@@ -192,9 +208,11 @@ function roleHasTab(
   page: PageId,
   tab: string,
   roles: readonly RoleId[],
-  isFloorOpen: boolean,
+  { isFloorOpen = false, isKaping = false }: StudentStanding = {},
 ): boolean {
   const tabs: TabsByPage = ROLES[role].tabs;
+  const kaping: TabsByPage = ROLES[role].kapingTabs ?? {};
+  if (isKaping && kaping[page]?.includes(tab)) return true;
   const switched: TabsByPage = ROLES[role].floorSwitchTabs ?? {};
   const pausedTabs: TabsByPage = ROLES[role].pausedTabs ?? {};
   const isPaused = pausedTabs[page]?.includes(tab) ?? false;
@@ -204,18 +222,18 @@ function roleHasTab(
 }
 
 /**
- * The tabs of one page an account may open, in the page's order.
- * `isFloorOpen` says whether it lives on a floor switched on.
+ * The tabs of one page an account may open, in the page's order, with
+ * those the standing of its student opens.
  */
 export function tabsFor(
   roles: readonly RoleId[],
   pageId: PageId,
-  isFloorOpen = false,
+  standing: StudentStanding = {},
 ): TabDefinition[] {
   const page = PAGES.find((candidate) => candidate.id === pageId);
   if (!page || !("tabs" in page)) return [];
   return page.tabs.filter((tab) =>
-    roles.some((role) => roleHasTab(role, pageId, tab.id, roles, isFloorOpen)),
+    roles.some((role) => roleHasTab(role, pageId, tab.id, roles, standing)),
   );
 }
 
@@ -225,7 +243,7 @@ export function mayOpenTab(
   tab: string,
 ): boolean {
   if (!mayOpenPage(roles, page)) return false;
-  return roles.some((role) => roleHasTab(role, page, tab, roles, false));
+  return roles.some((role) => roleHasTab(role, page, tab, roles));
 }
 
 /** The limits of these roles of an account together. */
