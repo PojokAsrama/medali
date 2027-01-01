@@ -54,6 +54,11 @@ services:
       # Empty turns the reading of the BAM web off.
       - key: BAM_READ_KEY
         sync: false
+      # Empty keeps the notifications on phones off.
+      - key: NOTIFICATION_PUBLIC_KEY
+        sync: false
+      - key: NOTIFICATION_PRIVATE_KEY
+        sync: false
 
   # The one preview: one PR at a time, the one pushed last, with sample
   # data only. It never deploys by itself: a GitHub step has its deploy
@@ -101,6 +106,12 @@ services:
           type: pserv
           name: medali-preview-files
           envVarKey: MINIO_ROOT_PASSWORD
+      # A pair of its own, never that of medali.site. Filled in by hand,
+      # and may stay empty.
+      - key: NOTIFICATION_PUBLIC_KEY
+        sync: false
+      - key: NOTIFICATION_PRIVATE_KEY
+        sync: false
       # pnpm is fetched once while building, without asking.
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"

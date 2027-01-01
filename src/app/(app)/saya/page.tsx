@@ -21,6 +21,8 @@ import { OwnProfileScreen } from "@/features/students/own-profile-screen";
 import { readOwnSurvey } from "@/features/students/own-survey";
 import { runningPeriodNow } from "@/features/students/running-period-now";
 
+import { NotificationPanel } from "@/notifications/notification-panel";
+
 export default async function OwnProfilePage() {
   const { account } = await openPage("saya");
   const period = await runningPeriodNow();
@@ -41,6 +43,7 @@ export default async function OwnProfilePage() {
       announcements={<RunningPosters posters={posters} />}
       morePanels={
         <>
+          <NotificationPanel account={account} />
           <OwnEvaluationPanel account={account} />
           <OwnAchievementPanel account={account} />
           <OwnGradePanel account={account} />

@@ -5,6 +5,8 @@ import { addTestAccount } from "@/auth/test-records";
 import type { Database } from "@/db/connect";
 import { sessions, signInLog } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
+import { phoneCookieName } from "@/notifications/phone-cookie";
+import { readPhonesOf, turnOnPhone } from "@/notifications/phones";
 import { currentStage } from "@/settings";
 import { POST } from "./route";
 
@@ -104,6 +106,25 @@ describe("Keluar", () => {
       await POST();
 
       expect((await sessionAccount(db, hers, NOW))?.id).toBe(siti);
+    });
+  });
+
+  it("stops the notifications of this phone, also when the sign-in had ended", async () => {
+    await inTestDatabase(async (db) => {
+      request.db = db;
+      const budi = await addTestAccount(db, { email: "budi@kampus.example" });
+      const phone = { endpoint: "hp-uji", p256dh: "kunci", auth: "rahasia" };
+      const tokens = { token: "token-hp", oldToken: undefined };
+      await turnOnPhone(db, budi, phone, tokens, NOW);
+      const name = phoneCookieName(currentStage());
+      request.sent.set(name, "token-hp");
+
+      await POST();
+
+      expect(await readPhonesOf(db, [budi])).toEqual([]);
+      expect(request.set).toMatchObject([
+        { name, value: "", options: { maxAge: 0 } },
+      ]);
     });
   });
 

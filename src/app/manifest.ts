@@ -4,8 +4,9 @@ import type { MetadataRoute } from "next";
 const LOGO_BACKING = "#fbf6ea";
 
 /**
- * What a phone reads to put MEDALI on its home screen. There is no service
- * worker, so no page or record is kept on the phone.
+ * What a phone reads to put MEDALI on its home screen. The service
+ * worker, `public/sw.js`, only shows notifications: no page or record is
+ * kept on the phone.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

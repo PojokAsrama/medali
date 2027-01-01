@@ -109,6 +109,12 @@ while building.
   is told, such as the "Dasar" of a Penugasan sent from it, whether a
   student has an Instansi asal, and the badge of a suspended or
   dismissed student with its rule, read by every area that needs it.
+- `src/notifications/`: the notifications on a person's phone: the card
+  that turns them on, the phones and what each person turned off, the
+  kinds with their hour and words, the clock that looks every minute,
+  and how a message is locked and sent. A new kind says who gets it,
+  when, what it says and which page it opens, and joins the list of
+  kinds; the sending is not changed for it.
 - `src/proof-files/`: the kinds of proof file, where each kind is kept
   with its removal mark, how a marked file leaves the file storage, and
   the log of removed proof files, read by every area that removes proof

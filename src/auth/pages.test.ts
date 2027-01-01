@@ -65,6 +65,13 @@ function isOutsideReaderAnswer(address: string): boolean {
   return OUTSIDE_READER_ANSWERS.includes(address);
 }
 
+/** Where a pressed notification opens: it only leads on to a page. */
+const NOTIFICATION_ANSWERS = ["buka/[tujuan]"];
+
+function isNotificationAnswer(address: string): boolean {
+  return NOTIFICATION_ANSWERS.includes(address);
+}
+
 /** Whether an address sits below a page, or a tab of a tabbed page. */
 function isBelowListed(address: string): boolean {
   const [pagePath = "", tabPath, ...rest] = address.split("/");
@@ -76,12 +83,13 @@ function isBelowListed(address: string): boolean {
 
 describe("every address the server answers itself", () => {
   it.each(answerAddresses())(
-    "/%s is below a page or tab in the list, is part of sign-in, or is read by an app outside",
+    "/%s is below a page or tab in the list, is part of sign-in, is read by an app outside, or is opened by a notification",
     (address) => {
       const isKnown =
         isBelowListed(address) ||
         isSignInAnswer(address) ||
-        isOutsideReaderAnswer(address);
+        isOutsideReaderAnswer(address) ||
+        isNotificationAnswer(address);
       expect(isKnown).toBe(true);
     },
   );

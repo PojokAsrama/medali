@@ -5,16 +5,8 @@ import { useEffect, useState } from "react";
 import shared from "./data-screen.module.css";
 import styles from "./install-hint.module.css";
 import { takeInstallHint } from "./install-hint-rule";
+import { openedFromHomeScreen } from "./opened-from-home-screen";
 import { deviceStorage } from "./survey-drafts";
-
-/** Whether an iPhone or another browser opened the app from its icon. */
-function openedFromHomeScreen(): boolean {
-  const iphone = navigator as Navigator & { standalone?: boolean };
-  return (
-    iphone.standalone === true ||
-    window.matchMedia("(display-mode: standalone)").matches
-  );
-}
 
 /**
  * How to add MEDALI to an iPhone, which offers no button of its own for

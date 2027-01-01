@@ -1,11 +1,18 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { database } from "@/db/database";
+import {
+  openingAddress,
+  openingCookieName,
+} from "@/notifications/opening-address";
+import { phoneCookieName } from "@/notifications/phone-cookie";
+import { turnOffPhoneOfOthers } from "@/notifications/phones";
 import { currentStage, readGoogleSignInSettings, type Stage } from "@/settings";
 import { appOriginOf } from "./app-origin";
 import { finishSignIn, type SignInSetup } from "./finish-sign-in";
 import { googleOf } from "./google";
 import { sessionCookieName } from "./session-token";
+import { sessionAccount } from "./sessions";
 import {
   attemptCookieName,
   googleCodeIn,
@@ -28,6 +35,32 @@ async function takeAttempt(
   const kept = jar.get(name)?.value;
   if (kept !== undefined) jar.set(name, "", removedCookieOptions(stage));
   return readSignInAttempt(state, kept);
+}
+
+/**
+ * Stops the notifications of this phone when they are those of someone
+ * who used it before the person who signed in now, and tells whether
+ * they were.
+ */
+async function stopOthersNotifications(
+  sessionToken: string,
+  stage: Stage,
+): Promise<boolean> {
+  const phoneToken = (await cookies()).get(phoneCookieName(stage))?.value;
+  if (phoneToken === undefined) return false;
+  const account = await sessionAccount(database(), sessionToken, new Date());
+  if (!account) return false;
+  return turnOffPhoneOfOthers(database(), phoneToken, account.id);
+}
+
+/** Where a pressed notification wanted to go before sign-in, else "/". */
+async function takeOpeningAddress(stage: Stage): Promise<string> {
+  const jar = await cookies();
+  const name = openingCookieName(stage);
+  const kept = jar.get(name)?.value;
+  if (kept === undefined) return "/";
+  jar.set(name, "", removedCookieOptions(stage));
+  return openingAddress(kept) ?? "/";
 }
 
 function signInSetup(): SignInSetup {
@@ -66,5 +99,8 @@ export async function returnFromGoogle(request: Request): Promise<never> {
     finished.sessionToken,
     signInCookieOptions(stage),
   );
-  redirect("/");
+  const wasOthers = await stopOthersNotifications(finished.sessionToken, stage);
+  const opening = await takeOpeningAddress(stage);
+  // A page kept for someone else is not for the person who signed in.
+  redirect(wasOthers ? "/" : opening);
 }
