@@ -70,8 +70,15 @@ export function pushSender(
 ): PushSender {
   const proofFor = proofMaker(keys);
   return async (phone, message, keepSeconds) => {
-    const proof = await proofFor(new URL(phone.endpoint).origin);
-    const body = new Uint8Array(lockMessage(JSON.stringify(message), phone));
+    let proof: string;
+    let body: Uint8Array<ArrayBuffer>;
+    try {
+      proof = await proofFor(new URL(phone.endpoint).origin);
+      body = new Uint8Array(lockMessage(JSON.stringify(message), phone));
+    } catch {
+      // Only this phone goes without; the others still get theirs.
+      return "refused";
+    }
     try {
       const answer = await send(phone.endpoint, {
         method: "POST",

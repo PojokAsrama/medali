@@ -29,6 +29,12 @@ const NOT_ALLOWED: FormState = {
   done: null,
 };
 
+const NOT_REGISTERED: FormState = {
+  error:
+    "Browser ini tidak bisa mendaftar ke layanan notifikasi. Periksa koneksi internet, atau coba dengan Chrome.",
+  done: null,
+};
+
 const NOTES = {
   install:
     "Di iPhone, notifikasi hanya bisa dari ikon MEDALI di Layar Utama. Tekan Bagikan, pilih Tambah ke Layar Utama, lalu buka MEDALI dari ikonnya.",
@@ -69,7 +75,8 @@ export function NotificationCard({
   }
 
   async function turnOn(): Promise<FormState> {
-    const phone = await subscribePhone(publicKey);
+    const phone = await subscribePhone(publicKey).catch(() => undefined);
+    if (phone === undefined) return NOT_REGISTERED;
     return phone === null ? NOT_ALLOWED : turnOnAction(phone);
   }
 

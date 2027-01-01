@@ -23,6 +23,9 @@ self.addEventListener("push", (event) => {
       body,
       icon: "/icons/medali-192.png",
       lang: "id",
+      // One that comes twice takes the place of the first.
+      tag: title,
+      renotify: true,
       data: { path },
     }),
   );

@@ -24,6 +24,7 @@ import {
 } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { dormInSql, roomDormInSql } from "@/dorms/resident-condition";
+import { readPhonesOf, turnOnPhone } from "@/notifications/phones";
 import {
   countStudents,
   findAddedStudent,
@@ -330,6 +331,9 @@ describe("changeStudent", () => {
         const record = await recordOf(db, "9900000525");
         const account = await accountOf(db, record.id);
         const token = await startSession(db, account.id, NOW);
+        const phone = { endpoint: "hp-uji", p256dh: "kunci", auth: "rahasia" };
+        const tokens = { token: "token-hp", oldToken: undefined };
+        await turnOnPhone(db, account.id, phone, tokens, NOW);
 
         await changeTestStudent(
           db,
@@ -338,6 +342,7 @@ describe("changeStudent", () => {
         );
 
         expect(await sessionAccount(db, token, NOW)).toBeNull();
+        expect(await readPhonesOf(db, [account.id])).toEqual([]);
         expect(await activeAccountIdByEmail(db, before)).toBeNull();
       });
     },

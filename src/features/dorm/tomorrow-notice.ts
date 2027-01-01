@@ -13,6 +13,14 @@ import type { LeaveSpan } from "./leave-cover";
 import { readApprovedLeaves, spanOfDay } from "./leave-store";
 import { readResidentDorms } from "./violation-residents";
 
+/** Such as Rabu, 14 Okt: after midnight "besok" would be the wrong day. */
+const NAMED_DAY = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Jakarta",
+});
+
 /** When an activity starts on a day for a resident of a dorm. */
 function startFor(
   activity: ActivityRow,
@@ -120,7 +128,7 @@ export const TOMORROW_NOTICE: ScheduledKind = {
       const body = resident && tomorrowWords(activities, resident, tomorrow);
       if (!body) continue;
       messages.set(accountId, {
-        title: "Kegiatan besok",
+        title: `Kegiatan ${NAMED_DAY.format(new Date(`${tomorrow}T12:00Z`))}`,
         body,
         path: "/buka/kegiatan",
       });

@@ -39,16 +39,18 @@ async function takeAttempt(
 
 /**
  * Stops the notifications of this phone when they are those of someone
- * who used it before the person who signed in now.
+ * who used it before the person who signed in now, and tells whether
+ * they were.
  */
 async function stopOthersNotifications(
   sessionToken: string,
   stage: Stage,
-): Promise<void> {
+): Promise<boolean> {
   const phoneToken = (await cookies()).get(phoneCookieName(stage))?.value;
-  if (phoneToken === undefined) return;
+  if (phoneToken === undefined) return false;
   const account = await sessionAccount(database(), sessionToken, new Date());
-  if (account) await turnOffPhoneOfOthers(database(), phoneToken, account.id);
+  if (!account) return false;
+  return turnOffPhoneOfOthers(database(), phoneToken, account.id);
 }
 
 /** Where a pressed notification wanted to go before sign-in, else "/". */
@@ -97,6 +99,8 @@ export async function returnFromGoogle(request: Request): Promise<never> {
     finished.sessionToken,
     signInCookieOptions(stage),
   );
-  await stopOthersNotifications(finished.sessionToken, stage);
-  redirect(await takeOpeningAddress(stage));
+  const wasOthers = await stopOthersNotifications(finished.sessionToken, stage);
+  const opening = await takeOpeningAddress(stage);
+  // A page kept for someone else is not for the person who signed in.
+  redirect(wasOthers ? "/" : opening);
 }

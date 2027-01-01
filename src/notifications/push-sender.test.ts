@@ -59,6 +59,13 @@ describe("pushSender", () => {
     expect(await pushSender(KEYS, send)(PHONE, MESSAGE, 60)).toBe(result);
   });
 
+  it("refuses a phone whose key cannot lock a message, and sends nothing", async () => {
+    const { requests, send } = answering(201);
+    const broken = { ...PHONE, p256dh: `B${"A".repeat(86)}` };
+    expect(await pushSender(KEYS, send)(broken, MESSAGE, 60)).toBe("refused");
+    expect(requests).toEqual([]);
+  });
+
   it("takes a service that cannot be reached as busy", async () => {
     const send = (async () => {
       throw new Error("no connection");

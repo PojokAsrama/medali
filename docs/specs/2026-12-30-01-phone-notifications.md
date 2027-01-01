@@ -25,6 +25,12 @@ Students who live in a dorm.
   such as "6 kegiatan. Pertama: Apel Pagi 05.30.", of the activities they
   take part in by dorm, religion and study program. The hours and
   "Ditiadakan" of a pasted schedule message count.
+- When it comes after midnight, then it is still right: its title names the
+  day, such as "Kegiatan Rabu, 14 Okt".
+- When the notification services cannot be reached at 21.00, then it is
+  tried again each minute until 05.00. Confirmed by a check.
+- When staff change or remove the address a student signs in with, then
+  the notifications of that account stop on every phone.
 - When they have no activity the next day, or approved leave for all of
   it, then nothing comes.
 - When the app starts again at 21.00, or two copies run at once, then

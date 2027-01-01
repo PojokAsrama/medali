@@ -41,6 +41,7 @@ describe("parsePhoneAddress", () => {
     "teks",
     {},
     { ...SENT, p256dh: "pendek" },
+    { ...SENT, p256dh: `B${"A".repeat(86)}` },
     { ...SENT, auth: 5 },
     { ...SENT, auth: `${SENT.auth}A` },
   ])("refuses what is not a phone: %j", (sent) => {

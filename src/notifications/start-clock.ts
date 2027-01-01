@@ -9,7 +9,7 @@ import {
 } from "@/settings";
 import { pushSender } from "./push-sender";
 import { SCHEDULED_KINDS } from "./scheduled-kinds";
-import { sendDue } from "./send-due";
+import { clearOldSends, sendDue } from "./send-due";
 
 const MINUTE_MS = 60 * 1000;
 
@@ -35,21 +35,21 @@ export function hasSomeNotificationKey(env: SettingsEnv): boolean {
 export function startNotificationClock(): void {
   if (!keepsRunning(currentStage())) return;
   const keys = readNotificationKeys();
-  if (keys === null) {
-    if (hasSomeNotificationKey(process.env)) {
-      console.error(
-        "Notifications are off: NOTIFICATION_PUBLIC_KEY and NOTIFICATION_PRIVATE_KEY must be the two keys that were made together.",
-      );
-    }
-    return;
+  if (keys === null && hasSomeNotificationKey(process.env)) {
+    console.error(
+      "Notifications are off: NOTIFICATION_PUBLIC_KEY and NOTIFICATION_PRIVATE_KEY must be the two keys that were made together.",
+    );
   }
-  const tools = { send: pushSender(keys), now: () => new Date(), wait };
+  const now = () => new Date();
+  const tools = keys && { send: pushSender(keys), now, wait };
   let isSending = false;
   async function look(): Promise<void> {
     if (isSending) return;
     isSending = true;
     try {
-      await sendDue(database(), SCHEDULED_KINDS, tools);
+      // Also without keys: what was noted before is kept for 30 days.
+      await clearOldSends(database(), now());
+      if (tools) await sendDue(database(), SCHEDULED_KINDS, tools);
     } catch (error) {
       console.error("Notifications were not sent; tried again.", error);
     } finally {

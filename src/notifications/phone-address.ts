@@ -1,3 +1,4 @@
+import { ECDH } from "node:crypto";
 import type { Parsed } from "@/parsed";
 import type { PhoneKeys } from "./lock-message";
 
@@ -42,6 +43,16 @@ function isServiceAddress(sent: string): boolean {
   );
 }
 
+/** Whether a key lies on the curve: a message cannot be locked otherwise. */
+function isOnCurve(key: string): boolean {
+  try {
+    ECDH.convertKey(key, "prime256v1", "base64url");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** What a browser sent, checked. It comes from outside and may be anything. */
 export function parsePhoneAddress(sent: unknown): Parsed<PhoneAddress> {
   if (typeof sent !== "object" || sent === null) return REFUSED;
@@ -50,6 +61,7 @@ export function parsePhoneAddress(sent: unknown): Parsed<PhoneAddress> {
     return REFUSED;
   }
   if (typeof p256dh !== "string" || !P256DH.test(p256dh)) return REFUSED;
+  if (!isOnCurve(p256dh)) return REFUSED;
   if (typeof auth !== "string" || !AUTH.test(auth)) return REFUSED;
   return { ok: true, value: { endpoint, p256dh, auth } };
 }

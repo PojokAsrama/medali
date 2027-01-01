@@ -5,7 +5,7 @@ import { accounts, notificationSends } from "@/db/schema";
 import { withTestDatabase } from "@/db/test-database";
 import { readPhonesOf, setKind, turnOnPhone } from "./phones";
 import type { PushMessage, SendResult } from "./push-sender";
-import { type ScheduledKind, sendDue } from "./send-due";
+import { clearOldSends, type ScheduledKind, sendDue } from "./send-due";
 
 const inTestDatabase = withTestDatabase();
 const EVENING = new Date("2026-10-12T21:00:30+07:00");
@@ -185,6 +185,44 @@ describe("sendDue", () => {
     });
   });
 
+  it("stops while no service answers, and sends later the same evening", async () => {
+    await inTestDatabase(async (db) => {
+      for (let place = 0; place < 60; place++) {
+        await addPhoneOwner(db, `orang-${place}`);
+      }
+      const down = tools(EVENING);
+      await sendDue(db, [kindFor()], {
+        ...down,
+        send: async (...given) => {
+          await down.send(...given);
+          return "busy";
+        },
+      });
+      // One batch of 50, tried three times.
+      expect(down.sent).toHaveLength(150);
+      expect(await db.select().from(notificationSends)).toEqual([]);
+
+      const back = tools(new Date("2026-10-12T21:20:00+07:00"));
+      await sendDue(db, [kindFor()], back);
+      expect(back.sent).toHaveLength(60);
+    });
+  });
+
+  it("tries again only who was missed, while the others go on", async () => {
+    await inTestDatabase(async (db) => {
+      await addPhoneOwner(db, "sibuk");
+      await addPhoneOwner(db, "budi", ["budi-1", "budi-2"]);
+      const first = tools(EVENING, {
+        sibuk: ["busy", "busy", "busy"],
+        "budi-2": ["busy", "busy", "busy"],
+      });
+      await sendDue(db, [kindFor()], first);
+      const next = tools(new Date("2026-10-12T21:02:00+07:00"));
+      await sendDue(db, [kindFor()], next);
+      expect(next.sent.map((each) => each.endpoint)).toEqual(["sibuk"]);
+    });
+  });
+
   it("clears what was noted more than 30 days ago", async () => {
     await inTestDatabase(async (db) => {
       const budi = await addPhoneOwner(db, "budi");
@@ -196,12 +234,9 @@ describe("sendDue", () => {
       await db
         .insert(notificationSends)
         .values([noted("2026-09-11"), noted("2026-09-12")]);
-      await sendDue(db, [kindFor()], tools(EVENING));
+      await clearOldSends(db, EVENING);
       const kept = await db.select().from(notificationSends);
-      expect(kept.map((row) => row.day).sort()).toEqual([
-        "2026-09-12",
-        "2026-10-12",
-      ]);
+      expect(kept.map((row) => row.day)).toEqual(["2026-09-12"]);
     });
   });
 });

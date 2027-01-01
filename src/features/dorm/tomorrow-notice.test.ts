@@ -115,7 +115,7 @@ describe("Kegiatan besok", () => {
       );
       expect([...messages.keys()].sort()).toEqual(["akun-0", "akun-1"]);
       expect(messages.get("akun-0")).toEqual({
-        title: "Kegiatan besok",
+        title: expect.stringMatching(/^Kegiatan [A-Z][a-z]+, 13 Okt$/),
         body: "1 kegiatan: Apel Pagi 05.30.",
         path: "/buka/kegiatan",
       });

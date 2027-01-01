@@ -104,23 +104,35 @@ export async function turnOffPhone(db: Database, token: string): Promise<void> {
     .where(eq(notificationPhones.tokenHash, hashOf(token)));
 }
 
+/** Stops the notifications of an account on every phone. */
+export async function turnOffPhonesOf(
+  db: Database,
+  accountId: string,
+): Promise<void> {
+  await db
+    .delete(notificationPhones)
+    .where(eq(notificationPhones.accountId, accountId));
+}
+
 /**
  * Stops the notifications of a phone when they are another account's than
- * the one that just signed in on it.
+ * the one that just signed in on it, and tells whether they were.
  */
 export async function turnOffPhoneOfOthers(
   db: Database,
   token: string,
   accountId: string,
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const stopped = await db
     .delete(notificationPhones)
     .where(
       and(
         eq(notificationPhones.tokenHash, hashOf(token)),
         ne(notificationPhones.accountId, accountId),
       ),
-    );
+    )
+    .returning({ id: notificationPhones.id });
+  return stopped.length > 0;
 }
 
 export async function forgetPhones(
