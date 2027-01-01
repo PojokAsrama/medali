@@ -91,7 +91,7 @@ export async function readSwitchChanges(db: Database): Promise<SwitchChange[]> {
  * Whether a floor was open at a moment of `day`, by the newest change made
  * up to then. `changes` has the newest first.
  */
-export function wasFloorOpen(
+function wasFloorOpen(
   changes: readonly SwitchChange[],
   floor: { dorm: string; floor: number },
   day: string,
@@ -105,6 +105,21 @@ export function wasFloorOpen(
   );
   const opensOn = last?.opensOn ?? null;
   return opensOn !== null && opensOn <= day;
+}
+
+/** Whether a floor was open from the start to the end of a time of `day`. */
+export function wasFloorOpenAllOf(
+  changes: readonly SwitchChange[],
+  floor: { dorm: string; floor: number },
+  day: string,
+  { start, end }: { start: Date; end: Date },
+): boolean {
+  const since = changes.filter(
+    ({ changedAt }) => changedAt > start && changedAt <= end,
+  );
+  return [start, ...since.map(({ changedAt }) => changedAt)].every((moment) =>
+    wasFloorOpen(changes, floor, day, moment),
+  );
 }
 
 /** The newest change of the switch of each floor that was ever changed. */

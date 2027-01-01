@@ -35,9 +35,14 @@ floor attendance.
   they get no proposal.
 - When one of the two types is already recorded for the resident on that
   day, by the form, a file or a proposal, then no proposal is offered.
-- When a floor was not on for the whole time of sending, when a "Libur" was
-  ended after sending opened, or when staff gave the duty by hand after it
-  opened, then that duty proposes nothing.
+- When a floor was not on for the whole time of sending, when the day is
+  off or a "Libur" was ended after sending opened, when staff gave the duty
+  by hand after it opened, or when the app made it after batas tepat waktu,
+  then that duty proposes nothing.
+- When BAM judged a duty before sending closed, then only a late photo is
+  proposed: nobody could send or tick any more.
+- When a resident was ticked that day in another room, which they left
+  since, then they get no proposal.
 - When KI or Kabid Sisfo ticks proposals and presses "Jadwalkan", then they
   are announced at the next 19.45, as those of the floor attendance are.
 - When anyone else sends a tick by hand, or one that is no proposal now,
@@ -58,7 +63,8 @@ decided by the owner.
 Decided while building: a proposal stays for 7 days. It is a type by its
 code, `t_bersih` and `r_bersih`, and a type switched off proposes nothing.
 The residents of a room are those of today: who moved rooms within the 7
-days is proposed by the room they live in now.
+days is proposed by the room they live in now. A day is proposed from 5
+minutes after sending closed, so a photo still uploading is kept first.
 
 ## Steps
 

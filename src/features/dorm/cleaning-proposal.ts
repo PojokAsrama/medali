@@ -43,13 +43,16 @@ export interface ClosedDuty {
   hours: ProofHours;
   /** Its photo after, or null when none was sent. */
   after: AfterPhoto | null;
+  /** Whether BAM judged it before sending closed, which ends sending. */
+  isJudgedEarly: boolean;
 }
 
 /**
  * What a resident missed of the duties of their room on one day, with the
  * duty it is about, or null for nothing. One answer at most for a day: a
  * duty without a photo after counts first, then not being ticked on any,
- * then a late photo they are ticked on.
+ * then a late photo they are ticked on. Of a duty judged before sending
+ * closed only a late photo counts: nobody could send or tick any more.
  */
 export function missOf<D extends ClosedDuty>(
   studentId: string,
@@ -57,10 +60,15 @@ export function missOf<D extends ClosedDuty>(
 ): { duty: D; miss: CleaningMiss } | null {
   const [first] = duties;
   if (first === undefined) return null;
-  const unsent = duties.find((duty) => duty.after === null);
+  const unsent = duties.find(
+    ({ after, isJudgedEarly }) => after === null && !isJudgedEarly,
+  );
   if (unsent) return { duty: unsent, miss: "not_sent" };
   const joined = duties.filter((duty) => duty.after?.ticked.has(studentId));
-  if (joined.length === 0) return { duty: first, miss: "not_ticked" };
+  if (joined.length === 0) {
+    if (duties.some((duty) => duty.isJudgedEarly)) return null;
+    return { duty: first, miss: "not_ticked" };
+  }
   const late = joined.find(
     ({ after, hours }) =>
       after !== null && proofTimeliness(after.sentAt, hours) === "late",

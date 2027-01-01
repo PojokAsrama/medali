@@ -12,7 +12,7 @@ function duty(id: string, time: string | null, ticked: string[] = [ANI]) {
           sentAt: new Date(`2026-12-30T${time}:00+07:00`),
           ticked: new Set(ticked),
         };
-  return { id, hours: DEFAULT_PROOF_HOURS, after };
+  return { id, hours: DEFAULT_PROOF_HOURS, after, isJudgedEarly: false };
 }
 
 function missed(...duties: ClosedDuty[]) {
@@ -31,6 +31,14 @@ describe("missOf", () => {
     expect(missed(duty("a", null))).toEqual(["a", "not_sent"]);
     expect(missed(duty("a", "05:30", ["bea"]))).toEqual(["a", "not_ticked"]);
     expect(missed(duty("a", "08:00", ["bea"]))).toEqual(["a", "not_ticked"]);
+  });
+
+  it("is only a late photo for a duty judged before sending closed", () => {
+    const early = { isJudgedEarly: true };
+
+    expect(missed({ ...duty("a", null), ...early })).toBeNull();
+    expect(missed({ ...duty("a", "05:30", ["bea"]), ...early })).toBeNull();
+    expect(missed({ ...duty("a", "06:30"), ...early })).toEqual(["a", "late"]);
   });
 
   it("gives one answer for a day with two duties", () => {

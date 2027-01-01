@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Database } from "@/db/connect";
 import {
   dormCleaningBreaks,
+  dormCleaningChanges,
   dormCleaningDuties,
   dormCleaningPhotos,
   dormCleaningPhotoTicks,
@@ -18,6 +19,7 @@ import { withTestDatabase } from "@/db/test-database";
 import { CLEANING_TYPE_CODES } from "./cleaning-proposal";
 import { readCleaningProposals } from "./cleaning-proposals";
 import { scheduleCleaningProposals } from "./schedule-cleaning-proposals";
+import { addTestDuty, judgedBy } from "./test-cleaning";
 import { addProofSetting, type ProofSetting } from "./test-cleaning-proofs";
 import { addTestActor, EVERYONE, type TestActor } from "./test-records";
 import { addTestViolation } from "./test-violations";
@@ -108,8 +110,8 @@ describe("readCleaningProposals", () => {
         [bea.studentId, NOT_SENT, 5],
       ];
 
-      expect(await proposed(db, at("09:00"))).toEqual([]);
-      expect(await proposed(db, at("09:01"))).toEqual(both);
+      expect(await proposed(db, at("09:04"))).toEqual([]);
+      expect(await proposed(db, at("09:05"))).toEqual(both);
       expect(await proposed(db, at("10:00", "7643-10-20"))).toEqual(both);
       expect(await proposed(db, at("10:00", "7643-10-21"))).toEqual([]);
     });
@@ -139,7 +141,7 @@ describe("readCleaningProposals", () => {
       await turn(db, setting, null, at("08:00"));
       expect(await proposed(db)).toEqual([]);
       await turn(db, setting, DAY, at("08:30"));
-      expect(await proposed(db)).toHaveLength(2);
+      expect(await proposed(db)).toEqual([]);
       await db.delete(dormFloorAttendanceSwitches);
       await turn(db, setting, DAY, at("07:00"));
       expect(await proposed(db)).toEqual([]);
@@ -154,7 +156,9 @@ describe("readCleaningProposals", () => {
 
       await given(at("07:00"), manager.id);
       expect(await proposed(db)).toEqual([]);
-      await given(at("07:00"), null);
+      await given(at("06:01"), null);
+      expect(await proposed(db)).toEqual([]);
+      await given(at("05:30"), null);
       expect(await proposed(db)).toHaveLength(2);
 
       await db.insert(dormCleaningBreaks).values({
@@ -197,6 +201,12 @@ describe("readCleaningProposals", () => {
 
       await db.update(dormLeaves).set({ startsAt: at("09:30") });
       expect(await proposed(db)).toHaveLength(2);
+      await db.update(dormLeaves).set({
+        startsAt: at("02:00"),
+        endsAt: at("07:00"),
+        returnedAt: at("04:30"),
+      });
+      expect(await proposed(db)).toHaveLength(2);
     });
   });
 
@@ -225,6 +235,70 @@ describe("readCleaningProposals", () => {
 
       await addTestViolation(db, ani.studentId, manager.id, DAY, typed);
       expect(await proposed(db)).toEqual([[bea.studentId, NOT_SENT, 5]]);
+    });
+  });
+
+  /** Judges the duty of the room as BAM does: on the row and in the log. */
+  async function judge(
+    db: Database,
+    { dutyId, manager }: ProofSetting,
+    judgedAt: Date,
+  ) {
+    await db
+      .update(dormCleaningDuties)
+      .set({ ...judgedBy(manager.id, "not_met"), judgedAt })
+      .where(eq(dormCleaningDuties.id, dutyId));
+    await db.insert(dormCleaningChanges).values({
+      dutyId,
+      changedBy: manager.id,
+      changedAt: judgedAt,
+      step: "judged",
+      result: "not_met",
+      note: "Lantai belum dipel.",
+    });
+  }
+
+  it("accuses nobody of a duty judged before sending closed, when nobody could send any more", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      await judge(db, setting, at("05:20"));
+
+      expect(await proposed(db)).toEqual([]);
+    });
+  });
+
+  it("accuses nobody of a judged duty on a day that was made off afterwards", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      await judge(db, setting, at("09:30"));
+      expect(await proposed(db)).toHaveLength(2);
+
+      await db.insert(dormCleaningBreaks).values({
+        dorm: "cipta_bakti",
+        startsOn: DAY,
+        endsOn: DAY,
+        reason: "Pesiar bersama",
+        setBy: setting.manager.id,
+      });
+      expect(await proposed(db)).toEqual([]);
+    });
+  });
+
+  it("leaves out who was ticked that day in the room they moved from", async () => {
+    await inTestDatabase(async (db) => {
+      const setting = await setUp(db);
+      const left = await addTestDuty(
+        db,
+        { room: "PU203", place: "Tempat Uji Pindah Kamar" },
+        { day: DAY },
+      );
+      await sendAfter(db, { ...setting, dutyId: left.id }, "05:40", [
+        setting.ani.studentId,
+      ]);
+
+      expect(await proposed(db)).toEqual([
+        [setting.bea.studentId, NOT_SENT, 5],
+      ]);
     });
   });
 

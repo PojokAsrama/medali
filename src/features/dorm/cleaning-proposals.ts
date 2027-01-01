@@ -4,16 +4,17 @@ import {
   eq,
   gte,
   inArray,
-  isNotNull,
   isNull,
   lt,
   lte,
+  min,
   type SQL,
 } from "drizzle-orm";
 import { campusDay } from "@/academic-periods/campus-day";
 import type { Database } from "@/db/connect";
 import {
   dormCleaningBreaks,
+  dormCleaningChanges,
   dormCleaningDuties,
   dormCleaningPhotos,
   dormCleaningPhotoTicks,
@@ -31,7 +32,6 @@ import { roomDormInSql } from "@/dorms/resident-condition";
 import { pageWithin } from "@/ui/list-pages";
 import type { ProofHours } from "./cleaning-proof-hours";
 import { readProofHoursOn } from "./cleaning-proof-hours-store";
-import { proofWindowAt } from "./cleaning-proof-rules";
 import {
   type AfterPhoto,
   CLEANING_TYPE_CODES,
@@ -50,7 +50,7 @@ import {
 import {
   readSwitchChanges,
   type SwitchChange,
-  wasFloorOpen,
+  wasFloorOpenAllOf,
 } from "./floor-switches";
 import type { LeaveSpan } from "./leave-cover";
 import { APPROVED_STATUSES } from "./leave-ids";
@@ -67,6 +67,12 @@ import { readViolationTypes } from "./violation-types";
  * their photos each time.
  */
 
+/**
+ * How long after the closing a day is proposed. A photo that came just in
+ * time is kept only once it is uploaded.
+ */
+const UPLOADS_TAKE_MS = 5 * 60 * 1000;
+
 /** A duty whose sending has closed, on a floor open all that time. */
 interface ProposingDuty {
   id: string;
@@ -77,9 +83,10 @@ interface ProposingDuty {
   words: string;
   hours: ProofHours;
   span: LeaveSpan;
+  isJudgedEarly: boolean;
 }
 
-interface EndedBreak {
+interface KeptBreak {
   dorm: DormId;
   startsOn: string;
   endsOn: string;
@@ -87,8 +94,8 @@ interface EndedBreak {
   deletedAt: Date | null;
 }
 
-/** The "Libur" staff ended since a day. */
-function readEndedBreaks(db: Database, since: string): Promise<EndedBreak[]> {
+/** Every "Libur" that ends on a day or later, with those staff ended. */
+function readBreaks(db: Database, since: string): Promise<KeptBreak[]> {
   return db
     .select({
       dorm: dormCleaningBreaks.dorm,
@@ -98,17 +105,15 @@ function readEndedBreaks(db: Database, since: string): Promise<EndedBreak[]> {
       deletedAt: dormCleaningBreaks.deletedAt,
     })
     .from(dormCleaningBreaks)
-    .where(
-      and(
-        isNotNull(dormCleaningBreaks.deletedAt),
-        gte(dormCleaningBreaks.endsOn, since),
-      ),
-    );
+    .where(gte(dormCleaningBreaks.endsOn, since));
 }
 
-/** Whether cleaning was still off in a dorm when sending opened on a day. */
+/**
+ * Whether a day is off in a dorm, or was still off when sending opened. A
+ * duty that was judged shows on such a day too.
+ */
 function wasOffAt(
-  breaks: readonly EndedBreak[],
+  breaks: readonly KeptBreak[],
   { dorm, day }: { dorm: DormId; day: string },
   opening: Date,
 ): boolean {
@@ -118,7 +123,7 @@ function wasOffAt(
       each.startsOn <= day &&
       each.endsOn >= day &&
       (each.removedFrom ?? day) <= day &&
-      (each.deletedAt ?? opening) > opening,
+      (each.deletedAt === null || each.deletedAt > opening),
   );
 }
 
@@ -160,33 +165,70 @@ async function readHours(db: Database, days: string[]) {
   return new Map(await Promise.all(read));
 }
 
+/** When each of the duties that were judged was judged first. */
+async function readFirstJudged(
+  db: Database,
+  dutyIds: string[],
+): Promise<Map<string, Date>> {
+  const rows = await db
+    .select({
+      dutyId: dormCleaningChanges.dutyId,
+      at: min(dormCleaningChanges.changedAt),
+    })
+    .from(dormCleaningChanges)
+    .where(inArray(dormCleaningChanges.dutyId, dutyIds))
+    .groupBy(dormCleaningChanges.dutyId);
+  return new Map(
+    rows.flatMap(({ dutyId, at }) => (at === null ? [] : [[dutyId, at]])),
+  );
+}
+
+/** What decides, beside the duty and its hours, whether it proposes. */
+interface ProposingFacts {
+  changes: SwitchChange[];
+  breaks: KeptBreak[];
+  judged: Map<string, Date>;
+}
+
+/**
+ * Whether a duty was there in time to send for it. One staff gave by hand
+ * has to be there when sending opens. The app makes those of a day at the
+ * first visit, so one of the app has until batas tepat waktu.
+ */
+function wasGivenInTime(
+  { day, createdBy, createdAt }: KeptDuty,
+  hours: ProofHours,
+  opening: Date,
+): boolean {
+  if (createdBy !== null) return createdAt <= opening;
+  return createdAt <= new Date(`${day}T${hours.onTimeUntil}:00+07:00`);
+}
+
 /**
  * A duty as the proposals read it, or null for one that proposes nothing:
- * its sending has not closed, its floor was not on when sending opened
- * and when it closed, a "Libur" of its day was ended after sending
- * opened, or staff gave it by hand after that.
+ * its sending has not closed, its floor was not on all that time, its day
+ * is off or was when sending opened, or it was given too late.
  */
 function proposingOf(
   duty: KeptDuty,
   hours: ProofHours,
   now: Date,
-  facts: { changes: SwitchChange[]; breaks: EndedBreak[] },
+  facts: ProposingFacts,
 ): ProposingDuty | null {
   const { id, day, dorm, roomId, place, roomNumber } = duty;
-  const isToday = day === campusDay(now);
-  if (isToday && proofWindowAt(now, hours) !== "closed") return null;
   const { opensAt: startTime, closesAt: endTime } = hours;
   const span = spanOfHeld({ day, startTime, endTime });
-  const isOpenAt = (moment: Date) =>
-    wasFloorOpen(facts.changes, duty, day, moment);
-  if (!isOpenAt(span.start) || !isOpenAt(span.end)) return null;
+  if (now.getTime() < span.end.getTime() + UPLOADS_TAKE_MS) return null;
+  if (!wasFloorOpenAllOf(facts.changes, duty, day, span)) return null;
   if (wasOffAt(facts.breaks, duty, span.start)) return null;
-  if (duty.createdBy !== null && duty.createdAt > span.start) return null;
+  if (!wasGivenInTime(duty, hours, span.start)) return null;
+  const judgedAt = facts.judged.get(id);
+  const isJudgedEarly = judgedAt !== undefined && judgedAt <= span.end;
   const words =
     place === null
       ? ownRoomWords(roomNumber)
       : `${place} · ${roomWords(roomNumber)}`;
-  return { id, day, dorm, roomId, words, hours, span };
+  return { id, day, dorm, roomId, words, hours, span, isJudgedEarly };
 }
 
 async function readProposingDuties(
@@ -197,13 +239,23 @@ async function readProposingDuties(
   if (changes.length === 0) return [];
   const [duties, breaks] = await Promise.all([
     readDuties(db, now),
-    readEndedBreaks(db, firstProposedDay(now)),
+    readBreaks(db, firstProposedDay(now)),
   ]);
-  const hours = await readHours(db, [...new Set(duties.map(({ day }) => day))]);
+  const [hours, judged] = await Promise.all([
+    readHours(db, [...new Set(duties.map(({ day }) => day))]),
+    readFirstJudged(
+      db,
+      duties.map(({ id }) => id),
+    ),
+  ]);
   return duties.flatMap((duty) => {
     const ofDorm = hours.get(duty.day)?.get(duty.dorm);
     if (ofDorm === undefined) return [];
-    const read = proposingOf(duty, ofDorm, now, { changes, breaks });
+    const read = proposingOf(duty, ofDorm, now, {
+      changes,
+      breaks,
+      judged,
+    });
     return read === null ? [] : [read];
   });
 }
@@ -237,6 +289,44 @@ async function readAfterPhotos(
     photos.set(dutyId, photo);
   }
   return photos;
+}
+
+/**
+ * The room of each photo after a resident was ticked on, by the resident
+ * and the day, also of floors that are off: who moved rooms since is
+ * ticked in the room they left.
+ */
+async function readTickedRooms(
+  db: Database,
+  now: Date,
+): Promise<Map<string, Set<string | null>>> {
+  const rows = await db
+    .select({
+      studentId: dormCleaningPhotoTicks.studentId,
+      day: dormCleaningDuties.day,
+      roomId: dormCleaningDuties.roomId,
+    })
+    .from(dormCleaningPhotoTicks)
+    .innerJoin(
+      dormCleaningPhotos,
+      eq(dormCleaningPhotos.id, dormCleaningPhotoTicks.photoId),
+    )
+    .innerJoin(
+      dormCleaningDuties,
+      eq(dormCleaningDuties.id, dormCleaningPhotos.dutyId),
+    )
+    .where(
+      and(
+        eq(dormCleaningPhotos.side, "after"),
+        gte(dormCleaningDuties.day, firstProposedDay(now)),
+      ),
+    );
+  const rooms = new Map<string, Set<string | null>>();
+  for (const { studentId, day, roomId } of rows) {
+    const key = `${studentId} ${day}`;
+    rooms.set(key, (rooms.get(key) ?? new Set()).add(roomId));
+  }
+  return rooms;
 }
 
 /** The residents of the rooms today whom `which` holds, by name. */
@@ -371,6 +461,11 @@ async function readCandidates(
     which,
     now,
   );
+  const tickedRooms = await readTickedRooms(db, now);
+  const isTickedElsewhere = (studentId: string, day: string, roomId: string) =>
+    [...(tickedRooms.get(`${studentId} ${day}`) ?? [])].some(
+      (ticked) => ticked !== roomId,
+    );
   const ofDay = new Map<
     string,
     (ProposingDuty & { after: AfterPhoto | null })[]
@@ -385,6 +480,7 @@ async function readCandidates(
     residents.flatMap(({ roomId, studentId, name, nim }) => {
       const missed = missOf(studentId, ofDay.get(`${roomId} ${day}`) ?? []);
       if (missed === null) return [];
+      if (isTickedElsewhere(studentId, day, roomId)) return [];
       const { duty, miss } = missed;
       const mark = MISS_MARKS[miss];
       const type = types[mark];
