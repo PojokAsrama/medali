@@ -15,6 +15,7 @@ import {
 } from "./cleaning-messages";
 import { parseDorm, parsePlaceName } from "./cleaning-place-input";
 import { checkStart, type SentStart } from "./cleaning-place-start";
+import { readHeldRooms } from "./cleaning-round-rooms";
 
 /** The rule the database keeps: a name is used once in a dorm. */
 const NAME_RULE = "dorm_cleaning_places_name_in_dorm";
@@ -55,7 +56,7 @@ export async function writeNamed(
 
 /**
  * "Tambah tempat": adds a place to a dorm with the room that holds it in
- * week 1, whose floor becomes its floor, and the Senin week 1 starts, and
+ * first, whose floor becomes its floor, and the day it starts there, and
  * gives back its name. A name already used there is refused by the
  * database, so two people adding it at once cannot both succeed. `today`
  * is the day on campus.
@@ -96,10 +97,12 @@ async function changeIn(
   const { id, dorm, firstRoomId } = place;
   const start = await checkStart(tx, dorm, sent, firstRoomId, today);
   if (!start.ok) return start;
+  const held = await readHeldRooms(tx, dorm, today);
+  const heldRoomId = held.get(id) ?? null;
   return writeNamed(tx, (step) =>
     step
       .update(dormCleaningPlaces)
-      .set({ name, ...start.value })
+      .set({ name, ...start.value, heldRoomId })
       .where(eq(dormCleaningPlaces.id, id))
       .returning({ name: dormCleaningPlaces.name }),
   );
@@ -107,7 +110,7 @@ async function changeIn(
 
 /**
  * "Ubah": gives a place that is not removed its name, the room that holds
- * it in week 1 with its floor, and the Senin week 1 starts. `today` is the
+ * it first with its floor, and the day it starts there. `today` is the
  * day on campus.
  */
 export async function changeCleaningPlace(

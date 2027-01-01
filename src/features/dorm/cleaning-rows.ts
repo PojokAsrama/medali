@@ -41,7 +41,7 @@ export function ownRoomWords(roomNumber: string): string {
   return `${roomWords(roomNumber)} (kamar sendiri)`;
 }
 
-/** The places a room holds for a week, or Kamar sendiri when it holds none. */
+/** The places a room holds for a round, or Kamar sendiri when it holds none. */
 export function sectorWords(places: readonly string[]): string {
   return places.length === 0 ? "Kamar sendiri" : places.join(" dan ");
 }

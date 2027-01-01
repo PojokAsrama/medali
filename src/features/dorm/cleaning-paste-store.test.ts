@@ -124,14 +124,14 @@ describe("savePastedPlaces", () => {
     });
   });
 
-  it("refuses a dorm or a floor that is not one, a day that is no Senin, and an empty list", async () => {
+  it("refuses a dorm or a floor that is not one, a day that is none, and an empty list", async () => {
     await inTestDatabase(async (db) => {
       await addRooms(db);
       const refused: Partial<SentPaste>[] = [
         { dorm: "rumah" },
         { floor: "3" },
         { floor: "dua" },
-        { startsOn: TODAY },
+        { startsOn: "2026-02-30" },
         { list: " " },
       ];
 

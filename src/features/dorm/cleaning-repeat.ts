@@ -18,7 +18,10 @@ export interface FailedDuty {
 }
 
 /** The duties that hold the same place, or the same own room, as a duty. */
-function sameSpot(duty: FailedDuty, roomId: string): SQL | undefined {
+function sameSpot(
+  duty: Pick<FailedDuty, "placeId">,
+  roomId: string,
+): SQL | undefined {
   if (duty.placeId === null) {
     return and(
       eq(dormCleaningDuties.roomId, roomId),
@@ -28,17 +31,17 @@ function sameSpot(duty: FailedDuty, roomId: string): SQL | undefined {
   return eq(dormCleaningDuties.placeId, duty.placeId);
 }
 
-/** The days after `today` on which the spot of a duty is taken already. */
-async function takenDaysAfter(
+/** The days after `day` on which the spot of a duty is taken already. */
+export async function takenDaysAfter(
   tx: Database,
-  duty: FailedDuty,
+  duty: Pick<FailedDuty, "placeId">,
   roomId: string,
-  today: string,
+  day: string,
 ): Promise<string[]> {
   const taken = await tx
     .select({ day: dormCleaningDuties.day })
     .from(dormCleaningDuties)
-    .where(and(sameSpot(duty, roomId), gt(dormCleaningDuties.day, today)));
+    .where(and(sameSpot(duty, roomId), gt(dormCleaningDuties.day, day)));
   return taken.map((each) => each.day);
 }
 

@@ -7,6 +7,7 @@ import { FormMessage, type FormState } from "@/ui/form-message";
 import { useSaveState } from "@/ui/use-save-state";
 import { addCleaningPlaceAction } from "./cleaning-actions";
 import { PlaceNameField, PlaceStartFields } from "./cleaning-place-fields";
+import { type RollingPlan, startAtOnce } from "./cleaning-rolling";
 import type { RoomWithStudents } from "./rooms-with-students";
 
 const START: FormState = { error: null, done: null };
@@ -15,25 +16,26 @@ const START: FormState = { error: null, done: null };
 export interface PlaceDorm {
   dorm: DormId;
   rooms: RoomWithStudents[];
+  plan: RollingPlan;
 }
 
 /**
  * The form "Tambah tempat": a name, the dorm it belongs to, and its floor
- * with the room that holds it from the Senin week 1 starts.
+ * with the room that holds it first and the day it starts there.
  */
 export function AddPlaceForm({
   dorms,
   formDorm,
-  monday,
+  today,
 }: {
   dorms: PlaceDorm[];
   formDorm: DormId;
-  /** The Senin of this week. */
-  monday: string;
+  today: string;
 }) {
   const fields = useRef<HTMLFormElement>(null);
   const [dorm, setDorm] = useState<DormId>(formDorm);
-  const rooms = dorms.find((each) => each.dorm === dorm)?.rooms ?? [];
+  const { rooms = [], plan = [] } =
+    dorms.find((each) => each.dorm === dorm) ?? {};
 
   async function add(before: FormState, form: FormData): Promise<FormState> {
     const after = await addCleaningPlaceAction(before, form);
@@ -74,7 +76,12 @@ export function AddPlaceForm({
         </select>
       </label>
       {/* Made anew for each dorm picked, as each has rooms of its own. */}
-      <PlaceStartFields key={dorm} rooms={rooms} start={null} monday={monday} />
+      <PlaceStartFields
+        key={dorm}
+        rooms={rooms}
+        start={null}
+        startsOn={startAtOnce(plan, today)}
+      />
       <div className={shared.actions}>
         <button type="submit" className={shared.button} disabled={pending}>
           Tambah tempat

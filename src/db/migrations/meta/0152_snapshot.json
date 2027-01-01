@@ -1,5 +1,5 @@
 {
-  "id": "affad83e-c909-43b7-85df-04bbf42f71d0",
+  "id": "7375c33f-c482-4472-94d6-864e528ec837",
   "prevId": "6fe9c01e-b004-408f-b7a5-e8d9e74457b3",
   "version": "7",
   "dialect": "postgresql",
@@ -7045,6 +7045,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "held_room_id": {
+          "name": "held_room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "removed_from": {
           "name": "removed_from",
           "type": "date",
@@ -7102,6 +7108,19 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
+        "dorm_cleaning_places_held_room_id_dorm_rooms_id_fk": {
+          "name": "dorm_cleaning_places_held_room_id_dorm_rooms_id_fk",
+          "tableFrom": "dorm_cleaning_places",
+          "tableTo": "dorm_rooms",
+          "columnsFrom": [
+            "held_room_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "dorm_cleaning_places_deleted_by_accounts_id_fk": {
           "name": "dorm_cleaning_places_deleted_by_accounts_id_fk",
           "tableFrom": "dorm_cleaning_places",
@@ -7131,10 +7150,6 @@
         "dorm_cleaning_places_start_is_whole": {
           "name": "dorm_cleaning_places_start_is_whole",
           "value": "(\"dorm_cleaning_places\".\"floor\" is null) = (\"dorm_cleaning_places\".\"starts_on\" is null) and (\"dorm_cleaning_places\".\"first_room_id\" is null or \"dorm_cleaning_places\".\"floor\" is not null)"
-        },
-        "dorm_cleaning_places_starts_on_monday": {
-          "name": "dorm_cleaning_places_starts_on_monday",
-          "value": "extract(isodow from \"dorm_cleaning_places\".\"starts_on\") = 1"
         },
         "dorm_cleaning_places_removal_mark_is_whole": {
           "name": "dorm_cleaning_places_removal_mark_is_whole",
@@ -7223,6 +7238,145 @@
         "dorm_cleaning_proof_hours_in_order": {
           "name": "dorm_cleaning_proof_hours_in_order",
           "value": "\"dorm_cleaning_proof_hours\".\"opens_at\" < \"dorm_cleaning_proof_hours\".\"on_time_until\" and \"dorm_cleaning_proof_hours\".\"on_time_until\" <= \"dorm_cleaning_proof_hours\".\"closes_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dorm_cleaning_rollings": {
+      "name": "dorm_cleaning_rollings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "dorm": {
+          "name": "dorm",
+          "type": "dorm",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "weekday": {
+          "name": "weekday",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "backward": {
+          "name": "backward",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jump": {
+          "name": "jump",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "set_by": {
+          "name": "set_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "set_at": {
+          "name": "set_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "replaced_at": {
+          "name": "replaced_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replaced_by": {
+          "name": "replaced_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "dorm_cleaning_rollings_one_per_day": {
+          "name": "dorm_cleaning_rollings_one_per_day",
+          "columns": [
+            {
+              "expression": "dorm",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "starts_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"dorm_cleaning_rollings\".\"replaced_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dorm_cleaning_rollings_set_by_accounts_id_fk": {
+          "name": "dorm_cleaning_rollings_set_by_accounts_id_fk",
+          "tableFrom": "dorm_cleaning_rollings",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "set_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "dorm_cleaning_rollings_replaced_by_accounts_id_fk": {
+          "name": "dorm_cleaning_rollings_replaced_by_accounts_id_fk",
+          "tableFrom": "dorm_cleaning_rollings",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "replaced_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dorm_cleaning_rollings_starts_on_its_weekday": {
+          "name": "dorm_cleaning_rollings_starts_on_its_weekday",
+          "value": "\"dorm_cleaning_rollings\".\"weekday\" is null or extract(dow from \"dorm_cleaning_rollings\".\"starts_on\") = \"dorm_cleaning_rollings\".\"weekday\""
+        },
+        "dorm_cleaning_rollings_jump_in_range": {
+          "name": "dorm_cleaning_rollings_jump_in_range",
+          "value": "\"dorm_cleaning_rollings\".\"jump\" between 1 and 20"
+        },
+        "dorm_cleaning_rollings_replaced_mark_is_whole": {
+          "name": "dorm_cleaning_rollings_replaced_mark_is_whole",
+          "value": "(\"dorm_cleaning_rollings\".\"replaced_at\" is null) = (\"dorm_cleaning_rollings\".\"replaced_by\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -15194,216 +15348,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.notification_kinds_off": {
-      "name": "notification_kinds_off",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "notification_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "notification_kinds_off_account_id_accounts_id_fk": {
-          "name": "notification_kinds_off_account_id_accounts_id_fk",
-          "tableFrom": "notification_kinds_off",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "notification_kinds_off_account_id_kind_pk": {
-          "name": "notification_kinds_off_account_id_kind_pk",
-          "columns": [
-            "account_id",
-            "kind"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.notification_phones": {
-      "name": "notification_phones",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "endpoint": {
-          "name": "endpoint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "p256dh": {
-          "name": "p256dh",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "auth": {
-          "name": "auth",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "turned_on_at": {
-          "name": "turned_on_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "notification_phones_account": {
-          "name": "notification_phones_account",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "turned_on_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "notification_phones_account_id_accounts_id_fk": {
-          "name": "notification_phones_account_id_accounts_id_fk",
-          "tableFrom": "notification_phones",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "notification_phones_tokenHash_unique": {
-          "name": "notification_phones_tokenHash_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
-        },
-        "notification_phones_endpoint_unique": {
-          "name": "notification_phones_endpoint_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "endpoint"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.notification_sends": {
-      "name": "notification_sends",
-      "schema": "",
-      "columns": {
-        "kind": {
-          "name": "kind",
-          "type": "notification_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "notification_sends_account_id_accounts_id_fk": {
-          "name": "notification_sends_account_id_accounts_id_fk",
-          "tableFrom": "notification_sends",
-          "tableTo": "accounts",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "notification_sends_kind_day_account_id_pk": {
-          "name": "notification_sends_kind_day_account_id_pk",
-          "columns": [
-            "kind",
-            "day",
-            "account_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.ppks_activities": {
       "name": "ppks_activities",
       "schema": "",
@@ -19362,13 +19306,6 @@
         "attendance_monitoring",
         "discipline_guidance",
         "parent_visit"
-      ]
-    },
-    "public.notification_kind": {
-      "name": "notification_kind",
-      "schema": "public",
-      "values": [
-        "tomorrow_activities"
       ]
     },
     "public.old_mentor_status": {

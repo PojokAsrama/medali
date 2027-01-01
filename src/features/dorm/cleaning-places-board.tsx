@@ -10,6 +10,7 @@ import {
   removeCleaningPlaceAction,
   restoreCleaningPlaceAction,
 } from "./cleaning-actions";
+import { CleaningFloorForm } from "./cleaning-floor-form";
 import { CleaningPasteBox } from "./cleaning-paste-box";
 import { ChangePlaceForm, JoinPlacesForm } from "./cleaning-place-edit-forms";
 import {
@@ -21,6 +22,7 @@ import {
 } from "./cleaning-place-floors";
 import { AddPlaceForm } from "./cleaning-place-form";
 import type { ListedPlace, PlaceStart } from "./cleaning-place-list";
+import { type RollingPlan, startAtOnce } from "./cleaning-rolling";
 import { roomWords } from "./cleaning-rows";
 import type { RoomWithStudents } from "./rooms-with-students";
 
@@ -29,6 +31,10 @@ export interface DormPlaces {
   dorm: DormId;
   places: ListedPlace[];
   rooms: RoomWithStudents[];
+  /** How its places move. */
+  plan: RollingPlan;
+  /** The places that hold a room this round already. */
+  running: string[];
 }
 
 /** What the board says after a change. */
@@ -41,9 +47,8 @@ interface Said {
 /** What every part of the board needs to know. */
 interface BoardScope {
   mayManage: boolean;
-  /** The Senin of this week. */
-  monday: string;
-  /** The number of the room each place is in this week, by the place. */
+  today: string;
+  /** The number of the room each place is in now, by the place. */
   turns: Record<string, string>;
   onSaid: (said: Said) => void;
 }
@@ -53,10 +58,10 @@ function startWords(start: PlaceStart): string {
     start.firstRoomNumber === null
       ? "kamar awalnya sudah dihapus"
       : roomWords(start.firstRoomNumber);
-  return `Minggu ke-1: ${room}, mulai ${dayWords(start.startsOn)}`;
+  return `Kamar awal: ${room}, mulai ${dayWords(start.startsOn)}`;
 }
 
-/** Where a place is this week and where it started. */
+/** Where a place is now and where it started. */
 function PlaceTurnLines({
   place,
   turns,
@@ -68,7 +73,7 @@ function PlaceTurnLines({
   return (
     <>
       {number !== undefined && (
-        <small className={shared.detail}>Minggu ini: {roomWords(number)}</small>
+        <small className={shared.detail}>Sekarang: {roomWords(number)}</small>
       )}
       {place.start && (
         <small className={shared.detail}>{startWords(place.start)}</small>
@@ -80,13 +85,13 @@ function PlaceTurnLines({
 function PlaceItem({
   place,
   others,
-  rooms,
+  group,
   scope,
 }: {
   place: ListedPlace;
   /** The other places of its floor, which it can be joined with. */
   others: ListedPlace[];
-  rooms: RoomWithStudents[];
+  group: DormPlaces;
   scope: BoardScope;
 }) {
   const [open, setOpen] = useState<"change" | "join" | null>(null);
@@ -100,8 +105,8 @@ function PlaceItem({
       <li className={styles.place}>
         <ChangePlaceForm
           place={place}
-          rooms={rooms}
-          monday={scope.monday}
+          rooms={group.rooms}
+          startsOn={startAtOnce(group.plan, scope.today)}
           {...told}
         />
       </li>
@@ -154,13 +159,14 @@ function PlaceItem({
 
 function FloorPlaces({
   floor,
-  rooms,
+  group,
   scope,
 }: {
   floor: PlaceFloor;
-  rooms: RoomWithStudents[];
+  group: DormPlaces;
   scope: BoardScope;
 }) {
+  const [arranging, setArranging] = useState(false);
   const mismatch = mismatchWords(floor);
   return (
     <div>
@@ -181,25 +187,46 @@ function FloorPlaces({
                 key={place.id}
                 place={place}
                 others={floor.places.filter((other) => other.id !== place.id)}
-                rooms={rooms}
+                group={group}
                 scope={scope}
               />
             ))}
           </ul>
         </details>
       )}
+      {arranging ? (
+        <CleaningFloorForm
+          group={group}
+          floor={floor.floor}
+          today={scope.today}
+          turns={scope.turns}
+          onClose={() => setArranging(false)}
+          onDone={(text) => scope.onSaid({ text, removedId: null })}
+        />
+      ) : (
+        scope.mayManage &&
+        floor.rooms > 0 && (
+          <button
+            type="button"
+            className={shared.link}
+            onClick={() => setArranging(true)}
+          >
+            Atur sektor lantai {floor.floor}
+          </button>
+        )
+      )}
     </div>
   );
 }
 
-/** The places that take no part in the weekly order until they are set. */
+/** The places that take no part in the order until they are set. */
 function PlacesToSet({
   places,
-  rooms,
+  group,
   scope,
 }: {
   places: ListedPlace[];
-  rooms: RoomWithStudents[];
+  group: DormPlaces;
   scope: BoardScope;
 }) {
   if (places.length === 0) return null;
@@ -207,7 +234,7 @@ function PlacesToSet({
     <div>
       <p className={styles.warning}>
         {places.length.toLocaleString("id-ID")} tempat belum punya lantai dan
-        kamar minggu ke-1, jadi belum ikut giliran mingguan.
+        kamar awal, jadi belum ikut giliran.
         {scope.mayManage && " Isi lewat Ubah."}
       </p>
       <ul className={styles.places}>
@@ -216,7 +243,7 @@ function PlacesToSet({
             key={place.id}
             place={place}
             others={[]}
-            rooms={rooms}
+            group={group}
             scope={scope}
           />
         ))}
@@ -230,12 +257,12 @@ function DormBox({ group, scope }: { group: DormPlaces; scope: BoardScope }) {
   return (
     <li className={styles.box}>
       <b>{DORM_NAMES[dorm]}</b>
-      <PlacesToSet places={placesToSet(places)} rooms={rooms} scope={scope} />
+      <PlacesToSet places={placesToSet(places)} group={group} scope={scope} />
       {placeFloors(places, rooms).map((floor) => (
         <FloorPlaces
           key={floor.floor}
           floor={floor}
-          rooms={rooms}
+          group={group}
           scope={scope}
         />
       ))}
@@ -251,16 +278,17 @@ function DormBox({ group, scope }: { group: DormPlaces; scope: BoardScope }) {
 
 /**
  * Tempat pembersihan: the places of each dorm shown, floor by floor, with
- * where each starts in the weekly order, and those that still need a floor
- * and a room. An account that may change them gets "Ubah", "Gabungkan" and
- * "Hapus", and the form that adds one. The message of a change stays here,
+ * where each starts in the order, and those that still need a floor
+ * and a room. An account that may change them gets "Atur sektor" for a
+ * floor, "Ubah", "Gabungkan" and "Hapus" for a place, and the form that
+ * adds one. The message of a change stays here,
  * after a removal with "Urungkan", as the place itself leaves the list.
  */
 export function CleaningPlacesBoard({
   groups,
   mayManage,
   formDorm,
-  monday,
+  today,
   turns,
 }: {
   groups: DormPlaces[];
@@ -268,11 +296,11 @@ export function CleaningPlacesBoard({
   mayManage: boolean;
   /** The dorm the form that adds a place starts on. */
   formDorm: DormId;
-  monday: string;
+  today: string;
   turns: Record<string, string>;
 }) {
   const [said, setSaid] = useState<Said | null>(null);
-  const scope: BoardScope = { mayManage, monday, turns, onSaid: setSaid };
+  const scope: BoardScope = { mayManage, today, turns, onSaid: setSaid };
   return (
     <>
       <ul className={styles.boxes}>
@@ -297,13 +325,13 @@ export function CleaningPlacesBoard({
       )}
       {mayManage && (
         <>
-          <CleaningPasteBox groups={groups} monday={monday} />
+          <CleaningPasteBox groups={groups} today={today} />
           <AddPlaceForm
             // Made anew for each dorm picked above, so it starts on that one.
             key={formDorm}
             dorms={groups}
             formDorm={formDorm}
-            monday={monday}
+            today={today}
           />
         </>
       )}

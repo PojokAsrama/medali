@@ -17,7 +17,7 @@ import {
   placeTestResident,
 } from "@/dorms/test-records";
 import { changeRoom } from "./change-room";
-import { setCleaningBreak } from "./cleaning-breaks";
+import { setCleaningBreak } from "./cleaning-break-set";
 import { removeCleaningPlace } from "./cleaning-places";
 import { readOwnCleaning } from "./cleaning-resident";
 import { addTestActor, addTestCompanion, type TestActor } from "./test-records";
@@ -115,7 +115,7 @@ describe("readOwnCleaning", () => {
         kind: "shown",
         dorm: DORM,
         room: { number: "BR101", residents: 2 },
-        sectors: { thisWeek: [], nextWeek: [] },
+        sectors: { now: [], next: [], nextOn: "3130-10-13" },
         dayOff: null,
         score: { plus: 0, minus: 0 },
         scheduled: 2,
@@ -285,7 +285,7 @@ describe("readOwnCleaning", () => {
     });
   });
 
-  it("shows the place the room has this week and the one it gets next Senin", async () => {
+  it("shows the place the room has now and the one it gets next Senin", async () => {
     await inTestDatabase(async (db) => {
       const setting = await setUp(db);
       const program = await addTestProgram(db, "Prodi Uji Bersih Sektor");
@@ -307,10 +307,10 @@ describe("readOwnCleaning", () => {
 
       const name = "Selasar Uji Penghuni";
       expect(own).toMatchObject({
-        sectors: { thisWeek: [name], nextWeek: [] },
+        sectors: { now: [name], next: [] },
       });
       expect(next).toMatchObject({
-        sectors: { thisWeek: [], nextWeek: [name] },
+        sectors: { now: [], next: [name] },
       });
     });
   });

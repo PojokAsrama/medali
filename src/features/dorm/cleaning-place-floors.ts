@@ -48,10 +48,10 @@ export function mismatchWords({
 export function mismatchHelp({ places, rooms }: PlaceFloor): string {
   return places.length > rooms
     ? "Gabungkan dua tempat menjadi satu sampai jumlahnya sama."
-    : "Tambah tempat sampai jumlahnya sama. Kamar tanpa tempat membersihkan kamarnya sendiri.";
+    : "Isi kamar yang masih kosong lewat Atur sektor. Kamar tanpa tempat membersihkan kamarnya sendiri.";
 }
 
-/** The places staff have yet to give a floor and a week-1 room. */
+/** The places staff have yet to give a floor and a first room. */
 export function placesToSet(places: readonly ListedPlace[]): ListedPlace[] {
   return places.filter((place) => place.start === null);
 }

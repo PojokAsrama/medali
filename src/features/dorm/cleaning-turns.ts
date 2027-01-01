@@ -1,40 +1,42 @@
-import { daysBetween } from "@/academic-periods/days-between";
 import type { PlaceStart } from "./cleaning-place-list";
+import {
+  type RollingPlan,
+  roomsMoved,
+  roundFrom,
+  roundStart,
+} from "./cleaning-rolling";
 import type { RoomWithStudents } from "./rooms-with-students";
 
-/** What the weekly order needs to know of a place. */
+/** What the order needs to know of a place. */
 export interface TurnPlace {
   id: string;
   /** Null for a place without a floor, which takes no part. */
   start: Pick<PlaceStart, "floor" | "firstRoomId" | "startsOn"> | null;
+  /** The room it stays in until its start. */
+  heldRoomId?: string | null;
 }
 
-/** The room each place is in for a week, by the place. */
+/** The room each place is in for a round, by the place. */
 export type Turns = Map<string, RoomWithStudents>;
 
-/** The rooms places already have this week, by the place. */
+/** The rooms places already have this round, by the place. */
 export type KeptRooms = ReadonlyMap<string, string>;
 
-const DAYS_IN_WEEK = 7;
-/** How many rooms a place moves on every Senin: the first that fits. */
-const ROOMS_A_WEEK = [7, 5, 3];
-/** Any Senin: the weeks of every floor are counted from it. */
-const FIRST_MONDAY = "2000-01-03";
+/** The round the places are asked for: how they move, and its first day. */
+interface Round {
+  plan: RollingPlan;
+  start: string;
+}
+
+/** What may be left out: the usual rolling, and no room held already. */
+interface Held {
+  plan?: RollingPlan | undefined;
+  kept?: KeptRooms | undefined;
+}
+
+/** Any day long ago: the rounds of every floor are counted from it. */
+const LONG_AGO = "2000-01-03";
 const NONE_KEPT: KeptRooms = new Map();
-
-function weeksBetween(from: string, to: string): number {
-  return Math.floor(daysBetween(from, to) / DAYS_IN_WEEK);
-}
-
-/**
- * How many rooms on a place moves every Senin on a floor with this many
- * rooms: 7, so a room does not get the bathrooms next to each other week
- * after week, as BAM does. A step that divides the number of rooms would
- * leave some rooms out for good, so then it is 5, and 3 when both do.
- */
-export function roomsAWeek(rooms: number): number {
-  return ROOMS_A_WEEK.find((step) => rooms % step !== 0) ?? 1;
-}
 
 /** The oldest start first, so a place added later gives way. */
 function byStart(one: StartedPlace, other: StartedPlace): number {
@@ -45,45 +47,68 @@ function byStart(one: StartedPlace, other: StartedPlace): number {
 type StartedPlace = TurnPlace & { start: NonNullable<TurnPlace["start"]> };
 
 /**
+ * Whether the first move on or after the start of a place has come. A
+ * round starts on a move, so that is so when the start is not after it.
+ */
+function hasStarted({ start }: StartedPlace, round: Round): boolean {
+  return start.startsOn <= round.start;
+}
+
+/**
+ * The rooms a place stays in, the first of them that still has students:
+ * the one it had earlier this round, then, while its start is yet to come,
+ * the one it was in when it got that start.
+ */
+function stayingIn(
+  place: StartedPlace,
+  round: Round,
+  kept: KeptRooms,
+): string[] {
+  const held = hasStarted(place, round) ? null : place.heldRoomId;
+  return [kept.get(place.id), held].filter(
+    (roomId): roomId is string => typeof roomId === "string",
+  );
+}
+
+/**
  * The places of a floor that take part, in the order they choose: those
- * whose week 1 has come, and those still in a room of it this week, whose
- * new start is yet to come.
+ * whose start has come, and those that had a room before their new start,
+ * which is yet to come. When that room has no students now, or is on
+ * another floor, they go to a free room, so no place is left out.
  */
 function placesInTurn(
   places: readonly TurnPlace[],
   floor: number,
-  rooms: readonly RoomWithStudents[],
-  monday: string,
+  round: Round,
   kept: KeptRooms,
 ): StartedPlace[] {
   return places
     .filter((place): place is StartedPlace => place.start !== null)
     .filter(({ start }) => start.floor === floor)
     .filter(
-      ({ id, start }) =>
-        start.startsOn <= monday ||
-        rooms.some((room) => room.id === kept.get(id)),
+      (place) =>
+        hasStarted(place, round) || stayingIn(place, round, kept).length > 0,
     )
     .sort(byStart);
 }
 
-/** The room of the week, counted from the week-1 room. */
+/** The room of the round, counted from the first room. */
 function roomInTurn(
   { start }: StartedPlace,
   rooms: RoomWithStudents[],
-  monday: string,
+  { plan, start: day }: Round,
 ): string | undefined {
   const first = rooms.findIndex((room) => room.id === start.firstRoomId);
   if (first === -1) return undefined;
-  const weeks = weeksBetween(start.startsOn, monday);
-  const moved = weeks * roomsAWeek(rooms.length);
+  const from = roundFrom(plan, start.startsOn);
+  const moved = roomsMoved(plan, from, day, rooms.length);
   return rooms[(first + moved) % rooms.length]?.id;
 }
 
 function turnsOfFloor(
   places: StartedPlace[],
   rooms: RoomWithStudents[],
-  monday: string,
+  round: Round,
   kept: KeptRooms,
 ): Turns {
   const turns: Turns = new Map();
@@ -94,16 +119,19 @@ function turnsOfFloor(
     turns.set(place.id, room);
     free.delete(room.id);
   };
-  for (const place of places) giveIfFree(place, kept.get(place.id));
   for (const place of places) {
-    giveIfFree(place, roomInTurn(place, rooms, monday));
+    for (const roomId of stayingIn(place, round, kept)) {
+      giveIfFree(place, roomId);
+    }
+  }
+  for (const place of places) {
+    giveIfFree(place, roomInTurn(place, rooms, round));
   }
 
-  // The rooms from the one whose week it is on, so also the places left
-  // go to another room each week: first to the free rooms, then as a
+  // The rooms from the one whose round it is on, so also the places left
+  // go to another room each round: first to the free rooms, then as a
   // second place of a room.
-  const moved = weeksBetween(FIRST_MONDAY, monday) * roomsAWeek(rooms.length);
-  const turned = moved % rooms.length;
+  const turned = roomsMoved(round.plan, LONG_AGO, round.start, rooms.length);
   const inOrder = [...rooms.slice(turned), ...rooms.slice(0, turned)];
   const unused = inOrder.filter((room) => free.has(room.id));
   const left = places.filter((place) => !turns.has(place.id));
@@ -115,10 +143,11 @@ function turnsOfFloor(
 }
 
 /**
- * The room each place of a dorm is in for the week from `monday`: in week
- * 1 its first room, and every Senin after it the room `roomsAWeek` further
- * on its floor, by number, going round after the last. `rooms` are the
- * rooms with students of the dorm, by floor and number.
+ * The room each place of a dorm is in for the round `day` is in: in its
+ * first round its first room, and after each move the room that many
+ * further on its floor, by number, going round after the last. `plan` says
+ * how the places of the dorm move: every Senin unless staff set it.
+ * `rooms` are the rooms with students of the dorm, by floor and number.
  *
  * Every room holds one place while a floor has as many places as rooms.
  * A place whose first room has no students now, or whose room another
@@ -127,20 +156,21 @@ function turnsOfFloor(
  * stays in that room while it has students, also when staff gave it a new
  * start that is yet to come.
  */
-export function turnsOfWeek(
+export function turnsOfRound(
   places: readonly TurnPlace[],
   rooms: readonly RoomWithStudents[],
-  monday: string,
-  kept: KeptRooms = NONE_KEPT,
+  day: string,
+  { plan = [], kept = NONE_KEPT }: Held = {},
 ): Turns {
+  const round: Round = { plan, start: roundStart(plan, day) };
   const floors = new Set(rooms.map((room) => room.floor));
   const turns: Turns = new Map();
   for (const floor of floors) {
     const roomsHere = rooms.filter((room) => room.floor === floor);
     const onFloor = turnsOfFloor(
-      placesInTurn(places, floor, roomsHere, monday, kept),
+      placesInTurn(places, floor, round, kept),
       roomsHere,
-      monday,
+      round,
       kept,
     );
     for (const [placeId, room] of onFloor) turns.set(placeId, room);

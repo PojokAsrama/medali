@@ -51,7 +51,7 @@ export type OwnCleaning =
       kind: "shown";
       dorm: DormId;
       room: ResidentRoom;
-      /** The places of the room this week and next week. */
+      /** The places of the room now and after the next move. */
       sectors: RoomSectors;
       /** Why cleaning is off in the dorm today, or null when it is not. */
       dayOff: string | null;
@@ -153,7 +153,7 @@ async function readLastDuties(
 
 /**
  * Pembersihan asrama for a student who lives in a dorm: the room they have
- * in it today, its place this week and next week, why cleaning is off when
+ * in it today, its place now and after the next move, why cleaning is off when
  * it is, its score and its duties, with a result only once it is
  * validated, and no name of who judged it. Only the signed-in student's
  * own room is read, so no other room can be asked for. Refused for an

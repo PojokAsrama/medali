@@ -134,7 +134,7 @@ async function startOf(db: Database, placeId: string) {
 
 describe("addCleaningPlace", () => {
   it.each(MANAGERS)(
-    "lets %s add a place with its floor, its week-1 room and the Senin it starts",
+    "lets %s add a place with its floor, its first room and the day it starts",
     async (role) => {
       await inTestDatabase(async (db) => {
         const { one } = await addRooms(db);
@@ -186,7 +186,7 @@ describe("addCleaningPlace", () => {
     });
   });
 
-  it("refuses a short name, a dorm that is not one, a room missing, empty or of another dorm, and a day that is no Senin", async () => {
+  it("refuses a short name, a dorm that is not one, a room missing, empty or of another dorm, and a day that is none", async () => {
     await inTestDatabase(async (db) => {
       const { one, empty, elsewhere } = await addRooms(db);
       const actor = { roles: ["dorm_manager"] as RoleId[] };
@@ -201,7 +201,7 @@ describe("addCleaningPlace", () => {
       );
       expect(await errorOf({ dorm: "lain" })).toBe("Pilih asrama.");
       expect(await errorOf({ roomId: "" })).toBe(
-        "Pilih lantai dan kamar minggu ke-1.",
+        "Pilih lantai dan kamar awal.",
       );
       expect(await errorOf({ roomId: empty })).toBe(
         "Kamar ini tidak berpenghuni. Muat ulang halaman.",
@@ -209,10 +209,8 @@ describe("addCleaningPlace", () => {
       expect(await errorOf({ roomId: elsewhere })).toBe(
         "Tempat atau kamar tidak ditemukan. Muat ulang halaman.",
       );
-      for (const startsOn of ["", TOMORROW, "2026-02-30"]) {
-        expect(await errorOf({ startsOn })).toBe(
-          "Minggu ke-1 harus mulai hari Senin.",
-        );
+      for (const startsOn of ["", "senin", "2026-02-30"]) {
+        expect(await errorOf({ startsOn })).toBe("Isi tanggal mulai giliran.");
       }
       expect(await namesIn(db)).toEqual([]);
     });

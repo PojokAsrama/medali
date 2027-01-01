@@ -1,4 +1,3 @@
-import { mondayOf } from "@/academic-periods/weekdays";
 import { isDay } from "@/db/is-day";
 import { DORM_IDS, type DormId } from "@/dorms/dorms";
 import type { Parsed } from "@/parsed";
@@ -7,7 +6,7 @@ import {
   DORM_REFUSED,
   NAME_TOO_LONG,
   NAME_TOO_SHORT,
-  START_NOT_MONDAY,
+  START_REFUSED,
 } from "./cleaning-messages";
 
 /**
@@ -23,9 +22,12 @@ export function parsePlaceName(sent: string): Parsed<string> {
   return { ok: true, value: name };
 }
 
-/** The day week 1 of a place starts: a real day, and a Senin. */
+/**
+ * The day a place starts: any real day. On a day the places do not move it
+ * starts the next time they do.
+ */
 export function parseStartsOn(sent: string): Parsed<string> {
-  if (!isDay(sent) || mondayOf(sent) !== sent) return START_NOT_MONDAY;
+  if (!isDay(sent)) return START_REFUSED;
   return { ok: true, value: sent };
 }
 

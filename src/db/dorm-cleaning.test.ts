@@ -88,7 +88,7 @@ describe("the cleaning places", () => {
     });
   });
 
-  it("take a floor with the Senin it starts, and lose only the room once it is removed", async () => {
+  it("take a floor with the day it starts, and lose only the room once it is removed", async () => {
     await inTestDatabase(async (db) => {
       const firstRoomId = await addRoom(db, "UB110");
       const start = { floor: 1, firstRoomId, startsOn: DAY };
@@ -109,9 +109,8 @@ describe("the cleaning places", () => {
   });
 
   it.each([
-    ["a floor without a Senin", { floor: 1 }],
-    ["a Senin without a floor", { startsOn: DAY }],
-    ["a start that is no Senin", { floor: 1, startsOn: "2026-10-13" }],
+    ["a floor without a day", { floor: 1 }],
+    ["a day without a floor", { startsOn: DAY }],
     ["a floor above 8", { floor: 9, startsOn: DAY }],
   ])("refuse %s", async (_name, start) => {
     await inTestDatabase(async (db) => {

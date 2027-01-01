@@ -64,16 +64,17 @@ function FormEnd({
   );
 }
 
-/** "Ubah": the name of a place, and where it starts in the weekly order. */
+/** "Ubah": the name of a place, and where it starts in the order. */
 export function ChangePlaceForm({
   place,
   rooms,
-  monday,
+  startsOn,
   ...told
 }: EditFormProps & {
   place: ListedPlace;
   rooms: RoomWithStudents[];
-  monday: string;
+  /** The day a place without a start gets. */
+  startsOn: string;
 }) {
   const { error, pending, send } = useSending(told);
 
@@ -86,7 +87,7 @@ export function ChangePlaceForm({
   return (
     <form onSubmit={save} className={styles.placeForm} noValidate>
       <PlaceNameField label="Nama tempat" name={place.name} />
-      <PlaceStartFields rooms={rooms} start={place.start} monday={monday} />
+      <PlaceStartFields rooms={rooms} start={place.start} startsOn={startsOn} />
       <FormEnd
         error={error}
         pending={pending}

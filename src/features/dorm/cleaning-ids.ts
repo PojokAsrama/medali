@@ -14,6 +14,9 @@ export const BREAK_REASON_MAX_LETTERS = 100;
 /** How many days one "Libur pembersihan" lasts at most: a year. */
 export const BREAK_MAX_DAYS = 366;
 
+/** The most rooms staff can let a cleaning place move at a time. */
+export const JUMP_MAX = 20;
+
 /** How many rooms cleaning their own room one page of a dorm lists. */
 export const OWN_ROOM_PAGE_SIZE = 20;
 
